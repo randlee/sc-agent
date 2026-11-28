@@ -20,6 +20,8 @@ Definitions: sc-agent is this project's client library and command-line tool tha
 
 - A model-table row MUST store its provider in a field separate from its model.
 - A request MUST carry the model id stored in the selected model-table row.
+- When no provider is configured for a model, sc-agent MUST prefer a provider that needs no key over one that needs a key.
+- When no provider is configured for a model and every provider serving it needs a key, sc-agent MUST use the first of them whose key is found.
 
 **MUST NOT statements:**
 
