@@ -1,0 +1,32 @@
+{
+ "questions": {
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: removes or changes a reader of an earlier record schema version, or its tests. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  },
+  "addressed": {
+   "criteria": {
+    "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+    "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+    "yes": "The item commits to the requirement (when a backward-compatible reader is removed, both its code and its tests are deleted) as a step, constraint or decision."
+   },
+   "instructions": "The anchor's requirement is: when a backward-compatible reader is removed, both its code and its tests are deleted. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'the v1 reader and its tests are deleted', 'remove the legacy parser together with its test file', 'delete the compat code and its fixtures'. Do not judge whether anything in the item conflicts with the requirement.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+    "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+    "yes": "A step, decision or design in the item goes against the requirement."
+   },
+   "instructions": "The anchor requires that when a backward-compatible reader is removed, both its code and its tests are deleted. Does any step, decision or design in `item.text` go against that requirement, such as: removing the reader but keeping, ignoring, skipping or commenting out its tests, or disabling the reader while leaving its code in place? An item that is silent about the requirement does not go against it.",
+   "type": "choice"
+  }
+ },
+ "digest": "ee4e1d2109f424d0519f0801c78f2b45a3f2d62db7e305e3aba937f1162d05db"
+}
