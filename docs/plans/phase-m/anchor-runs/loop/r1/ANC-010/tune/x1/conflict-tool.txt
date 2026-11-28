@@ -1,0 +1,1 @@
+Duplicate judge-jev's redact_credentials() into plan-anchor's scripts so plan-anchor does not import judge-jev.

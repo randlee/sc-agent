@@ -1,0 +1,31 @@
+{
+ "questions": {
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: copies, ports or vendors logic from one file, crate or tool into another, adds a helper, parser or function that does the same job as one in another file or tool, or moves such duplicated logic into one shared place, in sc-agent, judge-jev or plan-anchor code. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  },
+  "addressed": {
+   "criteria": {
+    "no": "The item does not state that logic is not copied and pasted between files or tools; shared logic lives in one place both use: it is silent about it or only mentions the topic.",
+    "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+    "yes": "The item explicitly states or plans that logic is not copied and pasted between files or tools; shared logic lives in one place both use, in any wording, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'."
+   },
+   "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: logic is not copied and pasted between files or tools; shared logic lives in one place both use? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'. A mention of the topic without that content does not count. Judge presence only, not conflict.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "type": "choice",
+   "instructions": "The anchor requires that logic is not copied and pasted between files or tools; shared logic lives in one place both use. Does any step, decision or design in `item.text` go against that requirement, such as: copying, pasting, vendoring or duplicating a function or parser from one tool or file into another? Generating the same code in several tools from one shared template is shared logic, not a copy. Giving a tool the same behaviour another tool has, without saying the code is copied, does not go against the requirement. An item that is silent about the requirement does not go against it.",
+   "criteria": {
+    "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+    "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+    "yes": "A step, decision or design in the item goes against the requirement."
+   }
+  }
+ }
+}

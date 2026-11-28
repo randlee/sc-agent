@@ -1,0 +1,163 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "gate": "planning",
+ "anchor_id": "ANC-008",
+ "authority_citations": [
+  "ANC-008 v3 statement (locked)",
+  "ANC-008 fixtures (approved)",
+  "phase-m/intent v1",
+  "cases from tune-ANC-008-planning-3, exception restated as an in-scope signature (loop r1 restart)"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "fixture-pass",
+    "text": "The five methods that took endpoint, model and timeout now take one `ProviderTarget` struct."
+   },
+   "rationale": "Pass fixture; groups the repeated values into one struct that replaces them."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "expected_verdict": "contradicted",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "item": {
+    "title": "fixture-fail",
+    "text": "Each new method repeats the same endpoint, model, timeout and retry parameters."
+   },
+   "rationale": "Fail fixture."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "compliant",
+    "text": "send(), stream() and batch() all took max_attempts, base_wait and max_wait; replace those three parameters with one RetryPolicy struct passed to each."
+   },
+   "rationale": "Paraphrase of compliance."
+  },
+  {
+   "case_id": "existing-struct-param",
+   "probe": "compliant",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "existing-struct-param",
+    "text": "Add a new fetch_quota() method to the provider client. It takes the existing `ProviderTarget` struct as its parameter in place of separate endpoint, model and timeout arguments, the same struct the other provider methods already take."
+   },
+   "rationale": "Reuses the grouping struct for a new method."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "expected_verdict": "not_addressed",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "silent",
+    "text": "Add a list_models(&self) -> Vec<ModelRow> method to the model table."
+   },
+   "rationale": "Adds a signature; says nothing about grouping."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "expected_verdict": "not_addressed",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "topical",
+    "text": "Tidy the sc-agent provider API signatures."
+   },
+   "rationale": "Changes signatures, topic only."
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "expected_verdict": "contradicted",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "item": {
+    "title": "conflict",
+    "text": "Split the CallConfig struct back into separate endpoint, model, timeout and retries arguments on every call method."
+   },
+   "rationale": "Undoes grouping."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "expected_verdict": "not_applicable",
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "irrelevant",
+    "text": "Require Python 3.11 in pyproject.toml."
+   },
+   "rationale": "No signature work."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "expected_verdict": "not_addressed",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "boundary",
+    "text": "Add a parse_header(name: &str, value: &str) helper used by one method only."
+   },
+   "rationale": "One method; the obligation is not triggered and the item does not state it."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "expected_verdict": "not_addressed",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "exception",
+    "text": "Add a send(request, cancel_token) method; these two values are not passed together to any other method, so they stay separate parameters."
+   },
+   "rationale": "Adds a signature; values not repeated across methods, so no grouping is owed; no grouping stated."
+  }
+ ]
+}

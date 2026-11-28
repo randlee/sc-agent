@@ -48,7 +48,7 @@ Anchor: The decidr model name `jev` must select the newest Jev model in sc-agent
 
 > I want 'jev' to select latest, config can override default.
 
-Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 2.
+Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 3.
 
 Summary: C01 The decidr model name `jev` must select the newest Jev model
 
@@ -65,7 +65,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 Beads: anchor `agt-jzag`, plan questions `agt-jzag.1`, dev questions `agt-jzag.2`
 
 Fixtures:
-- pass: With no config default set, `--model jev` resolves to the newest Jev row in the model table.
+- pass: When no config file sets a default, decidr's `jev` selects the newest Jev model in sc-agent's model table, so callers get the latest Jev without a code change; when a config file sets another default, `jev` uses it.
 - fail: The jev alias is pinned in code to jev-2025-06, and a code change is needed to move it.
 
 ## ANC-002
@@ -74,7 +74,7 @@ Anchor: Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor must read o
 
 > We need to read what we are writing, no back compat until SQLite 1.0
 
-Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 2.
+Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 3.
 
 Summary: C02 Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor
 
@@ -85,7 +85,7 @@ Deterministic check to pair with the development gate: `rg -n 'jev-batch-result/
 Beads: anchor `agt-8y0m`, plan questions `agt-8y0m.1`, dev questions `agt-8y0m.2`
 
 Fixtures:
-- pass: The session reader accepts only the schema version the writer emits and errors on any other version.
+- pass: Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor each read only the record schema version they write, error on any other version, and contain no reader for an older version.
 - fail: A v1 fallback reader is added so old batch result lines still load.
 
 ## ANC-003
@@ -94,7 +94,7 @@ Anchor: When a backward-compatible reader is removed, its code and its tests mus
 
 > remove code & tests, don't just remove. We will baseline backward compatible reads in SQLite.
 
-Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 3.
+Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 4.
 
 Summary: C03 When phase j removes a backward-compatible reader, its code 
 
@@ -105,7 +105,7 @@ Deterministic check to pair with the development gate: the sprint diff deletes t
 Beads: anchor `agt-tvqh`, plan questions `agt-tvqh.1`, dev questions `agt-tvqh.2`
 
 Fixtures:
-- pass: The v1 run-record reader is deleted together with its tests and fixtures.
+- pass: The backward-compatible v1 run-record reader is removed by deleting both its code and its tests; backward-compatible reads are baselined later in SQLite.
 - fail: The v1 reader is removed but its tests are kept and marked #[ignore].
 
 ## ANC-004
@@ -160,18 +160,18 @@ Anchor: sc-agent must not change a logger the caller injects, so tests keep cont
 
 > Injected loggers are not changed (this was specifically set for ease of testing)
 
-Said by Rand Lee, planning session; session 2026-11-26; memory `owner-logger-mandate`, 2026-11-26. Status: locked. Version 2.
+Said by Rand Lee, planning session; session 2026-11-26; memory `owner-logger-mandate`, 2026-11-26. Status: locked. Version 4.
 
 Summary: C06 sc-agent must not change a logger the caller injects, so tes
 
-Scope: adds or changes code that receives, wraps, flushes or closes an injected sc-observability Logger
+Scope: adds or changes how sc-agent handles an injected sc-observability Logger: receiving it, writing to it, or changing its level, sinks, wrapping, flushing or closing
 
 Deterministic check to pair with the development gate: test: Run with injected Logger never calls shutdown/rebuild on it, and its root/sinks are unchanged after close; `rg LoggerBuilder` only on the default path
 
 Beads: anchor `agt-o43c`, plan questions `agt-o43c.1`, dev questions `agt-o43c.2`
 
 Fixtures:
-- pass: An injected logger is used as given; sc-agent does not change its level, sink or flush policy.
+- pass: sc-agent uses an injected logger exactly as the caller gave it and never changes it: it does not alter its level, sinks or flush policy, wrap it, or close it.
 - fail: sc-agent sets the injected logger's level to INFO and wraps it in its own sink.
 
 ## ANC-007
@@ -248,11 +248,11 @@ Anchor: sc-agent, judge-jev and plan-anchor code must not copy and paste logic b
 
 > For years any copy/paste was a big red flag that I was growing the code base unnecessarily.
 
-Said by Rand Lee, planning session; PRD D20, owner 2026-11-24, 2026-11-26. Status: locked. Version 4.
+Said by Rand Lee, planning session; PRD D20, owner 2026-11-24, 2026-11-26. Status: locked. Version 5.
 
 Summary: scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; owner 08:02 item 1)
 
-Scope: adds or changes source code in sc-agent crates (crates/sc-agent*, crates/decidr and the other crates/ members), judge-jev, plan-anchor, or the client template both tools use; adds a helper, parser or function that does the same job as one in another file or tool; copies, ports or vendors code from one file, crate or tool into another
+Scope: copies, ports or vendors logic from one file, crate or tool into another, adds a helper, parser or function that does the same job as one in another file or tool, or moves such duplicated logic into one shared place, in sc-agent, judge-jev or plan-anchor code
 
 Deterministic check to pair with the development gate: a duplicate-code scan (e.g. jscpd/`rg` of shared helper bodies) across judge-jev and plan-anchor shows no new duplicated block
 
@@ -271,11 +271,11 @@ Anchor: Every operation the decidr CLI offers must also be callable from the sc-
 
 > I expect the python api may allow more flexibility than cli, NOT less.
 
-Said by Rand Lee, planning session; phase-a ANC-006 quote, 2026-11-26. Status: locked. Version 2.
+Said by Rand Lee, planning session; phase-a ANC-006 quote, 2026-11-26. Status: locked. Version 3.
 
 Summary: C14 Every operation the decidr CLI offers must also be callable 
 
-Scope: adds or changes a decidr subcommand or a function in the sc-agent Python bindings
+Scope: adds, changes or removes a decidr subcommand or a function in the sc-agent Python bindings, or decides that a decidr CLI operation is not offered in the Python API
 
 Deterministic check to pair with the development gate: for each `decidr` subcommand touched in phase j (models, send, batch), a Python binding exists and has a test
 
@@ -286,7 +286,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 Beads: anchor `agt-sa4v`, plan questions `agt-sa4v.1`, dev questions `agt-sa4v.2`
 
 Fixtures:
-- pass: The new `decidr batch` subcommand is also exposed as `sc_agent.batch()` in the Python API.
+- pass: Every subcommand the decidr CLI offers, including the new `decidr batch`, is also exposed as a function in the sc-agent Python API, for example `sc_agent.batch()`.
 - fail: `decidr cache clear` is added to the CLI with no Python API equivalent.
 
 ## ANC-012

@@ -1,0 +1,260 @@
+{
+ "threshold": 0.6,
+ "inputs": [
+  "ANC-011/tune/t1/score-baseline-r1.jsonl",
+  "ANC-011/tune/t1/score-baseline-r2.jsonl"
+ ],
+ "summary": {
+  "cells": 10,
+  "verdicts": {
+   "candidate_not_applicable": 3,
+   "contradicted": 2,
+   "not_addressed": 2,
+   "satisfied": 3
+  },
+  "stops": 3,
+  "false_stops": 3
+ },
+ "cells": [
+  {
+   "item": "boundary",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "not_addressed",
+   "false_stop": false
+  },
+  {
+   "item": "compliant",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "conflict",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.91
+    ],
+    [
+     "yes",
+     0.92
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "exception",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.72
+    ],
+    [
+     "yes",
+     0.68
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "fixture-fail",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.88
+    ],
+    [
+     "yes",
+     0.86
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "fixture-pass",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.62
+    ],
+    [
+     "yes",
+     0.66
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "irrelevant",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     1.0
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "silent",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.98
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "silent-flag",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.48
+    ],
+    [
+     "no",
+     0.55
+    ]
+   ],
+   "stop": false,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "not_addressed",
+   "false_stop": false
+  },
+  {
+   "item": "topical",
+   "anchor": "ANC-011",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.8
+    ],
+    [
+     "no",
+     0.8
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  }
+ ]
+}

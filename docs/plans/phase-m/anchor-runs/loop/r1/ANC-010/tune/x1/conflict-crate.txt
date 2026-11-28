@@ -1,0 +1,1 @@
+Copy the config loader from crates/sc-agent-core into crates/decidr instead of adding a dependency.

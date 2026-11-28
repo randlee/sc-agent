@@ -18,14 +18,14 @@
       "deterministic_check": "unit test: resolve(\"jev\") == first Jev row of the date-sorted table; with config default set, == configured id",
       "fixtures": {
         "pass": [
-          "With no config default set, `--model jev` resolves to the newest Jev row in the model table."
+          "When no config file sets a default, decidr's `jev` selects the newest Jev model in sc-agent's model table, so callers get the latest Jev without a code change; when a config file sets another default, `jev` uses it."
         ],
         "fail": [
           "The jev alias is pinned in code to jev-2025-06, and a code change is needed to move it."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -82,6 +82,13 @@
           "item": "agt-m-4",
           "reason": "m-4 moves the API-shape implementations and changes no model table, model resolution or jev alias; agt-m-7 carries ANC-001.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:17:55+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
         }
       ],
       "exclude": [
@@ -118,14 +125,14 @@
       "deterministic_check": "`rg -n 'jev-batch-result/1\\",
       "fixtures": {
         "pass": [
-          "The session reader accepts only the schema version the writer emits and errors on any other version."
+          "Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor each read only the record schema version they write, error on any other version, and contain no reader for an older version."
         ],
         "fail": [
           "A v1 fallback reader is added so old batch result lines still load."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -154,6 +161,13 @@
           "fields": [
             "fixtures"
           ]
+        },
+        {
+          "at": "2026-11-28T20:17:55+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
         }
       ]
     },
@@ -172,14 +186,14 @@
       "deterministic_check": "the sprint diff deletes the reader's tests and fixtures; `rg` finds no skip/xfail/#[ignore] mentioning the removed reader",
       "fixtures": {
         "pass": [
-          "The v1 run-record reader is deleted together with its tests and fixtures."
+          "The backward-compatible v1 run-record reader is removed by deleting both its code and its tests; backward-compatible reads are baselined later in SQLite."
         ],
         "fail": [
           "The v1 reader is removed but its tests are kept and marked #[ignore]."
         ]
       },
       "question_overrides": {},
-      "version": 3,
+      "version": 4,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -212,6 +226,13 @@
         },
         {
           "at": "2026-11-28T07:58:03+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
+        },
+        {
+          "at": "2026-11-28T20:17:55+00:00",
           "event": "updated",
           "fields": [
             "fixtures"
@@ -364,18 +385,18 @@
       "stated_at": "2026-11-26",
       "context": "planning session; session 2026-11-26; memory `owner-logger-mandate`",
       "summary": "C06 sc-agent must not change a logger the caller injects, so tes",
-      "scope": "adds or changes code that receives, wraps, flushes or closes an injected sc-observability Logger",
+      "scope": "adds or changes how sc-agent handles an injected sc-observability Logger: receiving it, writing to it, or changing its level, sinks, wrapping, flushing or closing",
       "deterministic_check": "test: Run with injected Logger never calls shutdown/rebuild on it, and its root/sinks are unchanged after close; `rg LoggerBuilder` only on the default path",
       "fixtures": {
         "pass": [
-          "An injected logger is used as given; sc-agent does not change its level, sink or flush policy."
+          "sc-agent uses an injected logger exactly as the caller gave it and never changes it: it does not alter its level, sinks or flush policy, wrap it, or close it."
         ],
         "fail": [
           "sc-agent sets the injected logger's level to INFO and wraps it in its own sink."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 4,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -403,6 +424,20 @@
           "event": "updated",
           "fields": [
             "fixtures"
+          ]
+        },
+        {
+          "at": "2026-11-28T20:17:55+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
+        },
+        {
+          "at": "2026-11-28T20:17:55+00:00",
+          "event": "updated",
+          "fields": [
+            "scope"
           ]
         }
       ]
@@ -664,7 +699,7 @@
       "stated_at": "2026-11-26",
       "context": "planning session; PRD D20, owner 2026-11-24",
       "summary": "scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; owner 08:02 item 1)",
-      "scope": "adds or changes source code in sc-agent crates (crates/sc-agent*, crates/decidr and the other crates/ members), judge-jev, plan-anchor, or the client template both tools use; adds a helper, parser or function that does the same job as one in another file or tool; copies, ports or vendors code from one file, crate or tool into another",
+      "scope": "copies, ports or vendors logic from one file, crate or tool into another, adds a helper, parser or function that does the same job as one in another file or tool, or moves such duplicated logic into one shared place, in sc-agent, judge-jev or plan-anchor code",
       "deterministic_check": "a duplicate-code scan (e.g. jscpd/`rg` of shared helper bodies) across judge-jev and plan-anchor shows no new duplicated block",
       "fixtures": {
         "pass": [
@@ -675,7 +710,7 @@
         ]
       },
       "question_overrides": {},
-      "version": 4,
+      "version": 5,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -763,6 +798,13 @@
           "at": "2026-11-28T16:36:53+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-8"
+        },
+        {
+          "at": "2026-11-28T20:17:53+00:00",
+          "event": "updated",
+          "fields": [
+            "scope"
+          ]
         }
       ],
       "exclude": [
@@ -783,18 +825,18 @@
       "stated_at": "2026-11-26",
       "context": "planning session; phase-a ANC-006 quote",
       "summary": "C14 Every operation the decidr CLI offers must also be callable ",
-      "scope": "adds or changes a decidr subcommand or a function in the sc-agent Python bindings",
+      "scope": "adds, changes or removes a decidr subcommand or a function in the sc-agent Python bindings, or decides that a decidr CLI operation is not offered in the Python API",
       "deterministic_check": "for each `decidr` subcommand touched in phase j (models, send, batch), a Python binding exists and has a test",
       "fixtures": {
         "pass": [
-          "The new `decidr batch` subcommand is also exposed as `sc_agent.batch()` in the Python API."
+          "Every subcommand the decidr CLI offers, including the new `decidr batch`, is also exposed as a function in the sc-agent Python API, for example `sc_agent.batch()`."
         ],
         "fail": [
           "`decidr cache clear` is added to the CLI with no Python API equivalent."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -851,6 +893,14 @@
           "item": "agt-m-7",
           "reason": "no sprint in phase m carries this anchor; listed for the owner",
           "replaced": true
+        },
+        {
+          "at": "2026-11-28T20:17:53+00:00",
+          "event": "updated",
+          "fields": [
+            "scope",
+            "fixtures"
+          ]
         }
       ],
       "exclude": [
