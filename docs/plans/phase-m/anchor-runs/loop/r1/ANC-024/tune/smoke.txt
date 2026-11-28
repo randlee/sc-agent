@@ -1,0 +1,1 @@
+sc-agent writes the general log through sc-observability and leaves its rotation, deletion and retention to sc-observability's policy, adding no rule of its own.

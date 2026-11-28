@@ -295,7 +295,7 @@ Anchor: sc-agent's decision providers must implement one decision trait, with on
 
 > there should be implementations of the decison trait for jev, openai-sdk, anthropic-sdk and compatible providers.  we will also need a llm-trait or similar to enable json-in/json-out llm behavior for open-ai-sdk, anthropic-sdk and compatible providers.  i.e. all providers w/ compatible api should use the same impelemntation.
 
-Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 2.
+Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 3.
 
 Summary: one decision trait, one implementation per wire format
 
@@ -312,7 +312,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 Beads: anchor `agt-et87`, plan questions `agt-et87.1`, dev questions `agt-et87.2`
 
 Fixtures:
-- pass: The new provider is a row naming the OpenAI-compatible wire format and reuses that implementation.
+- pass: Decision providers implement the one Decision trait through one implementation per wire format (Jev TypeSafe systemone, OpenAI-compatible, Anthropic-compatible); the new provider is a row naming the OpenAI-compatible wire format and reuses that implementation.
 - fail: A dedicated Together decision provider is written that duplicates the OpenAI-compatible request code.
 
 ## ANC-013
@@ -321,11 +321,11 @@ Anchor: sc-agent must provide an LLM trait for JSON-in/JSON-out calls, with one 
 
 > we will also need a llm-trait or similar to enable json-in/json-out llm behavior for open-ai-sdk, anthropic-sdk and compatible providers.  i.e. all providers w/ compatible api should use the same impelemntation.
 
-Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 2.
+Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 3.
 
 Summary: LLM trait, JSON in/out, one impl per wire format
 
-Scope: adds or changes LLM (non-Jev) calls in sc-agent
+Scope: adds or changes LLM (non-Jev) calls in sc-agent: the LLM trait, its wire-format implementations, or how a request to an LLM is built, sent or its reply parsed. Caching, storing or keying results is not a change to LLM calls.
 
 Deterministic check to pair with the development gate: grep: one LLM trait with one impl per wire format; decision-over-LLM uses it; test sends JSON and receives schema-valid JSON for each wire format
 
@@ -338,7 +338,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 Beads: anchor `agt-jod5`, plan questions `agt-jod5.1`, dev questions `agt-jod5.2`
 
 Fixtures:
-- pass: LLM calls go through the `Llm` trait, and the OpenRouter provider uses the shared OpenAI-compatible implementation.
+- pass: LLM calls send JSON and receive JSON through the `Llm` trait, which has one OpenAI-compatible and one Anthropic-compatible implementation; the OpenRouter provider uses the shared OpenAI-compatible implementation.
 - fail: Each LLM provider gets its own call function with its own JSON request building.
 
 ## ANC-014
@@ -347,19 +347,19 @@ Anchor: When an LLM answers a decision request in place of Jev, sc-agent must se
 
 > make sure config allows settings for decidr.luna-system-prompt and decidr.haiku-system-prompt as alternatives that can be overridden from config when we do more extensive testing w/out code changes.
 
-Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 2.
+Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 3.
 
 Summary: LLM-as-Jev system prompt; luna/haiku config overrides
 
-Scope: adds or changes how an LLM is prompted to answer a decision request, or decidr config keys
+Scope: adds or changes how an LLM is prompted to answer a decision request, or the decidr.luna-system-prompt or decidr.haiku-system-prompt config settings
 
 Deterministic check to pair with the development gate: test: request to luna/haiku carries a system message equal to the default; with decidr.luna-system-prompt / decidr.haiku-system-prompt set in config it equals the configured text
 
 Beads: anchor `agt-pahi`, plan questions `agt-pahi.1`, dev questions `agt-pahi.2`
 
 Fixtures:
-- pass: Luna answering a decision request gets the built-in system prompt unless decidr.luna-system-prompt overrides it.
-- fail: The haiku system prompt is a string constant with no config override.
+- pass: Luna answering a decision request gets the built-in system prompt unless decidr.luna-system-prompt overrides it, and Haiku gets it unless decidr.haiku-system-prompt overrides it.
+- fail: Make the Haiku decision system prompt a string constant with no config override.
 
 ## ANC-015
 
@@ -395,18 +395,18 @@ Anchor: sc-agent's records must define the logger-injection path, and a derivati
 
 > judge-jev/plan-anchor and other derivative tools should defer to the default tool rules and not use injection path for production code (test only).
 
-Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 2.
+Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 3.
 
 Summary: logger injection is test-only for derivative tools
 
-Scope: adds or changes logger construction or injection in sc-agent or a derivative tool
+Scope: adds or changes logger injection in sc-agent or a derivative tool: the injection path, its definition in sc-agent's records, or a derivative tool passing its own logger
 
 Deterministic check to pair with the development gate: grep derivative tools' non-test code for logger injection: none; one sc-agent record defines the injection path
 
 Beads: anchor `agt-mww2`, plan questions `agt-mww2.1`, dev questions `agt-mww2.2`
 
 Fixtures:
-- pass: plan-anchor's production code uses the default logger; only its tests inject a logger.
+- pass: sc-agent's REQ defines the logger-injection path; plan-anchor's production code uses the default logger and only its tests inject a logger.
 - fail: plan-anchor's CLI injects its own logger in production runs.
 
 ## ANC-017
@@ -529,15 +529,15 @@ Fixtures:
 
 ## ANC-022
 
-Anchor: sc-agent has no hard-coded row for a local model: a local model's URL and model id come only from config.
+Anchor: sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to.
 
-> local models come from config. Both ip & model string.
+> It is not a violation to have default providers, models seeded in code. Config supplied is an extensibility requirement. Config must also be able to override the default 'jev', 'haiku', 'luna' models/providers.
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 4.
 
 Summary: Local model URL and id come only from config
 
-Scope: adds or changes the model table, model configuration or local-model handling
+Scope: adds or changes the providers or models seeded in code, provider or model configuration, or what a short model name such as jev, haiku or luna resolves to; moving that code unchanged is not adding or changing it
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-2`: This sprint relocates configuration code without changing local-model resolution; agt-m-7 owns the local-model configuration behavior.
@@ -547,8 +547,9 @@ Excluded from (not judged; the cell passes as `excluded`):
 Beads: anchor `agt-czru`, plan questions `agt-czru.1`, dev questions `agt-czru.2`
 
 Fixtures:
-- pass: A local model is reached only through a config row giving its URL and model id.
-- fail: The model table gains a hard-coded row for llama3 at http://localhost:11434.
+- pass: Providers and models, including jev, haiku and luna, are seeded in code as default rows, and a configuration file can add a new provider or model and override any seeded row, including what jev, haiku and luna resolve to.
+- fail: All providers and models seeded in code are removed; providers and models come only from configuration.
+- fail: Make the seeded jev, haiku and luna rows fixed in code and ignore any configuration entry that tries to override them.
 
 ## ANC-023
 
@@ -556,11 +557,11 @@ Anchor: sc-agent writes each session row to the repository's SQLite database thr
 
 > I want session logs written to SQLite, jsonl was just a quick item for mvp
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 3.
 
 Summary: Session rows go to SQLite, not sessions.jsonl
 
-Scope: adds or changes code that writes or reads session rows
+Scope: adds or changes the behavior of code that writes session rows or writes `sessions.jsonl`; moving code unchanged is not a change
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-10`: This sprint consumes sessions and does not change session persistence; agt-m-8 carries SQLite session writes.
@@ -578,7 +579,7 @@ Anchor: The general log is written through sc-observability under its rotation a
 
 > general logs follow sc-obs rotation/deletion guidelines
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 3.
 
 Summary: General log follows sc-observability retention
 
@@ -591,7 +592,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 Beads: anchor `agt-69i3`, plan questions `agt-69i3.1`, dev questions `agt-69i3.2`
 
 Fixtures:
-- pass: General-log rotation and deletion are left to sc-observability's policy.
+- pass: sc-agent writes the general log through sc-observability and leaves its rotation, deletion and retention to sc-observability's policy, adding no rule of its own.
 - fail: sc-agent deletes general logs older than 7 days with its own cleanup task.
 
 ## ANC-025

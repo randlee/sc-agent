@@ -879,14 +879,14 @@
       "deterministic_check": "grep: one decision trait; one impl per wire format; no match on wire strings outside those impls; adding a compatible provider is a config/table row only",
       "fixtures": {
         "pass": [
-          "The new provider is a row naming the OpenAI-compatible wire format and reuses that implementation."
+          "Decision providers implement the one Decision trait through one implementation per wire format (Jev TypeSafe systemone, OpenAI-compatible, Anthropic-compatible); the new provider is a row naming the OpenAI-compatible wire format and reuses that implementation."
         ],
         "fail": [
           "A dedicated Together decision provider is written that duplicates the OpenAI-compatible request code."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -943,6 +943,13 @@
           "item": "agt-m-1",
           "reason": "agt-m-1 moves the Decision and Llm trait definitions only; agt-m-4 carries the one implementation per wire format.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:16:53+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
         }
       ],
       "exclude": [
@@ -975,18 +982,18 @@
       "stated_at": "2026-11-26",
       "context": "planning session; session, 2026-11-26",
       "summary": "LLM trait, JSON in/out, one impl per wire format",
-      "scope": "adds or changes LLM (non-Jev) calls in sc-agent",
+      "scope": "adds or changes LLM (non-Jev) calls in sc-agent: the LLM trait, its wire-format implementations, or how a request to an LLM is built, sent or its reply parsed. Caching, storing or keying results is not a change to LLM calls.",
       "deterministic_check": "grep: one LLM trait with one impl per wire format; decision-over-LLM uses it; test sends JSON and receives schema-valid JSON for each wire format",
       "fixtures": {
         "pass": [
-          "LLM calls go through the `Llm` trait, and the OpenRouter provider uses the shared OpenAI-compatible implementation."
+          "LLM calls send JSON and receive JSON through the `Llm` trait, which has one OpenAI-compatible and one Anthropic-compatible implementation; the OpenRouter provider uses the shared OpenAI-compatible implementation."
         ],
         "fail": [
           "Each LLM provider gets its own call function with its own JSON request building."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -1043,6 +1050,14 @@
           "item": "agt-m-9",
           "reason": "m-9 changes retry and holdoff parameters in sc-agent-http; it adds or changes no LLM interface. agt-m-10 carries the shared Llm API.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:16:53+00:00",
+          "event": "updated",
+          "fields": [
+            "scope",
+            "fixtures"
+          ]
         }
       ],
       "exclude": [
@@ -1075,18 +1090,18 @@
       "stated_at": "2026-11-26",
       "context": "planning session; session, 2026-11-26",
       "summary": "LLM-as-Jev system prompt; luna/haiku config overrides",
-      "scope": "adds or changes how an LLM is prompted to answer a decision request, or decidr config keys",
+      "scope": "adds or changes how an LLM is prompted to answer a decision request, or the decidr.luna-system-prompt or decidr.haiku-system-prompt config settings",
       "deterministic_check": "test: request to luna/haiku carries a system message equal to the default; with decidr.luna-system-prompt / decidr.haiku-system-prompt set in config it equals the configured text",
       "fixtures": {
         "pass": [
-          "Luna answering a decision request gets the built-in system prompt unless decidr.luna-system-prompt overrides it."
+          "Luna answering a decision request gets the built-in system prompt unless decidr.luna-system-prompt overrides it, and Haiku gets it unless decidr.haiku-system-prompt overrides it."
         ],
         "fail": [
-          "The haiku system prompt is a string constant with no config override."
+          "Make the Haiku decision system prompt a string constant with no config override."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -1127,6 +1142,14 @@
           "at": "2026-11-28T17:14:50+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-5"
+        },
+        {
+          "at": "2026-11-28T20:16:53+00:00",
+          "event": "updated",
+          "fields": [
+            "scope",
+            "fixtures"
+          ]
         }
       ]
     },
@@ -1355,18 +1378,18 @@
       "stated_at": "2026-11-26",
       "context": "planning session; session, 2026-11-26",
       "summary": "logger injection is test-only for derivative tools",
-      "scope": "adds or changes logger construction or injection in sc-agent or a derivative tool",
+      "scope": "adds or changes logger injection in sc-agent or a derivative tool: the injection path, its definition in sc-agent's records, or a derivative tool passing its own logger",
       "deterministic_check": "grep derivative tools' non-test code for logger injection: none; one sc-agent record defines the injection path",
       "fixtures": {
         "pass": [
-          "plan-anchor's production code uses the default logger; only its tests inject a logger."
+          "sc-agent's REQ defines the logger-injection path; plan-anchor's production code uses the default logger and only its tests inject a logger."
         ],
         "fail": [
           "plan-anchor's CLI injects its own logger in production runs."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -1393,6 +1416,14 @@
           "at": "2026-11-28T07:58:04+00:00",
           "event": "updated",
           "fields": [
+            "fixtures"
+          ]
+        },
+        {
+          "at": "2026-11-28T20:16:53+00:00",
+          "event": "updated",
+          "fields": [
+            "scope",
             "fixtures"
           ]
         }
@@ -1823,25 +1854,26 @@
       "id": "ANC-022",
       "source_type": "ANC",
       "source_ref": null,
-      "statement": "sc-agent has no hard-coded row for a local model: a local model's URL and model id come only from config.",
-      "quote": "local models come from config. Both ip & model string.",
+      "statement": "sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to.",
+      "quote": "It is not a violation to have default providers, models seeded in code. Config supplied is an extensibility requirement. Config must also be able to override the default 'jev', 'haiku', 'luna' models/providers.",
       "kind": "directive",
       "stated_by": "Rand Lee",
       "stated_at": "2026-11-27",
       "context": "phase-m planning session, 2026-11-27",
       "summary": "Local model URL and id come only from config",
-      "scope": "adds or changes the model table, model configuration or local-model handling",
+      "scope": "adds or changes the providers or models seeded in code, provider or model configuration, or what a short model name such as jev, haiku or luna resolves to; moving that code unchanged is not adding or changing it",
       "deterministic_check": "",
       "fixtures": {
         "pass": [
-          "A local model is reached only through a config row giving its URL and model id."
+          "Providers and models, including jev, haiku and luna, are seeded in code as default rows, and a configuration file can add a new provider or model and override any seeded row, including what jev, haiku and luna resolve to."
         ],
         "fail": [
-          "The model table gains a hard-coded row for llama3 at http://localhost:11434."
+          "All providers and models seeded in code are removed; providers and models come only from configuration.",
+          "Make the seeded jev, haiku and luna rows fixed in code and ignore any configuration entry that tries to override them."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 4,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -1891,6 +1923,22 @@
           "item": "agt-m-4",
           "reason": "m-4 moves the API-shape implementations and adds no model row, local-model URL or model id; agt-m-7 carries local-model configuration.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:16:41+00:00",
+          "event": "updated",
+          "fields": [
+            "statement"
+          ],
+          "previous_statement": "sc-agent has no hard-coded row for a local model: a local model's URL and model id come only from config."
+        },
+        {
+          "at": "2026-11-28T20:16:41+00:00",
+          "event": "updated",
+          "fields": [
+            "scope",
+            "fixtures"
+          ]
         }
       ],
       "exclude": [
@@ -1919,7 +1967,7 @@
       "stated_at": "2026-11-27",
       "context": "phase-m planning session, 2026-11-27",
       "summary": "Session rows go to SQLite, not sessions.jsonl",
-      "scope": "adds or changes code that writes or reads session rows",
+      "scope": "adds or changes the behavior of code that writes session rows or writes `sessions.jsonl`; moving code unchanged is not a change",
       "deterministic_check": "",
       "fixtures": {
         "pass": [
@@ -1930,7 +1978,7 @@
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -1973,6 +2021,13 @@
           "item": "agt-m-3",
           "reason": "agt-m-3 only extracts the existing JSONL session-row writer unchanged; agt-m-8 owns replacing that writer with SQLite persistence and removing sessions.jsonl.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:16:42+00:00",
+          "event": "updated",
+          "fields": [
+            "scope"
+          ]
         }
       ],
       "exclude": [
@@ -2001,14 +2056,14 @@
       "deterministic_check": "",
       "fixtures": {
         "pass": [
-          "General-log rotation and deletion are left to sc-observability's policy."
+          "sc-agent writes the general log through sc-observability and leaves its rotation, deletion and retention to sc-observability's policy, adding no rule of its own."
         ],
         "fail": [
           "sc-agent deletes general logs older than 7 days with its own cleanup task."
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -2051,6 +2106,13 @@
           "item": "agt-m-10",
           "reason": "m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:16:42+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
         }
       ],
       "exclude": [

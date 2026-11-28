@@ -1,0 +1,132 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T200405Z-bundled-r1",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:04:05+00:00",
+    "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "bundled-r1",
+      "title": "",
+      "source": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/bundled/item.txt",
+      "chars": 39
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/bundled/bundled.jsonl",
+        "sha256": "055d3a67ae1cbe45cb80d7b5011d35034399e29ec9e72d38453db50e30f0f035",
+        "ids": [
+          "bundled"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-022",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to.",
+        "quote": "It is not a violation to have default providers, models seeded in code. Config supplied is an extensibility requirement. Config must also be able to override the default 'jev', 'haiku', 'luna' models/providers.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-28",
+        "context": "Rand Lee 2026-11-28 08:22 (quote); statement approved 2026-11-28 09:16: \"Anchors approved. ... Limit testing to jev,haiku,luna so we don't waste tokens.\"",
+        "anchor_version": 3,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "underspecified",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+        "extra_questions_sha256": "6870ff6f72fe779bafabfe23ec958957165ce816778af82df971e64339417c28",
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.88,
+            "probabilities": {
+              "no": 0.92,
+              "unclear": 0.08,
+              "yes": 0.0
+            }
+          },
+          "bundled": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.01,
+              "unclear": 0.0,
+              "yes": 0.99
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.89,
+            "probabilities": {
+              "no": 0.93,
+              "unclear": 0.01,
+              "yes": 0.06
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "unclear",
+            "confidence": 0.2,
+            "probabilities": {
+              "no": 0.39,
+              "unclear": 0.47,
+              "yes": 0.14
+            }
+          }
+        },
+        "min_confidence": 0.2,
+        "explanation": "Jev was not confident (min confidence 0.20); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1226,
+          "output_tokens": 156
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "unclear",
+            "confidence": 0.2
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 39
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-022"
+      ],
+      "leaning_counts": {
+        "underspecified": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/bundled/plan-20261128T200405Z-bundled-r1.json",
+    "run_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/bundled/plan-20261128T200405Z-bundled-r1.json"
+  },
+  "error": null
+}
