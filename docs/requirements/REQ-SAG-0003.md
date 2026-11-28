@@ -21,15 +21,9 @@ Definitions: sc-agent is the crates and CLIs of this repository. A CLI is one of
 - With no Logger injected, each CLI MUST write its general log to `~/.sc-agent/logs/<cli>.log.jsonl`.
 - When `<CLI>_LOG_ROOT` is set and non-empty, that CLI MUST use its value in place of `~/.sc-agent`.
 - When `<CLIENT>_LOG_ROOT` is set and not empty, the generated client MUST use that folder in place of `~/.sc-agent/` for its logs.
-- Session logs MUST be written under `~/.sc-agent/sessions/` (REQ-SAG-0005).
-- A session log MUST remain in `~/.sc-agent/sessions/` whatever its age.
-- A run log MUST remain in `~/.sc-agent/sessions/` whatever its age.
 
 **MUST NOT statements:**
 
-- sc-agent MUST NOT contain code that removes a general log.
-- sc-agent MUST NOT remove a session log.
-- sc-agent MUST NOT remove a run log.
 
 ### Rationale
 

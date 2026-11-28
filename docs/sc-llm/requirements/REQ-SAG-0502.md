@@ -34,5 +34,4 @@ Decision models are a small part of what sc-agent does.
 
 **Related:**
 
-- REQ-SAG-0101
 - REQ-SAG-0103

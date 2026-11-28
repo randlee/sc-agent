@@ -21,8 +21,6 @@
 - REQ-SAG-0003
 - REQ-SAG-0004
 - REQ-SAG-0005
-- REQ-SAG-0202
-- NFR-SAG-0001
 
 **Architecture Decisions:**
 
@@ -38,7 +36,7 @@ Session logs must be separable by repository, type of work and project, kept ind
 
 ### Decision
 
-For the MVP, session logs are JSONL under `<log_root>/sessions/<repo>/<agent_role>/<project>/` (ADR-SAG-0021). Later they load into a local SQLite database that syncs to a server for long-term storage. Every row carries its own `session_id`, `repo`, `project` and `agent_role`. All sessions of one repo, agent role and project are appended to one file in that directory; a project lasts under a day to several days.
+Session logs load into a local SQLite database.
 
 **Key Principles:**
 

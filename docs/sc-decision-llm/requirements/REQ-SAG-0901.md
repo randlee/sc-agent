@@ -23,8 +23,6 @@ Definitions: Decider mode uses a large language model, such as Haiku or Luna, to
 - In decider mode, answers from each covered model MUST conform to the required schema.
 - Each decision request MUST specify the required schema through the provider's structured-output feature.
 - If a provider response fails to match the required schema, the decision backend MUST return `decision.schema_mismatch`.
-- The covered model handling the decision request MUST pass the request's inputs to the provider.
-- If the provider rejects a request input, the decision backend MUST return the provider's error.
 
 ### Rationale
 

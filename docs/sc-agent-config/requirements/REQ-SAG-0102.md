@@ -25,7 +25,6 @@ Definitions: `sc-agent` is the program this record governs. The model table is t
 
 **MUST NOT statements:**
 
-- `sc-agent` MUST NOT branch on a catalog name.
 
 ### Rationale
 
@@ -47,5 +46,4 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
 **Related:**
 
-- REQ-SAG-0101
 - REQ-SAG-0103

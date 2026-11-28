@@ -73,4 +73,3 @@ Owner ruling (2026-11-21), Rand Lee: "Extra fields are fine, make sure adr doesn
 - REQ-SAG-0007
 - REQ-SAG-0017
 - REQ-SAG-0601
-- REQ-SAG-0602
