@@ -37,6 +37,27 @@ def run(name, command):
     return result.returncode == 0
 
 
+def mask_rust(text):
+    """Blank Rust comments and string/char literals, keeping newlines so line numbers hold."""
+    masked = list(text)
+    tokens = re.compile(r'''//[^\n]*|/\*|(?:b|c)?r(?P<hash>\#{0,255})".*?"(?P=hash)|"(?:\\.|[^"\\])*"|b?'(?:\\.|[^'\\\n])' ''', re.S | re.X)
+    offset = 0
+    while match := tokens.search(text, offset):
+        start, end = match.span()
+        if match.group() == "/*":
+            depth = 1
+            for marker in re.finditer(r"/\*|\*/", text[end:]):
+                depth += 1 if marker.group() == "/*" else -1
+                if depth == 0:
+                    end += marker.end()
+                    break
+            else:
+                end = len(text)
+        masked[start:end] = ["\n" if char == "\n" else " " for char in text[start:end]]
+        offset = end
+    return "".join(masked)
+
+
 rust = sorted(p for p in SOURCE.rglob("*.rs") if not set(p.relative_to(SOURCE).parts) & {"target", ".git"})
 check("Rust sources", [] if rust else ["replacement Rust source does not exist"])
 # This report is advisory: an over-limit crate must not fail a sprint.
@@ -54,6 +75,12 @@ check("forbidden architecture", (
     f"{p.relative_to(ROOT)}:{i}: {match.group()}"
     for p in rust for i, line in enumerate(p.read_text().splitlines(), 1)
     for match in re.finditer(r"\b(?:Transport|Clock|CancelToken|Catalog)\b|\btrait\s+(?!(?:Decision|Llm)\b)|\bpub\s+use\b", line)
+))
+check("data-only constants", (
+    f"{p.relative_to(ROOT)}:{i}: {match.group()}"
+    for p in sorted(SOURCE.glob("crates/*/src/constants.rs"))
+    for i, line in enumerate(mask_rust(p.read_text()).splitlines(), 1)
+    for match in re.finditer(r"\bfn\b|\bimpl\b|\bmod\b|macro_rules!|include!", line)
 ))
 # The only permitted builder use is in the default_logger function.
 check("logger builder", (
