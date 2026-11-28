@@ -56,7 +56,7 @@ A crate depends only on crates in lower layers. Inside layer 1 a crate depends o
 **Key Principles:**
 
 - A crate depends only on lower layers.
-- The provider is chosen in one place, `sc-agent`.
+- The provider is chosen in one place, `sc-agent-config`.
 
 ### Rationale
 
