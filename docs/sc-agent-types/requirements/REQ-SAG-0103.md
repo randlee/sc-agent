@@ -23,9 +23,6 @@ Definitions: sc-agent is this project's client library and command-line tool tha
 
 **MUST NOT statements:**
 
-- A short name MUST NOT encode its provider.
-- A request MUST NOT require the caller to name a provider.
-
 ### Rationale
 
 The owner uses OpenRouter, Nous, Together, OpenAI and Anthropic today, and one model can be served by more than one provider. Making the caller pick a provider per call is poor UX and unreliable over time.

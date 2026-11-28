@@ -18,7 +18,7 @@ Definitions: LLM means large language model. A provider is the service a request
 
 **MUST statements:**
 
-- sc-agent MUST be able to send a request to any LLM a configured provider serves, not only decision models.
+- sc-agent MUST be able to send a request to any LLM a configured provider serves.
 
 ### Rationale
 

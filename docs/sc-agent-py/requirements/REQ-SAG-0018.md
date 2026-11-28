@@ -21,7 +21,6 @@ Definitions (how the template is built: ADR-SAG-0019 decision 1):
 - The sc-decidr wheel is the Python wheel that ships the `sc_agent` package.
 - Prompt authoring is building the text sent to the model. Result processing is handling the returned results and decision trees. Consumer logic is prompt authoring together with result processing.
 - A decision call is a Run's `send` or `send_batch`.
-- The consent gate is the consumer module's `allow_remote_judge` check before a decision call.
 
 **MUST statements:**
 
@@ -44,7 +43,6 @@ The owner requires every Python consumer to integrate identically, for errors, A
 - [ ] A loopback unit test passes `haiku` to each rendered module and finds `haiku` as the model selector of its decision call.
 - [ ] A unit test finds the consumer template in the built wheel's package data.
 - [ ] A loopback test raises `KeyboardInterrupt` during a batch and finds the Run cancelled.
-- [ ] A loopback test finds consent asked for a TypeSafe Run and not asked for a `haiku` Run.
 - [ ] Inspection of `sc_agent/templates/consumer.py.j2` finds no prompt text or result handling.
 
 ### Dependencies

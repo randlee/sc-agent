@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: JSON is JavaScript Object Notation (RFC 8259). JSONL is newline-delimited JSON: one JSON object per line. A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the JSONL file `sessions.jsonl`, and its run log is the JSONL file `runs.jsonl` in the same directory. A session row is the one line of a session log that records one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel). A Run is the context object through which every query is sent (ADR-SAG-0019 decision 14). A link record is the one line of a run log that ties a Run to the session row that answered one of its queries.
+Definitions: JSON is JavaScript Object Notation (RFC 8259). JSONL is newline-delimited JSON: one JSON object per line. A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the session rows in the repository's SQLite database. A session row is the record of one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel). A Run is the context object through which every query is sent (ADR-SAG-0019 decision 14). A link record is the one line of a run log that ties a Run to the session row that answered one of its queries.
 
 **MUST statements:**
 
@@ -32,13 +32,12 @@ Every successfully answered query from every tool lands in the session log, whil
 
 **Acceptance Criteria:**
 
-- [ ] Every line of the `sessions.jsonl` that three sends write parses as one JSON object.
-- [ ] Three sends with `repo` `github.com/randlee/sc-agent`, `agent_role` `rust-developer` and `project` `phase-b` add three rows to one `sessions.jsonl`.
-- [ ] One Python `sc_agent.send` adds one row to a `sessions.jsonl` under `<log_root>/sessions/`.
-- [ ] A `decidr` CLI send with `repo` `github.com/randlee/sc-agent`, `agent_role` `rust-developer` and `project` `phase-b` adds one row to `sessions.jsonl`.
+- [ ] Three sends with `repo` `github.com/randlee/sc-agent`, `agent_role` `rust-developer` and `project` `phase-b` add three rows.
+- [ ] One Python `sc_agent.send` adds one row.
+- [ ] A `decidr` CLI send with `repo` `github.com/randlee/sc-agent`, `agent_role` `rust-developer` and `project` `phase-b` adds one row.
 - [ ] A query sent four times after three busy responses adds one row.
-- [ ] A send that fails with a 401 adds no row to `sessions.jsonl`.
-- [ ] A batch of 3 through a Run adds 3 link records to `runs.jsonl` in the same directory.
+- [ ] A send that fails with a 401 adds no row.
+- [ ] A batch of 3 through a Run adds 3 link records to `runs.jsonl`.
 
 ### Dependencies
 

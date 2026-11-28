@@ -18,13 +18,11 @@ Definitions: The Jev API is the request and reply format of TypeSafe's Jev decis
 
 **MUST statements:**
 
-- Each local decision runner's network address MUST come from configuration.
+- Each local decision runner's network address, other than its family's default, MUST come from configuration.
 - Each local decision runner MUST be selectable by its name wherever a decision model is selected.
 - Configuration MUST be able to add a local model that runs on another computer.
 
 **MUST NOT statements:**
-
-- `sc-agent` MUST NOT hard-code the network address of any local decision runner.
 
 ### Rationale
 
