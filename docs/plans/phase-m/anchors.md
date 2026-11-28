@@ -39,6 +39,8 @@ Intent: `docs/plans/phase-m/intent.md`
 | ANC-031 | locked | Tool results are stored in SQLite | 2026-11-27 |
 | ANC-032 | locked | fix stray backslash in scope text | 2026-11-27 |
 | ANC-033 | locked | resumed decision session becomes an LLM session | 2026-11-27 |
+| ANC-034 | locked | API key goes only to its own provider | 2026-11-28 |
+| ANC-035 | locked | code knows local families, config supplies models | 2026-11-28 |
 
 ## ANC-001
 
@@ -784,3 +786,39 @@ Beads: anchor `agt-kkxs`, plan questions `agt-kkxs.1`, dev questions `agt-kkxs.2
 Fixtures:
 - pass: Running `--resume` on a decision session continues it as an LLM session.
 - fail: Running `--resume` on a decision session continues it as a decision session.
+
+## ANC-034
+
+Anchor: An API key must be sent only to the provider it is configured for; a model moved to another provider must use that provider's key.
+
+> No key leakage allowed.
+
+Said by Rand Lee, phase-m planning session; Rand 2026-11-28 08:29, approved 09:16, 2026-11-28. Status: locked. Version 2.
+
+Summary: API key goes only to its own provider
+
+Scope: adds or changes which API key is sent with a request to a provider, how a provider's key is configured or looked up, or moves a model to another provider
+
+Beads: anchor `agt-r144`, plan questions `agt-r144.1`, dev questions `None`
+
+Fixtures:
+- pass: A model moved from provider A to provider B is sent with provider B's configured API key, and provider A's key is never sent to provider B.
+- fail: A model moved from provider A to provider B keeps sending provider A's API key.
+
+## ANC-035
+
+Anchor: Code must name the local model families `laya` and `decider` and no specific local model; which models are available, their model strings, and any host or port other than a family's default must come from configuration.
+
+> laya/decider are not specific models, they are model families rust knows about.
+
+Said by Rand Lee, phase-m planning session; Rand 2026-11-28 08:45, approved 09:16, 2026-11-28. Status: locked. Version 2.
+
+Summary: code knows local families, config supplies models
+
+Scope: adds or changes code or seeded data that names a local model family (laya, decider) or a local model, or sets where a local model's model string, host or port comes from
+
+Beads: anchor `agt-um8f`, plan questions `agt-um8f.1`, dev questions `None`
+
+Fixtures:
+- pass: Code names only the local model families laya and decider; the available local models, their model strings, and any non-default host or port are read from configuration.
+- fail: Code hard-codes the local model decider-4b-v2.1 and its model string.
