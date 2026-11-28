@@ -1,0 +1,26 @@
+diff --git a/docs/requirements/REQ-SAG-0011.md b/docs/requirements/REQ-SAG-0011.md
+index 0beead6e..ac64cadc 100644
+--- a/docs/requirements/REQ-SAG-0011.md
++++ b/docs/requirements/REQ-SAG-0011.md
+@@ -14,7 +14,7 @@
+ 
+ ### Requirement Statement
+ 
+-Definitions: `decidr` is the decision CLI, and `sc-agent-py` is the Python wheel that holds the decidr API. An interrupt is Ctrl-C, SIGINT or SIGTERM delivered to `decidr`, or a `KeyboardInterrupt` raised in Python while `sc-agent-py` is running. The session log is the session rows in the repository's SQLite database, one for each request sent to a model (REQ-SAG-0005). A batch is the set of requests sent by one `decidr` command or one `sc-agent-py` call. The Python call is the `sc-agent-py` call that sent the batch. An unfinished request is a request of the batch that has no result when the interrupt arrives. `decision.cancelled` is the error id given to a cancelled request.
++Definitions: `decidr` is the decision CLI, and `sc-agent-py` is the Python wheel that holds the decidr API. An interrupt is Ctrl-C, SIGINT or SIGTERM delivered to `decidr`, or a `KeyboardInterrupt` raised in Python while `sc-agent-py` is running. The session log is the session rows in the repository's SQLite database, one for each request that succeeded (REQ-SAG-0005). A batch is the set of requests sent by one `decidr` command or one `sc-agent-py` call. The Python call is the `sc-agent-py` call that sent the batch. An unfinished request is a request of the batch that has no result when the interrupt arrives. `decision.cancelled` is the error id given to a cancelled request.
+ 
+ **MUST statements:**
+ 
+diff --git a/docs/sc-agent-py/adr/ADR-SAG-0019.md b/docs/sc-agent-py/adr/ADR-SAG-0019.md
+index 90cc9716..fba46cb1 100644
+--- a/docs/sc-agent-py/adr/ADR-SAG-0019.md
++++ b/docs/sc-agent-py/adr/ADR-SAG-0019.md
+@@ -70,7 +70,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
+ 
+ 7. **Per-run limits: `timeout_secs` and `workers`.** A Run takes an optional timeout and worker count, for that Run's calls only (`--timeout-secs` and `--workers` on the CLI); `None` means the configured value, and every send, resends included, gets the full timeout. REQ-SAG-0702 holds the rules.
+ 
+-8. **`send_batch` returns one result per request, each with its input position**, while `on_result` still receives each line as it finishes (REQ-SAG-0702).
++8. **`send_batch` returns one result per request** (REQ-SAG-0701), while `on_result` still receives each line as it finishes (REQ-SAG-0702).
+ 
+ 11. **sitr is an optional, separate section of the consumer template.** It uses `sc_agent.sitr` only (ADR-SAG-0005, ADR-SAG-0021) and is kept separate from the decision call: extraction runs outside the decision path, and its output feeds the consumer's prompt authoring. In this phase one offline test shows extraction output reaching a dry-run request.
+ 
