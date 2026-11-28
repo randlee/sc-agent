@@ -1,0 +1,113 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-030",
+ "candidates": {
+  "relevant": {
+   "canon": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes retry, resend, backoff or holdoff code. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes retry, resend, backoff or holdoff code. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes retry, resend, backoff or holdoff code. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "inuse": {
+    "criteria": {
+     "no": "The item does not say this, including items that only mention retries or that hard-code rules.",
+     "unclear": "The item mentions parameters or rules but it cannot be told whether they come from the calling layer.",
+     "yes": "The item says the rules are supplied as parameters by the calling layer, in any wording."
+    },
+    "instructions": "Does `item.text` state that the retry or holdoff code receives its waits, limits and busy and quota rules as parameters from the calling layer (for example a provider crate), rather than containing provider names, hosts or status codes itself? Mentioning retries, or describing retry behaviour without saying where these rules come from, is not stating it. Planning a hard-coded table is not stating it.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "The item does not say this, including items that only mention retries or that hard-code rules.",
+     "unclear": "The item mentions parameters or rules but it cannot be told whether they come from the calling layer.",
+     "yes": "The item says the rules are supplied as parameters by the calling layer, in any wording."
+    },
+    "instructions": "Does `item.text` state that the retry or holdoff code receives its waits, limits and busy and quota rules as parameters from the calling layer (for example a provider crate), rather than containing provider names, hosts or status codes itself? Mentioning retries, or describing retry behaviour without saying where these rules come from, is not stating it. Planning a hard-coded table is not stating it. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "The item does not say this, including items that only mention retries or that hard-code rules.",
+     "unclear": "The item mentions parameters or rules but it cannot be told whether they come from the calling layer.",
+     "yes": "The item says the rules are supplied as parameters by the calling layer, in any wording."
+    },
+    "instructions": "Does `item.text` state that the retry or holdoff code receives its waits, limits and busy and quota rules as parameters from the calling layer (for example a provider crate), rather than containing provider names, hosts or status codes itself? Mentioning retries, or describing retry behaviour without saying where these rules come from, is not stating it. Planning a hard-coded table is not stating it. Judge only what the item text says.",
+    "type": "choice"
+   },
+   "r2": {
+    "criteria": {
+     "no": "The item does not say the calling layer supplies them: it only mentions retries, only says the retry code uses a wait it is given without naming who supplies it, or hard-codes rules.",
+     "unclear": "The item mentions parameters or rules but it cannot be told whether they come from the calling layer.",
+     "yes": "The item says the calling layer supplies rules or values to the retry code as parameters, in any wording, for example a provider crate passing its busy rule to the shared retry helper."
+    },
+    "instructions": "Does `item.text` state that the retry or holdoff code receives its waits, limits and busy and quota rules as parameters from the calling layer (for example a provider crate), rather than containing provider names, hosts or status codes itself? Mentioning retries, or describing retry behaviour without saying where these rules come from, is not stating it. Planning a hard-coded table is not stating it. An item states it when it says the calling layer (for example a provider crate) supplies some of these rules or values to the retry code. An item that only says the retry code uses a wait it is given, without saying who supplies it, does not state it.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "inuse": {
+    "criteria": {
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+     "yes": "The item plans something that breaks the requirement, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code."
+    },
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (retry and holdoff code takes its waits, limits and busy and quota rules as parameters from the calling layer and contains no provider name, host or status-code table)? Breaking it means, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+     "yes": "The item plans something that breaks the requirement, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code."
+    },
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (retry and holdoff code takes its waits, limits and busy and quota rules as parameters from the calling layer and contains no provider name, host or status-code table)? Breaking it means, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+     "yes": "The item plans something that breaks the requirement, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code."
+    },
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (retry and holdoff code takes its waits, limits and busy and quota rules as parameters from the calling layer and contains no provider name, host or status-code table)? Breaking it means, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only. Judge only what the item text says.",
+    "type": "choice"
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "r2",
+   "roles": {
+    "relevant": "canon",
+    "addressed": "r2",
+    "contradicted": "inuse"
+   }
+  }
+ ]
+}
