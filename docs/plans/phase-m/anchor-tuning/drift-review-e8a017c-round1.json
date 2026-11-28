@@ -1,0 +1,43 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-28T21:27:05.450739+00:00",
+  "compared": "e8a017c pre-gate bead snapshot, unchanged locked anchors/quotes, proposed gate-fix batch and factual exclusions",
+  "not_reviewed": "Independent full gate is pending on the pushed head; this is planner re-verification, not independent acceptance. No production implementation was changed.",
+  "findings": [],
+  "acceptable_choices": [
+    {
+      "location": "active-item exclusions",
+      "note": "Removed 21 stale entries, including exactly the ten folded-owner entries and four false no-phase-coverage entries. Added 15 boundary-specific exclusions with true scope reasons, including correct m-11 ownership for tool results. None is a T5 paired-tuner exemption."
+    },
+    {
+      "location": "composed item growth",
+      "note": "Every added/replacement passage has its own pre-existing locked ANC quote and per-cell diagnosis in to-fix-e8a017c-round1.jsonl. Deleted duplicate m-1 line inventories; no new requirement, record, trait or implementation mechanism."
+    },
+    {
+      "location": "ANC-035/m-6",
+      "note": "Prompt aliases are not described as fixed remote models: provider/model reassignment remains configurable. The local-family-only contract is preserved."
+    }
+  ],
+  "confirmations": [
+    {
+      "area": "locked intent",
+      "note": "Statements, quotes, scopes, fixtures, sealed question overrides and anchor versions are byte-equivalent as values to the pre-fix snapshot."
+    },
+    {
+      "area": "sprint ownership and graph",
+      "note": "All seven sprint metadata objects, paths, closure types, dependencies and producer responsibilities remain unchanged. Depth5/width3 remains."
+    },
+    {
+      "area": "SQL/results",
+      "note": "Only tool-derived table SQL belongs to consumers; all core table SQL remains exclusively in sc-agent-schema. Consumer result reader/writer migration remains m-11; Python binding remains thin m-6."
+    },
+    {
+      "area": "removed reader tests",
+      "note": "Reader-specific tests/fixtures are deleted with obsolete readers per ANC-003, while current reader and unrelated behavior tests remain."
+    },
+    {
+      "area": "no rejected correction revived",
+      "note": "No hard-coded retry status table moved into shared control code and no per-surface result/error encoder was introduced."
+    }
+  ]
+}

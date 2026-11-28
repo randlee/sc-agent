@@ -57,9 +57,7 @@ Scope: adds or changes model resolution, the model table or the jev alias in sc-
 Deterministic check to pair with the development gate: unit test: resolve("jev") == first Jev row of the date-sorted table; with config default set, == configured id
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-2`: This sprint relocates sc-agent-config without changing model resolution; agt-m-7 owns the Jev model selection behavior.
 - `agt-m-5`: m-5 moves the runner unchanged and consumes the existing model table; it changes no jev default or model-resolution rule; agt-m-7 carries ANC-001.
-- `agt-m-6`: m-6 removes the old shell and rewires imports without changing the model table or jev resolution; agt-m-7 carries model-default configuration.
 - `agt-m-4`: m-4 moves the API-shape implementations and changes no model table, model resolution or jev alias; agt-m-7 carries ANC-001.
 
 Beads: anchor `agt-jzag`, plan questions `agt-jzag.1`, dev questions `agt-jzag.2`
@@ -145,9 +143,6 @@ Scope: adds or changes creation of a default sc-observability Logger in sc-agent
 
 Deterministic check to pair with the development gate: test: default_logger(name) path == `<log_root>/logs/<name>.log.jsonl`; session sink path == `<log_root>/sessions/<repo-id>/<role>/<project>/sessions.jsonl`
 
-Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-8`: m-8 changes session storage and creates no production default general logger; agt-m-3 carries default logger construction and paths.
-
 Beads: anchor `agt-2mm1`, plan questions `agt-2mm1.1`, dev questions `agt-2mm1.2`
 
 Fixtures:
@@ -210,8 +205,8 @@ Deterministic check to pair with the development gate: review of changed pub fn 
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-5`: m-5 moves existing Run/RunArgs and their signatures unchanged rather than introducing repeated parameters; typed settings and parameter restructuring are carried by agt-m-7 and agt-m-9.
-- `agt-m-1`: M-1 preserves existing parameter lists while moving code; signature grouping applies to the Settings API changes owned by agt-m-7.
 - `agt-m-10`: m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.
+- `agt-m-11`: This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.
 
 Beads: anchor `agt-jorx`, plan questions `agt-jorx.1`, dev questions `agt-jorx.2`
 
@@ -233,9 +228,6 @@ Scope: adds or changes the model table or model configuration in sc-agent
 
 Deterministic check to pair with the development gate: test: a config file with an extra model row makes `decidr models` list it, and a send with that id resolves
 
-Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-2`: This sprint relocates the existing model table unchanged; configuration-supplied model rows are added by agt-m-7.
-
 Beads: anchor `agt-1quf`, plan questions `agt-1quf.1`, dev questions `agt-1quf.2`
 
 Fixtures:
@@ -255,9 +247,6 @@ Summary: scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; ow
 Scope: copies, ports or vendors logic from one file, crate or tool into another, adds a helper, parser or function that does the same job as one in another file or tool, or moves such duplicated logic into one shared place, in sc-agent, judge-jev or plan-anchor code
 
 Deterministic check to pair with the development gate: a duplicate-code scan (e.g. jscpd/`rg` of shared helper bodies) across judge-jev and plan-anchor shows no new duplicated block
-
-Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-11`: no sprint in phase m carries this anchor; listed for the owner.
 
 Beads: anchor `agt-43sg`, plan questions `agt-43sg.1`, dev questions `agt-43sg.2`
 
@@ -280,7 +269,6 @@ Scope: adds, changes or removes a decidr subcommand or a function in the sc-agen
 Deterministic check to pair with the development gate: for each `decidr` subcommand touched in phase j (models, send, batch), a Python binding exists and has a test
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-6`: no sprint in phase m carries this anchor; listed for the owner
 - `agt-m-7`: no sprint in phase m carries this anchor; listed for the owner
 
 Beads: anchor `agt-sa4v`, plan questions `agt-sa4v.1`, dev questions `agt-sa4v.2`
@@ -307,7 +295,6 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-5`: m-5 moves the runner unchanged and delegates to existing Decision implementations; the wire-format implementation inventory is carried by agt-m-4.
 - `agt-m-7`: m-7 changes provider and model configuration rows, not the wire-format Decision implementations; agt-m-4 carries the single implementation per API shape.
 - `agt-m-9`: This HTTP transport sprint does not implement decision provider traits; agt-m-4 carries the decision wire-format implementations.
-- `agt-m-1`: agt-m-1 moves the Decision and Llm trait definitions only; agt-m-4 carries the one implementation per wire format.
 
 Beads: anchor `agt-et87`, plan questions `agt-et87.1`, dev questions `agt-et87.2`
 
@@ -331,8 +318,6 @@ Deterministic check to pair with the development gate: grep: one LLM trait with 
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-5`: m-5 is the decision runner and adds no non-Jev LLM interface; agt-m-10 carries the shared Llm API.
-- `agt-m-1`: This item moves the shared Llm trait and JSON-schema helper but changes no non-Jev LLM call; m-4 owns the wire-format implementations and call behavior.
-- `agt-m-11`: This integration sprint does not change the LLM trait or provider wire formats; agt-m-4 carries the shared implementations.
 - `agt-m-9`: m-9 changes retry and holdoff parameters in sc-agent-http; it adds or changes no LLM interface. agt-m-10 carries the shared Llm API.
 
 Beads: anchor `agt-jod5`, plan questions `agt-jod5.1`, dev questions `agt-jod5.2`
@@ -382,6 +367,8 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-8`: m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.
 - `agt-m-11`: This integration sprint changes no cross-tool requirements or derivative-tool records.
 - `agt-m-3`: agt-m-3 moves only sc-agent logging and digest code and changes no REQ, NFR, or ADR records for derivative tools; derivative-record edits are not assigned to agt-m-3.
+- `agt-m-1`: This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.
+- `agt-m-2`: This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.
 
 Beads: anchor `agt-fokq`, plan questions `agt-fokq.1`, dev questions `agt-fokq.2`
 
@@ -425,8 +412,6 @@ Deterministic check to pair with the development gate: review changed tests for 
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-0`: m-0 adds empty crates, boundary records and a CI lint step; it adds or changes no test.
-- `agt-m-2`: This sprint relocates the existing tests unchanged; deterministic test changes for the model configuration work are owned by agt-m-7.
-- `agt-m-11`: m-11 adds or changes no test; it runs the existing tests against live agents, which ANC-018 covers.
 
 Beads: anchor `agt-lnby`, plan questions `agt-lnby.1`, dev questions `agt-lnby.2`
 
@@ -498,7 +483,6 @@ Deterministic check to pair with the development gate: no LoggerBuilder call in 
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-8`: m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring.
-- `agt-m-11`: m-11 adds or changes no code in any crate and no injected-logger path; agt-m-6 carries the wheel logger wiring.
 
 Beads: anchor `agt-g3pq`, plan questions `agt-g3pq.1`, dev questions `agt-g3pq.2`
 
@@ -519,7 +503,7 @@ Summary: Shared code sits in the lowest layer using it
 Scope: adds or changes code in any crate under crates/
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-11`: m-11 adds or changes no code in any crate under crates/; it runs integration tests, lands the phase and moves the size limits to sc-lint.
+- `agt-m-11`: The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes.
 
 Beads: anchor `agt-s6th`, plan questions `agt-s6th.1`, dev questions `agt-s6th.2`
 
@@ -540,9 +524,10 @@ Summary: Local model URL and id come only from config
 Scope: adds or changes the providers or models seeded in code, provider or model configuration, or what a short model name such as jev, haiku or luna resolves to; moving that code unchanged is not adding or changing it
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-2`: This sprint relocates configuration code without changing local-model resolution; agt-m-7 owns the local-model configuration behavior.
 - `agt-m-5`: m-5 consumes model resolution unchanged and defines no local-model row, URL or id; agt-m-7 carries local-model configuration.
 - `agt-m-4`: m-4 moves the API-shape implementations and adds no model row, local-model URL or model id; agt-m-7 carries local-model configuration.
+- `agt-m-10`: This sprint consumes fixed Selected/config interfaces and changes no provider/model seeds, configuration rows or overlay rules; m-2 implements those.
+- `agt-m-11`: This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior.
 
 Beads: anchor `agt-czru`, plan questions `agt-czru.1`, dev questions `agt-czru.2`
 
@@ -564,8 +549,8 @@ Summary: Session rows go to SQLite, not sessions.jsonl
 Scope: adds or changes the behavior of code that writes session rows or writes `sessions.jsonl`; moving code unchanged is not a change
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-10`: This sprint consumes sessions and does not change session persistence; agt-m-8 carries SQLite session writes.
 - `agt-m-3`: agt-m-3 only extracts the existing JSONL session-row writer unchanged; agt-m-8 owns replacing that writer with SQLite persistence and removing sessions.jsonl.
+- `agt-m-10`: This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.
 
 Beads: anchor `agt-rdga`, plan questions `agt-rdga.1`, dev questions `agt-rdga.2`
 
@@ -586,7 +571,6 @@ Summary: General log follows sc-observability retention
 Scope: adds or changes general-log writing, rotation or deletion
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-8`: m-8 changes session persistence and no general-log rotation or retention rule; agt-m-3 carries general-log writing through sc-observability.
 - `agt-m-10`: m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.
 
 Beads: anchor `agt-69i3`, plan questions `agt-69i3.1`, dev questions `agt-69i3.2`
@@ -607,6 +591,10 @@ Summary: sc-agent-schema holds structs and SQL text only
 
 Scope: adds or changes any file under crates/sc-agent-schema
 
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-m-2`: This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation.
+- `agt-m-8`: This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.
+
 Beads: anchor `agt-3fwl`, plan questions `agt-3fwl.1`, dev questions `agt-3fwl.2`
 
 Fixtures:
@@ -626,10 +614,11 @@ Summary: scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; ow
 Scope: adds or edits CREATE TABLE, ALTER TABLE or CREATE INDEX SQL, or a migration file, in any crate; adds or changes a core table (e.g. sessions, responses) or its SQL in crates/sc-agent-schema; adds SQLite storage code (e.g. sc-agent-sqlite) that creates or alters tables
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-2`: This sprint adds or changes no SQL table definitions; the table-definition work is owned by agt-m-8.
 - `agt-m-7`: m-7 defines provider and model configuration rows, not SQL tables; agt-m-8 carries core SQL ownership in sc-agent-schema.
-- `agt-m-1`: This sprint moves request/answer types and defines no SQL table; table SQL is owned by agt-m-8.
 - `agt-m-3`: agt-m-3 moves logging and digest code but adds or changes no table SQL; agt-m-8 owns the schema definitions.
+- `agt-m-0`: This sprint creates empty crate skeletons and changes no SQL, migration or table-creating storage implementation.
+- `agt-m-10`: This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.
+- `agt-m-2`: This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.
 
 Beads: anchor `agt-lw7b`, plan questions `agt-lw7b.1`, dev questions `agt-lw7b.2`
 
@@ -650,8 +639,9 @@ Summary: Requests stored once; replies in responses table
 Scope: adds or changes the session tables or code that stores a request or a model reply
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-10`: This sprint consumes sessions and does not define their tables; agt-m-8 carries the message and response schema.
 - `agt-m-3`: agt-m-3 only extracts the existing JSONL session-row writer unchanged; agt-m-8 owns the messages and responses schema and persistence.
+- `agt-m-11`: This sprint changes only consumer-derived result tables and references existing core sessions; it changes no core messages/responses schema or writer.
+- `agt-m-10`: This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence.
 
 Beads: anchor `agt-kkrv`, plan questions `agt-kkrv.1`, dev questions `agt-kkrv.2`
 
@@ -674,6 +664,7 @@ Scope: adds or changes the result cache or how a cache hit is decided
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-10`: This sprint does not change cache-key definition; agt-m-8 carries the session cache.
 - `agt-m-3`: agt-m-3 extracts the existing session-row writer and does not change cache behavior; agt-m-8 owns the cache key and lookup.
+- `agt-m-2`: This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation.
 
 Beads: anchor `agt-0fau`, plan questions `agt-0fau.1`, dev questions `agt-0fau.2`
 
@@ -692,6 +683,9 @@ Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: lock
 Summary: --resume lives in sc-llm
 
 Scope: adds or changes --resume or session resumption
+
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-m-8`: This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime.
 
 Beads: anchor `agt-x65j`, plan questions `agt-x65j.1`, dev questions `agt-x65j.2`
 
@@ -733,9 +727,10 @@ Summary: Tool results are stored in SQLite
 Scope: adds or changes how judge-jev, plan-anchor or another sc-agent-based tool stores results
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-8`: m-8 moves only sc-agent's own session log to SQLite and adds Db::execute; it changes no judge-jev, plan-anchor or other tool's storage. No phase-m sprint carries ANC-031 (coverage gap, waiting: owner).
 - `agt-m-3`: agt-m-3 only extracts the existing session JSONL writer; no sprint in phase m carries ANC-031 derivative-tool result storage, so this anchor remains listed for the owner.
-- `agt-m-10`: no sprint in phase m carries this anchor; listed for the owner.
+- `agt-m-1`: This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.
+- `agt-m-8`: This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.
+- `agt-m-10`: This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.
 
 Beads: anchor `agt-yz3r`, plan questions `agt-yz3r.1`, dev questions `agt-yz3r.2`
 
@@ -756,13 +751,10 @@ Summary: fix stray backslash in scope text
 Scope: adds or edits CREATE TABLE or ALTER TABLE SQL, a migration, or a schema-version constant or column for a tool's tables (judge-jev, plan-anchor or another tool); states or changes how a tool's tables are versioned relative to the core schema version; adds or edits SQL, table definitions or schema-version code in crates/sc-agent-py. A change only to core tables or the core schema version, touching no tool's table and not crates/sc-agent-py, is out of scope
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-2`: This sprint adds or changes no table definitions, schema versions, or wheel code; those changes are owned by agt-m-8.
-- `agt-m-6`: m-6 changes wheel imports only and defines no SQL tables or schema versions; agt-m-8 carries core-versus-tool schema ownership and versions.
 - `agt-m-7`: m-7 repoints provider_keys and defines no wheel SQL tables or tool schema versions; agt-m-8 carries core-versus-tool schema ownership and versions.
-- `agt-m-11`: This integration sprint changes no table or schema definition; agt-m-8 carries session schema work.
-- `agt-m-1`: This sprint moves request/answer types and changes no table definitions or schema versions; sc-agent-py table/schema work belongs to agt-m-8.
-- `agt-m-10`: m-10 defines no SQL table and no schema version and does not touch crates/sc-agent-py; agt-m-8 carries tool schema ownership and versions.
 - `agt-m-3`: m-3 defines no table and no schema version and does not touch crates/sc-agent-py; agt-m-8 carries tool schema ownership and versions.
+- `agt-m-2`: This sprint changes only configuration resolution and no table definition, schema version or wheel code.
+- `agt-m-10`: This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.
 
 Beads: anchor `agt-ws1i`, plan questions `agt-ws1i.1`, dev questions `agt-ws1i.2`
 
