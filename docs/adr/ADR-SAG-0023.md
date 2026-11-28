@@ -43,87 +43,62 @@ Session logging, cache lookup and tool results share a repository database. A su
 ### Decision
 
 - Each repository has one SQLite database for session rows and tool results. sc-agent writes session rows through `sc-agent-sqlite`. This replaces `sessions.jsonl` and separate JSON or JSONL tool-result stores (ANC-023, ANC-031).
-- `messages` stores one request per SHA-256. `responses` contains successful model replies that reference those requests. Failed calls go to the general log and create no session row. Each response carries the repository, project, role, tool and session identity (ANC-027, REQ-SAG-0004, REQ-SAG-0005, ADR-SAG-0019).
-- The cache matches request SHA-256 and requested model alone (ANC-028).
+- `messages` stores one request per SHA-256. `responses` stores one row per successful reply, including the query identity. Failed calls go to the general log and create no session row (ANC-027, REQ-SAG-0004, REQ-SAG-0005).
+- Each tool declares its own tables and schema version, independently of the core and other tools. The Python wheel contains no table definitions. Before schema 1.0, a reader rejects any version other than the version it writes. Removing a compatibility reader also removes its tests (ANC-002, ANC-003, ANC-032).
 - Literal core table SQL lives only in `sc-agent-schema`. That crate has no SQLite dependency or upgrade code (ANC-025, ANC-026).
-- Each tool declares its own schema version and tables, independently of the core and of other tools. The wheel contains no table definitions. Before schema 1.0, a reader rejects a schema version other than the writer's current version. When a compatibility reader is removed, its tests are removed with it (ANC-002, ANC-003, ANC-032).
-- A database lock wait is bounded and cancellable. A lock that remains held after the wait produces a typed lock error. The wait uses no sleep function (L2-43, REQ-SAG-0010).
+- A database lock wait is bounded and cancellable. If the lock remains held at the limit, the operation returns a typed lock error. The wait uses no sleep function (L2-43, REQ-SAG-0010).
 
 **Proposed physical schema**
 
-Use `<repository-root>/.sc/sc-agent/sessions.sqlite3` (L2-58), SQLite WAL on a local filesystem and a cancellable lock-wait limit of 5 seconds per operation. Use foreign-key enforcement. The initial core schema version is `0.1.0`. A tool registers a stable owner name, its current schema version and its own table-creation SQL through the SQLite boundary. The core is registered as `sc-agent`. Register a new owner's tables and version atomically. Reject a version mismatch before reading or writing its rows. No pre-1.0 upgrade is proposed.
+Use `<repository-root>/.sc/sc-agent/sessions.sqlite3` (L2-58), WAL on a local filesystem, a cancellable five-second lock-wait limit per operation and foreign-key enforcement. The initial core version is `0.1.0`.
 
-`messages`
+Three tables hold product data. `schema_versions` is a fourth physical table for version metadata only.
+
+`messages` (decision-question)
 
 | Column | Type | Null | Key |
 | --- | --- | --- | --- |
 | request_sha256 | TEXT | No | Primary |
 | request_json | TEXT | No | |
 
-`responses`
+`responses` (decision-answer)
 
 | Column | Type | Null | Key |
 | --- | --- | --- | --- |
 | insert_seq | INTEGER | No | Primary |
 | session_id | TEXT | No | Unique, ULID |
 | request_sha256 | TEXT | No | Foreign to messages |
-| parent_session_id | TEXT | Yes | Foreign to responses.session_id |
-| kind | TEXT | No | |
 | model_requested | TEXT | No | |
-| model_answered | TEXT | Yes | |
-| provider | TEXT | No | |
 | repo | TEXT | No | |
 | project | TEXT | No | |
 | agent_role | TEXT | No | |
 | tool | TEXT | No | |
 | tool_version | TEXT | No | |
-| attempts | INTEGER | No | |
-| usage_json | TEXT | Yes | |
 | result_json | TEXT | No | |
 
-`response_questions`
+The answer foreign key already represents one message to many replies. Both tables also store LLM history. The stored message and reply provide the context for continuing a decision session as an LLM session (ANC-027, ANC-033).
+
+`run_responses` (each answer use by a run)
 
 | Column | Type | Null | Key |
 | --- | --- | --- | --- |
-| session_id | TEXT | No | Primary part 1, foreign to responses.session_id |
-| question_id | TEXT | No | Primary part 2 |
-| kind | TEXT | No | |
-| question_digest | TEXT | No | |
+| link_seq | INTEGER | No | Primary |
+| run_id | TEXT | No | ULID |
+| session_id | TEXT | No | Foreign to responses.session_id |
+| cached | INTEGER | No | 0 or 1 |
 
-`schema_versions`
+ADR-SAG-0019 decision 14 defines the run ULID. This proposal adds one link per successful answer use, including every cache hit. A successful send writes its request, response and link in one transaction. A cache hit writes only a link to the existing response. The same run may use one answer more than once. A failed send adds no link. Run start and end events are omitted, so a run without an answer use leaves no durable record and these rows cannot show whether a run closed.
+
+`schema_versions` (version metadata)
 
 | Column | Type | Null | Key |
 | --- | --- | --- | --- |
 | owner | TEXT | No | Primary |
 | schema_version | TEXT | No | |
 
-`run_starts`
+One owner/version row shape serves the core and all tools (ANC-002, ANC-032). The core owner is `sc-agent`. A tool registers its stable owner name, current schema version and table-creation SQL. Register a new owner's tables and version atomically and reject a mismatch before using its tables. This proposal has no pre-1.0 upgrade.
 
-| Column | Type | Null | Key |
-| --- | --- | --- | --- |
-| run_id | TEXT | No | Primary, ULID |
-| tool | TEXT | No | |
-| tool_version | TEXT | No | |
-
-`run_ends`
-
-| Column | Type | Null | Key |
-| --- | --- | --- | --- |
-| run_id | TEXT | No | Primary and foreign to run_starts |
-| outcome_json | TEXT | No | |
-
-`run_responses`
-
-| Column | Type | Null | Key |
-| --- | --- | --- | --- |
-| link_seq | INTEGER | No | Primary |
-| run_id | TEXT | No | Foreign to run_starts |
-| session_id | TEXT | No | Foreign to responses.session_id |
-| cached | INTEGER | No | 0 or 1 |
-
-Record one start per run and one end when it closes. A successful send links its new response to the run in the same transaction as the request and response writes. A cache hit adds only a run link. A failed send adds no response link. A run can link the same response more than once. A resumed response can point to its prior session without altering the prior row (ADR-SAG-0019 decision 14, REQ-SAG-0005, ANC-033).
-
-Index `responses(request_sha256, model_requested, insert_seq DESC)`, `response_questions(question_digest)`, and `run_responses(run_id, link_seq)` and `run_responses(session_id)`. The proposed cache returns the matching success with the greatest `insert_seq`. SQLite insert order resolves equal-time responses and avoids relying on process clocks. The sequence is local to the database. The ULID remains the session identifier used by callers.
+The cache index is `responses_cache_idx` on `responses(request_sha256, model_requested, insert_seq DESC)`. Request SHA-256 and requested model are the complete cache key (ANC-028). The proposal picks the matching success with the greatest `insert_seq`. Insertion order resolves equal-time replies without relying on process clocks. The run lookup index is `run_responses(run_id, link_seq)`.
 
 **Open for the owner**
 
@@ -131,17 +106,17 @@ Index `responses(request_sha256, model_requested, insert_seq DESC)`, `response_q
 
 ### Rationale
 
-The pi_agent_rust SQLite backend uses pi_session_header(id TEXT, json TEXT), pi_session_entries(seq INTEGER, json TEXT) and pi_session_meta(key TEXT, value TEXT) in each run's file. It uses WAL, a five-second busy timeout and transactions that commit entries with their content-addressed attachments. This proposal takes its transaction boundary, WAL and wait budget, with cancellation during the wait. It replaces opaque entry JSON with separate request and reply keys and independent per-tool versions so one repository can share requests and query its cache across runs.
+The pi_agent_rust SQLite backend stores a header, sequenced JSON entries and metadata in a file per run. It uses WAL, a five-second busy timeout and transactions that commit entries with their content-addressed attachments. This proposal uses the same journaling mode and wait budget with cancellation, but stores keyed requests, replies and answer uses in one repository database so tools can share history and cache results across runs.
 
 ### Consequences
 
 **Positive:**
 
-- One request can serve several responses and several runs. Tool schemas can change independently of the core.
+- Requests are stored once across replies and runs. Each tool can version its tables independently.
 
 **Negative:**
 
-- SQLite still permits one writer at a time. A contended write can wait or fail. WAL needs local shared-memory coordination. Before schema 1.0, a reader refuses data written under another schema version.
+- The database still permits one writer at a time. WAL needs local shared-memory coordination. Incompatible pre-1.0 readers cannot access the affected tables. There is no durable history of runs without answer uses.
 
 ### Alternatives Considered
 
