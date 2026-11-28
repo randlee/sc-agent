@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: JSON is JavaScript Object Notation (RFC 8259). JSONL is newline-delimited JSON: one JSON object per line. A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the session rows in the repository's SQLite database. A session row is the record of one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel). A Run is the context object through which every query is sent (ADR-SAG-0019 decision 14). A link record is the one line of a run log that ties a Run to the session row that answered one of its queries.
+Definitions: A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the session rows in the repository's SQLite database. A session row is the record of one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel).
 
 **MUST statements:**
 
@@ -26,7 +26,7 @@ Definitions: JSON is JavaScript Object Notation (RFC 8259). JSONL is newline-del
 
 ### Rationale
 
-Every successfully answered query from every tool lands in the session log, while errors go to the general log, so a tool references a row by `session_id` instead of copying the query or the response. The run log records which Run each row answered, because one row can answer many Runs through cache hits. What a row and a link record hold, and that both logs are never rotated or pruned, is in ADR-SAG-0021 (Session log).
+Every successfully answered query from every tool lands in the session log, while errors go to the general log.
 
 ### Success Criteria
 
@@ -37,7 +37,6 @@ Every successfully answered query from every tool lands in the session log, whil
 - [ ] A `decidr` CLI send with `repo` `github.com/randlee/sc-agent`, `agent_role` `rust-developer` and `project` `phase-b` adds one row.
 - [ ] A query sent four times after three busy responses adds one row.
 - [ ] A send that fails with a 401 adds no row.
-- [ ] A batch of 3 through a Run adds 3 link records to `runs.jsonl`.
 
 ### Dependencies
 
