@@ -24,7 +24,6 @@ Definitions: A CLI is an sc-agent command-line program that reads configuration,
 - An unknown key in a configuration file MUST cause a typed load error.
 - The `cache` setting MUST default to `true`.
 - A model entry MUST add one row to the model table.
-- A model entry MUST override the model its name selects.
 - A local endpoint's address MUST be settable in configuration.
 - When the CLI does not run inside a git work tree, it MUST skip the local-folder layers.
 - Each CLI's `<cli> doctor` command, such as `decidr doctor`, MUST report the settings table.
@@ -39,7 +38,6 @@ Definitions: A CLI is an sc-agent command-line program that reads configuration,
 - While it loads configuration, a CLI MUST NOT write to any configuration file.
 - `<cli> doctor` MUST NOT send a model request.
 - `<cli> doctor` MUST NOT write a file.
-- Configuration MUST NOT change a paid API's base address.
 
 ### Rationale
 

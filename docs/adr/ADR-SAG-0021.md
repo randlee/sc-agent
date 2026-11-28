@@ -21,7 +21,6 @@
 - REQ-SAG-0004
 - REQ-SAG-0005
 - REQ-SAG-0008
-- NFR-SAG-0004
 
 **Architecture Decisions:**
 
@@ -43,36 +42,26 @@ Every general-log record of a process must reach one Logger that the process's e
 
 **The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-decidr calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.
 
-**Products.** sc-agent ships three products. sc-observability is a crate linked into each, not a product.
+**Defaults.** With no Logger injected, sc-agent uses the default sc-observability Logger (REQ-SAG-0003). Every decision and sitr call is logged.
 
-| Product | Contains |
+**Session log.** The session log is always on and is not configurable. No Logger sits between sc-agent and the session sink, and the session sink never receives a general-log record. Callers inject no session Logger and cannot replace the session sink.
+
+**Paths.** The log root is `~/.sc-agent`. One function returns a CLI's log root. The CLIs and the wheel call that function; nothing else computes a log path.
+
+| Entry point | General log |
 |---|---|
-| `decidr` CLI | decidr, sc-observability |
-| `sitr` CLI | sitr, sc-observability |
-| sc-decidr wheel | the decidr and sitr Python APIs, sc-observability |
-
-There is one Python wheel. A Python process that loads sc-agent has one copy of sc-observability and one Logger, which it injects into decidr and sitr calls alike. Installing the wheel always installs both APIs, whichever one the caller uses.
-
-**Defaults.** With no Logger injected, sc-agent uses the default sc-observability Logger, which writes the general log to disk at the paths below. Every decision and sitr call is logged. A caller that wants another general-log sink (a database, nothing) changes the sink of the Logger it injects; that is the caller's responsibility.
-
-**Session log.** The session log is always on and is not configurable. sc-agent writes every session row in Rust through its session sink. No Logger sits between sc-agent and the session sink, and the session sink never receives a general-log record. A session sink of the same kind, opened on the run log, appends one link record `{run_id, session_id, cached}` to the run log, `runs.jsonl` beside `sessions.jsonl`, for every query that writes a session row (`cached: false`) and for every cache hit (`cached: true`); the run log is always on and never rotated or pruned either. The session row carries no `run_id`: runs and sessions are many-to-many, because a cache hit serves a later run from an older session. Each session row carries `provider` and `usage` (`null` when the reply reports none), `model_requested` (the resolved model id) and `model_answered` (the model id the response reported, `null` when no response arrived), and has no start or end time. Callers inject no session Logger and cannot replace the session sink.
-
-**Paths.** The log root is `~/.sc-agent`. One function returns a CLI's log root. The CLIs and the wheel call that function; nothing else computes a log path. The wheel's `sc_agent.session_rows(session_ids, *, agent_role, project=None)` is the one reader of the session-log layout: it finds the log root with the same function used to write session rows and returns, as an ok value, a map from each requested `session_id` to its row; a missing id returns `session.not_found` (category `validation`) naming the ids. A generated client reads session rows only through it and has no log-root argument (NFR-SAG-0004).
-
-| Entry point | General log | Session logs |
-|---|---|---|
-| `decidr` CLI | `logs/decidr.log.jsonl` | `sessions/<repo>/<agent_role>/<project>/sessions.jsonl` |
-| `sitr` CLI | `logs/sitr.log.jsonl` | none |
-| `plan-anchor` (generated client) | `logs/plan-anchor.log.jsonl` | `sessions/<repo>/plan-anchor/<project>/sessions.jsonl` |
-| `judge-jev` (generated client) | `logs/judge-jev.log.jsonl`, holding its decidr and sitr records | `sessions/<repo>/judge-jev/<project>/sessions.jsonl` |
+| `decidr` CLI | `logs/decidr.log.jsonl` |
+| `sitr` CLI | `logs/sitr.log.jsonl` |
+| `plan-anchor` (generated client) | `logs/plan-anchor.log.jsonl` |
+| `judge-jev` (generated client) | `logs/judge-jev.log.jsonl`, holding its decidr and sitr records |
 
 A wheel is not an entry point and has no row: it writes to the Logger its caller injects. Every entry point has a row and every cell is filled. The table is updated when an entry point is added.
 
 **Session identity.**
 
-- `agent_role` is the agent or app making the request. A generated client hardcodes it to its product name; it is not a user setting.
+- `agent_role` is the agent or app making the request (REQ-SAG-0004).
 - `tool` and `tool_version` name the program that sent the query and its version: the generated client's name, or `decidr` (REQ-SAG-0004). They are carried by the Run the query is sent through (ADR-SAG-0019 decision 14).
-- `project` is the project/phase, resolved by the configuration lookup of ADR-SAG-0020 (`--project`, `SC_PROJECT`, then the config files). It is required and has no default; a session without one is refused with a typed error naming every place it can be set. Usage, help and errors call it "project/phase".
+- `project` is the project/phase (REQ-SAG-0021). Usage, help and errors call it "project/phase".
 
 **Errors.** An error is logged once, in Rust, with the same id and fields whatever the harness, so the general logs can be searched with one set of terms. It is logged again only when an outer layer adds information that helps debugging. A failed `log.write` or `log.flush` returns the Logger's failure as an error value; nothing else handles it. A successful decision remains in its session row when general logging fails; the call returns the log error rather than that decision value.
 

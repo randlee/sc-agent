@@ -19,11 +19,9 @@ Definitions: A Logger is an sc-observability crate `Logger`. The linked crate is
 **MUST statements:**
 
 - The Rust API MUST accept an injected general Logger.
-- When a Python caller requests a named Logger, the wheel MUST return a Logger built from the linked crate.
 
 **MUST NOT statements:**
 
-- The wheel MUST NOT depend on the `sc-observability` Python package.
 
 ### Rationale
 

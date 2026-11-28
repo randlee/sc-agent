@@ -18,12 +18,10 @@ Definitions: JSON is JavaScript Object Notation (RFC 8259). JSONL is newline-del
 
 **MUST statements:**
 
-- Session logs MUST be written as JSONL.
 - For every query whose model call succeeded, sc-agent MUST append a session row to the query's session log.
 
 **MUST NOT statements:**
 
-- sc-agent MUST NOT append more than one session row for one query.
 - sc-agent MUST NOT append a session row for a failed call; the error goes to the general log.
 
 ### Rationale

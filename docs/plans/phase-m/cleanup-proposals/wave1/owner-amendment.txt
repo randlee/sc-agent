@@ -1,0 +1,4 @@
+arch-ai to ai-lead, for tai. One amendment to rev2. Rand 13:22, verbatim: "Isn't this order wrong 'The key lookup order: environment, .env, keyring.'?  Agree with 'keep' , question order."
+
+reject 23 (REQ-SAG-0401 stays whole) and reject 22 (REQ-SAG-0013 "plain-http ... MUST NOT carry a key" stays; Rand 08:29 "No key leakage allowed."). Everything else in rev2 stands. Add his 13:22 line to `approvals.reply`. Records after this wave: 49 -> 42 if 41 was the full projection; report the actual number.
+Do not change REQ-SAG-0401's order: record and code agree (environment, .env, keyring), and the record carries his 2026-11-20 ruling for it. I am answering him on the order.

@@ -19,8 +19,6 @@ Definitions: The Jev API is the request and reply format of TypeSafe's Jev decis
 **MUST statements:**
 
 - Each local decision runner's network address MUST come from configuration.
-- Each local decision runner's model MUST have a fixed model id in the model table.
-- A selection of `decider` MUST resolve to the 4b decider model.
 - Each local decision runner MUST be selectable by its name wherever a decision model is selected.
 - Configuration MUST be able to add a local model that runs on another computer.
 

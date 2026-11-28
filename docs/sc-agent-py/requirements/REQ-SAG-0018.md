@@ -26,10 +26,7 @@ Definitions (how the template is built: ADR-SAG-0019 decision 1):
 **MUST statements:**
 
 - Every consumer MUST make its decision calls from code in its consumer module.
-- The consumer module MUST pass the model selector through unchanged.
 - The sc-decidr wheel's package data MUST include the consumer template.
-- The consumer module MUST cancel its running Run on `KeyboardInterrupt`.
-- The consent gate MUST ask for consent only when the Run's provider is TypeSafe.
 
 **MUST NOT statements:**
 
@@ -59,5 +56,4 @@ The owner requires every Python consumer to integrate identically, for errors, A
 - REQ-SAG-0017
 - REQ-SAG-0702
 - NFR-SAG-0003
-- NFR-SAG-0004
 - REQ-SAG-0005

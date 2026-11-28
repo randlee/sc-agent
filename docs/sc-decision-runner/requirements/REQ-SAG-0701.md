@@ -52,4 +52,3 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
 - ADR-SAG-0001
 - REQ-SAG-0601
-- NFR-SAG-0001
