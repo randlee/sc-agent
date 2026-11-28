@@ -23,7 +23,6 @@ Definitions:
 - To clamp a value is to replace it with the nearest bound of a range when it falls outside that range.
 - An invalid send timeout is a send timeout that is negative or not a number.
 - An invalid worker count is a worker count below 1.
-- The configured send timeout is 120 s unless configuration sets another value.
 - A model's context is the largest request, in tokens, that the model accepts.
 - The provider's error is the error value `decision.api_status` whose message is the provider's reply text.
 
@@ -31,7 +30,6 @@ Definitions:
 
 - A Run MUST accept an optional send timeout.
 - A Run MUST accept an optional worker count.
-- A Run's `timeout_secs` MUST replace the 120 s default send timeout for that Run.
 - When a Run has an override, every call through that Run MUST use the override in place of the configured value.
 - When a Run has no override, every call through that Run MUST use the configured value.
 - When a Run is given an invalid send timeout, it MUST return an error.
@@ -53,7 +51,7 @@ Different callers in one process need different parallelism and different patien
 **Acceptance Criteria:**
 
 - [ ] A Rust unit test builds a Run with a 10 s send timeout and checks the transport timeout is 10 s.
-- [ ] A Rust unit test builds a Run with `timeout_secs` of 30 s and checks its sends use 30 s, not 120 s.
+- [ ] A Rust unit test builds a Run with `timeout_secs` of 30 s and checks its sends use 30 s.
 - [ ] A Rust unit test builds a Run with a worker count of 2 and checks the batch runs 2 workers.
 - [ ] A Rust unit test runs `decidr send --timeout-secs 10 --batch --workers 2` and checks the Run's send timeout is 10 s and its worker count is 2.
 - [ ] A Rust unit test builds a Run with no override after one with overrides and checks it uses the configured send timeout and worker count.
