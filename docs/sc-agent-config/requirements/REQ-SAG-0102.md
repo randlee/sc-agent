@@ -18,13 +18,9 @@ Definitions: `sc-agent` is the program this record governs. The model table is t
 
 **MUST statements:**
 
-- The built-in rows of the model table MUST be sorted by release date, newest first.
 - A short name MUST resolve to its newest row in the model table, unless a configured model entry for that name overrides it (REQ-SAG-0019).
-- A full model id MUST select its row exactly.
-- Each built-in model MUST carry the model's published release date.
 
 **MUST NOT statements:**
-
 
 ### Rationale
 

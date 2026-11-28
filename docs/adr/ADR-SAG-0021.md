@@ -42,7 +42,7 @@ Every general-log record of a process must reach one Logger that the process's e
 
 **The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-decidr calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.
 
-**Defaults.** With no Logger injected, sc-agent uses the default sc-observability Logger (REQ-SAG-0003). Every decision and sitr call is logged.
+**Defaults.** Every decision and sitr call is logged.
 
 **Session log.** The session log is always on and is not configurable. No Logger sits between sc-agent and the session sink, and the session sink never receives a general-log record. Callers inject no session Logger and cannot replace the session sink.
 
@@ -56,14 +56,6 @@ Every general-log record of a process must reach one Logger that the process's e
 | `judge-jev` (generated client) | `logs/judge-jev.log.jsonl`, holding its decidr and sitr records |
 
 A wheel is not an entry point and has no row: it writes to the Logger its caller injects. Every entry point has a row and every cell is filled. The table is updated when an entry point is added.
-
-**Session identity.**
-
-- `agent_role` is the agent or app making the request (REQ-SAG-0004).
-- `tool` and `tool_version` name the program that sent the query and its version: the generated client's name, or `decidr` (REQ-SAG-0004). They are carried by the Run the query is sent through (ADR-SAG-0019 decision 14).
-- `project` is the project/phase (REQ-SAG-0021). Usage, help and errors call it "project/phase".
-
-**Errors.** An error is logged once, in Rust, with the same id and fields whatever the harness, so the general logs can be searched with one set of terms. It is logged again only when an outer layer adds information that helps debugging. A failed `log.write` or `log.flush` returns the Logger's failure as an error value; nothing else handles it. A successful decision remains in its session row when general logging fails; the call returns the log error rather than that decision value.
 
 **Key Principles:**
 
@@ -79,7 +71,6 @@ The entry point is the only code that knows the process's lifetime, so it is the
 
 **Positive:**
 
-- Libraries hold no logging policy: they take a Logger or use the default.
 - `sessions/<repo>/<agent_role>/<project>/` selects one agent's work in one phase with a path glob.
 
 **Negative:**
