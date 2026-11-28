@@ -1,0 +1,351 @@
+{
+  "fixes": {
+    "m1-01": {
+      "owner": "agt-m-13, agt-m-14, agt-m-15, agt-m-16, agt-m-17, agt-m-18",
+      "status": "planned",
+      "clause": {
+        "agt-m-13": [
+          "REQ-SAG-0004",
+          "REQ-SAG-0007",
+          "REQ-SAG-0010",
+          "REQ-SAG-0201"
+        ],
+        "agt-m-14": [
+          "REQ-SAG-0001",
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0010",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017",
+          "REQ-SAG-0601"
+        ],
+        "agt-m-15": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0010",
+          "REQ-SAG-0013",
+          "REQ-SAG-0016",
+          "REQ-SAG-0019",
+          "REQ-SAG-0020",
+          "REQ-SAG-0021",
+          "REQ-SAG-0102",
+          "REQ-SAG-0103",
+          "REQ-SAG-0401",
+          "REQ-SAG-0601",
+          "REQ-SAG-0801"
+        ],
+        "agt-m-16": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0004",
+          "REQ-SAG-0010"
+        ],
+        "agt-m-17": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0003",
+          "REQ-SAG-0004",
+          "REQ-SAG-0005",
+          "REQ-SAG-0008",
+          "REQ-SAG-0010",
+          "REQ-SAG-0011"
+        ],
+        "agt-m-18": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0010"
+        ]
+      }
+    },
+    "m1-02": {
+      "owner": "agt-m-13, agt-m-14, agt-m-15, agt-m-16, agt-m-17, agt-m-18",
+      "status": "planned",
+      "clause": {
+        "agt-m-13": [
+          "ADR-SAG-0004"
+        ],
+        "agt-m-14": [
+          "ADR-SAG-0001",
+          "ADR-SAG-0004"
+        ],
+        "agt-m-15": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0020"
+        ],
+        "agt-m-16": [
+          "ADR-SAG-0004"
+        ],
+        "agt-m-17": [
+          "ADR-SAG-0002",
+          "ADR-SAG-0004",
+          "ADR-SAG-0021"
+        ],
+        "agt-m-18": [
+          "ADR-SAG-0004"
+        ]
+      }
+    },
+    "m2-01": {
+      "owner": "agt-m-15",
+      "status": "planned",
+      "clause": {
+        "agt-m-15": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0010",
+          "REQ-SAG-0013",
+          "REQ-SAG-0016",
+          "REQ-SAG-0019",
+          "REQ-SAG-0020",
+          "REQ-SAG-0021",
+          "REQ-SAG-0102",
+          "REQ-SAG-0103",
+          "REQ-SAG-0401",
+          "REQ-SAG-0601",
+          "REQ-SAG-0801"
+        ]
+      }
+    },
+    "m2-02": {
+      "owner": "agt-m-15",
+      "status": "planned",
+      "clause": {
+        "agt-m-15": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0020"
+        ]
+      }
+    },
+    "m8-02": {
+      "owner": "agt-m-16, agt-m-17",
+      "status": "planned",
+      "clause": {
+        "agt-m-16": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0004",
+          "REQ-SAG-0010"
+        ],
+        "agt-m-17": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0003",
+          "REQ-SAG-0004",
+          "REQ-SAG-0005",
+          "REQ-SAG-0008",
+          "REQ-SAG-0010",
+          "REQ-SAG-0011"
+        ]
+      }
+    },
+    "m8-03": {
+      "owner": "agt-m-16, agt-m-17",
+      "status": "planned",
+      "clause": {
+        "agt-m-16": [
+          "ADR-SAG-0004"
+        ],
+        "agt-m-17": [
+          "ADR-SAG-0002",
+          "ADR-SAG-0004",
+          "ADR-SAG-0021"
+        ]
+      }
+    },
+    "R03": {
+      "owner": "agt-m-0",
+      "status": "planned",
+      "clause": "Add ADR-SAG-0017 to m-0 adrs."
+    },
+    "R04": {
+      "owner": "agt-m-0",
+      "status": "planned",
+      "clause": "List REQ-SAG-0002 for the M0-1 workspace lint policy."
+    },
+    "R07": {
+      "owner": "agt-m-0",
+      "status": "planned",
+      "clause": "M0-2 and M0-3 cite ADR-SAG-0004 and the owner\u2019s 2026-11-27 23:12 skeleton/sc-lint direction."
+    },
+    "R01": {
+      "owner": "agt-m-0",
+      "status": "planned",
+      "clause": "M0-4 preserves rewrite.py PACKAGES additions exactly M0-1\u2019s eleven crates, LIMIT 2590, data-only constants.rs exclusion/check, and only the approved Decision/Llm trait allowance (ANC-007, m-7, ANC-012/013)."
+    },
+    "m1-03": {
+      "owner": "agt-m-0 (boundary registry preregistration proposed); residual cutover owner (real Cargo links)",
+      "status": "m0 plan clause ready; one-time dependency registration owned by m-19",
+      "clause": "M0-2 preregisters sc-decision-runner \u2192 sc-agent-schema, sc-agent-types, sc-agent-config, sc-agent-log, sc-agent-http, sc-decision-systemone, sc-openai, sc-anthropic; sc-llm \u2192 sc-agent-schema, sc-agent-types, sc-agent-config, sc-agent-log, sc-agent-http, sc-openai, sc-anthropic; decidr \u2192 sc-decision-runner, sc-llm, sc-agent-types, sc-agent-config, sc-agent-log; sc-agent-py \u2192 sc-decision-runner, sc-llm, sc-agent-schema, sc-agent-types, sc-agent-config, sc-agent-log, sc-agent-sqlite, sc-treesitter. Keep existing separate-stack sitr \u2192 sc-treesitter, with new sc-treesitter \u2192 sc-agent-types, sc-agent-log and sitr \u2192 sc-agent-types, sc-agent-log only for moved error/log helpers. No runner peer edge. Each Cargo edge is activated when its caller imports it."
+    },
+    "m1-04": {
+      "owner": "agt-m-15/17 and residual caller owner",
+      "status": "planned",
+      "clause": "Options belongs to config and Holdoffs to types. Adopt setup and setup_from_options from m-17; preserve production Run/LlmRun facade and use the owned effects/from_options contract in residual_scope. The production session sink cannot be replaced."
+    },
+    "m1-05": {
+      "owner": "agt-m-14",
+      "status": "planned",
+      "clause": "CallTarget::checked(provider: String, endpoint: &str, credential: Option<BoundCredential>) -> Result<CallTarget, Error> is the sole public checked constructor. BoundCredential carries the original configured provider, configured origin and secret. Validate an absolute HTTP(S) destination and canonical origin (scheme, host and effective port), reject mismatched provider/origin and reject a credential on plain HTTP except loopback. Use a non-network URL parser. Expose only provider identity, checked endpoint and credentials needed for adapter-owned header formatting; there is no Debug or secret-bearing serialization. Config validates the binding before looking up a key and calls the checked constructor once; HTTP consumes the checked target and refuses absolute/authority-overriding request paths."
+    },
+    "m1-06": {
+      "owner": "agt-m-13",
+      "status": "planned",
+      "clause": "MessageRow { digest: RequestDigest, request: Value } stores the complete canonical effective request, including reconstructed conversation for an LLM continuation and the new user message, before provider-specific wire translation. Hash that same canonical content once. ResponseRow { session_id, digest, parent_session_id: Option<SessionId>, kind: ResponseKind, repo: String, model_requested: String, model_answered: Option<String>, provider: String, tool: String, tool_version: String, project: String, agent_role: String, attempts: u32, usage: Option<Value>, result: Value }. ResponseKind::{Decision, Llm} stores \"decision\" or \"llm\". QuestionRow { session_id, question_id: String, kind: String, question_digest: RequestDigest }; RunStartRow { run_id, tool: String, tool_version: String }; RunEndRow { run_id, outcome: Value }; RunResponseRow { run_id, session_id, cached: bool }."
+    },
+    "m1-07-last": {
+      "owner": "agt-m-14",
+      "status": "planned",
+      "clause": "Use pi_agent_rust's separate typed transport classification and backon's injected fallback delay; keep the baseline Mutex/Condvar cancellation model. Decision::prepare(&self, &DecisionRequest, &PrepareContext) -> Result<HttpRequest, Error>; Decision::decode(&self, &HttpReply) -> Result<DecisionResult, Error>. Llm has matching prepare for LlmRequest and decode -> Result<LlmReply, Error>. PrepareContext contains selected model and optional system prompt. HttpRequest contains method, relative path, headers, optional AuthHeaderTemplate and optional JSON body; AuthHeaderTemplate carries the adapter-owned header name and value prefix, and HTTP adds the checked target\u2019s secret immediately before send; HttpReply contains status, headers and body. No additional trait. OpenAI-compatible and Anthropic-compatible each use one private type implementing both traits. SystemOne uses one private Decision type. Each existing format has one factory per supported trait; layer-3 callers own registration and the wire crates own formatting and auth-header templates. Shared built-in decision prompt text is kept in src/constants.rs and answer_schema(question: &Value) -> Value and schema(request: &Value, response: &Value) -> Result<(), Error> remain shared."
+    },
+    "m1-09": {
+      "owner": "existing m-6 or approved cutover owner",
+      "status": "pending cutover owner ruling",
+      "clause": "Mark the actually published Cargo closure publishable, order dependencies before decidr/sitr/sc-treesitter in release/sc-publish-consumer-input.json, and render release files using the pinned installer. Keep current CI."
+    },
+    "m1-10": {
+      "owner": "agt-m-15",
+      "status": "decided; wave 4b record cleanup",
+      "clause": "ModelEntry { short_name: String, provider: String, id: String, released: Option<String> }; the newest released seeded row wins each short name, including jev, unless a complete configured entry overrides it."
+    },
+    "m1-12": {
+      "owner": "agt-m-14 / tai",
+      "status": "decided by wave 4 panel 6; criteria cleanup wave 4b",
+      "clause": "Key Holdoffs by configured provider endpoint identity. Requests to that provider endpoint share its deadline."
+    },
+    "m1-11": {
+      "owner": "agt-m-15",
+      "status": "planned",
+      "clause": "Use nitro's data presets and pi_agent_rust's model/provider timeout selection. In src/constants.rs put the approved provider/model seeds, family defaults and timeouts. Keep sc-config's nine-level precedence and source reporting. Validate all supplied settings as typed values and refuse an invalid worker count, timeout or endpoint rather than clamping. Convert seconds into Duration at config parsing. The precedence for timeout is explicit Run override > model entry > provider entry. TypeSafe/remote provider seeds retain 120s; local family seeds use 600s, with overrides permitted. Cache defaults true and is resolved once."
+    },
+    "m1-13": {
+      "owner": "agt-m-15 and residual Run owner",
+      "status": "planned",
+      "clause": "Options and Settings belong here. RunArgs keeps tool, agent_role, model, project, config_dir, workers, timeout_secs and base_url inputs and adds tool_version: String and cache: Option<bool>. Options contains resolved Settings, selected model/role, tool/version, cache: bool, workers, timeout override and configuration inputs needed at preflight; log owns repository identity and root discovery. Resolve the required project through existing config precedence. KeyringError::{Read(String), Timeout} and KeyringFn = dyn Fn(&str) -> Result<String, KeyringError> + Send + Sync retain the baseline signature. Residual Run::run_id(&self) -> &RunId exposes the once-minted ID."
+    },
+    "m1-14": {
+      "owner": "agt-m-14/15/16",
+      "status": "planned",
+      "clause": "m-14 owns classify/provider_error and prompt/schema helpers, m-15 owns keyring alias, select, prompt and model_catalog signatures, and m-16 owns request_digest and the existing question digest signature."
+    },
+    "m1-15": {
+      "owner": "agt-m-13/14",
+      "status": "planned",
+      "clause": "LlmReply { value: Value, model_answered: Option<String>, usage: Option<Value> }; LlmMessage has typed role and JSON content. Store the complete canonical effective request, including reconstructed conversation, and use ResponseKind::{Decision, Llm}."
+    },
+    "m1-16": {
+      "owner": "agt-m-14",
+      "status": "planned",
+      "clause": "Error::new(id: &'static str, message: impl Into<String>, action: &'static str, category: ErrorCategory) -> Error gives all boundary owners a typed constructor. Error carries stable id, whole redacted message, action, stored category, optional attempts: u32 and optional session_id: SessionId. Unset fields are omitted in serialized JSON. ErrorCategory has Busy, Quota, Auth, Network, ResponseInvalid, Validation, Cancelled, Config, Log and Other (matching the existing lowercase serialization); only Busy and Network signal worth retrying later. Preserve lower error IDs and messages as context, excluding secrets. Cancel provides existing check/recv/wait operations. The internal Rust caller seam mints ULIDs at send or run creation. A caller reads the minted RunId through Run::run_id; there is no CLI, Python or consumer operation to mint an independent run ID."
+    },
+    "m1-17": {
+      "owner": "agt-m-16; m-6 binds",
+      "status": "planned",
+      "clause": "Db::execute_batch(&self, &[Statement<'_>]) -> Result<Vec<usize>, Error> does one transaction. Python Database.open(path, schemas=()) accepts (owner, major, create_sql) tuples; major is the supported layout version for that owner."
+    },
+    "m1-18": {
+      "owner": "agt-m-15",
+      "status": "planned",
+      "clause": "#[non_exhaustive] Wire retains Jev, Chat and Messages and an Other(String) format ID. Parse additional format IDs as data. Each layer-3 caller has one registration mapping from format ID to its existing supported factory, with a typed unsupported-format error before send. A new API shape supplies one new adapter crate and a registration per consuming caller; config and existing adapter code need no change."
+    },
+    "m1-19": {
+      "owner": "agt-m-14",
+      "status": "planned",
+      "clause": "RetryPolicy { max_sends: u32, rules: ResponseRules, backoff: BackoffSettings }; ResponseRules groups auth/quota status sets, quota markers and typed transient ranges; BackoffSettings { initial: Duration, factor: f64, jitter: bool }. Types src/constants.rs is the only default retry data owner. default_retry_policy() -> RetryPolicy supplies five maximum sends and fallback parameters. Default policy retries Overloaded (503/529), RateLimited (429), ServerError (other 5xx), Timeout (408/504 or transport), Network. Authentication and quota win classification (including quota on 429), and ContextOverflow, Aborted and Other do not retry. Config only overrides data. Resend and holdoff take passed rules, limits, waits and time. Retry-After gives the exact shared deadline; fallback alone gets jitter. Release the deadline lock before waiting and recheck on wake. Preserve prepared request and final attempt count. Never deliver success or retry after observed cancellation."
+    },
+    "m1-20": {
+      "owner": "existing m-6 or approved cutover owner",
+      "status": "pending residual owner ruling",
+      "clause": "Use the plain and resume CLI/Python forms and the Database API in residual_scope. Keep public dispatch thin and resume in sc-llm."
+    },
+    "m1-21": {
+      "owner": "agt-m-0 boundary inventory; relevant owners",
+      "status": "planned",
+      "clause": "Register only controlled callback double paths crates/sc-agent-types/tests/resend.rs, crates/sc-agent-config/tests/selection.rs, crates/sc-agent-http/tests/send.rs and crates/sc-llm/tests/history.rs if required by existing manifests. SQLite storage and log sink tests use real temporary Db. No Db or LlmRun stub bodies."
+    },
+    "m1-22": {
+      "owner": "agt-m-18",
+      "status": "planned",
+      "clause": "Use pi_agent_rust's single transport boundary. send_once(request: &HttpRequest, target: &CallTarget, timeout: Duration, cancel: &Cancel) -> Result<HttpReply, Error> is the one function both layer-3 callers supply to types::SendEffects. It uses one ureq Agent configuration with supplied full-send timeout and zero redirects. Join only a checked relative path to the preflight-checked endpoint; never re-resolve a credential or authenticate another host. Translate transport timeout/network errors into typed errors, preserving the original id/message and redacting secrets. HTTP status replies go to shared types classification."
+    },
+    "m1-24": {
+      "owner": "agt-m-13 through agt-m-18 and residual owners",
+      "status": "planned",
+      "clause": "Each public contract and behavior appears with its owning crate. Integration invokes those APIs and verifies composition. Preserve the old plan as stage:plan provenance rather than a runnable duplicate."
+    },
+    "p-05": {
+      "owner": "agt-m-16",
+      "status": "planned",
+      "clause": "Consume sc-agent-schema\u2019s ResponseRow.repo and corresponding INSERT/query constants, all other row contracts, and Schema owner/version input."
+    },
+    "p-06": {
+      "owner": "agt-m-13 through agt-m-18",
+      "status": "planned",
+      "clause": "Every acceptance criterion starts with boundary:<owning crate> and uses ADR-SAG-0004 layer-1 placement."
+    },
+    "m2-04c": {
+      "owner": "agt-m-15",
+      "status": "planned",
+      "clause": "A built-in paid key stays on its built-in endpoint; another destination needs its own provider and configured credential. Test a built-in paid key rejects a destination override and a separately configured provider uses its own key."
+    },
+    "m2-05": {
+      "owner": "agt-m-15",
+      "status": "planned",
+      "clause": "Validate all supplied settings as typed values and refuse an invalid worker count, timeout or endpoint rather than clamping. Refuse keys on plain HTTP except loopback."
+    },
+    "m2-06": {
+      "owner": "agt-m-15",
+      "status": "planned",
+      "clause": "Keep catalog rows distinct by short name, provider and id. A configured complete row wins its short name, and does not inherit an id from another provider. Preserve the release date and newest seeded selection unless configured override."
+    },
+    "m2-07": {
+      "owner": "agt-m-15",
+      "status": "planned",
+      "clause": "Decider has no default port and missing port is a typed setting error. Configure addresses and ports on provider rows; remove standalone laya.host/laya.port and the old environment aliases for them."
+    },
+    "m8-01": {
+      "owner": "agt-m-17 and agt-m-6",
+      "status": "planned",
+      "clause": "Append a session row only for a successful call, send failures to the general log, and append only a cached run link on a cache hit. Boundary and installed composition tests verify a 401 creates no session rows or response link."
+    },
+    "m8-04": {
+      "owner": "agt-m-13",
+      "status": "planned",
+      "clause": "Schema<'a> { owner: &'a str, major: u32, create_sql: &'a [&'a str] } declares one supported layout. Core SQL lives in this crate's src/constants.rs: schema_versions, messages, responses, response_questions, run_starts, run_ends and run_responses, all DDL/indexes/triggers and parameterized version queries, inserts, cache and response lookups and run links. Independent tool table definitions are supplied by the tool and no upgrades are supplied. responses includes non-null repo and its identity fields. Append-only data and event DDL fails UPDATE/DELETE. sc-agent-sqlite owns execution and digest computation. No contract-only Db bodies."
+    },
+    "m8-05": {
+      "owner": "agt-m-16",
+      "status": "planned",
+      "clause": "Cache lookup returns the most recent successful response keyed by request sha256 plus requested model alone. A hit writes only a cached link. Db reads only the current writer schema. On first open, create absent tables and put each owner's declared layout version in schema_versions in the same transaction. major is the supported layout version for that owner and any mismatch returns a typed error before reading data. No upgrades, migrations, fallback or older readers."
+    },
+    "m8-06": {
+      "owner": "agt-m-16",
+      "status": "planned",
+      "clause": "Cache lookup returns the most recent successful response keyed by request sha256 plus requested model alone. A hit writes only a cached link. Db reads only the current writer schema. On first open, create absent tables and put each owner's declared layout version in schema_versions in the same transaction. major is the supported layout version for that owner and any mismatch returns a typed error before reading data. No upgrades, migrations, fallback or older readers."
+    },
+    "m8-07": {
+      "owner": "agt-m-16",
+      "status": "planned",
+      "clause": "One connection per shared Db serialized across its workers; independent connections/processes synchronize via SQLite file locking. Busy/locked is a typed error; surface promptly with zero SQLite busy wait and no Rust sleep. Test using a second connection which holds a write lock before the first attempts a write, then explicitly release it before the next attempt."
+    }
+  },
+  "metadata_basis": "Lists contain each crate\u2019s approved destination records and cross-crate product constraints that actually touch the owned code. The repo-wide REQ-SAG-0010 covers all six. REQ-SAG-0004 reaches the schema row and SQL, REQ-SAG-0007 reaches its unrounded answer values, and the config effect and retry override paths touch REQ-SAG-0002/0016/0601 without owning those records. The log owns ADR-SAG-0002 and REQ-SAG-0005; SQLite owns execution and does not absorb the caller\u2019s logging, batch or precision promises. ADR-SAG-0003 governs record authoring and ADR-SAG-0017/0018 govern publishing work, none of which is in the six crate fences; publish metadata stays with the residual owner.",
+  "rejected": {
+    "R06": "Approved ruling B requires governing records for owned paths and expressly rejects adding individual \u201cgoverns nothing\u201d sentences.",
+    "m1-23": "No bead edit, special exclusion, ledger or relaxed tolerance. rewrite.py enforces the owner\u2019s cap; report concrete measured infeasibility to the owner."
+  },
+  "record_problems": {
+    "owner": "tai",
+    "findings": [
+      "m1-07 crate renames and R05",
+      "m1-08 seeded-provider sentence",
+      "m1-12 endpoint criteria follow panel 6 in wave 4b",
+      "m2-03 provider/model timeout records",
+      "m2-04 parts 1 and 2 local runner stale criteria"
+    ],
+    "note": "The final ruling limits m0-N2 to table citation and attributing the lowest-layer rule to ANC-021. No record edits in this recut."
+  },
+  "residual_scope": {
+    "state": "Split-then-extract is authorized. Only m-0, the m-19 pre-step and the six layer-1 sprint containers belong in this wave index. Preserve the old m-1 and upper m-10/m-6/m-11 work as non-executable plan scope for their separate per-crate recuts and reviews.",
+    "shared": "m-0 plan records authorized layer tables. m-19 owns the initial shared split and all old/new Cargo dependency preregistration, lock and boundary entries. Under option A sibling extractions change only their own old module and new crate. Under option B each extraction is serialized on lib.rs with its affected caller fences approved before dispatch. No size-cap change, new gate or speculative edge.",
+    "adapters_and_run": "Retain residual m-1 wire adapters for SystemOne, OpenAI and Anthropic, private Decision/Llm implementations and per-format factory registration. Retain decision-runner Run and all real batch/cancel behavior and tests. Proposed existing m-6 owns cutover, caller imports, old crates/sc-agent deletion, shared registry and installed surfaces; m-10 retains LlmRun/history and depends on the adapters being supplied at closure. Higher-layer screen must authorize this residual assignment and execution order.",
+    "callers": "Run::new(args: RunArgs, logger: Option<Arc<Logger>>, cancel: Arc<Cancel>) -> Result<Run, Error> and LlmRun::new(args: RunArgs, logger: Option<Arc<Logger>>, cancel: Arc<Cancel>) -> Result<LlmRun, Error> preserve the ordinary public entry points. Run::from_options(options: Options, location: RepositoryLocation, logger: Option<Arc<Logger>>, cancel: Arc<Cancel>, effects: RunEffects) -> Result<Run, Error> and LlmRun::from_options(options: Options, location: RepositoryLocation, logger: Option<Arc<Logger>>, cancel: Arc<Cancel>, effects: LlmEffects) -> Result<LlmRun, Error> provide controlled seams. RunEffects groups owned SendEffects and Arc<KeyringFn>; LlmEffects adds owned HistoryEffects. HistoryEffects uses Arc Send+Sync callbacks load(&SessionId) -> Result<Option<(MessageRow, ResponseRow)>, Error> and record(&MessageRow, &ResponseRow, &RunResponseRow) -> Result<(), Error>. The public production entry points bind the fixed sink; alternate history callbacks belong only to the boundary seam. Run start/end go through Setup\u2019s sink. Run::run_id(&self) -> &RunId, retained send/send_batch/close, and LlmRun::call(&LlmRequest) -> Result<LlmReply, Error>, resume(&SessionId, &str) -> Result<LlmReply, Error> and close() -> Result<(), Error> stay with their respective caller owners.",
+    "public_surfaces": "CLI: decidr [--config-dir DIR] [--project PROJECT] llm --agent-role ROLE [--model MODEL] [--timeout-secs SECONDS] [--input FILE] reads JSON from FILE or stdin. Resume: decidr [--config-dir DIR] [--project PROJECT] llm --agent-role ROLE [--model MODEL] [--timeout-secs SECONDS] --resume SESSION_ID --message TEXT; resume flags are mutually exclusive with --input and bypass stdin. Python: sc_agent.LlmRun(*, agent_role: str, tool: str, tool_version: str, project: str | None = None, model: str | None = None, config_dir: str | None = None, timeout_secs: float | None = None, general_log: Logger | None = None); .call(request: dict), .resume(session_id: str, message: str), .close(). The Python methods delegate to the same Rust LlmRun and expose typed results/errors through the existing wheel result convention. These are residual design contracts awaiting implementation closure authority, with RunArgs feeding shared identity and limits. Preserve existing decision CLI/wheel operations and session_rows(), provider_keys(), doctor/models and sitr bindings. m-6 handles Python Database open/execute/query/execute_batch declared in m-16. Keep models-list operation in a caller/orchestration boundary, never sc-agent-log.",
+    "release_and_cutover": "m-6 or approved cutover owner keeps the complete release resurfacing work, binding module registrations, contract tests and m-1 migration of sitr/tree-sitter imports to legal layer-1 edges, with existing release-kit inputs and installer. m-19 is the independent move-only pre-step, with requirements exactly [\"NONE\"] because no statement\u2019s behavior changes. Option A temporarily permits +39 lines and re-exports only in crates/sc-agent until m-6 removes it. Option B uses no facade and serializes extracts on lib.rs, updating broken caller imports alongside each move. Neither option is approved for implementation yet. The formatted ten-module proof compiles with tests and adds 39 counted lines to 2586, totaling 2625/2590. Cost: 10 module declarations, 10 public re-exports, 10 module imports and 19 rustfmt wrapping lines, offset by 10 removed separator lines. The existing gate also rejects public re-exports. Arch-ai takes the measurement to Rand; neither unresolved gate is claimed green.",
+    "architecture_exception": "No additional traits. The existing blocking worker/Condvar model is retained to preserve cancellation and the no-Tokio boundary. Registration of a new wire shape needs one existing composition point per consuming caller because a static Rust workspace needs to link the new crate; provider additions remain data-only."
+  },
+  "owner_decision": "decisions-1446 separates m19 pre-step with exactly NONE and restores released/newest model ordering; temporary allowance versus no-facade serial extraction remains pending"
+}
