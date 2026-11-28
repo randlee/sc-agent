@@ -10,9 +10,11 @@ this file instead of embedding repo names, commands, or exceptions in prompts.
 
 **Raptor records replace the index documents.** This repository keeps its
 requirements, non-functional requirements and architecture decisions as Raptor
-records (ADR-SAG-0003): repository-wide records under `docs/requirements/`,
-`docs/nfr/` and `docs/adr/`, and crate records under
-`docs/<crate>/requirements/`. The phase plan lives under
+records (ADR-SAG-0003): repository-wide records that bind more than one crate
+under `docs/requirements/`, `docs/nfr/` and `docs/adr/`. Crate records use one
+file per record under `docs/<crate>/requirements/<ID>.md` for requirements and
+non-functional requirements, or `docs/<crate>/adr/<ID>.md` for decisions. The
+phase plan lives under
 `docs/plans/phase-<id>/`. Wherever this policy or a reviewer asks for
 `docs/requirements.md`, `docs/architecture.md`, `docs/design.md`,
 `docs/project-plan.md`, `docs/framework-charter.md` or
@@ -102,10 +104,10 @@ Reviewers read this table before treating missing paths as Blocking.
 
 | Path | When required |
 | --- | --- |
-| `docs/requirements/`, `docs/nfr/`, `docs/adr/` (Raptor records; replace `docs/requirements.md`, `docs/architecture.md`, `docs/design.md`, `docs/framework-charter.md`) | Every review |
+| `docs/requirements/`, `docs/nfr/`, `docs/adr/` (repository-wide Raptor records binding more than one crate; replace `docs/requirements.md`, `docs/architecture.md`, `docs/design.md`, `docs/framework-charter.md`) | Every review |
 | `docs/plans/phase-<phase>/plan.md` (replaces `docs/project-plan.md`) | When a phase is active |
 | `docs/plans/phase-<phase>/` | Plan and sprint reviews for that phase |
-| `docs/<crate>/requirements/` (Raptor records; replace `docs/<crate>/requirements.md`, `docs/<crate>/architecture.md`) | Sprint owns or references that crate and the folder exists |
+| `docs/<crate>/requirements/<ID>.md`, `docs/<crate>/adr/<ID>.md` (one Raptor record per file; replace `docs/<crate>/requirements.md`, `docs/<crate>/architecture.md`) | Sprint owns or references that crate and the folder exists |
 | `crates/<crate>/` or root `Cargo.toml` | Rust implementation sprints |
 | `.claude/project/quality-policy.md` | Every QA round |
 | `.claude/assets/sc-rust/` | Rust QA orchestration |
