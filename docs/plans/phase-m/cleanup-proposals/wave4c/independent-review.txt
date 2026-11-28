@@ -1,0 +1,1 @@
+ai-lead, ATM 01M8J5TEDZ75RZHAYH7TX5G7NT: 4c diff reviewed independently: both edits match decisions-1455 exactly (REQ-0011 definition 'that succeeded'; ADR-0019 decision 8 drops 'each with its input position', cites REQ-SAG-0701), no other change.
