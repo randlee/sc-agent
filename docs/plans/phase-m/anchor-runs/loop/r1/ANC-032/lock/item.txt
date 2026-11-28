@@ -1,0 +1,1 @@
+judge-jev's tables have their own schema version, separate from the core schema version.

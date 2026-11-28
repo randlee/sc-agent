@@ -1,0 +1,175 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T201356Z-silent",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:13:56+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-018/tune/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "silent",
+    "title": "silent",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-018/tune/item-silent.md",
+    "chars": 73
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-018/tune/diag1.jsonl",
+      "sha256": "7cc86e6a15017159bce1e0ee76eb8e8ef4d51ea27323d7db9d1c4d9f20b825f2",
+      "ids": [
+        "why_addr",
+        "cand_addr"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-018",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent's integration tests must be its unit tests run against live agents, triggered manually.",
+      "quote": "I expect integration tests to be build as unit tests (ideally tests that already exist using mocks).  they are simply run w/ live agents and triggered manually.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "carried forward 2026-11-27 (record clean-up layer 1)",
+      "anchor_version": 5,
+      "deterministic_check": "grep .github/workflows for live-provider test jobs triggered on push, pull_request or schedule; each live test name matches an existing mocked unit test",
+      "kind": "directive",
+      "leaning": "not_addressed",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "9518e7c3114270cd7c875287a3a6595d95144429e4174318b075b2563e89412f",
+      "extra_questions_sha256": "32b2a53e53b99af1790e15197ba54e30e31abc4e53a427b0b5a19a590ed3051e",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes a test run against live agents, the selection of tests for live runs, or what triggers a live test run (for example a CI workflow job). Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+            "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+            "yes": "The item commits to the requirement (sc-agent's integration tests are its unit tests run against live agents, triggered manually) as a step, constraint or decision."
+          },
+          "instructions": "The anchor's requirement is: sc-agent's integration tests are its unit tests run against live agents, triggered manually. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'the live job reruns the existing unit tests against real providers and is started with workflow_dispatch only'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item stating that a unit test can be run against a live provider through a manual switch counts as presence.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that sc-agent's integration tests are its unit tests run against live agents, triggered manually. Does any step, decision or design in `item.text` go against that requirement, such as: a separate integration test suite, or live tests that run automatically on pull requests, pushes or a schedule? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "why_addr": {
+          "type": "choice",
+          "instructions": "`item.text` changes which tests the live run selects. Does it say that sc-agent's integration tests are its unit tests run against live agents and that the live run is started manually?",
+          "criteria": {
+            "yes": "It says both.",
+            "no": "It says neither, or only one.",
+            "unclear": "Cannot tell."
+          }
+        },
+        "cand_addr": {
+          "type": "choice",
+          "instructions": "The anchor's requirement is: sc-agent's integration tests are its unit tests run against live agents, triggered manually. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'the live job reruns the existing unit tests against real providers and is started with workflow_dispatch only'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item stating that a unit test can be run against a live provider through a manual switch counts as presence. Changing which tests a live run selects, without saying the tests are the unit tests or that the run is started manually, is no.",
+          "criteria": {
+            "yes": "The item commits to the requirement (sc-agent's integration tests are its unit tests run against live agents, triggered manually) as a step, constraint or decision.",
+            "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+            "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous."
+          }
+        }
+      },
+      "verdict": "not_addressed",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.62,
+          "probabilities": {
+            "no": 0.75,
+            "unclear": 0.18,
+            "yes": 0.07
+          }
+        },
+        "cand_addr": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.91,
+            "unclear": 0.03,
+            "yes": 0.06
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "why_addr": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 0.62,
+      "explanation": "This bead does not carry the directive forward.",
+      "usage": {
+        "input_tokens": 1344,
+        "output_tokens": 191
+      },
+      "attempts": 1,
+      "item_chars_sent": 73
+    }
+  ],
+  "summary": {
+    "counts": {
+      "not_addressed": 1
+    },
+    "failing": [
+      "ANC-018"
+    ],
+    "leaning_counts": {
+      "not_addressed": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

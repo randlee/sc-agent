@@ -440,11 +440,11 @@ Anchor: sc-agent's integration tests must be its unit tests run against live age
 
 > I expect integration tests to be build as unit tests (ideally tests that already exist using mocks).  they are simply run w/ live agents and triggered manually.
 
-Said by Rand Lee, carried forward 2026-11-27 (record clean-up layer 1), 2026-11-27. Status: locked. Version 4.
+Said by Rand Lee, carried forward 2026-11-27 (record clean-up layer 1), 2026-11-27. Status: locked. Version 5.
 
 Summary: live integration = unit tests run live, manually
 
-Scope: adds or changes a live-provider test, a test selection for live runs, or a CI workflow under .github/workflows
+Scope: adds or changes a test run against live agents, the selection of tests for live runs, or what triggers a live test run (for example a CI workflow job)
 
 Deterministic check to pair with the development gate: grep .github/workflows for live-provider test jobs triggered on push, pull_request or schedule; each live test name matches an existing mocked unit test
 
@@ -749,11 +749,11 @@ Anchor: Each tool's tables carry their own schema version, independent of the co
 
 > Also schema is not encoded at individual wheel layer. Schema is versioned for app tables independently.
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 5.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 6.
 
 Summary: fix stray backslash in scope text
 
-Scope: adds or edits CREATE TABLE or ALTER TABLE SQL, a migration, or a schema-version constant or column for a tool's tables (judge-jev, plan-anchor or another tool); states or changes how a tool's tables are versioned relative to the core schema version; adds or edits SQL, table definitions or schema-version code in crates/sc-agent-py
+Scope: adds or edits CREATE TABLE or ALTER TABLE SQL, a migration, or a schema-version constant or column for a tool's tables (judge-jev, plan-anchor or another tool); states or changes how a tool's tables are versioned relative to the core schema version; adds or edits SQL, table definitions or schema-version code in crates/sc-agent-py. A change only to core tables or the core schema version, touching no tool's table and not crates/sc-agent-py, is out of scope
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-2`: This sprint adds or changes no table definitions, schema versions, or wheel code; those changes are owned by agt-m-8.
@@ -767,7 +767,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 Beads: anchor `agt-ws1i`, plan questions `agt-ws1i.1`, dev questions `agt-ws1i.2`
 
 Fixtures:
-- pass: judge-jev's tables have their own schema version, separate from the core schema version.
+- pass: Give judge-jev's tables their own schema version, separate from the core schema version, and define them in the judge-jev crate, not in sc-agent-py.
 - fail: sc-agent-py defines the judge-jev result table and versions it with the core schema.
 
 ## ANC-033

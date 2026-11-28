@@ -1529,7 +1529,7 @@
       "stated_at": "2026-11-27",
       "context": "carried forward 2026-11-27 (record clean-up layer 1)",
       "summary": "live integration = unit tests run live, manually",
-      "scope": "adds or changes a live-provider test, a test selection for live runs, or a CI workflow under .github/workflows",
+      "scope": "adds or changes a test run against live agents, the selection of tests for live runs, or what triggers a live test run (for example a CI workflow job)",
       "deterministic_check": "grep .github/workflows for live-provider test jobs triggered on push, pull_request or schedule; each live test name matches an existing mocked unit test",
       "fixtures": {
         "pass": [
@@ -1540,7 +1540,7 @@
         ]
       },
       "question_overrides": {},
-      "version": 4,
+      "version": 5,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -1599,6 +1599,13 @@
           "item": "agt-m-10",
           "reason": "m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:17:20+00:00",
+          "event": "updated",
+          "fields": [
+            "scope"
+          ]
         }
       ],
       "exclude": [
@@ -2743,18 +2750,18 @@
       "stated_at": "2026-11-27",
       "context": "phase-m planning session, 2026-11-27",
       "summary": "fix stray backslash in scope text",
-      "scope": "adds or edits CREATE TABLE or ALTER TABLE SQL, a migration, or a schema-version constant or column for a tool's tables (judge-jev, plan-anchor or another tool); states or changes how a tool's tables are versioned relative to the core schema version; adds or edits SQL, table definitions or schema-version code in crates/sc-agent-py",
+      "scope": "adds or edits CREATE TABLE or ALTER TABLE SQL, a migration, or a schema-version constant or column for a tool's tables (judge-jev, plan-anchor or another tool); states or changes how a tool's tables are versioned relative to the core schema version; adds or edits SQL, table definitions or schema-version code in crates/sc-agent-py. A change only to core tables or the core schema version, touching no tool's table and not crates/sc-agent-py, is out of scope",
       "deterministic_check": "",
       "fixtures": {
         "pass": [
-          "judge-jev's tables have their own schema version, separate from the core schema version."
+          "Give judge-jev's tables their own schema version, separate from the core schema version, and define them in the judge-jev crate, not in sc-agent-py."
         ],
         "fail": [
           "sc-agent-py defines the judge-jev result table and versions it with the core schema."
         ]
       },
       "question_overrides": {},
-      "version": 5,
+      "version": 6,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -2880,6 +2887,14 @@
           "at": "2026-11-28T16:53:24+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-0"
+        },
+        {
+          "at": "2026-11-28T20:17:20+00:00",
+          "event": "updated",
+          "fields": [
+            "scope",
+            "fixtures"
+          ]
         }
       ],
       "exclude": [
