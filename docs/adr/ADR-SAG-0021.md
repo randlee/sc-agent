@@ -38,11 +38,9 @@ Every general-log record of a process must reach one Logger that the process's e
 
 ### Decision
 
-**One Logger per process, owned by the entry point.** The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client. The entry point obtains one sc-observability `Logger`, keeps it for the life of the process and gives it to each Run it creates (ADR-SAG-0019 decision 14); the Run passes it to every decision call, flushes it after each call and on exit, and never shuts down a Logger it borrowed. The generated client has no close operation. Library code never builds a Logger of its own while one is injected, and never forwards records to Python `logging`.
+**One Logger per process, owned by the entry point.** The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client. The entry point obtains one sc-observability `Logger`, keeps it for the life of the process and gives it to each Run it creates (ADR-SAG-0019 decision 14); the Run passes it to every decision call, flushes it after each call and on exit, and never shuts down a Logger it borrowed. The generated client has no close operation. Library code never forwards records to Python `logging`.
 
 **The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-decidr calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.
-
-**Defaults.** Every decision and sitr call is logged.
 
 **Session log.** The session log is always on and is not configurable. No Logger sits between sc-agent and the session sink, and the session sink never receives a general-log record. Callers inject no session Logger and cannot replace the session sink.
 
@@ -55,7 +53,7 @@ Every general-log record of a process must reach one Logger that the process's e
 | `plan-anchor` (generated client) | `logs/plan-anchor.log.jsonl` |
 | `judge-jev` (generated client) | `logs/judge-jev.log.jsonl`, holding its decidr and sitr records |
 
-A wheel is not an entry point and has no row: it writes to the Logger its caller injects. Every entry point has a row and every cell is filled. The table is updated when an entry point is added.
+A wheel is not an entry point and has no row (REQ-SAG-0008). Every entry point has a row and every cell is filled. The table is updated when an entry point is added.
 
 **Key Principles:**
 
@@ -65,13 +63,12 @@ A wheel is not an entry point and has no row: it writes to the Logger its caller
 
 ### Rationale
 
-The entry point is the only code that knows the process's lifetime, so it is the only correct owner of the Logger: it obtains the Logger before the first general-log record and flushes after each call. Exposing the crate's own Logger from the wheel keeps one copy and one queue in the process and needs no Python package. Fixed paths keep every log in one known place for audit, and a separate `sessions/` tree lets tools and the later SQLite load read every session with a path glob. The session log is the record of every successful Jev query from every tool, so it cannot be turned off and is never rotated; it stays small enough because `project` changes over time.
+The entry point is the only code that knows the process's lifetime, so it is the only correct owner of the Logger: it obtains the Logger before the first general-log record and flushes after each call. Exposing the crate's own Logger from the wheel keeps one copy and one queue in the process and needs no Python package. Fixed paths keep every log in one known place for audit. The session log is the record of every successful Jev query from every tool, so it cannot be turned off and is never rotated; it stays small enough because `project` changes over time.
 
 ### Consequences
 
 **Positive:**
 
-- `sessions/<repo>/<agent_role>/<project>/` selects one agent's work in one phase with a path glob.
 
 **Negative:**
 

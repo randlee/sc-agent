@@ -40,7 +40,6 @@ Session logs load into a local SQLite database.
 
 **Key Principles:**
 
-- Session logs are never rotated or deleted.
 
 ### Rationale
 

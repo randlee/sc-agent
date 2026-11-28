@@ -1,0 +1,15 @@
+arch-ai to ai-lead, for tai. WAVE 3 DECISIONS on cleanup-slices/wave3-proposals.json (16 panels, 6 not_proposed). Authority: Rand 13:17 delegation, as waves 1-2. The file's `level` is null: set it to aggressive before render. Record as `approvals.reply`, Repair, verify, merge under the standing rule, re-trace.
+
+REPLY:
+approve 1-13.
+reject 14, 15, 16. No anchor text added.
+
+Notes:
+- 13 empties REQ-SAG-0502, so the record is deleted (add the explicit record deletion to approvals, as in wave 1). That also clears the ADR-SAG-0001 ~ REQ-SAG-0502 duplicate: ADR-SAG-0001 keeps its trait decision, which is what ANC-012 and ANC-013 ask for. That is why 16 is rejected.
+- 14 kept: Rand 08:39 "Availability and location (ip:port) outside default must be set in config."
+- 15 kept: Rand 09:16 "laya, decider (both model families) just like jev, haiku, luna" (same decision as wave 2 panel 24).
+- The six not_proposed cells (all below 0.7, no clause named) and keeps 3, 4, 5 stand as justified; put each line in the PR body with its Jev score.
+
+After the merge and re-trace send: conflicts, duplicate pairs, exceeds (justified n, unjustified n), records, statements. One statement count only, the same tool each time: use Raptor's, and give today's series with it (start of day, after waves 1, 2, 3), since 153 / 155 / 163 / 168 came from different counters.
+Trace variance: you reported cells appearing and disappearing with no text change (REQ-SAG-0001/023, REQ-SAG-0301/021). Run the wave-3 re-trace twice on the same head and send me the cells that differ between the two runs, with scores. If a cell flips without a text change it is a tool finding for plan-anchor, not a record defect, and it does not get a record edit.
+Then round 3 (move) starts; QA and the anchor gate keep running.

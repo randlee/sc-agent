@@ -1,0 +1,41 @@
+{
+  "data": {
+    "check_by_hand": [],
+    "not_applied": [
+      "proposal 2: ADR-SAG-0021 has no statement “Fixed paths keep every log in one known place for audit, and a separate `session” before the repair",
+      "proposal 2: ADR-SAG-0021 has no statement “`sessions/<repo>/<agent_role>/<project>/` selects one agent's work in one phase ” before the repair",
+      "proposal 3: REQ-SAG-0003 has no statement “A session log is the record of every session; a session is one model request wit” before the repair",
+      "proposal 3: REQ-SAG-0003 has no statement “A unit test sets `<CLIENT>_LOG_ROOT` to a test folder, makes one sc-decidr call,” before the repair",
+      "proposal 4: REQ-SAG-0005 has no statement “Definitions: JSON is JavaScript Object Notation (RFC 8259). JSONL is newline-del” before the repair",
+      "proposal 4: REQ-SAG-0005 has no statement “A batch of 3 through a Run adds 3 link records to `runs.jsonl`.” before the repair",
+      "proposal 5: REQ-SAG-0005 has no statement “Every successfully answered query from every tool lands in the session log, whil” before the repair",
+      "proposal 6: ADR-SAG-0002 has no statement “Session logs are never rotated or deleted.” before the repair",
+      "proposal 7: REQ-SAG-0102 has no statement “A full model id is a row's fixed model id, such as `claude-haiku-5-5`.” before the repair",
+      "proposal 7: REQ-SAG-0102 has no statement “A model's published release date is the date its maker announced the model as av” before the repair",
+      "proposal 7: REQ-SAG-0102 has no statement “A catalog name is a provider name, a short name or a model id. To branch on a ca” before the repair",
+      "proposal 7: REQ-SAG-0102 has no statement “When a new model is released, short names such as `haiku`, `luna`, `opus` and `s” before the repair",
+      "proposal 7: REQ-SAG-0102 has no statement “A unit test verifies that selecting a built-in row's full model id returns that ” before the repair",
+      "proposal 7: REQ-SAG-0102 has no statement “A unit test verifies that every built-in row has a release date.” before the repair",
+      "proposal 7: REQ-SAG-0102 has no statement “A search of `crates/sc-agent/src` finds no comparison of a catalog name with a s” before the repair",
+      "proposal 8: REQ-SAG-0103 has no statement “A key is the secret credential a provider requires before it accepts a request; ” before the repair",
+      "proposal 8: REQ-SAG-0103 has no statement “The OpenAI API is the request service run by OpenAI.” before the repair",
+      "proposal 8: REQ-SAG-0103 has no statement “The owner uses OpenRouter, Nous, Together, OpenAI and Anthropic today, and one m” before the repair",
+      "proposal 8: REQ-SAG-0103 has no statement “Unit test: with no provider configured, a model served by a keyless provider and” before the repair",
+      "proposal 8: REQ-SAG-0103 has no statement “Unit test: with no provider configured and only the `openrouter` key found, a `h” before the repair",
+      "proposal 8: REQ-SAG-0103 has no statement “Unit test: requests can be sent through `together` and through `openrouter`.” before the repair",
+      "proposal 8: REQ-SAG-0103 has no statement “Unit test: a request that names only a model, with no provider, is sent.” before the repair",
+      "proposal 8: REQ-SAG-0103 has no statement “Unit test: the provider that sends to the OpenAI API is named `openai`.” before the repair"
+    ],
+    "pass": false,
+    "unapproved": [
+      "REQ-SAG-0502: deleted without approval"
+    ]
+  },
+  "error": {
+    "code": "REPAIR.UNAPPROVED",
+    "message": "the repair does not match the approvals: 1 unapproved, 23 not applied",
+    "recoverable": false,
+    "suggested_action": "Revert every unapproved edit (or make it a proposal for the next wave) and apply every approved change."
+  },
+  "success": false
+}
