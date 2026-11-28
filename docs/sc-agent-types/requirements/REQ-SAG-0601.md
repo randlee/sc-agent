@@ -51,8 +51,8 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 - [ ] Cancelling a held-off request ends its wait at once and returns a cancelled result.
 - [ ] A send that times out is resent unchanged and counts toward the maximum number of sends, and a request whose last attempt timed out ends with the timeout error.
 - [ ] A 402 response is returned after one send with the remote error id and message.
-- [ ] After one worker receives a busy reply, a send from another worker to the same host through the same `HttpClient` does not start before the not-before time.
-- [ ] A send to a different host through the same `HttpClient` is not delayed by that not-before time.
+- [ ] After one worker receives a busy reply, a send from another worker to the same provider endpoint does not start before the not-before time.
+- [ ] A send to a different provider endpoint is not delayed by that not-before time.
 
 ### Dependencies
 
