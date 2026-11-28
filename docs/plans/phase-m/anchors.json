@@ -372,6 +372,19 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-8"
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-11",
+          "reason": "This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-m-11",
+          "reason": "This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API."
         }
       ]
     },
@@ -605,6 +618,13 @@
           "item": "agt-m-11",
           "reason": "This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-8",
+          "reason": "This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -619,6 +639,10 @@
         {
           "item": "agt-m-11",
           "reason": "This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code."
+        },
+        {
+          "item": "agt-m-8",
+          "reason": "This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1."
         }
       ]
     },
@@ -822,6 +846,30 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-11"
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-8",
+          "reason": "This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-10",
+          "reason": "This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-m-8",
+          "reason": "This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool."
+        },
+        {
+          "item": "agt-m-10",
+          "reason": "This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation."
         }
       ]
     },
@@ -917,12 +965,34 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-6"
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-1",
+          "reason": "This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-2",
+          "reason": "This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.",
+          "replaced": false
         }
       ],
       "exclude": [
         {
           "item": "agt-m-7",
           "reason": "no sprint in phase m carries this anchor; listed for the owner"
+        },
+        {
+          "item": "agt-m-1",
+          "reason": "This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity."
+        },
+        {
+          "item": "agt-m-2",
+          "reason": "This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity."
         }
       ]
     },
@@ -1017,6 +1087,13 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-1"
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-6",
+          "reason": "This sprint wires storage and public surfaces against the unchanged decision-provider dispatch/factories from m-1; it adds no provider table or decision-format implementation.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -1031,6 +1108,10 @@
         {
           "item": "agt-m-9",
           "reason": "This HTTP transport sprint does not implement decision provider traits; agt-m-4 carries the decision wire-format implementations."
+        },
+        {
+          "item": "agt-m-6",
+          "reason": "This sprint wires storage and public surfaces against the unchanged decision-provider dispatch/factories from m-1; it adds no provider table or decision-format implementation."
         }
       ]
     },
@@ -1131,6 +1212,13 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-1"
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-6",
+          "reason": "This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -1141,6 +1229,10 @@
         {
           "item": "agt-m-9",
           "reason": "m-9 changes retry and holdoff parameters in sc-agent-http; it adds or changes no LLM interface. agt-m-10 carries the shared Llm API."
+        },
+        {
+          "item": "agt-m-6",
+          "reason": "This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope."
         }
       ]
     },
@@ -1598,12 +1690,23 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-11"
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-11",
+          "reason": "This sprint edits external consumer Python tests and only runs existing sc-agent unit tests; it changes no test under this anchor's sc-agent crate/test paths. The global no-flaky rule still applies.",
+          "replaced": false
         }
       ],
       "exclude": [
         {
           "item": "agt-m-0",
           "reason": "m-0 adds empty crates, boundary records and a CI lint step; it adds or changes no test."
+        },
+        {
+          "item": "agt-m-11",
+          "reason": "This sprint edits external consumer Python tests and only runs existing sc-agent unit tests; it changes no test under this anchor's sc-agent crate/test paths. The global no-flaky rule still applies."
         }
       ]
     },
@@ -2162,6 +2265,13 @@
           "item": "agt-m-10",
           "reason": "This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.",
           "replaced": true
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-1",
+          "reason": "This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2172,6 +2282,10 @@
         {
           "item": "agt-m-10",
           "reason": "This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition."
+        },
+        {
+          "item": "agt-m-1",
+          "reason": "This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite."
         }
       ]
     },
@@ -2326,6 +2440,13 @@
           "item": "agt-m-8",
           "reason": "This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-6",
+          "reason": "This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2336,6 +2457,10 @@
         {
           "item": "agt-m-8",
           "reason": "This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema."
+        },
+        {
+          "item": "agt-m-6",
+          "reason": "This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs."
         }
       ]
     },
@@ -2476,6 +2601,13 @@
           "item": "agt-m-2",
           "reason": "This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.",
           "replaced": true
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-6",
+          "reason": "This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2498,6 +2630,10 @@
         {
           "item": "agt-m-2",
           "reason": "This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend."
+        },
+        {
+          "item": "agt-m-6",
+          "reason": "This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract."
         }
       ]
     },
@@ -2850,6 +2986,18 @@
             "statement"
           ],
           "previous_statement": "Retry and holdoff code takes its waits, limits and busy and quota rules as parameters from the calling layer, and contains no provider name, host or status-code table."
+        },
+        {
+          "at": "2026-11-28T21:52:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-11",
+          "reason": "This sprint changes consumer result storage and reuses the installed wheel; it defines or changes no retry/holdoff code, waits, limits or policy tables.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-28T21:53:41+00:00",
+          "event": "exclusion_removed",
+          "item": "agt-m-11"
         }
       ],
       "exclude": [
