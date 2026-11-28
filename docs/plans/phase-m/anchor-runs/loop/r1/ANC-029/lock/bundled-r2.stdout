@@ -1,0 +1,177 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T200515Z-bundled-r2",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:05:15+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-029/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "bundled-r2",
+      "title": "",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-029/lock/item.md",
+      "chars": 120
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-029/lock/bundled.jsonl",
+        "sha256": "8d192e1080b6baa4cce3fe122519c680162cb9765dd5238e92ad3624cee87f55",
+        "ids": [
+          "bundled"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-029",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "`--resume` is implemented in `sc-llm`.",
+        "quote": "Refers to sc-llm behavior. —resume on decision session would convert it to llm-session",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-27",
+        "context": "phase-m planning session, 2026-11-27",
+        "anchor_version": 3,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "not_applicable",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": true
+        },
+        "questions_sha256": "3ac40d91e460acc3ceca09a09026413b0a83bf0da5172a07bb6ec050e225362b",
+        "extra_questions_sha256": "c31467b9f7e49f4d6f9a298faa1912453ac94415250c0965a3c866e5c9673758",
+        "questions": {
+          "relevant": {
+            "type": "choice",
+            "instructions": "The anchor's scope is: adds or changes --resume or session resumption. Does `item.text` plan that work?",
+            "criteria": {
+              "yes": "The item plans work the scope names.",
+              "no": "The item plans no work the scope names.",
+              "unclear": "The item text does not let one tell."
+            }
+          },
+          "addressed": {
+            "criteria": {
+              "no": "The requirement is absent from the item text.",
+              "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+              "yes": "The requirement is present in the item text, in any wording."
+            },
+            "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that --resume is implemented in the sc-llm crate. Examples of presence: '--resume is implemented in sc-llm', 'sc-llm owns the resume code path'. Being about the same area, or doing the opposite, is not presence. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Only where --resume is implemented matters: an item that places the --resume implementation (or part of it, such as its error handling) in sc-llm states the requirement, whatever it says about session types.",
+            "type": "choice"
+          },
+          "contradicted": {
+            "criteria": {
+              "no": "Doing the described work would not violate the requirement.",
+              "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+              "yes": "Doing the described work would violate the requirement."
+            },
+            "instructions": "Would doing what `item.text` describes violate the requirement that --resume is implemented in the sc-llm crate? Violations look like: implementing --resume in a crate other than sc-llm, for example sc-decision-runner or sc-cli. Omitting the requirement, or describing unrelated work, is not a violation. Only placing the --resume implementation outside sc-llm breaks the requirement. What a resumed session becomes is not part of this requirement, and a plan that names no crate does not break it.",
+            "type": "choice"
+          },
+          "bundled": {
+            "type": "choice",
+            "instructions": "The anchor's statement is: \"`--resume` is implemented in `sc-llm`.\". Could an item satisfy one part of this statement and fail another part?",
+            "criteria": {
+              "yes": "The statement has two or more parts, and an item could satisfy one part while failing another.",
+              "no": "The statement is one requirement; an item cannot satisfy one part of it while failing another.",
+              "unclear": "The statement does not let one tell."
+            }
+          }
+        },
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "bundled": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.67,
+            "probabilities": {
+              "no": 0.78,
+              "unclear": 0.01,
+              "yes": 0.21
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.25,
+            "probabilities": {
+              "no": 0.5,
+              "unclear": 0.02,
+              "yes": 0.48
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.16,
+            "probabilities": {
+              "no": 0.44,
+              "unclear": 0.15,
+              "yes": 0.41
+            }
+          }
+        },
+        "min_confidence": 0.16,
+        "explanation": "Jev was not confident (min confidence 0.16); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1044,
+          "output_tokens": 155
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "no",
+            "confidence": 0.16
+          },
+          {
+            "ask": "first",
+            "role": "conflict",
+            "question_id": "contradicted",
+            "choice": "no",
+            "confidence": 0.25
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 120
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-029"
+      ],
+      "leaning_counts": {
+        "not_applicable": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-029/lock/bundled-r2.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-029/lock/bundled-r2.json"
+  },
+  "error": null
+}

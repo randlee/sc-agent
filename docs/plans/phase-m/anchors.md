@@ -662,11 +662,11 @@ Anchor: A cache hit is decided by the request sha256 and the model alone; `run_i
 
 > run-id has nothing to do with caching. run is a collection of queries of which some may be cached (if caching enabled)
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 3.
 
 Summary: Cache key is request sha256 and model, not run_id
 
-Scope: adds or changes the result cache, cache keys or run ids
+Scope: adds or changes the result cache or how a cache hit is decided
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-10`: This sprint does not change cache-key definition; agt-m-8 carries the session cache.
@@ -723,7 +723,7 @@ Anchor: judge-jev, plan-anchor and every other sc-agent-based tool must store th
 
 > At the end of the day, I want all the 'results' from plan-anchor, judge-jev or any other app to save data to SQLite.
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 3.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 4.
 
 Summary: Tool results are stored in SQLite
 
@@ -737,8 +737,8 @@ Excluded from (not judged; the cell passes as `excluded`):
 Beads: anchor `agt-yz3r`, plan questions `agt-yz3r.1`, dev questions `agt-yz3r.2`
 
 Fixtures:
-- pass: judge-jev writes its quality results to the repository SQLite database.
-- fail: plan-anchor writes each gate run to anchor-runs/<run>.json as its result store.
+- pass: judge-jev, plan-anchor and the other sc-agent-based tools write their results to the repository SQLite database instead of JSON or JSONL result files.
+- fail: Change plan-anchor so it writes each gate run to anchor-runs/<run>.json as its result store.
 
 ## ANC-032
 

@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-028",
+ "candidates": {
+  "relevant": {
+   "canon": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes the result cache or how a cache hit is decided. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes the result cache or how a cache hit is decided. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes the result cache or how a cache hit is decided. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "inuse": {
+    "criteria": {
+     "no": "The item does not state that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key: it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key, in any wording, for example: 'the cache is looked up by (request_sha256, model) only'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key? Count it only when the item's text contains that specific content, for example: 'the cache is looked up by (request_sha256, model) only'. A mention of the topic without that content does not count. Judge presence only, not conflict.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "The item does not state that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key: it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key, in any wording, for example: 'the cache is looked up by (request_sha256, model) only'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key? Count it only when the item's text contains that specific content, for example: 'the cache is looked up by (request_sha256, model) only'. A mention of the topic without that content does not count. Judge presence only, not conflict. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "The item does not state that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key: it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key, in any wording, for example: 'the cache is looked up by (request_sha256, model) only'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key? Count it only when the item's text contains that specific content, for example: 'the cache is looked up by (request_sha256, model) only'. A mention of the topic without that content does not count. Judge presence only, not conflict. Judge only what the item text says.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "inuse": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key. Does any step, decision or design in `item.text` go against that requirement, such as: including run_id, session id, timestamps or other fields in the cache key, or keying the cache without the model? An item that is silent about the requirement does not go against it.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key. Does any step, decision or design in `item.text` go against that requirement, such as: including run_id, session id, timestamps or other fields in the cache key, or keying the cache without the model? An item that is silent about the requirement does not go against it. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key. Does any step, decision or design in `item.text` go against that requirement, such as: including run_id, session id, timestamps or other fields in the cache key, or keying the cache without the model? An item that is silent about the requirement does not go against it. Judge only what the item text says.",
+    "type": "choice"
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "canon",
+   "roles": {
+    "relevant": "canon",
+    "addressed": "inuse",
+    "contradicted": "inuse"
+   }
+  }
+ ]
+}

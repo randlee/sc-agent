@@ -2347,7 +2347,7 @@
       "stated_at": "2026-11-27",
       "context": "phase-m planning session, 2026-11-27",
       "summary": "Cache key is request sha256 and model, not run_id",
-      "scope": "adds or changes the result cache, cache keys or run ids",
+      "scope": "adds or changes the result cache or how a cache hit is decided",
       "deterministic_check": "",
       "fixtures": {
         "pass": [
@@ -2358,7 +2358,7 @@
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -2401,6 +2401,13 @@
           "item": "agt-m-3",
           "reason": "agt-m-3 extracts the existing session-row writer and does not change cache behavior; agt-m-8 owns the cache key and lookup.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:10:18+00:00",
+          "event": "updated",
+          "fields": [
+            "scope"
+          ]
         }
       ],
       "exclude": [
@@ -2574,14 +2581,14 @@
       "deterministic_check": "",
       "fixtures": {
         "pass": [
-          "judge-jev writes its quality results to the repository SQLite database."
+          "judge-jev, plan-anchor and the other sc-agent-based tools write their results to the repository SQLite database instead of JSON or JSONL result files."
         ],
         "fail": [
-          "plan-anchor writes each gate run to anchor-runs/<run>.json as its result store."
+          "Change plan-anchor so it writes each gate run to anchor-runs/<run>.json as its result store."
         ]
       },
       "question_overrides": {},
-      "version": 3,
+      "version": 4,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -2639,6 +2646,13 @@
             "statement"
           ],
           "previous_statement": "judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files."
+        },
+        {
+          "at": "2026-11-28T20:10:18+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
         }
       ],
       "exclude": [
