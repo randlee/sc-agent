@@ -1,0 +1,1 @@
+`--resume <session-id>` on an LLM session continues it as an LLM session with its stored history. Tests cover resuming an LLM session.
