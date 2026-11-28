@@ -1678,7 +1678,7 @@
       "stated_at": "2026-11-27",
       "context": "carried forward 2026-11-27 (record clean-up layer 1)",
       "summary": "no second logger when one is injected",
-      "scope": "touches crates/sc-agent-py or any code path that accepts an injected logger (general_log=, session_log=)",
+      "scope": "adds or changes, in crates/sc-agent-py, a wheel call that accepts a caller's sc_observability Logger (general_log=, session_log=) or the code that builds a Logger on such a call's path; moving that code unchanged or only editing imports does not add or change it",
       "deterministic_check": "no LoggerBuilder call in crates/sc-agent-py runs on a path where the caller supplied a logger",
       "fixtures": {
         "pass": [
@@ -1689,7 +1689,7 @@
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -1732,6 +1732,13 @@
           "item": "agt-m-11",
           "reason": "m-11 adds or changes no code in any crate and no injected-logger path; agt-m-6 carries the wheel logger wiring.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:07:07+00:00",
+          "event": "updated",
+          "fields": [
+            "scope"
+          ]
         }
       ],
       "exclude": [

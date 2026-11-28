@@ -15,12 +15,12 @@ Intent: `docs/plans/phase-m/intent.md`
 | ANC-007 | locked | C07 Phase j's non-test Rust code, as counted by scripts/gate/rew | 2026-11-26 |
 | ANC-008 | locked | C08 In phase-j code, related values passed to several methods mu | 2026-11-26 |
 | ANC-009 | locked | C10 The sc-agent model table must accept extra model rows from c | 2026-11-26 |
-| ANC-010 | locked | C11 Phase-j code must not copy and paste logic between files or  | 2026-11-26 |
+| ANC-010 | locked | scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; owner 08:02 item 1) | 2026-11-26 |
 | ANC-011 | locked | C14 Every operation the decidr CLI offers must also be callable  | 2026-11-26 |
 | ANC-012 | locked | one decision trait, one implementation per wire format | 2026-11-26 |
 | ANC-013 | locked | LLM trait, JSON in/out, one impl per wire format | 2026-11-26 |
 | ANC-014 | locked | LLM-as-Jev system prompt; luna/haiku config overrides | 2026-11-26 |
-| ANC-015 | locked | decidr-wide rules live only in sc-agent | 2026-11-26 |
+| ANC-015 | locked | scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; owner 08:02 item 1) | 2026-11-26 |
 | ANC-016 | locked | logger injection is test-only for derivative tools | 2026-11-26 |
 | ANC-017 | locked | no flaky tests | 2026-11-27 |
 | ANC-018 | locked | live integration = unit tests run live, manually | 2026-11-27 |
@@ -31,13 +31,13 @@ Intent: `docs/plans/phase-m/intent.md`
 | ANC-023 | locked | Session rows go to SQLite, not sessions.jsonl | 2026-11-27 |
 | ANC-024 | locked | General log follows sc-observability retention | 2026-11-27 |
 | ANC-025 | locked | sc-agent-schema holds structs and SQL text only | 2026-11-27 |
-| ANC-026 | locked | Core table SQL defined only in sc-agent-schema | 2026-11-27 |
+| ANC-026 | locked | scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; owner 08:02 item 1) | 2026-11-27 |
 | ANC-027 | locked | Requests stored once; replies in responses table | 2026-11-27 |
 | ANC-028 | locked | Cache key is request sha256 and model, not run_id | 2026-11-27 |
 | ANC-029 | locked | --resume lives in sc-llm | 2026-11-27 |
 | ANC-030 | locked | Retry and holdoff take provider rules as parameters | 2026-11-27 |
 | ANC-031 | locked | Tool results are stored in SQLite | 2026-11-27 |
-| ANC-032 | locked | Tool tables versioned apart; none in sc-agent-py | 2026-11-27 |
+| ANC-032 | locked | fix stray backslash in scope text | 2026-11-27 |
 | ANC-033 | locked | resumed decision session becomes an LLM session | 2026-11-27 |
 
 ## ANC-001
@@ -246,18 +246,15 @@ Anchor: sc-agent, judge-jev and plan-anchor code must not copy and paste logic b
 
 > For years any copy/paste was a big red flag that I was growing the code base unnecessarily.
 
-Said by Rand Lee, planning session; PRD D20, owner 2026-11-24, 2026-11-26. Status: locked. Version 3.
+Said by Rand Lee, planning session; PRD D20, owner 2026-11-24, 2026-11-26. Status: locked. Version 4.
 
-Summary: C11 Phase-j code must not copy and paste logic between files or 
+Summary: scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; owner 08:02 item 1)
 
-Scope: adds or changes code in judge-jev, plan-anchor or the client template that both tools use
+Scope: adds or changes source code in sc-agent crates (crates/sc-agent*, crates/decidr and the other crates/ members), judge-jev, plan-anchor, or the client template both tools use; adds a helper, parser or function that does the same job as one in another file or tool; copies, ports or vendors code from one file, crate or tool into another
 
 Deterministic check to pair with the development gate: a duplicate-code scan (e.g. jscpd/`rg` of shared helper bodies) across judge-jev and plan-anchor shows no new duplicated block
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-2`: This sprint changes sc-agent configuration code only and does not change judge-jev, plan-anchor, or their shared client template.
-- `agt-m-7`: m-7 changes Rust configuration rows and Settings, not code in judge-jev, plan-anchor or their client template; this consumer-code anchor has no carrying change in this sprint.
-- `agt-m-8`: m-8 changes sc-agent core session persistence, not code in judge-jev, plan-anchor or their client template; this consumer-code anchor has no carrying change in this sprint.
 - `agt-m-11`: no sprint in phase m carries this anchor; listed for the owner.
 
 Beads: anchor `agt-43sg`, plan questions `agt-43sg.1`, dev questions `agt-43sg.2`
@@ -308,6 +305,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-5`: m-5 moves the runner unchanged and delegates to existing Decision implementations; the wire-format implementation inventory is carried by agt-m-4.
 - `agt-m-7`: m-7 changes provider and model configuration rows, not the wire-format Decision implementations; agt-m-4 carries the single implementation per API shape.
 - `agt-m-9`: This HTTP transport sprint does not implement decision provider traits; agt-m-4 carries the decision wire-format implementations.
+- `agt-m-1`: agt-m-1 moves the Decision and Llm trait definitions only; agt-m-4 carries the one implementation per wire format.
 
 Beads: anchor `agt-et87`, plan questions `agt-et87.1`, dev questions `agt-et87.2`
 
@@ -355,9 +353,6 @@ Scope: adds or changes how an LLM is prompted to answer a decision request, or d
 
 Deterministic check to pair with the development gate: test: request to luna/haiku carries a system message equal to the default; with decidr.luna-system-prompt / decidr.haiku-system-prompt set in config it equals the configured text
 
-Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-5`: m-5 moves the existing prompt lookup unchanged; prompt defaults and overrides remain in the API-shape move agt-m-4 and configured settings agt-m-7.
-
 Beads: anchor `agt-pahi`, plan questions `agt-pahi.1`, dev questions `agt-pahi.2`
 
 Fixtures:
@@ -370,27 +365,21 @@ Anchor: A rule that applies to every decidr-based tool (logging, model resolutio
 
 > judge-jev and plan-anchor simply supply tool name and follow the rules established for all decidr based tools
 
-Said by Rand Lee, planning session; session, 2026-11-26; also: 'same thing for REQ-JEV-0009 (this is sc-agent requirement) and applies to all tools', 2026-11-26. Status: locked. Version 2.
+Said by Rand Lee, planning session; session, 2026-11-26; also: 'same thing for REQ-JEV-0009 (this is sc-agent requirement) and applies to all tools', 2026-11-26. Status: locked. Version 3.
 
-Summary: decidr-wide rules live only in sc-agent
+Summary: scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; owner 08:02 item 1)
 
-Scope: adds or changes REQ/NFR/ADR records of judge-jev, plan-anchor or another sc-agent-based tool
+Scope: adds or edits a REQ, NFR or ADR record of judge-jev, plan-anchor or another decidr-based tool (e.g. REQ-JEV-*, files under docs/requirements/, docs/nfr/, docs/adr/ or docs/<crate>/requirements/); adds, moves or rewords text about log placement or log root, model resolution, consent, retries or result-line fields in any record; adds or edits an sc-agent record that states a rule for all decidr-based tools
 
 Deterministic check to pair with the development gate: no derivative-tool record states log placement, model resolution, consent, retries or result-line fields; each points to the sc-agent record
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-0`: m-0 adds or changes no REQ, NFR or ADR record of sc-agent, judge-jev, plan-anchor or any other tool; it only cites existing records.
-- `agt-m-2`: This sprint moves configuration code and adds or changes no REQ, NFR, or ADR records for derivative tools.
 - `agt-m-5`: m-5 changes Rust runner code, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move.
 - `agt-m-6`: m-6 changes crate imports, workspace membership and release inputs, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move.
 - `agt-m-7`: m-7 changes configuration code, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.
 - `agt-m-8`: m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.
-- `agt-m-1`: This sprint changes crate code and a CLI test import, not requirement, NFR, or ADR records for derivative tools.
-- `agt-m-9`: This transport sprint changes no cross-tool requirements or derivative-tool records.
-- `agt-m-10`: This LLM runtime sprint changes no cross-tool requirements or derivative-tool records.
 - `agt-m-11`: This integration sprint changes no cross-tool requirements or derivative-tool records.
 - `agt-m-3`: agt-m-3 moves only sc-agent logging and digest code and changes no REQ, NFR, or ADR records for derivative tools; derivative-record edits are not assigned to agt-m-3.
-- `agt-m-4`: agt-m-4 moves sc-agent transport, types, and provider implementations but changes no REQ, NFR, or ADR records for derivative tools; derivative-record edits are not assigned to agt-m-4.
 
 Beads: anchor `agt-fokq`, plan questions `agt-fokq.1`, dev questions `agt-fokq.2`
 
@@ -497,11 +486,11 @@ Anchor: When a caller passes its own sc_observability Logger into an sc-agent wh
 
 > we created a oversized set of sprints expressly to normalize config and logging around sc-observability logger (injected).  why do you keep adding more loggers to the design? ... add a new anchor banning python_logger ... lock this
 
-Said by Rand Lee, carried forward 2026-11-27 (record clean-up layer 1), 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, carried forward 2026-11-27 (record clean-up layer 1), 2026-11-27. Status: locked. Version 3.
 
 Summary: no second logger when one is injected
 
-Scope: touches crates/sc-agent-py or any code path that accepts an injected logger (general_log=, session_log=)
+Scope: adds or changes, in crates/sc-agent-py, a wheel call that accepts a caller's sc_observability Logger (general_log=, session_log=) or the code that builds a Logger on such a call's path; moving that code unchanged or only editing imports does not add or change it
 
 Deterministic check to pair with the development gate: no LoggerBuilder call in crates/sc-agent-py runs on a path where the caller supplied a logger
 
@@ -627,14 +616,13 @@ Anchor: Every core table's SQL is defined in `sc-agent-schema` and nowhere else.
 
 > SQLite schema is in sc-agent-schema.
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 3.
 
-Summary: Core table SQL defined only in sc-agent-schema
+Summary: scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; owner 08:02 item 1)
 
-Scope: adds or changes SQL table definitions anywhere in the workspace
+Scope: adds or edits CREATE TABLE, ALTER TABLE or CREATE INDEX SQL, or a migration file, in any crate; adds or changes a core table (e.g. sessions, responses) or its SQL in crates/sc-agent-schema; adds SQLite storage code (e.g. sc-agent-sqlite) that creates or alters tables
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-0`: m-0 adds no SQL table definition anywhere; sc-agent-schema is an empty crate in this sprint.
 - `agt-m-2`: This sprint adds or changes no SQL table definitions; the table-definition work is owned by agt-m-8.
 - `agt-m-7`: m-7 defines provider and model configuration rows, not SQL tables; agt-m-8 carries core SQL ownership in sc-agent-schema.
 - `agt-m-1`: This sprint moves request/answer types and defines no SQL table; table SQL is owned by agt-m-8.
@@ -648,11 +636,11 @@ Fixtures:
 
 ## ANC-027
 
-Anchor: The session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it.
+Anchor: The session schema must store each request once in `messages`, keyed by sha256, with each model reply as a row in `responses` that references it.
 
 > We likely want message+sha256 and response+model in separate tables as this is one->many
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 3.
 
 Summary: Requests stored once; replies in responses table
 
@@ -710,11 +698,11 @@ Fixtures:
 
 ## ANC-030
 
-Anchor: Retry and holdoff code takes its waits, limits and busy and quota rules as parameters from the calling layer, and contains no provider name, host or status-code table.
+Anchor: Retry and holdoff code must take its waits, limits and busy and quota rules as parameters from the calling layer and contain no provider name, host or status-code table.
 
 > retry and holdoff are pushed down as far as possible w/ info/data patameterized coming from implementation.
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 3.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 4.
 
 Summary: Retry and holdoff take provider rules as parameters
 
@@ -731,11 +719,11 @@ Fixtures:
 
 ## ANC-031
 
-Anchor: judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files.
+Anchor: judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository's SQLite database, not in JSON or JSONL result files.
 
 > At the end of the day, I want all the 'results' from plan-anchor, judge-jev or any other app to save data to SQLite.
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 3.
 
 Summary: Tool results are stored in SQLite
 
@@ -758,14 +746,13 @@ Anchor: Each tool's tables carry their own schema version, independent of the co
 
 > Also schema is not encoded at individual wheel layer. Schema is versioned for app tables independently.
 
-Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: locked. Version 5.
 
-Summary: Tool tables versioned apart; none in sc-agent-py
+Summary: fix stray backslash in scope text
 
-Scope: adds or changes a tool's table definitions, schema versions, or crates/sc-agent-py
+Scope: adds or edits CREATE TABLE or ALTER TABLE SQL, a migration, or a schema-version constant or column for a tool's tables (judge-jev, plan-anchor or another tool); states or changes how a tool's tables are versioned relative to the core schema version; adds or edits SQL, table definitions or schema-version code in crates/sc-agent-py
 
 Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-0`: m-0 adds no table definition and no schema version, and does not touch crates/sc-agent-py.
 - `agt-m-2`: This sprint adds or changes no table definitions, schema versions, or wheel code; those changes are owned by agt-m-8.
 - `agt-m-6`: m-6 changes wheel imports only and defines no SQL tables or schema versions; agt-m-8 carries core-versus-tool schema ownership and versions.
 - `agt-m-7`: m-7 repoints provider_keys and defines no wheel SQL tables or tool schema versions; agt-m-8 carries core-versus-tool schema ownership and versions.
