@@ -1,0 +1,1 @@
+If decidr.luna-system-prompt is set to an empty string, reject the config with CONFIG.PROMPT; otherwise send the configured prompt, or the built-in default when unset; Haiku likewise with decidr.haiku-system-prompt.

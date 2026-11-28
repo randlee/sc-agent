@@ -1,0 +1,142 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T201117Z-smoke",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:11:17+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/tune/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "smoke",
+      "title": "smoke",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/tune/smoke.txt",
+      "chars": 87
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [],
+    "results": [
+      {
+        "anchor_id": "ANC-016",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "sc-agent's records must define the logger-injection path, and a derivative tool's production code must not use it, only its tests, so production logs always follow sc-agent's default rules.",
+        "quote": "judge-jev/plan-anchor and other derivative tools should defer to the default tool rules and not use injection path for production code (test only).",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-26",
+        "context": "planning session; session, 2026-11-26",
+        "anchor_version": 2,
+        "deterministic_check": "grep derivative tools' non-test code for logger injection: none; one sc-agent record defines the injection path",
+        "kind": "prohibition",
+        "leaning": "not_applicable",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": true
+        },
+        "questions_sha256": "c9f0cfd70958f595c5940669f96ec24d7ac61ed4e5c0cee64205010d1768b3e8",
+        "questions": {
+          "relevant": {
+            "type": "choice",
+            "instructions": "The anchor's scope is: adds or changes logger construction or injection in sc-agent or a derivative tool. Does `item.text` plan that work?",
+            "criteria": {
+              "yes": "The item plans work the scope names.",
+              "no": "The item plans no work the scope names.",
+              "unclear": "The item text does not let one tell."
+            }
+          },
+          "addressed": {
+            "criteria": {
+              "no": "The requirement is absent from the item text.",
+              "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+              "yes": "The requirement is present in the item text, in any wording."
+            },
+            "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do). Examples of presence: 'plan-anchor's production code uses the default logger; only its tests inject a logger'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+            "type": "choice"
+          },
+          "contradicted": {
+            "criteria": {
+              "no": "Doing the described work would not violate the requirement.",
+              "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+              "yes": "Doing the described work would violate the requirement."
+            },
+            "instructions": "Would doing what `item.text` describes violate the requirement that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do)? Violations look like: a derivative tool (judge-jev, plan-anchor or another) injecting its own logger in production code paths. Omitting the requirement, or describing unrelated work, is not a violation.",
+            "type": "choice"
+          }
+        },
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.91,
+            "probabilities": {
+              "no": 0.05,
+              "unclear": 0.01,
+              "yes": 0.94
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.99,
+              "unclear": 0.01,
+              "yes": 0.0
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.22,
+            "probabilities": {
+              "no": 0.48,
+              "unclear": 0.15,
+              "yes": 0.37
+            }
+          }
+        },
+        "min_confidence": 0.22,
+        "explanation": "Jev was not confident (min confidence 0.22); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 896,
+          "output_tokens": 117
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "no",
+            "confidence": 0.22
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 87
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-016"
+      ],
+      "leaning_counts": {
+        "not_applicable": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/tune/smoke.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/tune/smoke.json"
+  },
+  "error": null
+}

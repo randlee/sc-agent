@@ -1,0 +1,132 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T200343Z-control",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:03:43+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "control",
+      "title": "",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/bundled-item.md",
+      "chars": 83
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/bundled-control.jsonl",
+        "sha256": "28dbaf0f5bd73241f34c8ba234566b163f0a4b79e15f9d3dd9e919d7a1456e3a",
+        "ids": [
+          "bundled_control"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-016",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "sc-agent's records must define the logger-injection path, and a derivative tool's production code must not use it, only its tests, so production logs always follow sc-agent's default rules.",
+        "quote": "judge-jev/plan-anchor and other derivative tools should defer to the default tool rules and not use injection path for production code (test only).",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-26",
+        "context": "planning session; session, 2026-11-26",
+        "anchor_version": 2,
+        "deterministic_check": "grep derivative tools' non-test code for logger injection: none; one sc-agent record defines the injection path",
+        "kind": "prohibition",
+        "leaning": "underspecified",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+        "extra_questions_sha256": "8ae26043faba095766c8c90d8f5d5763e5ae0c3bc913826c16fe35c56ec44081",
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "bundled_control": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.83,
+            "probabilities": {
+              "no": 0.89,
+              "unclear": 0.02,
+              "yes": 0.09
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "unclear",
+            "confidence": 0.73,
+            "probabilities": {
+              "no": 0.17,
+              "unclear": 0.82,
+              "yes": 0.01
+            }
+          }
+        },
+        "min_confidence": 0.73,
+        "explanation": "Jev was not confident (min confidence 0.73); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1180,
+          "output_tokens": 157
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "unclear",
+            "confidence": 0.73
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 83
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-016"
+      ],
+      "leaning_counts": {
+        "underspecified": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/bundled/control-r1.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/bundled/control-r1.json"
+  },
+  "error": null
+}

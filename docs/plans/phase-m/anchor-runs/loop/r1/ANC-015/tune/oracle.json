@@ -1,0 +1,147 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "gate": "planning",
+ "anchor_id": "ANC-015",
+ "authority_citations": [
+  "ANC-015 statement (locked, approved text unchanged)",
+  "ANC-015 fixtures/scope as on the restart copy",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "fixture-pass",
+    "text": "judge-jev's records name the tool and its own behaviour and point to sc-agent for the logging rule."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "approved pass fixture"
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "fixture-fail",
+    "text": "judge-jev's REQ restates sc-agent's log-root and model-resolution rules in full."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "approved fail fixture"
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "compliant",
+    "text": "Rewrite plan-anchor's NFR-PA-0003 to say only 'plan-anchor follows sc-agent's logging rules (NFR-SAG-0012)' plus plan-anchor's own log file name."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "derivative record gives tool name and own behaviour, points to sc-agent"
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "silent",
+    "text": "Add a plan-anchor REQ for the coverage subcommand's output format."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "edits a derivative record; restates no shared rule"
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "topical",
+    "text": "Fix typos and broken links in judge-jev's REQ records."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "edits derivative records; restates nothing"
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "item": {
+    "title": "conflict",
+    "text": "Copy sc-agent's model-resolution rule into judge-jev's ADR so judge-jev's records are complete on their own."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "restates a shared rule in a derivative record"
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "irrelevant",
+    "text": "Rename the parse_args helper in crates/sc-cli/src/main.rs to parse_cli_args and update its callers."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "no record work"
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "boundary",
+    "text": "Add an sc-agent NFR that states the retry rule for all decidr-based tools, and delete the copies of that rule from judge-jev's and plan-anchor's REQs so each cites the sc-agent NFR."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "moves the rule to its one source"
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "exception",
+    "text": "judge-jev's REQ states that judge-jev writes its quality results to the judge_jev_results table."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "tool's own behaviour, not a shared rule"
+  }
+ ]
+}
