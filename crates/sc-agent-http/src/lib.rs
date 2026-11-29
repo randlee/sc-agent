@@ -1,6 +1,9 @@
 //! A single blocking HTTP send with caller-supplied preflight and cancellation.
 use sc_agent_types::{Error, Failure, Reply, Request, SendContext, error};
-use std::{sync::mpsc, time::Duration};
+use std::{
+    sync::mpsc,
+    time::{Duration, Instant},
+};
 
 fn network(detail: impl ToString) -> Failure {
     Failure::Other(error("http.network", detail))
@@ -23,15 +26,17 @@ fn agent(timeout: Duration) -> ureq::Agent {
         .build()
         .new_agent()
 }
-fn valid_path(path: &str) -> bool {
+fn valid_path(path: &str) -> Result<(), Failure> {
     if path.is_empty() || path.starts_with("//") || path.contains('\\') || path.contains('#') {
-        return false;
+        return Err(network("invalid origin-relative request path"));
     }
-    match path.parse::<ureq::http::Uri>() {
-        Ok(uri) => {
-            uri.scheme().is_none() && uri.authority().is_none() && uri.path().starts_with('/')
-        }
-        Err(_) => false,
+    let uri = path
+        .parse::<ureq::http::Uri>()
+        .map_err(|e| network(format!("invalid origin-relative request path: {e}")))?;
+    if uri.scheme().is_none() && uri.authority().is_none() && uri.path().starts_with('/') {
+        Ok(())
+    } else {
+        Err(network("invalid origin-relative request path"))
     }
 }
 fn redact(text: &str, key: Option<&str>) -> String {
@@ -139,8 +144,12 @@ fn dispatch(
     ctx: &SendContext<'_>,
     start: impl FnOnce(Request, Duration) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure>,
 ) -> Result<Reply, Failure> {
-    if !valid_path(&request.path) {
-        return Err(network("invalid origin-relative request path"));
+    valid_path(&request.path)?;
+    if Instant::now().checked_add(ctx.timeout).is_none() {
+        return Err(network(format!(
+            "HTTP timeout {:?} exceeds supported range",
+            ctx.timeout
+        )));
     }
     if (ctx.cancelled)() {
         return Err(cancelled());
@@ -228,9 +237,35 @@ mod tests {
                 started.set(true);
                 Err(network("started"))
             });
+            if path == "/bad path" {
+                let Err(ref failure) = value else {
+                    panic!("invalid URI accepted")
+                };
+                assert!(failure_fields(failure).3.contains("invalid uri character"));
+            }
             assert!(value.is_err(), "accepted {path}");
             assert!(!started.get());
         }
+        Ok(())
+    }
+    #[test]
+    fn unrepresentable_timeout_never_starts_worker() -> Result<(), Error> {
+        let started = Cell::new(false);
+        let never = || false;
+        let ctx = SendContext {
+            cancelled: &never,
+            timeout: Duration::MAX,
+        };
+        let result = dispatch(request("/v1", None)?, &ctx, |_, _| {
+            started.set(true);
+            Err(network("worker started"))
+        });
+        let Err(failure) = result else {
+            panic!("overflowing timeout accepted")
+        };
+        assert_eq!(failure_fields(&failure).0, "http.network");
+        assert!(failure_fields(&failure).3.contains("timeout"));
+        assert!(!started.get());
         Ok(())
     }
     #[test]
