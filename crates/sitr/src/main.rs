@@ -71,22 +71,30 @@ mod tests {
     use super::*;
     #[test]
     fn parser_errors_keep_the_original_tagged_output() -> Result<(), Box<dyn std::error::Error>> {
-        for id in [
-            "treesitter.unknown_language",
-            "treesitter.unknown_query",
-            "treesitter.query_compile",
-            "treesitter.parse",
-            "treesitter.capture",
-        ] {
-            let message = "parser detail";
-            let converted = parser_error(sc_treesitter::Error {
-                id,
-                message: message.into(),
-            });
-            let original = sc_agent_types::error(id, message);
+        let language = sc_treesitter::language("python")?;
+        let cases = [
+            (
+                sc_treesitter::queries("absent"),
+                "treesitter.unknown_language",
+                "unknown language \"absent\"; use sitr languages",
+            ),
+            (
+                sc_treesitter::predefined("rust", "absent", "fn f(){}"),
+                "treesitter.unknown_query",
+                "unknown query \"absent\"; use sitr queries",
+            ),
+            (
+                sc_treesitter::query(&language, "x", "("),
+                "treesitter.query_compile",
+                "Query error at 1:2. Invalid syntax:\n(\n ^",
+            ),
+        ];
+        for (result, id, message) in cases {
+            let failure = result.err().ok_or("invalid query accepted")?;
             assert_eq!(
-                serde_json::to_vec(&sc_agent_types::result(Err(converted)))?,
-                serde_json::to_vec(&sc_agent_types::result(Err(original)))?
+                sc_agent_types::result(Err(parser_error(failure))),
+                json!({"ok": false, "error": {"id": id, "message": message,
+                    "category": "validation", "action": "Fix the named input or provider response."}})
             );
         }
         Ok(())
