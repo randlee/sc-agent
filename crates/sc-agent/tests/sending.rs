@@ -501,7 +501,10 @@ fn req_sag_0702_two_workers_reach_controlled_keyring_before_either_is_released()
     let phase = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let watchdog_phase = phase.clone();
     let watchdog = std::thread::spawn(move || {
-        if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
+        if matches!(
+            watchdog_done.recv_timeout(Duration::from_secs(30)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ) {
             use std::io::Write;
             let _ = writeln!(
                 std::io::stderr(),

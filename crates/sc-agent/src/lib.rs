@@ -1819,7 +1819,10 @@ pub mod route_tests {
         let phase = Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let watchdog_phase = Arc::clone(&phase);
         let watchdog = std::thread::spawn(move || {
-            if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
+            if matches!(
+                watchdog_done.recv_timeout(Duration::from_secs(30)),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+            ) {
                 use std::io::Write;
                 let _ = writeln!(
                     std::io::stderr(),
