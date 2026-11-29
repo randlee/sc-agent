@@ -1,0 +1,154 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261129T034751Z-agt-m-16",
+  "gate": "plan",
+  "created_at": "2026-11-29T03:47:51+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "agt-m-16",
+    "title": "m-16: sqlite",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/items-parallel-recut/agt-m-16.md",
+    "chars": 6714
+  },
+  "model_requested": "jev",
+  "model_answered": null,
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/.sc/plan-anchor/triage/plan-questions.jsonl",
+      "sha256": "68180fbd2de8a3dee2421351672f9a321506af1f4bb19531c2c26d7d21c2c521",
+      "ids": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-002",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor must read only the record schema version they write and contain no reader for an older version, so read and write stay in step.",
+      "quote": "We need to read what we are writing, no back compat until SQLite 1.0",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26",
+      "anchor_version": 3,
+      "deterministic_check": "`rg -n 'jev-batch-result/1\\",
+      "kind": "prohibition",
+      "leaning": null,
+      "verdict": "excluded",
+      "answers": null,
+      "min_confidence": null,
+      "exclusion": {
+        "item": "agt-m-16",
+        "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+      },
+      "explanation": "Excluded from this bead by the anchor's exclude list: m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.",
+      "attempts": 0
+    },
+    {
+      "anchor_id": "ANC-004",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent must impose no request input size limit of its own beyond the selected model's context, so input limits are not over-specified.",
+      "quote": "These limits are clearly over-specified. Input is limited by model context.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26",
+      "anchor_version": 2,
+      "deterministic_check": "`rg -n '8 \\* 1024 \\* 1024\\",
+      "kind": "prohibition",
+      "leaning": null,
+      "verdict": "excluded",
+      "answers": null,
+      "min_confidence": null,
+      "exclusion": {
+        "item": "agt-m-16",
+        "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+      },
+      "explanation": "Excluded from this bead by the anchor's exclude list: m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.",
+      "attempts": 0
+    },
+    {
+      "anchor_id": "ANC-015",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A rule that applies to every decidr-based tool (logging, model resolution and the like) must be specified only in sc-agent's records; a derivative tool's records (judge-jev, plan-anchor and others) must not restate it and give only the tool name and the tool's own behaviour, so each rule has one source.",
+      "quote": "judge-jev and plan-anchor simply supply tool name and follow the rules established for all decidr based tools",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26; also: 'same thing for REQ-JEV-0009 (this is sc-agent requirement) and applies to all tools'",
+      "anchor_version": 3,
+      "deterministic_check": "no derivative-tool record states log placement, model resolution, consent, retries or result-line fields; each points to the sc-agent record",
+      "kind": "prohibition",
+      "leaning": null,
+      "verdict": "excluded",
+      "answers": null,
+      "min_confidence": null,
+      "exclusion": {
+        "item": "agt-m-16",
+        "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+      },
+      "explanation": "Excluded from this bead by the anchor's exclude list: m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.",
+      "attempts": 0
+    },
+    {
+      "anchor_id": "ANC-032",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Each tool's tables carry their own schema version, independent of the core schema version; no table definition is in the wheel crate `sc-agent-py`.",
+      "quote": "Also schema is not encoded at individual wheel layer. Schema is versioned for app tables independently.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27",
+      "anchor_version": 6,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": null,
+      "verdict": "excluded",
+      "answers": null,
+      "min_confidence": null,
+      "exclusion": {
+        "item": "agt-m-16",
+        "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+      },
+      "explanation": "Excluded from this bead by the anchor's exclude list: m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.",
+      "attempts": 0
+    }
+  ],
+  "summary": {
+    "counts": {
+      "excluded": 4
+    },
+    "failing": [],
+    "leaning_counts": {},
+    "unstable": [],
+    "errors": [],
+    "excluded": [
+      {
+        "anchor_id": "ANC-002",
+        "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+      },
+      {
+        "anchor_id": "ANC-004",
+        "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+      },
+      {
+        "anchor_id": "ANC-015",
+        "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+      },
+      {
+        "anchor_id": "ANC-032",
+        "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+      }
+    ],
+    "pass": true
+  }
+}
