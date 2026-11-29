@@ -285,14 +285,18 @@ impl Db {
         })?;
         Ok(db)
     }
-    /// Execute one statement and return the affected row count, which is meaningful only for
-    /// `INSERT`, `UPDATE`, and `DELETE` statements.
+    /// Execute one statement in an immediate transaction and return the affected row count,
+    /// which is meaningful only for `INSERT`, `UPDATE`, and `DELETE` statements.
+    ///
+    /// Statements that return rows are unsupported. Statements that SQLite disallows or ignores
+    /// within a transaction, or that end the transaction, are unsupported too.
     ///
     /// # Errors
     ///
     /// Returns a typed error on cancellation, deadline expiry, a wait-callback
     /// error, invalid parameter values (`log.sqlite_value`), SQLite failure,
-    /// or a statement that ends the transaction.
+    /// a row-returning statement, a statement that ends the transaction, or one SQLite disallows
+    /// or ignores within a transaction.
     pub fn execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error> {
         let count = std::cell::Cell::new(0);
         self.atomic(ctx, |conn, ctx, end| {
