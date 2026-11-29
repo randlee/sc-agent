@@ -41,6 +41,7 @@ Intent: `docs/plans/phase-n/intent.md`
 | ANC-033 | locked | resumed decision session becomes an LLM session | 2026-11-27 |
 | ANC-034 | locked | API key goes only to its own provider | 2026-11-28 |
 | ANC-035 | locked | code knows local families, config supplies models | 2026-11-28 |
+| ANC-036 | proposed | Per-crate production-line limits, constants omitted | 2026-11-29 |
 
 ## ANC-001
 
@@ -712,3 +713,18 @@ Beads: anchor `agt-um8f`, plan questions `agt-um8f.1`, dev questions `None`
 Fixtures:
 - pass: Code names only the local model families laya and decider; the available local models, their model strings, and any non-default host or port are read from configuration.
 - fail: Code hard-codes the local model decider-4b-v2.1 and its model string.
+
+## ANC-036
+
+Anchor: The production-line count of each phase-n Rust crate, excluding constants.rs, must not exceed that crate's limit in the phase plan's per-crate wave table, to detect unplanned work and development-time redesign.
+
+> Each rust crate must contain less than specified lines of code.
+Didn't we move to tracking lines per crate (w. Const omitted)?  Easier to check and manage.  I don't have issue adding lines for approved additions.  The gate is to stop explosions of unplanned work or dev redesigning in-the -fly.
+
+Said by Rand Lee, Rand28Nov2026 first quote; Rand29Nov2026 13:57PT second quote, relayed by arch-ai in sheet-rev5.txt/per-crate.txt. Candidate only; Rand locks., 2026-11-29. Status: proposed. Version 2.
+
+Summary: Per-crate production-line limits, constants omitted
+
+Scope: changes Rust crate code or per-crate production-line limits for phase-n
+
+Deterministic check to pair with the development gate: Use the existing sc-lint line-counts adapter and scripts/gate/crate_size_report.py to compare each crate against its declared limit; constants.rs excluded; address overruns after wave or phase.

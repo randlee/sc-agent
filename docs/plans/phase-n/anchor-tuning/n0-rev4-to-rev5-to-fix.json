@@ -1,0 +1,167 @@
+{
+  "before_run": "plan-20261129T215352Z-agt-n-0",
+  "diagnosis_run": "plan-20261129T221033Z-agt-n-0",
+  "question_or_anchor_changes": false,
+  "exclusions": [],
+  "to_fix": [
+    {
+      "anchor_id": "ANC-001",
+      "sentence": "The decidr model name `jev` must select the newest Jev model in sc-agent's model table unless a config file sets another default, so callers get the latest Jev without a code change.",
+      "action": "replace",
+      "replacement": "n-1 owns model-name resolution; n-0 declares ModelEntry, Selected and select only. n-1 resolves jev to the newest Jev table row unless configuration overrides the default.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=yes at0.25; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.8; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "REQ-SAG-0102"
+    },
+    {
+      "anchor_id": "ANC-005",
+      "sentence": "In production runs, every logger sc-agent creates by default, not injected by a caller, must write under the configured log root with a fixed folder and file name, so tools can find the logs.",
+      "action": "replace",
+      "replacement": "n-7 owns default Logger construction at the public entry roots, using n-1/config log_root and log::default_logger(name,root); n-0 only fixes those signatures. Default production files use <log_root>/logs/<service>.log.jsonl.",
+      "why": "run plan-20261129T215352Z-agt-n-0: addressed=no at0.44; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.76; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "REQ-SAG-0003"
+    },
+    {
+      "anchor_id": "ANC-006",
+      "sentence": "sc-agent must not change a logger the caller injects, so tests keep control of injected loggers.",
+      "action": "replace",
+      "replacement": "n-7 owns the injected Logger lifecycle: it keeps the exact caller Logger and its level/sinks/path unchanged; n-0 declares the Arc<Logger> constructor input. Runtime close only flushes; a root never shuts down a Logger it borrowed.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=no at0.46; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.65; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "REQ-SAG-0008"
+    },
+    {
+      "anchor_id": "ANC-008",
+      "sentence": "In sc-agent code, related values passed to several methods must be grouped in one struct that replaces those repeated parameters, so encapsulation is efficient and repeated code stays minimal as the architecture scales.",
+      "action": "replace",
+      "replacement": "n-0 groups repeated runtime inputs in RuntimeParts/RunIdentity, four send effects in SendEffects, retry progress in ResendState and storage arguments in SuccessfulQuery/CacheKey; downstream methods receive these groups instead of repeated parallel fields. The remaining tuple/group discrepancy has been sent to arch-ai for the authoritative sheet.",
+      "why": "run plan-20261129T215352Z-agt-n-0: addressed=yes at0.26; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.5; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-008"
+    },
+    {
+      "anchor_id": "ANC-010",
+      "sentence": "sc-agent, judge-jev and plan-anchor code must not copy and paste logic between files or tools, so the code base does not grow unnecessarily.",
+      "action": "replace",
+      "replacement": "Shared decision, LLM, resend and storage contracts have one source in the shared crates; judge-jev and plan-anchor consume the wheel/template in n-7 instead of copying shared behavior into either tool.",
+      "why": "run plan-20261129T215352Z-agt-n-0: contradicted=no at0.4; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.4; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-010"
+    },
+    {
+      "anchor_id": "ANC-011",
+      "sentence": "Every operation the decidr CLI offers must also be callable from the sc-agent Python API, so the Python API is never less flexible than the CLI.",
+      "action": "replace",
+      "replacement": "n-7 owns callable Python parity for every decidr CLI operation and the public installed-wheel tests; n-0 fixes only the signatures/types those surfaces need and claims no CLI/Python behavior closure.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=yes at0.48; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.74; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-011"
+    },
+    {
+      "anchor_id": "ANC-012",
+      "sentence": "sc-agent's decision providers must implement one decision trait, with one implementation per wire format (Jev TypeSafe systemone, OpenAI-compatible chat/completions, Anthropic-compatible Messages), and every provider that speaks a wire format must use that format's implementation, so adding a provider needs no new code or hard-coding.",
+      "action": "replace",
+      "replacement": "Decision is the one shared decision port; every configured provider routes through its wire format implementation in n-3, whose factories return Box<dyn Decision>. n-0 declares this common contract, with no provider-specific implementation.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=yes at0.34; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.9; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ADR-SAG-0004"
+    },
+    {
+      "anchor_id": "ANC-013",
+      "sentence": "sc-agent must provide an LLM trait for JSON-in/JSON-out calls, with one implementation per wire format (OpenAI-compatible, Anthropic-compatible) shared by every provider speaking that format, so callers reach any LLM through one interface.",
+      "action": "replace",
+      "replacement": "Llm is the one shared JSON-in/JSON-out port; the OpenAI and Anthropic wire implementations in n-3 implement this same trait for all their compatible providers, and n-6 consumes it through RuntimeParts<dyn Llm>.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=yes at0.48; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.9; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-013"
+    },
+    {
+      "anchor_id": "ANC-015",
+      "sentence": "A rule that applies to every decidr-based tool (logging, model resolution and the like) must be specified only in sc-agent's records; a derivative tool's records (judge-jev, plan-anchor and others) must not restate it and give only the tool name and the tool's own behaviour, so each rule has one source.",
+      "action": "replace",
+      "replacement": "n-0 cites the sc-agent-owned universal REQ/ADR records; n-7 changes consumer records only for their own behavior and does not restate a universal decidr rule in judge-jev or plan-anchor.",
+      "why": "run plan-20261129T215352Z-agt-n-0: contradicted=no at0.56; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.24; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-015"
+    },
+    {
+      "anchor_id": "ANC-024",
+      "sentence": "The general log is written through sc-observability under its rotation and deletion policy; sc-agent adds no retention rule of its own.",
+      "action": "replace",
+      "replacement": "n-7 uses sc-observability rotation/deletion for general logs; n-0 declares Logger inputs and introduces no retention implementation or policy.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=no at0.52; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.56; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-024"
+    },
+    {
+      "anchor_id": "ANC-027",
+      "sentence": "The session schema must store each request once in `messages`, keyed by sha256, with each model reply as a row in `responses` that references it.",
+      "action": "replace",
+      "replacement": "n-0 SQL makes messages.request_sha256 the one stored request key and every responses.request_sha256 a foreign key to it; n-2 owns actual atomic writes through SessionLog.",
+      "why": "run plan-20261129T215352Z-agt-n-0: contradicted=no at0.25; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.6; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ADR-SAG-0023"
+    },
+    {
+      "anchor_id": "ANC-029",
+      "sentence": "`--resume` is implemented in `sc-llm`.",
+      "action": "replace",
+      "replacement": "n-6 owns the resume implementation in sc-llm; n-7 only parses --resume and delegates to LlmRun::resume. n-0 fixes that method and the reader/SessionRecord types, without a CLI implementation.",
+      "why": "run plan-20261129T215352Z-agt-n-0: addressed=yes at0.52; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.86; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-029"
+    },
+    {
+      "anchor_id": "ANC-031",
+      "sentence": "judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository's SQLite database, not in JSON or JSONL result files.",
+      "action": "replace",
+      "replacement": "n-7 owns real judge-jev, plan-anchor and sc-agent-based tool result writes in repository SQLite instead of JSON/JSONL result stores; n-0 supplies the generic Database/reader contract, not a consumer migration.",
+      "why": "run plan-20261129T215352Z-agt-n-0: addressed=yes at0.52; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.85; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-031"
+    },
+    {
+      "anchor_id": "ANC-032",
+      "sentence": "Each tool's tables carry their own schema version, independent of the core schema version; no table definition is in the wheel crate `sc-agent-py`.",
+      "action": "replace",
+      "replacement": "Each tool owns independently versioned table DDL and forward steps in its own Python package; no tool table is defined in sc-agent-py. n-0 declares UpgradeStep/RegisterSchema and the generic binding; n-2 implements it and n-7 supplies the consumer schemas.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=yes at0.28; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.26; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ADR-SAG-0023"
+    },
+    {
+      "anchor_id": "ANC-033",
+      "sentence": "Resuming a decision session with `--resume` continues that session as an LLM session.",
+      "action": "replace",
+      "replacement": "n-6 resumes a decision session as an LLM conversation using its stored request and normalized decision answer; n-7 exposes the same operation. n-0 declares only LlmRun::resume and SessionLogReader/SessionRecord.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=yes at0.49; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.82; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-033"
+    },
+    {
+      "anchor_id": "ANC-034",
+      "sentence": "An API key must be sent only to the provider it is configured for; a model moved to another provider must use that provider's key.",
+      "action": "replace",
+      "replacement": "Config preflight alone builds Target, binds the selected provider key to that provider origin and resolves it once; Selected.provider names that provider. Moving a model to another provider selects that destination provider key rather than keeping the former key.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=yes at0.43; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.77; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "REQ-SAG-0401"
+    },
+    {
+      "anchor_id": "ANC-035",
+      "sentence": "Code must name the local model families `laya` and `decider` and no specific local model; which models are available, their model strings, and any host or port other than a family's default must come from configuration.",
+      "action": "replace",
+      "replacement": "Only the laya and decider local families are named in code; available local models, concrete model strings and non-default host/port values come from configuration in n-1. n-0 declares Runner/ModelEntry/ProviderEntry values and does not add a compiled local model id.",
+      "why": "run plan-20261129T215352Z-agt-n-0: relevant=yes at0.61; diagnosis plan-20261129T221033Z-agt-n-0 classified outside_item_scope at0.42; name the actual implementation owner and the contract declaration rather than imply feature closure.",
+      "authority": "ANC-035"
+    }
+  ],
+  "other_changes": [
+    {
+      "what": "rev5 sheet completion and approved reader/upgrades/public API",
+      "authority": [
+        "ADR-SAG-0019",
+        "ADR-SAG-0023",
+        "sheet-rev5.txt"
+      ]
+    },
+    {
+      "what": "replace withdrawn phase-size rules with per-crate proposal",
+      "authority": "per-crate.txt"
+    },
+    {
+      "what": "preserve test assertions; f17 helper only",
+      "authority": "sheet-rev5.txt approved deferral table"
+    },
+    {
+      "what": "Named Repository/Loaded/RunEntryRecord groups, unique run SQL aliases, no Debug on credential/provider data, typed Envelope contract and compiling factory/body split",
+      "authority": "arch-ai sheet-rev6.txt, 01M8MP7VGH4AX3CWYMHM5MRRRE"
+    }
+  ],
+  "applied_contract_revision": 6
+}

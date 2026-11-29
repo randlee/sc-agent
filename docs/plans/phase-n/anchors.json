@@ -3474,6 +3474,48 @@
           }
         }
       ]
+    },
+    {
+      "id": "ANC-036",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The production-line count of each phase-n Rust crate, excluding constants.rs, must not exceed that crate's limit in the phase plan's per-crate wave table, to detect unplanned work and development-time redesign.",
+      "quote": "Each rust crate must contain less than specified lines of code.\nDidn't we move to tracking lines per crate (w. Const omitted)?  Easier to check and manage.  I don't have issue adding lines for approved additions.  The gate is to stop explosions of unplanned work or dev redesigning in-the -fly.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-29",
+      "context": "Rand28Nov2026 first quote; Rand29Nov2026 13:57PT second quote, relayed by arch-ai in sheet-rev5.txt/per-crate.txt. Candidate only; Rand locks.",
+      "summary": "Per-crate production-line limits, constants omitted",
+      "scope": "changes Rust crate code or per-crate production-line limits for phase-n",
+      "deterministic_check": "Use the existing sc-lint line-counts adapter and scripts/gate/crate_size_report.py to compare each crate against its declared limit; constants.rs excluded; address overruns after wave or phase.",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 2,
+      "status": "proposed",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-11-29T22:07:30+00:00",
+          "event": "created",
+          "status": "proposed"
+        },
+        {
+          "at": "2026-11-29T22:25:38+00:00",
+          "event": "updated",
+          "fields": [
+            "statement"
+          ],
+          "previous_statement": "The production-line count of each phase-n Rust crate, excluding constants.rs, must not exceed that crate's specified limit, to detect unplanned work and development-time redesign."
+        }
+      ]
     }
   ]
 }
