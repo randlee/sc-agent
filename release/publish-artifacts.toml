@@ -44,11 +44,51 @@ os = "windows-latest"
 archive = "zip"
 
 [[crates]]
+artifact = "sc-agent-schema"
+package = "sc-agent-schema"
+cargo_toml = "crates/sc-agent-schema/Cargo.toml"
+publish = true
+publish_order = 1
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+[[crates]]
+artifact = "sc-agent-types"
+package = "sc-agent-types"
+cargo_toml = "crates/sc-agent-types/Cargo.toml"
+publish = true
+publish_order = 2
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+[[crates]]
+artifact = "sc-agent-config"
+package = "sc-agent-config"
+cargo_toml = "crates/sc-agent-config/Cargo.toml"
+publish = true
+publish_order = 3
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+[[crates]]
+artifact = "sc-agent-sqlite"
+package = "sc-agent-sqlite"
+cargo_toml = "crates/sc-agent-sqlite/Cargo.toml"
+publish = true
+publish_order = 4
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+[[crates]]
+artifact = "sc-agent-log"
+package = "sc-agent-log"
+cargo_toml = "crates/sc-agent-log/Cargo.toml"
+publish = true
+publish_order = 5
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+[[crates]]
 artifact = "sc-agent"
 package = "sc-agent"
 cargo_toml = "crates/sc-agent/Cargo.toml"
 publish = true
-publish_order = 1
+publish_order = 6
 wait_after_publish_seconds = 0
 verify_registry_visibility = true
 [[crates]]
@@ -56,7 +96,7 @@ artifact = "sc-treesitter"
 package = "sc-treesitter"
 cargo_toml = "crates/sc-treesitter/Cargo.toml"
 publish = true
-publish_order = 2
+publish_order = 7
 wait_after_publish_seconds = 0
 verify_registry_visibility = true
 [[crates]]
@@ -64,7 +104,7 @@ artifact = "sitr"
 package = "sitr"
 cargo_toml = "crates/sitr/Cargo.toml"
 publish = true
-publish_order = 3
+publish_order = 8
 wait_after_publish_seconds = 0
 verify_registry_visibility = true
 [[crates]]
@@ -72,7 +112,7 @@ artifact = "decidr"
 package = "decidr"
 cargo_toml = "crates/decidr/Cargo.toml"
 publish = true
-publish_order = 4
+publish_order = 9
 wait_after_publish_seconds = 0
 verify_registry_visibility = true
 [[crates]]

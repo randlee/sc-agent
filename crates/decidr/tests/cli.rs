@@ -189,7 +189,7 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
             assert_eq!(model, None);
             assert_eq!(timeout_secs, None);
             let run = sc_agent::Run::new(
-                sc_agent::RunArgs {
+                sc_agent_config::RunArgs {
                     tool: "decidr".into(),
                     agent_role,
                     model,
@@ -213,7 +213,7 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
                 (Some("jev".into()), Some(19.0), "jev", 19),
             ] {
                 let run = sc_agent::Run::new(
-                    sc_agent::RunArgs {
+                    sc_agent_config::RunArgs {
                         tool: "decidr".into(),
                         project: Some("phase-b".into()),
                         config_dir: Some(config_dir.clone()),

@@ -3,7 +3,7 @@ use pyo3::{
     prelude::*,
     types::{PyCFunction, PyDict, PyTuple},
 };
-use sc_agent::{Error, error};
+use sc_agent_types::{Error, error};
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::{
@@ -33,7 +33,7 @@ fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
         // REQ-SAG-0002: a result Python cannot load comes back as an error value
         // carrying the loader's message and the whole result text, never as None.
         Err(e) => {
-            let failure = sc_agent::result(Err(sc_agent::error(
+            let failure = sc_agent_types::result(Err(sc_agent_types::error(
                 "sc_agent_py.result_load",
                 format!("{e}: {value}"),
             )));
@@ -89,9 +89,11 @@ fn respond_error(given: Option<&Bound<'_, PyAny>>, name: &str, original: Error) 
             let value = sc_agent::report(&logger, Err(original));
             finish(&logger, given.is_none_or(|value| value.is_none()), value)
         }
-        Err(failure) => {
-            sc_agent::after_failure(sc_agent::result(Err(original)), Err(failure), "log.write")
-        }
+        Err(failure) => sc_agent_types::after_failure(
+            sc_agent_types::result(Err(original)),
+            Err(failure),
+            "log.write",
+        ),
     }
 }
 fn respond(
@@ -110,7 +112,7 @@ fn respond_value(
     let owned = given.is_none_or(|v| v.is_none());
     let logger = logger_for(given, name);
     match logger {
-        Err(error) => sc_agent::result(Err(error)),
+        Err(error) => sc_agent_types::result(Err(error)),
         Ok(logger) => {
             let value = sc_agent::report(&logger, run(&logger));
             finish(&logger, owned, value)
@@ -118,9 +120,9 @@ fn respond_value(
     }
 }
 fn finish(logger: &Logger, owned: bool, mut value: Value) -> Value {
-    value = sc_agent::after_failure(value, logger.flush(), "log.flush");
+    value = sc_agent_types::after_failure(value, logger.flush(), "log.flush");
     if owned {
-        value = sc_agent::after_failure(value, logger.shutdown(), "log.shutdown");
+        value = sc_agent_types::after_failure(value, logger.shutdown(), "log.shutdown");
     }
     value
 }
@@ -222,7 +224,7 @@ fn callback_result(
         let Error::Failure { message, .. } = &mut failure;
         message.push_str(&format!(
             "; original outcome: {}",
-            sc_agent::result(outcome)
+            sc_agent_types::result(outcome)
         ));
         return Err(failure);
     }
@@ -294,7 +296,7 @@ fn flush(py: Python<'_>, logger: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<Py
     match required(logger).and_then(|v| logger_of(v)) {
         Ok(logger) => raw(
             py,
-            sc_agent::result(
+            sc_agent_types::result(
                 logger
                     .flush()
                     .map(|()| Value::Null)
@@ -313,7 +315,7 @@ fn digest(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |_| {
-        sc_agent::digest(&decode(required(request)?)?, &text(question)?).map(Value::String)
+        sc_agent_types::digest(&decode(required(request)?)?, &text(question)?).map(Value::String)
     })
 }
 #[pyclass(name = "Run", frozen)]
@@ -358,7 +360,7 @@ impl PyRun {
     ) -> Self {
         let rejected = |name: Option<&str>, e: Error| {
             if name.is_none() && general_log.is_none_or(|value| value.is_none()) {
-                return sc_agent::result(Err(e));
+                return sc_agent_types::result(Err(e));
             }
             respond_error(general_log, name.unwrap_or("decidr"), e)
         };
@@ -371,7 +373,7 @@ impl PyRun {
         };
         let created = (|| {
             bind(extra, rest, &[], &[])?;
-            let args = sc_agent::RunArgs {
+            let args = sc_agent_config::RunArgs {
                 tool: tool.clone(),
                 model: arg(model, "model")?,
                 project: arg(project, "project")?,
@@ -405,7 +407,7 @@ impl PyRun {
             if let Some(callback) = lookup {
                 run.keyring = Box::new(move |name| {
                     call_back(&callback, name.to_owned(), &flag)
-                        .map_err(|e| sc_agent::KeyringError::Read(e.to_string()))
+                        .map_err(|e| sc_agent_config::KeyringError::Read(e.to_string()))
                 });
             }
             Ok(run)
@@ -423,7 +425,7 @@ impl PyRun {
         _traceback: &Bound<'_, PyAny>,
     ) -> bool {
         if let Ok(run) = &self.0 {
-            let result = sc_agent::result(run.close().map(|()| Value::Null));
+            let result = sc_agent_types::result(run.close().map(|()| Value::Null));
             if result.get("ok").and_then(Value::as_bool) == Some(false) {
                 let message = result.to_string();
                 let envelope = raw(py, result);
@@ -514,18 +516,18 @@ impl PyRun {
 }
 #[pyfunction]
 fn provider_keys(py: Python<'_>) -> Py<PyAny> {
-    let keys = sc_agent::PROVIDERS
+    let keys = sc_agent_config::PROVIDERS
         .iter()
         .map(|p| p.key)
         .filter(|k| !k.is_empty())
         .collect::<Vec<_>>();
-    raw(py, sc_agent::result(Ok(json!(keys))))
+    raw(py, sc_agent_types::result(Ok(json!(keys))))
 }
 #[pyfunction]
 fn models(py: Python<'_>) -> Py<PyAny> {
     raw(
         py,
-        sc_agent::result(sc_agent::model_catalog("decidr", None, None)),
+        sc_agent_types::result(sc_agent::model_catalog("decidr", None, None)),
     )
 }
 #[pyfunction(signature=(*,general_log=None,tool="sitr"))]
@@ -612,7 +614,7 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     );
     module.add_class::<PyLogger>()?;
     module.add_class::<PyRun>()?;
-    module.add("TYPESAFE", sc_agent::TYPESAFE)?;
+    module.add("TYPESAFE", sc_agent_config::TYPESAFE)?;
     Ok(())
 }
 
@@ -628,13 +630,16 @@ mod tests {
     #[test]
     fn callback_failure_keeps_a_later_logging_failure() -> Result<(), Box<dyn std::error::Error>> {
         for outcome in [
-            Err(sc_agent::error("log.flush", "controlled sink refusal")),
+            Err(sc_agent_types::error(
+                "log.flush",
+                "controlled sink refusal",
+            )),
             Ok(
-                json!([{"index":0,"result":sc_agent::result(Err(sc_agent::error("log.flush", "controlled sink refusal")))}]),
+                json!([{"index":0,"result":sc_agent_types::result(Err(sc_agent_types::error("log.flush", "controlled sink refusal")))}]),
             ),
         ] {
             let failure = callback_result(
-                Mutex::new(Some(sc_agent::error(
+                Mutex::new(Some(sc_agent_types::error(
                     "sc_agent_py.callback",
                     "controlled callback refusal",
                 ))),
@@ -671,7 +676,7 @@ mod tests {
         config.enable_console_sink = false;
         let logger = Logger::new(config)?;
         logger.shutdown()?;
-        let original = sc_agent::result(Err(error("http.auth", "original error")));
+        let original = sc_agent_types::result(Err(error("http.auth", "original error")));
         let kept = finish(&logger, false, original);
         assert_eq!(kept["error"]["id"], "http.auth");
         let message = kept["error"]["message"].as_str().ok_or("message absent")?;
@@ -681,8 +686,8 @@ mod tests {
             .err()
             .ok_or("invalid logger name accepted")?;
         let logger_detail = logger_failure.to_string();
-        let creation = sc_agent::after_failure(
-            sc_agent::result(Err(error("types.unknown_short_name", "bad model"))),
+        let creation = sc_agent_types::after_failure(
+            sc_agent_types::result(Err(error("types.unknown_short_name", "bad model"))),
             Err(logger_failure),
             "log.write",
         );
@@ -692,7 +697,7 @@ mod tests {
             .ok_or("message absent")?;
         assert!(message.contains("bad model"));
         assert!(message.contains(&logger_detail));
-        let failure = finish(&logger, false, sc_agent::result(Ok(json!("success"))));
+        let failure = finish(&logger, false, sc_agent_types::result(Ok(json!("success"))));
         assert_eq!(failure["error"]["id"], "log.flush");
         assert_eq!(
             failure["error"]["message"],

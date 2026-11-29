@@ -1,9 +1,13 @@
+use sc_agent_config::{
+    KeyringError, ModelEntry, PROVIDERS, Provider, RunArgs, Runner, Wire, key, workers,
+};
+use sc_agent_schema::{Answer, DecisionRequest, DecisionResult, LlmRequest};
+use sc_agent_types::{
+    DEFAULT_SYSTEM_PROMPT, Decision, Error, Llm, after_failure, digest, error, result, slug,
+};
 use sc_config::{ConfigError, EnvSource, FileSource, Layers, Resolved, Source, ValueSource};
 use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
-use serde::{
-    Deserialize, Serialize,
-    de::{DeserializeOwned, Error as DeError},
-};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
 use std::{
     cell::Cell,
@@ -71,77 +75,6 @@ impl Cancel {
     }
 }
 
-#[derive(Debug, Serialize, thiserror::Error)]
-#[serde(untagged)]
-#[error("{id}: {message}")]
-pub enum Error {
-    Failure {
-        id: &'static str,
-        message: String,
-        action: &'static str,
-        category: &'static str,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        attempts: Option<u32>,
-        #[serde(skip_serializing_if = "Option::is_none")]
-        session_id: Option<String>,
-    },
-}
-/// Keep an earlier error and append a later failure's detail.
-pub fn after_failure(
-    mut value: Value,
-    completion: Result<(), impl ToString>,
-    id: &'static str,
-) -> Value {
-    let Err(failure) = completion else {
-        return value;
-    };
-    if let Some(detail) = value.get_mut("error").and_then(Value::as_object_mut) {
-        let message = detail.get("message").and_then(Value::as_str).unwrap_or("");
-        detail.insert(
-            "message".into(),
-            json!(format!("{message}; {id}: {}", failure.to_string())),
-        );
-        value
-    } else {
-        result(Err(error(id, failure)))
-    }
-}
-pub fn error(id: &'static str, message: impl ToString) -> Error {
-    let fix_input = "Fix the named input or provider response.";
-    let retry = "Retry later.";
-    let (category, action) = match id {
-        "secrets.keyring_timeout" => (
-            "auth",
-            "Approve keychain access, or set the environment variable or .env key.",
-        ),
-        "secrets.keyring_read" => (
-            "auth",
-            "Restore platform keyring access, or set the key in the environment or repository .env.",
-        ),
-        "secrets.key_missing" => (
-            "auth",
-            "Set the key in the environment, repository .env, or platform keyring.",
-        ),
-        "secrets.key_malformed" | "http.auth" => ("auth", "Check the provider API key."),
-        "http.network" => ("network", retry),
-        "http.provider_busy" => ("busy", retry),
-        "decision.api_status" => ("other", fix_input),
-        "http.quota_exhausted" => ("quota", fix_input),
-        "decision.cancelled" => ("cancelled", fix_input),
-        "decision.response_parse" | "decision.schema_mismatch" => ("response_invalid", fix_input),
-        s if s.starts_with("log.") => ("log", fix_input),
-        s if s.starts_with("config.") => ("config", fix_input),
-        _ => ("validation", fix_input),
-    };
-    Error::Failure {
-        id,
-        message: message.to_string(),
-        category,
-        action,
-        attempts: None,
-        session_id: None,
-    }
-}
 fn contextual(mut failure: Error, context: impl std::fmt::Display, session: Option<&str>) -> Error {
     let Error::Failure {
         message,
@@ -151,40 +84,6 @@ fn contextual(mut failure: Error, context: impl std::fmt::Display, session: Opti
     message.push_str(&format!("; {context}"));
     *session_id = session.map(str::to_owned).or_else(|| session_id.take());
     failure
-}
-pub fn result(value: Result<Value, Error>) -> Value {
-    match value {
-        Ok(value) => json!({"ok":true,"value":value}),
-        Err(error) => json!({"ok":false,"error":error}),
-    }
-}
-
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct Runner {
-    pub host: String,
-    pub port: u16,
-}
-/// A configured model: the built-in provider it belongs to and the id sent on the wire.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
-#[serde(deny_unknown_fields)]
-pub struct ModelEntry {
-    pub provider: String,
-    pub id: String,
-    #[serde(
-        default,
-        deserialize_with = "deserialize_model_release",
-        skip_serializing_if = "Option::is_none"
-    )]
-    pub released: Option<String>,
-}
-
-fn deserialize_model_release<'de, D: serde::Deserializer<'de>>(
-    deserializer: D,
-) -> Result<Option<String>, D::Error> {
-    let date = String::deserialize(deserializer)?;
-    serde_json::from_value::<sc_observability::Timestamp>(json!(format!("{date}T00:00:00Z")))
-        .map_err(|e| DeError::custom(format!("released must be a YYYY-MM-DD date: {e}")))?;
-    Ok(Some(date))
 }
 type Models = BTreeMap<String, ModelEntry>;
 type Prompts = BTreeMap<String, String>;
@@ -423,21 +322,6 @@ pub fn config(
         files,
     })
 }
-pub fn slug(value: &str) -> Result<(), Error> {
-    if value.is_empty()
-        || value == "."
-        || value == ".."
-        || !value
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || b"._-".contains(&b))
-    {
-        return Err(error(
-            "log.invalid_slug",
-            "project and agent_role must be lowercase slugs",
-        ));
-    }
-    Ok(())
-}
 fn home_root() -> Result<PathBuf, Error> {
     std::env::home_dir()
         .map(|home| home.join(".sc-agent"))
@@ -457,69 +341,6 @@ pub fn default_logger(name: &str) -> Result<Logger, Error> {
     );
     config.enable_console_sink = false;
     Logger::new(config).map_err(|e| error("config.logger", e))
-}
-#[derive(Debug)]
-pub enum KeyringError {
-    Read(String),
-    Timeout,
-}
-impl From<String> for KeyringError {
-    fn from(value: String) -> Self {
-        Self::Read(value)
-    }
-}
-
-pub fn key(
-    variable: &str,
-    environment: &[(OsString, OsString)],
-    root: &Path,
-    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
-) -> Result<String, Error> {
-    let env = environment
-        .iter()
-        .find(|(name, _)| name == variable)
-        .map(|(_, v)| v.to_string_lossy().into_owned());
-    let dotenv = || -> Result<Option<String>, Error> {
-        let path = root.join(".env");
-        if !path.exists() {
-            return Ok(None);
-        }
-        for entry in dotenvy::from_path_iter(path).map_err(|e| error("config.dotenv", e))? {
-            let (name, value) = entry.map_err(|e| error("config.dotenv", e))?;
-            if name == variable {
-                return Ok(Some(value));
-            }
-        }
-        Ok(None)
-    };
-    let value = match env {
-        Some(value) => value,
-        None => match dotenv()? {
-            Some(value) => value,
-            None => keyring(variable).map_err(|e| match e {
-                KeyringError::Read(detail) => error(
-                    "secrets.keyring_read",
-                    format!("The platform keyring is unavailable for {variable} : {detail}. Set {variable} in the environment or repository .env."),
-                ),
-                KeyringError::Timeout => error("secrets.keyring_timeout", format!("OS keychain did not answer for {variable}; it may be waiting for approval. Approve access or set {variable} in the environment or .env.")),
-            })?,
-        },
-    };
-    if value.is_empty() {
-        return Err(error(
-            "secrets.key_missing",
-            format!(
-                "{variable} was not found in the environment, repository .env, or platform keyring."
-            ),
-        ));
-    }
-    if !value.is_ascii() || value.bytes().any(|b| b <= 32 || b == 127) {
-        return Err(error(
-            "secrets.key_malformed",
-            format!("{variable} contains whitespace, controls or non-ASCII characters"),
-        ));
-    }
-    Ok(value)
 }
 fn keyring_wait(
     reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
@@ -746,132 +567,6 @@ mod keyring_timeout_test {
     }
 }
 
-#[derive(Clone, Copy, Debug, Serialize)]
-pub enum Wire {
-    #[serde(rename = "systemone")]
-    Jev,
-    #[serde(rename = "chat/completions")]
-    Chat,
-    #[serde(rename = "messages")]
-    Messages,
-}
-#[derive(Debug, Serialize)]
-pub struct Provider {
-    pub name: &'static str,
-    pub url: &'static str,
-    pub key: &'static str,
-    pub wire: Wire,
-    pub models: &'static [(&'static str, &'static str, &'static str)],
-    pub open: bool,
-}
-const CLAUDE: &[(&str, &str, &str)] = &[
-    ("fable", "claude-fable-5-2", "2026-11-09"),
-    ("haiku", "claude-haiku-5-5", "2026-10-07"),
-    ("sonnet", "claude-sonnet-5-5", "2026-09-28"),
-    ("opus", "claude-opus-5-5", "2026-09-22"),
-];
-const GPT: &[(&str, &str, &str)] = &[
-    ("terra", "gpt-6.1-terra", "2026-10-26"),
-    ("sol", "gpt-6.1-sol", "2026-09-29"),
-    ("luna", "gpt-6-luna", "2026-09-22"),
-    ("astra", "gpt-6-astra", "2026-09-03"),
-];
-pub const TYPESAFE: &str = "typesafe";
-pub static PROVIDERS: &[Provider] = &[
-    Provider {
-        name: TYPESAFE,
-        url: "https://api.typesafe.ai/v1",
-        key: "TYPESAFE_API_KEY",
-        wire: Wire::Jev,
-        models: &[("jev", "jev-latest", "2026-10-14")],
-        open: false,
-    },
-    Provider {
-        name: "anthropic",
-        url: "https://api.anthropic.com/v1",
-        key: "ANTHROPIC_API_KEY",
-        wire: Wire::Messages,
-        models: CLAUDE,
-        open: false,
-    },
-    Provider {
-        name: "openai",
-        url: "https://api.openai.com/v1",
-        key: "OPENAI_API_KEY",
-        wire: Wire::Chat,
-        models: GPT,
-        open: false,
-    },
-    Provider {
-        name: "openrouter",
-        url: "https://openrouter.ai/api/v1",
-        key: "OPENROUTER_API_KEY",
-        wire: Wire::Chat,
-        models: &[
-            ("fable", "anthropic/claude-fable-5.2", "2026-11-09"),
-            ("terra", "openai/gpt-6.1-terra", "2026-10-26"),
-            ("haiku", "anthropic/claude-haiku-5.5", "2026-10-07"),
-            ("sol", "openai/gpt-6.1-sol", "2026-09-29"),
-            ("sonnet", "anthropic/claude-sonnet-5.5", "2026-09-28"),
-            ("opus", "anthropic/claude-opus-5.5", "2026-09-22"),
-            ("luna", "openai/gpt-6-luna", "2026-09-22"),
-            ("astra", "openai/gpt-6-astra", "2026-09-03"),
-        ],
-        open: true,
-    },
-    Provider {
-        name: "together",
-        url: "https://api.together.ai/v1",
-        key: "TOGETHER_API_KEY",
-        wire: Wire::Chat,
-        models: &[
-            ("fable", "anthropic/claude-fable-5-2", "2026-11-09"),
-            ("terra", "openai/gpt-6.1-terra", "2026-10-26"),
-            ("haiku", "anthropic/claude-haiku-5-5", "2026-10-07"),
-            ("sol", "openai/gpt-6.1-sol", "2026-09-29"),
-            ("sonnet", "anthropic/claude-sonnet-5-5", "2026-09-28"),
-            ("opus", "anthropic/claude-opus-5-5", "2026-09-22"),
-            ("luna", "openai/gpt-6-luna", "2026-09-22"),
-            ("astra", "openai/gpt-6-astra", "2026-09-03"),
-        ],
-        open: true,
-    },
-    Provider {
-        name: "nous",
-        url: "https://inference-api.nousresearch.com/v1",
-        key: "NOUS_API_KEY",
-        wire: Wire::Chat,
-        models: &[
-            ("haiku", "anthropic/claude-haiku-5.5", "2026-10-07"),
-            ("luna", "openai/gpt-6-luna", "2026-09-22"),
-        ],
-        open: true,
-    },
-    Provider {
-        name: "laya",
-        url: "",
-        key: "",
-        wire: Wire::Jev,
-        models: &[("laya", "laya:en", "2026-09-23")],
-        open: false,
-    },
-    Provider {
-        name: "decider_4b",
-        url: "",
-        key: "",
-        wire: Wire::Jev,
-        models: &[("decider", "decider-4b-v2.1", "2026-09-24")],
-        open: false,
-    },
-    Provider {
-        name: "decider_2b",
-        url: "",
-        key: "",
-        wire: Wire::Jev,
-        models: &[("decider", "decider-2b-v11", "2026-09-24")],
-        open: false,
-    },
-];
 fn provider_named(name: &str) -> Result<&'static Provider, Error> {
     PROVIDERS
         .iter()
@@ -947,35 +642,6 @@ fn resolve(
     }
     Err(last.unwrap_or_else(|| error("types.unknown_short_name", &options.model)))
 }
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Bounds {
-    pub top: f64,
-    pub bottom: f64,
-    pub left: f64,
-    pub right: f64,
-}
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
-pub enum Answer {
-    Choice {
-        choice: String,
-        confidence: f64,
-        probabilities: BTreeMap<String, f64>,
-    },
-    Score {
-        score: f64,
-        confidence: f64,
-        legend: Prompts,
-        probabilities: BTreeMap<String, f64>,
-    },
-    Noul {
-        noul: f64,
-    },
-    Box {
-        r#box: Option<Bounds>,
-        confidence: Option<f64>,
-    },
-}
 pub fn schema(request: &Value, response: &Value) -> Result<(), Error> {
     fn check_shape(value: &Value, shape: &Value, path: &str) -> Result<(), Error> {
         if let Some(values) = shape.get("enum").and_then(Value::as_array)
@@ -1047,24 +713,6 @@ pub fn schema(request: &Value, response: &Value) -> Result<(), Error> {
     }
     Ok(())
 }
-pub fn digest(request: &Value, question: &str) -> Result<String, Error> {
-    let mut input = request
-        .as_object()
-        .cloned()
-        .ok_or_else(|| error("decision.request_parse", "request must be an object"))?;
-    let selected = input
-        .remove("questions")
-        .and_then(|v| v.get(question).cloned())
-        .ok_or_else(|| error("decision.request_parse", "question id missing"))?;
-    input.insert("questions".into(), json!({question:selected}));
-    let text = serde_json::to_vec(&input).map_err(|e| error("decision.encode", e))?;
-    sc_sha::calculate_hash(sc_sha::HashInput::TextFileBytes {
-        utf8_file_bytes: &text,
-    })
-    .map(|h| h.template().to_string())
-    .map_err(|e| error("decision.encode", e))
-}
-
 #[derive(Clone)]
 pub struct Options {
     pub environment: Vec<(OsString, OsString)>,
@@ -1129,21 +777,6 @@ fn answer_schema(question: &Value) -> Value {
     let required = fields.keys().cloned().collect::<Vec<_>>();
     json!({"type":"object","properties":fields,"required":required,"additionalProperties":false})
 }
-pub type DecisionRequest = Value;
-pub type DecisionResult = Value;
-#[derive(Debug)]
-pub struct LlmRequest {
-    pub system: Option<String>,
-    pub messages: Value,
-    pub schema: Option<Value>,
-}
-pub trait Decision {
-    fn decide(&self, req: &DecisionRequest) -> Result<DecisionResult, Error>;
-}
-pub trait Llm {
-    fn call(&self, req: &LlmRequest) -> Result<Value, Error>;
-}
-pub const DEFAULT_SYSTEM_PROMPT: &str = "Answer every question in the decision request. Reply with one JSON object that matches the supplied schema, including probabilities and confidence.";
 type Auth = &'static [(&'static str, &'static str)];
 const BEARER: Auth = &[("Authorization", "Bearer {}")];
 const ANTHROPIC: Auth = &[("x-api-key", "{}"), ("anthropic-version", "2023-06-01")];
@@ -1443,12 +1076,6 @@ impl Route<'_> {
 }
 static SESSION_APPEND: Mutex<()> = Mutex::new(());
 
-pub fn workers(value: impl TryInto<usize>) -> Result<usize, Error> {
-    NonZeroUsize::new(value.try_into().unwrap_or(0))
-        .map(NonZeroUsize::get)
-        .ok_or_else(|| error("decidr.invalid_workers", "workers must be positive"))
-}
-
 fn after_cancel(outcome: Result<Value, Error>, cancel: &Cancel) -> Result<Value, Error> {
     outcome.and_then(|value| cancel.check().map(|()| value))
 }
@@ -1462,17 +1089,6 @@ pub struct Run {
     found: Vec<(&'static Provider, String)>,
     logger: Arc<Logger>,
     owned: bool,
-}
-#[derive(Default)]
-pub struct RunArgs {
-    pub tool: String,
-    pub agent_role: String,
-    pub model: Option<String>,
-    pub project: Option<String>,
-    pub config_dir: Option<PathBuf>,
-    pub timeout_secs: Option<f64>,
-    pub workers: Option<i64>,
-    pub base_url: Option<String>,
 }
 impl Run {
     pub fn new(
@@ -2034,7 +1650,7 @@ pub mod route_tests {
         let mut run = run(options, &logger)?;
         run.keyring = Box::new(|_| Ok(String::new()));
         let failure = run
-            .sends_to(TYPESAFE)
+            .sends_to(sc_agent_config::TYPESAFE)
             .err()
             .ok_or("missing key returned a boolean")?;
         assert_eq!(result(Err(failure))["error"]["id"], "secrets.key_missing");

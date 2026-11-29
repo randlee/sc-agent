@@ -7,9 +7,15 @@ rust-version.workspace = true
 repository.workspace = true
 authors.workspace = true
 homepage.workspace = true
-publish = false
+publish = true
+description = "Shared types support for sc-agent."
+readme.workspace = true
 
 [dependencies]
+serde.workspace = true
+serde_json.workspace = true
+thiserror = "2"
+sc-sha = "=1.9.0"
 sc-agent-schema = { path = "../sc-agent-schema", version = "0.4.1" }
 
 [lints]

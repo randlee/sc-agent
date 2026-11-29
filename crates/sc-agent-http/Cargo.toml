@@ -10,6 +10,8 @@ homepage.workspace = true
 publish = false
 
 [dependencies]
+serde_json.workspace = true
+ureq = { version = "3.5", features = ["json"] }
 sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
 
 [lints]

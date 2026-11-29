@@ -1,5 +1,6 @@
 pub mod support;
-use sc_agent::{Cancel, Runner};
+use sc_agent::Cancel;
+use sc_agent_config::Runner;
 use serde_json::{Value, json};
 use std::{
     sync::{Mutex, mpsc},
@@ -28,7 +29,7 @@ fn req_sag_0201_0007_provider_wires_and_responses_preserve_values() -> Test {
         let stub = Stub::new(vec![http(200, raw)])?;
         let mut opts = options(&root, &stub.url);
         opts.model = model.into();
-        opts.settings.values["models"][opts.model.clone()] = json!(sc_agent::ModelEntry {
+        opts.settings.values["models"][opts.model.clone()] = json!(sc_agent_config::ModelEntry {
             released: None,
             provider: provider.into(),
             id: pinned_model(provider, &opts.model)?.1,
@@ -156,7 +157,7 @@ fn req_sag_0601_0017_busy_and_network_exhaustion_report_five_sends() -> Test {
                 .collect(),
         )?;
         let waits = std::sync::Arc::new(Mutex::new(vec![]));
-        let got = sc_agent::result({
+        let got = sc_agent_types::result({
             let mut run = run(options(&root, &stub.url), &logger)?;
 
             let waits = waits.clone();
@@ -278,7 +279,7 @@ fn invalid_utf8_provider_error_keeps_status_and_surrounding_text() -> Test {
         })
         .collect();
     let stub = Stub::new(replies)?;
-    let failure = sc_agent::result(run(options(&root, &stub.url), &logger)?.send(&request()));
+    let failure = sc_agent_types::result(run(options(&root, &stub.url), &logger)?.send(&request()));
     let requests = stub.finish()?;
     assert_eq!(failure["error"]["id"], "http.auth");
     assert_eq!(failure["error"]["message"], "before?after");
@@ -299,7 +300,7 @@ fn req_sag_0002_provider_error_over_ten_mib_is_preserved() -> Test {
     // Keep the first transport failure rather than retrying an exhausted one-reply stub.
     opts.timeout = Duration::from_secs(600);
     opts.settings.values["max_sends"] = json!(1);
-    let failure = sc_agent::result(run(opts, &logger)?.send(&request()));
+    let failure = sc_agent_types::result(run(opts, &logger)?.send(&request()));
     let stub_outcome = stub.finish();
     let error = &failure["error"];
     let message = error["message"].as_str().unwrap_or_default();
@@ -393,14 +394,16 @@ fn req_sag_0011_precancel_never_reads_a_key_and_invalid_tags_write_no_row() -> T
     cancel.cancel();
     opts.environment.clear();
     let keys = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
-    let got = sc_agent::result({
+    let got = sc_agent_types::result({
         let mut run = run(opts.clone(), &logger)?;
         run.cancel = cancel.clone();
 
         let keys = keys.clone();
         run.keyring = Box::new(move |_| {
             keys.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            Err(sc_agent::KeyringError::Read("unexpected lookup".into()))
+            Err(sc_agent_config::KeyringError::Read(
+                "unexpected lookup".into(),
+            ))
         });
         run.send(&request())
     });
@@ -469,7 +472,7 @@ fn req_sag_0702_batch_continues_after_failed_item_and_preserves_positions() -> T
     let mut invalid = options(&root, "http://127.0.0.1:1/v1");
     invalid.settings.values["workers"] = json!(0);
     assert_eq!(
-        sc_agent::result({
+        sc_agent_types::result({
             let run = run(invalid.clone(), &logger)?;
 
             run.send_batch(&[], &|_, _| {})
@@ -611,14 +614,16 @@ fn cancel_after_a_lower_layer_error_keeps_it() -> Test {
     let mut opts = options(&root, "http://127.0.0.1:1/v1");
     opts.environment.clear();
     let cancel = std::sync::Arc::new(Cancel::default());
-    let failure = sc_agent::result({
+    let failure = sc_agent_types::result({
         let mut run = run(opts.clone(), &logger)?;
         run.cancel = cancel.clone();
 
         let cancel = run.cancel.clone();
         run.keyring = Box::new(move |_| {
             cancel.cancel();
-            Err(sc_agent::KeyringError::Read("controlled failure".into()))
+            Err(sc_agent_config::KeyringError::Read(
+                "controlled failure".into(),
+            ))
         });
         run.send(&request())
     });
@@ -650,7 +655,7 @@ fn resolving_and_sending_read_the_selected_credential_once() -> Test {
         if called.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
             Ok("controlled-secret".into())
         } else {
-            Err(sc_agent::KeyringError::Read(
+            Err(sc_agent_config::KeyringError::Read(
                 "credential read more than once".into(),
             ))
         }

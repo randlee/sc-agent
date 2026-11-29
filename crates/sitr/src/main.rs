@@ -17,10 +17,10 @@ fn main() {
         return;
     }
     let value = match sc_agent::default_logger("sitr") {
-        Err(error) => sc_agent::result(Err(error)),
+        Err(error) => sc_agent_types::result(Err(error)),
         Ok(logger) => {
-            let result = (|| -> Result<Value, sc_agent::Error> {
-                let cli = parsed.map_err(|e| sc_agent::error("treesitter.usage", e))?;
+            let result = (|| -> Result<Value, sc_agent_types::Error> {
+                let cli = parsed.map_err(|e| sc_agent_types::error("treesitter.usage", e))?;
                 let value = match cli.command {
                     Command::Languages => sc_treesitter::languages(),
                     Command::Queries { language } => sc_treesitter::queries(&language)?,
@@ -30,7 +30,7 @@ fn main() {
                         file,
                     } => {
                         let source = std::fs::read_to_string(&file).map_err(|e| {
-                            sc_agent::error(
+                            sc_agent_types::error(
                                 "treesitter.file_read",
                                 format!("{}: {e}", file.display()),
                             )
@@ -41,12 +41,12 @@ fn main() {
                 sc_agent::log(&logger, "sitr.result", json!({"result":value}))?;
                 Ok(value)
             })();
-            let value = sc_agent::after_failure(
+            let value = sc_agent_types::after_failure(
                 sc_agent::report(&logger, result),
                 logger.flush(),
                 "log.flush",
             );
-            sc_agent::after_failure(value, logger.shutdown(), "log.shutdown")
+            sc_agent_types::after_failure(value, logger.shutdown(), "log.shutdown")
         }
     };
     let status = if value.get("ok") == Some(&Value::Bool(true)) {
@@ -68,20 +68,22 @@ mod tests {
     {
         let logger = sc_agent::default_logger("sitr-flush-test")?;
         logger.shutdown()?;
-        let failed = sc_agent::after_failure(
-            sc_agent::result(Ok(json!("success"))),
+        let failed = sc_agent_types::after_failure(
+            sc_agent_types::result(Ok(json!("success"))),
             logger.flush(),
             "log.flush",
         );
-        let original = sc_agent::result(Err(sc_agent::error("treesitter.usage", "bad input")));
-        let preserved = sc_agent::after_failure(original, logger.flush(), "log.flush");
+        let original =
+            sc_agent_types::result(Err(sc_agent_types::error("treesitter.usage", "bad input")));
+        let preserved = sc_agent_types::after_failure(original, logger.flush(), "log.flush");
         assert_eq!(preserved["error"]["id"], "treesitter.usage");
         let message = preserved["error"]["message"]
             .as_str()
             .ok_or("missing message")?;
         assert!(message.contains("bad input"));
         assert!(message.contains("log.flush"));
-        let shutdown = sc_agent::after_failure(preserved, Err("shutdown failed"), "log.shutdown");
+        let shutdown =
+            sc_agent_types::after_failure(preserved, Err("shutdown failed"), "log.shutdown");
         assert_eq!(shutdown["error"]["id"], "treesitter.usage");
         assert!(
             shutdown["error"]["message"]

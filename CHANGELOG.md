@@ -4,6 +4,10 @@
 
 ### Breaking
 
+- `RunArgs`, `Runner`, `ModelEntry`, `KeyringError`, `key`, `workers`,
+  `PROVIDERS`, `Provider`, `Wire`, and `TYPESAFE` moved from `sc_agent` to
+  `sc_agent_config` without re-exports. Add a direct `sc-agent-config`
+  dependency to use these items, including `RunArgs` with `Run::new`.
 - Decision calls use one Rust/Python `Run` per command. Python exports native
   `Run` and `Logger` classes, `TYPESAFE`, `provider_keys()` and `models()`.
 - Removed Python module-level `send`, `send_batch`, `Cancel`, the `provider=`
