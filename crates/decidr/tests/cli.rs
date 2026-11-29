@@ -44,6 +44,48 @@ impl Drop for Cleanup {
 }
 
 #[test]
+fn doctor_redacts_undeclared_api_key_from_cli_output() -> Result<(), Box<dyn std::error::Error>> {
+    let root = fresh_temp_dir("sc-agent-decidr-doctor-redaction")?;
+    let _cleanup = Cleanup(root.clone());
+    let marker = "sk-fake-PM11-marker";
+    let mut command = Command::new(env!("CARGO_BIN_EXE_decidr"));
+    command.args(["doctor"]);
+    isolated_command(&mut command, &root);
+    let output = command
+        .env("DECIDR_API_KEY", marker)
+        .env("DECIDR_WORKERS", "4")
+        .output()?;
+
+    assert!(
+        output.status.success(),
+        "decidr doctor failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let stdout = String::from_utf8(output.stdout)?;
+    assert!(
+        !stdout.contains(marker),
+        "doctor output leaked API key: {stdout}"
+    );
+
+    let report: serde_json::Value = serde_json::from_str(&stdout)?;
+    let settings = report["value"]["settings"]
+        .as_array()
+        .ok_or("settings were not an array in doctor output")?;
+    let api_key = settings
+        .iter()
+        .find(|row| row["path"] == "api_key")
+        .ok_or("API key setting missing from doctor output")?;
+    assert_eq!(api_key["value"], "redacted");
+    let workers = settings
+        .iter()
+        .find(|row| row["path"] == "workers")
+        .ok_or("workers setting missing from doctor output")?;
+    assert_eq!(workers["value"], "4");
+    assert_eq!(workers["source"], "DECIDR_WORKERS");
+    Ok(())
+}
+
+#[test]
 fn req_sag_0004_0702_cli_accepts_project_role_timeout_and_batch_workers()
 -> Result<(), Box<dyn std::error::Error>> {
     let parsed = cli::Cli::try_parse_from([
