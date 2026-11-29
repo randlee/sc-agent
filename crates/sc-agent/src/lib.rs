@@ -1474,7 +1474,7 @@ pub mod route_tests {
             result(Err(failure))["error"]["id"],
             "types.unknown_short_name"
         );
-        let mut options = options(&root, "https://api.example.test/v1");
+        let mut options = options(&root, "http://api.example.test/v1");
         options.model = "haiku".into();
         options.environment.clear();
         let mut run = run(options, &logger)?;
@@ -1496,12 +1496,28 @@ pub mod route_tests {
             )
         });
         assert!(run.sends_to("anthropic")?);
+        let failure = run
+            .send(&request())
+            .err()
+            .ok_or("plain-http send unexpectedly succeeded")?;
+        assert!(
+            failure.to_string().contains("ANTHROPIC_API_KEY"),
+            "{failure}"
+        );
         let selected = run.resolve()?;
         assert_eq!(selected.provider.name, "anthropic");
         assert_eq!(selected.model, "claude-haiku-5-5");
         assert_eq!(selected.key.as_deref(), Some("test-secret"));
         second.store(true, Ordering::SeqCst);
         assert!(run.sends_to("openrouter")?);
+        let failure = run
+            .send(&request())
+            .err()
+            .ok_or("plain-http send unexpectedly succeeded")?;
+        assert!(
+            failure.to_string().contains("OPENROUTER_API_KEY"),
+            "{failure}"
+        );
         let selected = run.resolve()?;
         assert_eq!(selected.provider.name, "openrouter");
         assert_eq!(selected.model, "anthropic/claude-haiku-5.5");
