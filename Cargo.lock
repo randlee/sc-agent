@@ -1398,7 +1398,6 @@ dependencies = [
 name = "sc-treesitter"
 version = "0.4.1"
 dependencies = [
- "sc-agent-types",
  "serde_json",
  "tree-sitter",
  "tree-sitter-python",

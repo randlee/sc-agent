@@ -46,6 +46,18 @@ impl From<String> for KeyringError {
     }
 }
 
+fn dotenv_error(path: &Path, source: dotenvy::Error) -> Error {
+    let message = match source {
+        dotenvy::Error::LineParse(_, index) => {
+            format!("{}: parse error at line index {index}", path.display())
+        }
+        dotenvy::Error::Io(source) => format!("{}: {source}", path.display()),
+        dotenvy::Error::EnvVar(source) => format!("{}: {source}", path.display()),
+        _ => format!("{}: invalid dotenv input", path.display()),
+    };
+    error("config.dotenv", message)
+}
+
 pub fn key(
     variable: &str,
     environment: &[(OsString, OsString)],
@@ -61,8 +73,8 @@ pub fn key(
         if !path.exists() {
             return Ok(None);
         }
-        for entry in dotenvy::from_path_iter(path).map_err(|e| error("config.dotenv", e))? {
-            let (name, value) = entry.map_err(|e| error("config.dotenv", e))?;
+        for entry in dotenvy::from_path_iter(&path).map_err(|e| dotenv_error(&path, e))? {
+            let (name, value) = entry.map_err(|e| dotenv_error(&path, e))?;
             if name == variable {
                 return Ok(Some(value));
             }
@@ -97,6 +109,84 @@ pub fn key(
         ));
     }
     Ok(value)
+}
+
+#[cfg(test)]
+mod dotenv_error_tests {
+    use super::{KeyringError, key};
+    use std::{
+        ffi::OsString,
+        fs, io,
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+
+    struct TempRoot(PathBuf);
+
+    impl TempRoot {
+        fn new() -> io::Result<Self> {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            loop {
+                let path = std::env::temp_dir().join(format!(
+                    "sc-agent-config-dotenv-{}-{}",
+                    std::process::id(),
+                    NEXT.fetch_add(1, Ordering::Relaxed)
+                ));
+                match fs::create_dir(&path) {
+                    Ok(()) => return Ok(Self(path)),
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => return Err(error),
+                }
+            }
+        }
+    }
+
+    impl Drop for TempRoot {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn dotenv_parse_errors_include_path_and_index_but_not_line_contents() -> io::Result<()> {
+        let cases = [
+            (
+                "API_KEY=valid TRAILING_SECRET_MARKER\n",
+                "TRAILING_SECRET_MARKER",
+            ),
+            ("PASTED_SECRET_MARKER\n", "PASTED_SECRET_MARKER"),
+            (
+                "API_KEY=\"unterminated SECRET_MARKER\nOTHER_API_KEY=SECOND_SECRET_MARKER\n",
+                "SECRET_MARKER",
+            ),
+        ];
+
+        for (contents, marker) in cases {
+            let root = TempRoot::new()?;
+            let path = root.0.join(".env");
+            fs::write(&path, contents)?;
+
+            let result = key(
+                "TARGET_API_KEY",
+                &[] as &[(OsString, OsString)],
+                &root.0,
+                &|_| Ok::<String, KeyringError>("fallback".into()),
+            );
+            let error = result.expect_err("malformed .env must return a parse error");
+            let message = error.to_string();
+
+            assert!(message.starts_with("config.dotenv:"), "{message}");
+            assert!(message.contains(&path.display().to_string()), "{message}");
+            assert!(message.contains("line index"), "{message}");
+            assert!(!message.contains(marker), "secret marker leaked: {message}");
+            assert!(
+                !message.contains("SECOND_SECRET_MARKER"),
+                "secret marker leaked: {message}"
+            );
+        }
+
+        Ok(())
+    }
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]

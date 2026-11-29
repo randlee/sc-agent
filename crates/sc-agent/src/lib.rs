@@ -4,7 +4,9 @@ use sc_agent_config::{
 use sc_agent_log::{log, report, repository};
 use sc_agent_schema::{Answer, DecisionRequest, DecisionResult, LlmRequest};
 use sc_agent_types::{DEFAULT_SYSTEM_PROMPT, Decision, Error, Llm, digest, error, slug};
-use sc_config::{ConfigError, EnvSource, FileSource, Layers, Resolved, Source, ValueSource};
+use sc_config::{
+    ConfigError, EnvSource, FileSource, Layers, Resolved, Source, SourceKind, ValueSource,
+};
 use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -154,20 +156,26 @@ fn config_error(failure: ConfigError) -> Error {
     error("config.invalid", failure)
 }
 fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> Error {
-    let sources = resolved
+    let rows = resolved
         .rows()
         .into_iter()
         .filter(|row| {
             let key = row.path.join(".");
             key == path || key.starts_with(&format!("{path}."))
         })
+        .collect::<Vec<_>>();
+    let environment_source = rows.iter().any(|row| row.source.kind == SourceKind::Env);
+    let sources = rows
+        .into_iter()
         .map(|row| row.source.name)
         .collect::<Vec<_>>()
         .join(", ");
-    error(
-        "config.invalid",
-        format!("{path} from {sources}: {}", failure.to_string()),
-    )
+    let detail = if environment_source {
+        "invalid value".to_owned()
+    } else {
+        failure.to_string()
+    };
+    error("config.invalid", format!("{path} from {sources}: {detail}"))
 }
 pub fn config(
     tool: &str,
@@ -296,8 +304,18 @@ pub fn config(
         .filter(|d| at(&resolved.value, &d.key).is_none())
         .map(|d| (d.key.clone(), (Value::Null, Source::default("default"))))
         .collect::<BTreeMap<_, _>>();
+    let declared = schema
+        .iter()
+        .map(|declaration| declaration.key.clone())
+        .collect::<std::collections::BTreeSet<_>>();
     for row in resolved.rows() {
-        rows.insert(row.path.join("."), (row.value, row.source));
+        let path = row.path.join(".");
+        let value = if declared.contains(&path) || path.starts_with("models.") {
+            row.value
+        } else {
+            Value::String("redacted".into())
+        };
+        rows.insert(path, (value, row.source));
     }
     let rows = rows
         .into_iter()
@@ -801,6 +819,22 @@ pub struct Route<'a> {
 pub struct Jev<'a>(pub &'a Route<'a>);
 pub struct OpenAiCompat<'a>(pub &'a Route<'a>);
 pub struct AnthropicCompat<'a>(pub &'a Route<'a>);
+fn proxy_for_target(
+    target: &ureq::http::Uri,
+    environment_proxy: Option<ureq::Proxy>,
+) -> Option<ureq::Proxy> {
+    if target.host().is_some_and(|host| {
+        host.eq_ignore_ascii_case("localhost")
+            || host
+                .trim_matches(['[', ']'])
+                .parse::<std::net::IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback())
+    }) {
+        None
+    } else {
+        environment_proxy
+    }
+}
 fn ask(llm: &impl Llm, route: &Route<'_>, req: &DecisionRequest) -> Result<DecisionResult, Error> {
     let decidr = route.options.settings.get::<Prompts>("decidr")?;
     let short = route
@@ -905,7 +939,17 @@ impl Route<'_> {
         }
     }
     fn agent(&self) -> ureq::Agent {
+        self.agent_with_proxy(ureq::Proxy::try_from_env())
+    }
+    fn agent_with_proxy(&self, environment_proxy: Option<ureq::Proxy>) -> ureq::Agent {
+        let proxy = self
+            .base
+            .parse::<ureq::http::Uri>()
+            .map_or(environment_proxy.clone(), |target| {
+                proxy_for_target(&target, environment_proxy)
+            });
         ureq::Agent::config_builder()
+            .proxy(proxy)
             .max_redirects(0)
             .http_status_as_error(false)
             .timeout_global(Some(self.options.timeout))
@@ -1420,7 +1464,7 @@ pub mod route_tests {
     }
 
     #[test]
-    fn run_new_rejects_unknown_model_and_send_resolves_per_call() -> Test {
+    fn run_new_rejects_unknown_model_and_resolves_provider_per_call() -> Test {
         let root = Temp::new()?;
         let logger = logger(&root)?;
         let args = RunArgs {
@@ -1438,12 +1482,7 @@ pub mod route_tests {
             result(Err(failure))["error"]["id"],
             "types.unknown_short_name"
         );
-        let reply = answer().to_string();
-        let stub = Stub::new(vec![
-            http(200, json!({"content":[{"text":reply}]})),
-            http(200, json!({"choices":[{"message":{"content":reply}}]})),
-        ])?;
-        let mut options = single_reply_options(&root, &stub.url);
+        let mut options = options(&root, "http://api.example.test/v1");
         options.model = "haiku".into();
         options.environment.clear();
         let mut run = run(options, &logger)?;
@@ -1465,11 +1504,32 @@ pub mod route_tests {
             )
         });
         assert!(run.sends_to("anthropic")?);
-        assert_eq!(run.send(&request())?["answers"], answer()["answers"]);
+        let failure = run
+            .send(&request())
+            .err()
+            .ok_or("plain-http send unexpectedly succeeded")?;
+        assert!(
+            failure.to_string().contains("ANTHROPIC_API_KEY"),
+            "{failure}"
+        );
+        let selected = run.resolve()?;
+        assert_eq!(selected.provider.name, "anthropic");
+        assert_eq!(selected.model, "claude-haiku-5-5");
+        assert_eq!(selected.key.as_deref(), Some("test-secret"));
         second.store(true, Ordering::SeqCst);
         assert!(run.sends_to("openrouter")?);
-        assert_eq!(run.send(&request())?["answers"], answer()["answers"]);
-        assert_eq!(stub.finish()?.len(), 2);
+        let failure = run
+            .send(&request())
+            .err()
+            .ok_or("plain-http send unexpectedly succeeded")?;
+        assert!(
+            failure.to_string().contains("OPENROUTER_API_KEY"),
+            "{failure}"
+        );
+        let selected = run.resolve()?;
+        assert_eq!(selected.provider.name, "openrouter");
+        assert_eq!(selected.model, "anthropic/claude-haiku-5.5");
+        assert_eq!(selected.key.as_deref(), Some("test-secret"));
         logger.shutdown()?;
         Ok(())
     }
@@ -1580,6 +1640,40 @@ pub mod route_tests {
             .ok_or("missing key returned a boolean")?;
         assert_eq!(result(Err(failure))["error"]["id"], "secrets.key_missing");
         logger.shutdown()?;
+        Ok(())
+    }
+
+    #[test]
+    fn route_agent_applies_environment_proxy_for_remote_and_loopback_targets() -> Test {
+        let root = Temp::new()?;
+        let options = options(&root, "https://api.example.test/v1");
+        let (provider, model) = model_with("jev", &BTreeMap::new())?;
+        let cancel = Cancel::default();
+        let sends = Cell::new(0);
+        let holdoffs = Holdoffs::default();
+        let proxy = ureq::Proxy::new("http://proxy.example.test:8080")?;
+
+        for (base, expected) in [
+            ("https://api.example.test/v1", Some(&proxy)),
+            ("http://localhost:9000/v1", None),
+            ("http://127.42.0.1:9000/v1", None),
+            ("https://[::1]:9000/v1", None),
+        ] {
+            let route = Route {
+                options: &options,
+                provider,
+                model: model.clone(),
+                base: base.into(),
+                cancel: &cancel,
+                wait: &no_wait,
+                keyring: &keyring,
+                key: None,
+                sends: &sends,
+                holdoffs: &holdoffs,
+            };
+            let agent = route.agent_with_proxy(Some(proxy.clone()));
+            assert_eq!(agent.config().proxy(), expected, "{base}");
+        }
         Ok(())
     }
 
@@ -1750,21 +1844,14 @@ pub mod route_tests {
 
     #[test]
     fn cancellation_keeps_auth_errors_and_overrides_only_success() -> Test {
-        let root = Temp::new()?;
-        let logger = logger(&root)?;
         let body = json!({"error":"controlled remote refusal"});
-        let stub = Stub::new(vec![http(401, body.clone())])?;
-        let run = run(single_reply_options(&root, &stub.url), &logger)?;
-        let cancel = run.cancel.clone();
-        let lower = run.send(&request()).err().ok_or("401 accepted")?;
-        assert!(!cancel.is_cancelled());
-        assert_eq!(stub.finish()?.len(), 1);
+        let cancel = Cancel::default();
+        let lower = error("http.auth", body.to_string());
         cancel.cancel();
         let failure = result(after_cancel(Err(lower), &cancel));
         assert_eq!(failure["error"]["id"], "http.auth");
         assert_eq!(failure["error"]["message"], body.to_string());
         assert!(cancel.is_cancelled());
-        logger.shutdown()?;
         assert_eq!(
             result(after_cancel(Ok(json!(null)), &cancel))["error"]["id"],
             "decision.cancelled"

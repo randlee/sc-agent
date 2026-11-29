@@ -453,6 +453,7 @@ fn req_sag_0101_configured_model_with_unknown_provider_is_rejected() -> Test {
 fn req_sag_0004_repository_identity_normalizes_origins_and_local_fallback() -> Test {
     for origin in [
         "https://github.com/randlee/sc-agent.git",
+        "https://alice:pa@ss@github.com/randlee/sc-agent.git",
         "git@github.com:randlee/sc-agent.git",
         "ssh://git@github.com:2222/randlee/sc-agent.git",
         "https://github.com:8443/randlee/sc-agent.git/",
@@ -464,6 +465,14 @@ fn req_sag_0004_repository_identity_normalizes_origins_and_local_fallback() -> T
     }
     assert_eq!(
         sc_agent_log::repository_identity(None, "m5", std::path::Path::new("work"))?,
+        "local/m5/work"
+    );
+    assert_eq!(
+        sc_agent_log::repository_identity(
+            Some("https://alice:pa/ss@github.com/org/repo.git"),
+            "m5",
+            std::path::Path::new("work")
+        )?,
         "local/m5/work"
     );
     assert!(
@@ -536,6 +545,17 @@ fn req_sag_0019_0020_invalid_values_name_their_key_and_source() -> Test {
         assert!(failure.contains("workers"), "{failure}");
         fs::remove_file(file)?;
     }
+    let marker = "R2_5_FAKE_API_KEY_MARKER";
+    let env = vec![("DECIDR_WORKERS".into(), marker.into())];
+    let failure = config("decidr", None, Some(&root.0), &env, None, &[])
+        .err()
+        .ok_or("accepted marker key as workers")?
+        .to_string();
+    assert!(failure.contains("DECIDR_WORKERS"), "{failure}");
+    assert!(
+        !failure.contains(marker),
+        "environment value leaked: {failure}"
+    );
     let file = root.0.join("decidr.json");
     fs::write(&file, json!({"laya":{"host":"localhost"}}).to_string())?;
     let failure = config("decidr", None, Some(&root.0), &[], None, &[])
@@ -1118,6 +1138,49 @@ fn doctor_keeps_unset_declarations_and_model_prompts() -> Test {
         assert_eq!(rows.len(), 1, "missing or repeated {path}: {rows:?}");
         assert_eq!(rows[0]["value"], "unset", "{path}");
         assert_eq!(rows[0]["source"], "default", "{path}");
+    }
+    Ok(())
+}
+
+#[test]
+fn doctor_redacts_undeclared_environment_values() -> Test {
+    let root = Temp::new()?;
+    let marker = "sk-fake-PM11-marker";
+    fs::write(
+        root.0.join("decidr.json"),
+        json!({"models":{"custom":{"provider":"openai","id":"custom-wire-id","released":"2026-11-20"}}})
+            .to_string(),
+    )?;
+    let environment = [
+        ("DECIDR_API_KEY".into(), marker.into()),
+        ("DECIDR_WORKERS".into(), "4".into()),
+    ];
+    let loaded = config("decidr", None, Some(&root.0), &environment, None, &[])?;
+    let api_key = loaded
+        .rows
+        .iter()
+        .find(|row| row["path"] == "api_key")
+        .ok_or("undeclared environment setting missing")?;
+    assert_eq!(api_key["value"], "redacted");
+    assert!(!serde_json::to_string(&loaded.rows)?.contains(marker));
+    let workers = loaded
+        .rows
+        .iter()
+        .find(|row| row["path"] == "workers")
+        .ok_or("declared environment setting missing")?;
+    assert_eq!(workers["value"], "4");
+    assert_eq!(workers["source"], "DECIDR_WORKERS");
+    for (path, expected) in [
+        ("models.custom.provider", "openai"),
+        ("models.custom.id", "custom-wire-id"),
+        ("models.custom.released", "2026-11-20"),
+    ] {
+        let model_value = loaded
+            .rows
+            .iter()
+            .find(|row| row["path"] == path)
+            .ok_or_else(|| format!("configured model value missing from doctor rows: {path}"))?;
+        assert_eq!(model_value["value"], expected, "{path}");
     }
     Ok(())
 }

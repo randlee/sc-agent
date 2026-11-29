@@ -3,6 +3,9 @@ use cli::{Cli, Command};
 use serde_json::{Value, json};
 use std::io::Write;
 mod cli;
+fn parser_error(e: sc_treesitter::Error) -> sc_agent_types::Error {
+    sc_agent_types::error(e.id, e.message)
+}
 fn main() {
     let parsed = Cli::try_parse();
     if let Err(error) = &parsed
@@ -23,7 +26,9 @@ fn main() {
                 let cli = parsed.map_err(|e| sc_agent_types::error("treesitter.usage", e))?;
                 let value = match cli.command {
                     Command::Languages => sc_treesitter::languages(),
-                    Command::Queries { language } => sc_treesitter::queries(&language)?,
+                    Command::Queries { language } => {
+                        sc_treesitter::queries(&language).map_err(parser_error)?
+                    }
                     Command::Query {
                         language,
                         query,
@@ -35,7 +40,8 @@ fn main() {
                                 format!("{}: {e}", file.display()),
                             )
                         })?;
-                        sc_treesitter::predefined(&language, &query, &source)?
+                        sc_treesitter::predefined(&language, &query, &source)
+                            .map_err(parser_error)?
                     }
                 };
                 sc_agent_log::log(&logger, "sitr.result", json!({"result":value}))?;
@@ -63,6 +69,36 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn parser_errors_keep_the_original_tagged_output() -> Result<(), Box<dyn std::error::Error>> {
+        let language = sc_treesitter::language("python")?;
+        let cases = [
+            (
+                sc_treesitter::queries("absent"),
+                "treesitter.unknown_language",
+                "unknown language \"absent\"; use sitr languages",
+            ),
+            (
+                sc_treesitter::predefined("rust", "absent", "fn f(){}"),
+                "treesitter.unknown_query",
+                "unknown query \"absent\"; use sitr queries",
+            ),
+            (
+                sc_treesitter::query(&language, "x", "("),
+                "treesitter.query_compile",
+                "Query error at 1:2. Invalid syntax:\n(\n ^",
+            ),
+        ];
+        for (result, id, message) in cases {
+            let failure = result.err().ok_or("invalid query accepted")?;
+            assert_eq!(
+                sc_agent_types::result(Err(parser_error(failure))),
+                json!({"ok": false, "error": {"id": id, "message": message,
+                    "category": "validation", "action": "Fix the named input or provider response."}})
+            );
+        }
+        Ok(())
+    }
     #[test]
     fn closed_logger_flush_returns_the_original_failure() -> Result<(), Box<dyn std::error::Error>>
     {

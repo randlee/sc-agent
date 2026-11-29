@@ -99,7 +99,7 @@ jobs:
           key: ubuntu-clippy-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Check workspace lints
-        run: cargo clippy --locked --workspace --all-features -- -D warnings
+        run: cargo clippy --locked --workspace --all-targets --all-features -- -D warnings
 
 
   test:
@@ -233,8 +233,8 @@ jobs:
           python scripts/test_prerelease_tag.py
 
   # Dependency advisories (RustSec) and licenses, from deny.toml (RSH-002).
-  # Exact pins such as ureq =3.5.1 are not floated, so this job is how a
-  # published advisory against a pinned crate reaches the merge gate.
+  # The ureq manifest allows compatible releases while Cargo.lock records the
+  # resolved version, so this job checks that version for published advisories.
   deny:
     name: Dependency advisories and licenses
     needs: [detect]

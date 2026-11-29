@@ -534,6 +534,9 @@ fn models(py: Python<'_>) -> Py<PyAny> {
         sc_agent_types::result(sc_agent::model_catalog("decidr", None, None)),
     )
 }
+fn parser_error(e: sc_treesitter::Error) -> Error {
+    error(e.id, e.message)
+}
 #[pyfunction(signature=(*,general_log=None,tool="sitr"))]
 fn languages(py: Python<'_>, general_log: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
@@ -549,7 +552,7 @@ fn queries(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
-        let value = sc_treesitter::queries(&text(language)?)?;
+        let value = sc_treesitter::queries(&text(language)?).map_err(parser_error)?;
         sc_agent_log::log(logger, "sitr.queries", json!({}))?;
         Ok(value)
     })
@@ -565,10 +568,11 @@ fn query(
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
         let value = sc_treesitter::query(
-            &sc_treesitter::language(&text(language)?)?,
+            &sc_treesitter::language(&text(language)?).map_err(parser_error)?,
             &text(source)?,
             &text(query)?,
-        )?;
+        )
+        .map_err(parser_error)?;
         sc_agent_log::log(logger, "sitr.query", json!({}))?;
         Ok(value)
     })
@@ -583,7 +587,8 @@ fn run(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
-        let value = sc_treesitter::predefined(&text(language)?, &text(name)?, &text(source)?)?;
+        let value = sc_treesitter::predefined(&text(language)?, &text(name)?, &text(source)?)
+            .map_err(parser_error)?;
         sc_agent_log::log(logger, "sitr.run", json!({}))?;
         Ok(value)
     })
@@ -625,6 +630,36 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn parser_errors_keep_the_original_tagged_output() -> Result<(), Box<dyn std::error::Error>> {
+        let language = sc_treesitter::language("python")?;
+        let cases = [
+            (
+                sc_treesitter::queries("absent"),
+                "treesitter.unknown_language",
+                "unknown language \"absent\"; use sitr languages",
+            ),
+            (
+                sc_treesitter::predefined("rust", "absent", "fn f(){}"),
+                "treesitter.unknown_query",
+                "unknown query \"absent\"; use sitr queries",
+            ),
+            (
+                sc_treesitter::query(&language, "x", "("),
+                "treesitter.query_compile",
+                "Query error at 1:2. Invalid syntax:\n(\n ^",
+            ),
+        ];
+        for (result, id, message) in cases {
+            let failure = result.err().ok_or("invalid query accepted")?;
+            assert_eq!(
+                sc_agent_types::result(Err(parser_error(failure))),
+                json!({"ok": false, "error": {"id": id, "message": message,
+                    "category": "validation", "action": "Fix the named input or provider response."}})
+            );
+        }
+        Ok(())
+    }
     struct Cleanup(std::path::PathBuf);
     impl Drop for Cleanup {
         fn drop(&mut self) {

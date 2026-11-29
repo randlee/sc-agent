@@ -51,9 +51,15 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
                 .map_or_else(|| s.replacen(':', "/", 1), |(_, s)| s.to_owned())
         })
         .and_then(|s| {
-            let s = s.split_once('@').map(|(_, s)| s).unwrap_or(&s);
-            let (host, path) = s.split_once('/')?;
-            let host = host.split_once(':').map(|(host, _)| host).unwrap_or(host);
+            let (authority, path) = s.split_once('/')?;
+            let authority = authority
+                .rsplit_once('@')
+                .map_or(authority, |(_, host)| host);
+            let host = match authority.split_once(':') {
+                Some((host, port)) if port.parse::<u16>().is_ok() => host,
+                Some(_) => return None,
+                None => authority,
+            };
             (!host.is_empty()).then(|| format!("{host}/{path}"))
         });
     let name = remote.unwrap_or_else(|| {

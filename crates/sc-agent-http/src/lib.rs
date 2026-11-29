@@ -58,8 +58,7 @@ fn proxy_for_target(
         environment_proxy
     }
 }
-fn agent(timeout: Duration, target: &str) -> ureq::Agent {
-    let environment_proxy = ureq::Proxy::try_from_env();
+fn agent(timeout: Duration, target: &str, environment_proxy: Option<ureq::Proxy>) -> ureq::Agent {
     let proxy = target
         .parse::<ureq::http::Uri>()
         .map_or(environment_proxy.clone(), |uri| {
@@ -179,7 +178,7 @@ fn perform_with(
 }
 fn transport(request: Request, timeout: Duration) -> Result<Reply, Failure> {
     perform_with(request, |url, headers, body| {
-        let mut post = agent(timeout, &url).post(&url);
+        let mut post = agent(timeout, &url, ureq::Proxy::try_from_env()).post(&url);
         for (name, value) in headers {
             post = post.header(&name, &value);
         }
@@ -336,10 +335,15 @@ mod tests {
     #[test]
     fn agent_configuration_covers_the_whole_send() {
         let timeout = Duration::from_secs(7);
-        let client = agent(timeout, "https://example.test/v1");
+        let proxy = ureq::Proxy::new("http://proxy.example.test:8080").unwrap();
+        let client = agent(timeout, "https://example.test/v1", Some(proxy.clone()));
+        assert_eq!(client.config().proxy(), Some(&proxy));
         assert_eq!(client.config().timeouts().global, Some(timeout));
         assert_eq!(client.config().max_redirects(), 0);
         assert!(!client.config().http_status_as_error());
+
+        let loopback = agent(timeout, "http://127.0.0.1:9000/v1", Some(proxy));
+        assert_eq!(loopback.config().proxy(), None);
     }
     #[test]
     fn environment_proxy_is_selected_by_target_without_opening_a_socket() {
