@@ -534,6 +534,9 @@ fn models(py: Python<'_>) -> Py<PyAny> {
         sc_agent_types::result(sc_agent::model_catalog("decidr", None, None)),
     )
 }
+fn parser_error(e: sc_treesitter::Error) -> Error {
+    error(e.id, e.message)
+}
 #[pyfunction(signature=(*,general_log=None,tool="sitr"))]
 fn languages(py: Python<'_>, general_log: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
@@ -549,7 +552,7 @@ fn queries(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
-        let value = sc_treesitter::queries(&text(language)?)?;
+        let value = sc_treesitter::queries(&text(language)?).map_err(parser_error)?;
         sc_agent_log::log(logger, "sitr.queries", json!({}))?;
         Ok(value)
     })
@@ -565,10 +568,11 @@ fn query(
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
         let value = sc_treesitter::query(
-            &sc_treesitter::language(&text(language)?)?,
+            &sc_treesitter::language(&text(language)?).map_err(parser_error)?,
             &text(source)?,
             &text(query)?,
-        )?;
+        )
+        .map_err(parser_error)?;
         sc_agent_log::log(logger, "sitr.query", json!({}))?;
         Ok(value)
     })
@@ -583,7 +587,8 @@ fn run(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
-        let value = sc_treesitter::predefined(&text(language)?, &text(name)?, &text(source)?)?;
+        let value = sc_treesitter::predefined(&text(language)?, &text(name)?, &text(source)?)
+            .map_err(parser_error)?;
         sc_agent_log::log(logger, "sitr.run", json!({}))?;
         Ok(value)
     })
@@ -625,6 +630,28 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn parser_errors_keep_the_original_tagged_output() -> Result<(), Box<dyn std::error::Error>> {
+        for id in [
+            "treesitter.unknown_language",
+            "treesitter.unknown_query",
+            "treesitter.query_compile",
+            "treesitter.parse",
+            "treesitter.capture",
+        ] {
+            let message = "parser detail";
+            let converted = parser_error(sc_treesitter::Error {
+                id,
+                message: message.into(),
+            });
+            let original = sc_agent_types::error(id, message);
+            assert_eq!(
+                serde_json::to_vec(&sc_agent_types::result(Err(converted)))?,
+                serde_json::to_vec(&sc_agent_types::result(Err(original)))?
+            );
+        }
+        Ok(())
+    }
     struct Cleanup(std::path::PathBuf);
     impl Drop for Cleanup {
         fn drop(&mut self) {
