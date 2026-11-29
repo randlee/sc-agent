@@ -124,6 +124,9 @@ pub trait Llm {
 pub const DEFAULT_SYSTEM_PROMPT: &str = "Answer every question in the decision request. Reply with one JSON object that matches the supplied schema, including probabilities and confidence.";
 
 /// Cancellation and whole-send timeout supplied by the caller.
+///
+/// This context is per-thread: the cancellation callback is invoked by the
+/// thread using the context and need not be `Sync`.
 pub struct SendContext<'a> {
     pub cancelled: &'a dyn Fn() -> bool,
     pub timeout: std::time::Duration,
@@ -179,4 +182,24 @@ pub struct Reply {
 pub enum Failure {
     Timeout(Error),
     Other(Error),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::SendContext;
+    use std::{cell::Cell, time::Duration};
+
+    #[test]
+    fn send_context_accepts_a_per_thread_cancellation_callback() {
+        let cancelled = Cell::new(false);
+        let is_cancelled = || cancelled.get();
+        let context = SendContext {
+            cancelled: &is_cancelled,
+            timeout: Duration::from_secs(1),
+        };
+
+        assert!(!(context.cancelled)());
+        cancelled.set(true);
+        assert!((context.cancelled)());
+    }
 }
