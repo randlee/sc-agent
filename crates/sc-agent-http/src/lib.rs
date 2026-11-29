@@ -349,9 +349,14 @@ mod tests {
     }
     #[test]
     fn disconnected_worker_error_names_the_failed_operation() -> Result<(), Error> {
-        let never = || false;
+        let checks = Cell::new(0);
+        let cancelled = || {
+            let next = checks.get() + 1;
+            checks.set(next);
+            next > 2
+        };
         let ctx = SendContext {
-            cancelled: &never,
+            cancelled: &cancelled,
             timeout: Duration::from_secs(1),
         };
         let result = dispatch(request("/v1", None)?, &ctx, |_, _| {
