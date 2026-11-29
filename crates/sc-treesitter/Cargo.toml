@@ -9,7 +9,7 @@ publish = true
 description = "Tree-sitter syntax queries for Python and Rust."
 readme.workspace = true
 [dependencies]
-sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
+sc-agent-types.workspace = true
 serde_json.workspace = true
 sc-agent.workspace = true
 tree-sitter = "0.27"
