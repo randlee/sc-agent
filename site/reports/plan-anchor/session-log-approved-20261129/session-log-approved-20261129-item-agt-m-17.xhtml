@@ -1,0 +1,447 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-item" id="item-agt-m-17">
+  <div class="section-head">
+    <h2>agt-m-17 <span class="unit-title">m-17: log</span> <span class="status status-fail">FAIL</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy item data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;changes&quot;: [
+    {
+      &quot;after_chars&quot;: 242,
+      &quot;before_chars&quot;: 524,
+      &quot;field&quot;: &quot;description&quot;
+    },
+    {
+      &quot;after_chars&quot;: 733,
+      &quot;before_chars&quot;: 628,
+      &quot;field&quot;: &quot;acceptance_criteria&quot;
+    },
+    {
+      &quot;after_chars&quot;: 2395,
+      &quot;before_chars&quot;: 2587,
+      &quot;field&quot;: &quot;design&quot;
+    }
+  ],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+      &quot;reason&quot;: &quot;m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+      &quot;reason&quot;: &quot;m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+      &quot;reason&quot;: &quot;m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+      &quot;reason&quot;: &quot;m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+      &quot;reason&quot;: &quot;m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.&quot;
+    }
+  ],
+  &quot;first&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T22:52:39+00:00&quot;,
+    &quot;excluded&quot;: [],
+    &quot;failing&quot;: [
+      &quot;ANC-021&quot;,
+      &quot;ANC-026&quot;,
+      &quot;ANC-002&quot;,
+      &quot;ANC-008&quot;,
+      &quot;ANC-010&quot;,
+      &quot;ANC-015&quot;,
+      &quot;ANC-023&quot;,
+      &quot;ANC-027&quot;,
+      &quot;ANC-028&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T225239Z-agt-m-17&quot;,
+    &quot;score&quot;: &quot;6/16&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;id&quot;: &quot;agt-m-17&quot;,
+  &quot;last&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-29T05:04:03+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+        &quot;reason&quot;: &quot;m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+        &quot;reason&quot;: &quot;m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+        &quot;reason&quot;: &quot;m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+        &quot;reason&quot;: &quot;m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+        &quot;reason&quot;: &quot;m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-025&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261129T050403Z-agt-m-17&quot;,
+    &quot;score&quot;: &quot;4/5&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;runs&quot;: 11,
+  &quot;status&quot;: &quot;fail&quot;,
+  &quot;text_note&quot;: &quot;&quot;,
+  &quot;text_source&quot;: &quot;bd&quot;,
+  &quot;title&quot;: &quot;m-17: log&quot;,
+  &quot;trail&quot;: [
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T22:52:39+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-002&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-023&quot;,
+        &quot;ANC-027&quot;,
+        &quot;ANC-028&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T225239Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;6/16&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T23:03:02+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-008&quot;,
+        &quot;ANC-021&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-027&quot;,
+        &quot;ANC-002&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-023&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T230302Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;1/8&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T00:09:16+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-024&quot;,
+        &quot;ANC-005&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-031&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T000916Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;2/10&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T00:22:51+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-024&quot;,
+        &quot;ANC-005&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-031&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T002251Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;0/7&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T00:50:39+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+          &quot;reason&quot;: &quot;m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T005039Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;3/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T01:02:19+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T010219Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;0/1&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T01:10:59+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+          &quot;reason&quot;: &quot;m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T011059Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;3/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T01:21:17+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+          &quot;reason&quot;: &quot;m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T012117Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;3/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T03:45:57+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+          &quot;reason&quot;: &quot;m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261129T034557Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;4/4&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T04:15:19+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+          &quot;reason&quot;: &quot;m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261129T041519Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;4/4&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T05:04:03+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+          &quot;reason&quot;: &quot;m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-025&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T050403Z-agt-m-17&quot;,
+      &quot;score&quot;: &quot;4/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    }
+  ],
+  &quot;url&quot;: &quot;&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Plan item agt-m-17: m-17: log
+Gate FAIL 6/16 -&gt; FAIL 4/5 over 11 runs.
+Failing at first run: ANC-021, ANC-026, ANC-002, ANC-008, ANC-010, ANC-015, ANC-023, ANC-027, ANC-028.
+Failing now: ANC-025.
+Excluded ANC-005: m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.
+Excluded ANC-008: m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.
+Excluded ANC-011: m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.
+Excluded ANC-015: m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.
+Excluded ANC-031: m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.
+Changed fields: description, acceptance_criteria, design.">&#x2398;</button>
+    </div>
+  </div>
+
+  <table class="gate">
+    <thead><tr><th scope="col">Planning gate</th><th scope="col">Result</th><th scope="col">Satisfied / applicable</th><th scope="col">Failing anchors</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First run</th><td><span class="status status-fail">FAIL</span></td><td>6/16</td><td>ANC-021, ANC-026, ANC-002, ANC-008, ANC-010, ANC-015, ANC-023, ANC-027, ANC-028</td></tr>
+      <tr><th scope="row">Last run</th><td><span class="status status-fail">FAIL</span></td><td>4/5</td><td>ANC-025</td></tr>
+    </tbody>
+  </table>
+
+  <details class="trail">
+    <summary>All 11 runs</summary>
+    <table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Created</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Failing</th></tr></thead>
+      <tbody>
+        <tr><td><code>plan-20261128T225239Z-agt-m-17</code></td><td>2026-11-28T22:52:39+00:00</td><td><span class="status status-fail">FAIL</span></td><td>6/16</td><td>ANC-021, ANC-026, ANC-002, ANC-008, ANC-010, ANC-015, ANC-023, ANC-027, ANC-028</td></tr>
+        <tr><td><code>plan-20261128T230302Z-agt-m-17</code></td><td>2026-11-28T23:03:02+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/8</td><td>ANC-008, ANC-021, ANC-026, ANC-027, ANC-002, ANC-015, ANC-023</td></tr>
+        <tr><td><code>plan-20261129T000916Z-agt-m-17</code></td><td>2026-11-29T00:09:16+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/10</td><td>ANC-024, ANC-005, ANC-008, ANC-011, ANC-015, ANC-017, ANC-031</td></tr>
+        <tr><td><code>plan-20261129T002251Z-agt-m-17</code></td><td>2026-11-29T00:22:51+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/7</td><td>ANC-024, ANC-005, ANC-008, ANC-011, ANC-015, ANC-017, ANC-031</td></tr>
+        <tr><td><code>plan-20261129T005039Z-agt-m-17</code></td><td>2026-11-29T00:50:39+00:00</td><td><span class="status status-fail">FAIL</span></td><td>3/5</td><td>ANC-010</td></tr>
+        <tr><td><code>plan-20261129T010219Z-agt-m-17</code></td><td>2026-11-29T01:02:19+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/1</td><td>ANC-010</td></tr>
+        <tr><td><code>plan-20261129T011059Z-agt-m-17</code></td><td>2026-11-29T01:10:59+00:00</td><td><span class="status status-fail">FAIL</span></td><td>3/5</td><td>ANC-010</td></tr>
+        <tr><td><code>plan-20261129T012117Z-agt-m-17</code></td><td>2026-11-29T01:21:17+00:00</td><td><span class="status status-fail">FAIL</span></td><td>3/5</td><td>ANC-010</td></tr>
+        <tr><td><code>plan-20261129T034557Z-agt-m-17</code></td><td>2026-11-29T03:45:57+00:00</td><td><span class="status status-pass">PASS</span></td><td>4/4</td><td></td></tr>
+        <tr><td><code>plan-20261129T041519Z-agt-m-17</code></td><td>2026-11-29T04:15:19+00:00</td><td><span class="status status-pass">PASS</span></td><td>4/4</td><td></td></tr>
+        <tr><td><code>plan-20261129T050403Z-agt-m-17</code></td><td>2026-11-29T05:04:03+00:00</td><td><span class="status status-fail">FAIL</span></td><td>4/5</td><td>ANC-025</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <h3>Excluded anchors (not judged)</h3>
+  <table class="exclusions">
+    <thead><tr><th scope="col">Anchor</th><th scope="col">Reason</th><th scope="col">Since</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#anchor-ANC-005">ANC-005</a></th><td>m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-008">ANC-008</a></th><td>m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-011">ANC-011</a></th><td>m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-015">ANC-015</a></th><td>m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-031">ANC-031</a></th><td>m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.</td><td>this round</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Text: first judged to now</h3>
+  <p class="small">Source: bd</p>
+  <details open="open">
+    <summary>description</summary>
+    <div class="diff"><div class="ch"><del>Own common caller setup,</del><ins>Move</ins> the <del>one</del><ins>existing</ins> <del>general</del><ins>general-log</ins> <del>Logger path</del><ins>helpers</ins> and <del>the uninjectable </del>repository <del>session</del><ins>discovery</ins> <del>sink.</del><ins>unchanged into sc-agent-log.</ins></div><div class="eq"></div><div class="eq">## Deliverables</div><div class="rm">- 1. M17-1 Resolve repository identity, default log root and borrowed Logger setup (REQ-SAG-0002, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0008, ADR-SAG-0021, ANC-006).</div><div class="rm">- 2. M17-2 Write successful sessions and cached links through Db (REQ-SAG-0004, REQ-SAG-0005, REQ-SAG-0011, ADR-SAG-0002, ADR-SAG-0021, ANC-027).</div><div class="rm">- </div><div class="rm">- ## This Sprint Does Not Close</div><div class="rm">- Runtime caller or public surface cutover, provider doctor work or HTTP.</div><div class="ad">+ 1. Relocate log/report, repository, repository_identity and private hostname; change direct imports and remove their old definitions.</div></div>
+  </details>
+  <details>
+    <summary>acceptance_criteria</summary>
+    <div class="diff"><div class="rm">- ## Acceptance Criteria</div><div class="rm">- boundary:sc-agent-log — real temporary Db plus controlled logger tests in crates/sc-agent-log/tests/setup.rs assert valid repository identity, same injected instance and unchanged lifecycle, default root and session path separation, successful write and a 401 leaves no message, response or response link while reaching the general log.</div><div class="rm">- </div><div class="rm">- ## Validation</div><div class="rm">- - cargo build --locked --workspace --all-features</div><div class="rm">- - cargo test --locked -p sc-agent-log --all-features</div><div class="rm">- - cargo fmt --check --all</div><div class="rm">- - cargo clippy -p sc-agent-log --all-targets --all-features -- -D warnings</div><div class="rm">- - sc-lint lint sc-boundary --config sc-lint.toml</div><div class="ad">+ boundary:sc-agent-log — Direct imports compile, and the moved controlled hostname test retains its assertions. The downward boundary and no-Tokio rule hold. Run cargo build --locked --workspace --all-features; cargo test --locked --workspace --all-features; cargo fmt --check --all; cargo clippy --workspace --all-targets --all-features -- -D warnings; sc-lint lint sc-boundary --config sc-lint.toml. Preserve architecture/data-only guards. At sprint end, report per-crate size and extraction delta; overage does not block a sprint. No timing-based test, weakened assertion, golden regeneration, visibility widening or parallel implementation is introduced. Other identified legacy timing tests retain their explicit behavior owners.</div></div>
+  </details>
+  <details>
+    <summary>design</summary>
+    <div class="diff"><div class="ch"><del>Move</del><ins>Implementation source:69ebb1dd. Layer1 sc-agent-log is the lowest shared owner of general</ins> logging and <ins>repository </ins>discovery<ins> used by command, wheel</ins> and <del>their</del><ins>runner</ins> <del>tests</del><ins>callers</ins> <del>out of crates/sc-agent/src/log.rs as they enter sc-agent-log. The legacy caller keeps a working sink until the new runtime is composed.</del><ins>(ANC-021).</ins></div><div class="eq"></div><div class="ch"><del>After</del><ins>Move</ins> <del>m-19,</del><ins>log</ins> <del>option</del><ins>(1080–1086),</ins> <del>A</del><ins>repository/hostname/repository_identity</ins> <del>preserves</del><ins>(1712–1772)</ins> <del>imports</del><ins>and report (1817–1823) from legacy lib.rs. Keep their signatures and representations. log continues to submit the same event</ins> through <del>the</del><ins>sc-observability</ins> <del>old</del><ins>Logger.log;</ins> <del>module’s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs</del><ins>rotation</ins> and <del>legacy</del><ins>deletion</ins> <del>config,</del><ins>remain</ins> <del>decision_runner</del><ins>solely</ins> <del>and</del><ins>sc-observability</ins> <del>root/test</del><ins>policy</ins> <del>imports, and the decidr, wheel, sitr and sc-treesitter imports of moved logging or discovery APIs, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.</del><ins>(ANC-024).</ins></div><div class="eq"></div><div class="ch"><del>Use</del><ins>Move</ins> <del>sc-observability&#x27;s</del><ins>hostname_command_failure_is_a_typed_config_error</ins> <del>Logger</del><ins>with</ins> <del>boundary</del><ins>hostname. It supplies Err(std::io::Error::other(&quot;controlled hostname failure&quot;)) directly</ins> and <del>SQLite</del><ins>checks</ins> <del>transaction</del><ins>config.repo</ins> <del>API</del><ins>plus</ins> <del>via</del><ins>the</ins> <del>Db.</del><ins>original</ins> <del>setup(args:</del><ins>failure</ins> <del>RunArgs,</del><ins>text.</ins> <del>injected_logger:</del><ins>The</ins> <del>Option&lt;Arc&lt;Logger&gt;&gt;,</del><ins>unchanged</ins> <del>cancel:</del><ins>test</ins> <del>Arc&lt;Cancel&gt;)</del><ins>starts</ins> <del>-&gt;</del><ins>no</ins> <del>Result&lt;Setup,</del><ins>command,</ins> <del>Error&gt;;</del><ins>thread,</ins> <del>setup_from_options(options:</del><ins>timer</ins> <del>Options,</del><ins>or</ins> <del>location:</del><ins>sleep</ins> <del>RepositoryLocation,</del><ins>(ANC-017).</ins> <del>injected_logger:</del><ins>The</ins> <del>Option&lt;Arc&lt;Logger&gt;&gt;,</del><ins>new</ins> <del>cancel:</del><ins>crate’s</ins> <del>Arc&lt;Cancel&gt;)</del><ins>test</ins> <del>-&gt;</del><ins>module</ins> <del>Result&lt;Setup,</del><ins>defines</ins> <del>Error&gt;.</del><ins>its</ins> <del>Setup</del><ins>own</ins> <del>holds</del><ins>private</ins> <del>resolved</del><ins>`type</ins> <del>Options,</del><ins>Test</ins> <del>validated</del><ins>=</ins> <del>repository</del><ins>Result&lt;(),</ins> <del>identity</del><ins>Box&lt;dyn std::error::Error + Send + Sync&gt;&gt;;`; it does not import legacy test-support wiring. Only the module path</ins> and <del>repository</del><ins>local</ins> <del>root,</del><ins>alias</ins> <del>caller-owned</del><ins>wiring</ins> <del>or</del><ins>change;</ins> <del>default</del><ins>the</ins> <del>Logger,</del><ins>test body</ins> and <del>the</del><ins>assertions</ins> <del>fixed</del><ins>stay</ins> <del>production session sink. The source existing repository discovery / repository_identity(origin: Option&lt;&amp;str&gt;, host: &amp;str, root: &amp;Path) -&gt; Result&lt;String, Error&gt; behavior moves here. Test inputs capture discovery/environment values explicitly. Refuse invalid identity before a request or row. No HTTP or provider doctor logic in this crate.</del><ins>intact.</ins></div><div class="eq"></div><div class="ch"><del>An</del><ins>Use</ins> <del>injected</del><ins>direct</ins> <del>Logger</del><ins>imports</ins> <del>keeps</del><ins>in</ins> the <del>exact</del><ins>owned</ins> <del>instance,</del><ins>CLI,</ins> <del>configuration,</del><ins>wheel,</ins> <del>level</del><ins>sitr</ins> and <del>sinks</del><ins>integration-test files. Run, the JSONL writer, default_logger and log_root remain legacy because their private configuration/lifecycle data is coupled. m-24 owns the later setup/SQL-sink behavior, coordinating config roots</ins> with <del>lifecycle</del><ins>m-22.</ins> <del>under</del><ins>after_failure/result</ins> <del>its</del><ins>stay</ins> <del>caller&#x27;s</del><ins>in</ins> <del>control;</del><ins>types.</ins> <del>make</del><ins>No</ins> <del>no</del><ins>facade</ins> <del>second</del><ins>or</ins> <del>Logger</del><ins>visibility</ins> <del>and no flush/close on its behalf. Production tool callers use sc-agent default logging. Default log resolves &lt;SERVICE&gt;_LOG_ROOT once (fallback ~/.sc-agent) and writes logs/&lt;service&gt;.log.jsonl under that root. Use sc-observability rotation/deletion policy. Keep original errors and extend with log-write failure context using shared result handling.</del><ins>widening.</ins></div><div class="eq"></div><div class="rm">- All session writes go through the uninjectable production sink, opening &lt;repository-root&gt;/.sc/sc-agent/sessions.sqlite3 via Db. Append a session row only for a successful call, send failures to the general log, and append only a cached run link on a cache hit. Run start/end remain independent event rows. Supply the session&#x27;s repository field. A failed call reaches the failure logging path before any response insert; keep the provider error if logging also fails. Production callers use the fixed sink; deterministic tests use a real temporary Db and borrowed loggers.</div><div class="ad">+ Own crates/sc-agent-log/Cargo.toml for this crate’s dependencies. Log uses only sc-agent-types, serde_json and sc-observability. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate&#x27;s sprint owns its own Cargo.toml.</div><div class="ad">+ </div><div class="ad">+ This extraction depends only on m-14. Remove unused Cargo edges from sc-agent-log to sc-agent-config, sc-agent-sqlite and sc-agent-schema; remove the corresponding allowed_dependencies / reciprocal allowed_dependents grants in the boundary manifests. The moved discovery and reporting functions need only the existing types Error helper and plain supplied values. log_root/default_logger stay legacy. m-24 uses the SessionLog port rather than reintroducing log -&gt; SQLite/config. Schema grants are added only with actual typed-row imports. This sprint owns these narrow boundary removals, not a rewrite of the already landed m-19 registration.</div></div>
+  </details>
+</section>

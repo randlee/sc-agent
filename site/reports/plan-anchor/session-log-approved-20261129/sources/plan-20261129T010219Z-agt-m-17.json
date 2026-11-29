@@ -1,0 +1,214 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261129T010219Z-agt-m-17",
+  "gate": "plan",
+  "created_at": "2026-11-29T01:02:19+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "agt-m-17",
+    "title": "",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/items-wave1-r2/agt-m-17.md",
+    "chars": 2188
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/tmp/sc-agent-layer1-gate-r1/extra.jsonl",
+      "sha256": "e51190c813ca21c1d0d2959ea3f334721c8bea84a21e9342ebb007862550f5be",
+      "ids": [
+        "why_case",
+        "why_evidence"
+      ]
+    },
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/.sc/plan-anchor/triage/plan-questions.jsonl",
+      "sha256": "68180fbd2de8a3dee2421351672f9a321506af1f4bb19531c2c26d7d21c2c521",
+      "ids": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-010",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent, judge-jev and plan-anchor code must not copy and paste logic between files or tools, so the code base does not grow unnecessarily.",
+      "quote": "For years any copy/paste was a big red flag that I was growing the code base unnecessarily.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; PRD D20, owner 2026-11-24",
+      "anchor_version": 5,
+      "deterministic_check": "a duplicate-code scan (e.g. jscpd/`rg` of shared helper bodies) across judge-jev and plan-anchor shows no new duplicated block",
+      "kind": "prohibition",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "43920e3c5114a7d0850b562200a501e3cfee5fda036e961c4a13095410cafd5c",
+      "near_threshold": true,
+      "confirmed": true,
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.56,
+          "probabilities": {
+            "no": 0.27,
+            "unclear": 0.02,
+            "yes": 0.71
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.88,
+          "probabilities": {
+            "no": 0.92,
+            "unclear": 0.0,
+            "yes": 0.08
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.58,
+          "probabilities": {
+            "no": 0.28,
+            "unclear": 0.0,
+            "yes": 0.72
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "owned_violation",
+          "confidence": 0.36,
+          "probabilities": {
+            "ambiguous": 0.01,
+            "complete_clause": 0.14,
+            "outside_scope": 0.32,
+            "owned_omission": 0.04,
+            "owned_violation": 0.47,
+            "uncertain": 0.02
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "choice": "unchanged_move",
+          "confidence": 0.93,
+          "probabilities": {
+            "complete_clause": 0.01,
+            "other_owner": 0.0,
+            "owned_conflict": 0.02,
+            "owned_missing_clause": 0.01,
+            "uncertain": 0.02,
+            "unchanged_move": 0.94
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.21,
+            "unclear": 0.0,
+            "yes": 0.79
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.67,
+          "probabilities": {
+            "no": 0.78,
+            "unclear": 0.02,
+            "yes": 0.2
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.2,
+            "unclear": 0.01,
+            "yes": 0.79
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.0,
+            "yes": 0.03
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.72,
+          "probabilities": {
+            "no": 0.81,
+            "unclear": 0.0,
+            "yes": 0.19
+          }
+        }
+      },
+      "min_confidence": 0.58,
+      "explanation": "Jev was not confident (min confidence 0.58); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1967,
+        "output_tokens": 261
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "yes",
+          "confidence": 0.58
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 2,
+      "item_chars_sent": 2188
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-010"
+    ],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}
