@@ -1,6 +1,6 @@
 ---
 name: jev-api
-version: 0.8.0
+version: 0.10.0
 description: How jev_judge.py calls TypeSafe's Jev through sc-agent - request and response shape, validation, limits, context handling, errors and flags, model pinning, and the committed allow_remote_judge setting that gates every call.
 ---
 
@@ -65,7 +65,7 @@ The answer is recorded once per repository, never per session: ask the user, the
 
 ## Models
 
-`jev` moves with releases. Once thresholds are tuned, pin the version the response reported (`model_answered` in the run file) with `--model jev-1.14.0`.
+Every request asks for `jev-latest`. Do not pin a version: TypeSafe retires versions, and a retired one fails every call (`Unknown model`). The version that answered is recorded as `model_answered` in the run file, so a score change can be traced to a model change.
 
 ## Error codes
 
@@ -110,11 +110,9 @@ Every result line is logged through the native sc-decidr Logger, flushed after e
 
 ## Definitions, `compare-definition` and `doctor`
 
-A definition (ADR-JEV-0008) is data in the request state, never in a question: `state.definitions` is `[{term, text}]` sorted by term, and `state.location` names the location of a request made at one. `quality` and `compare-definition` take `--definitions <file>` (repeatable; default every `definitions.ttl` and `*.definitions.ttl` in `<--repository-root>/.sc/judge-jev/`). A definition attached to a record alone is in every request about it; one attached to a record and a location is only in a request at that location. A request no definition reaches is byte-identical to one without the feature. Definitions are never truncated and count toward `--max-request-bytes` and the log-event size check, before any call. Each file is Turtle checked by `assets/shapes/definitions.shacl.ttl` and loaded as its own named graph, so a tree's digest does not change. A bad file is `INPUT.MISSING`, `INPUT.MALFORMED` or `DEFINITIONS.INVALID` (over 128 KiB, a blank-node definition, a literal record, an attachment with two records, an over-long or multi-line term, an absolute or `..` path, a definition IRI in two files), never a crash. Every request, answer, result, wave and verdict event carries `definitions: [{iri, term, digest}]`; the digest is the SHA-256 of term, text and source.
+Definitions (how they reach a request, their errors, `compare-definition`, doctor's definition warnings): [definitions.md](definitions.md).
 
-`compare-definition (--req|--adr|--nfr <id>) --index <file> --definition <iri>... [--location <loc>] [--threshold <p>]` runs the record's walk without and with the candidates (all dropped from one arm, all kept in the other; the record's other definitions are in both) and reports each answer's choice and confidence on both sides. The candidates are `material` when an answer's choice flips or its confidence crosses `--threshold` (default 0.6, at or above decides); a move on one side of it is not material. `data.threshold` and the `compare` log event record the threshold applied. Arms are logged as `<run>.without` and `<run>.with`. `--dry-run` shows both composed requests; `--answers-file` keys `with/<record>/<node>`, `without/<record>/<node>` (or `with/*`, `without/*`) belong to one arm and win over the shared `<record>/<node>`, `<node>` and `*`. A candidate no request reaches is `DEFINITIONS.NOT_ATTACHED`, an unknown IRI `DEFINITIONS.NOT_FOUND`.
-
-`doctor [<path>...] [--index <file>] [--repository-root <dir>]` checks the shipped trees, every tree and definitions file under `.sc/judge-jev/` and the argument paths, and calls nothing (no Jev, no key, no log, no file written). Errors, exit 2 with the report in `data`: a schema or model failure, a SHACL violation (edges, cycles, closed shapes), an unloadable definitions file, a definition IRI in two files, `QUESTIONS.DUPLICATE_IRI` (a question IRI declared in more than one tree file, naming every file) and `QUESTIONS.DUPLICATE_ID` (a `jj:id` used twice within one tree). Warnings, exit 0: `DEFINITION.UNATTACHED`, `DEFINITION.RECORD_UNKNOWN` (with `--index`), `DEFINITION.LOCATION_MISSING`, `DEFINITION.SOURCE_MISSING`. Notes: `DOCTOR.INDEX_SKIPPED` when no index is given, `DOCTOR.SYMBOL_UNCHECKED` for a `path::Symbol` location.
+`doctor [<path>...] [--index <file>] [--repository-root <dir>]` checks the shipped trees, every tree and definitions file under `.sc/judge-jev/` and the argument paths, and calls nothing (no Jev, no key, no log, no file written). Tree errors, exit 2 with the report in `data`: a schema or model failure, a SHACL violation (edges, cycles, closed shapes), `QUESTIONS.DUPLICATE_IRI` (a question IRI declared in more than one tree file, naming every file) and `QUESTIONS.DUPLICATE_ID` (a `jj:id` used twice within one tree). Notes: `DOCTOR.INDEX_SKIPPED` when no index is given, `DOCTOR.SYMBOL_UNCHECKED` for a `path::Symbol` location.
 
 ## Input models and `validate`
 
