@@ -153,7 +153,9 @@ fn transport(request: Request, timeout: Duration) -> Result<Reply, Failure> {
         for (name, value) in headers {
             post = post.header(&name, &value);
         }
-        let mut response = post.send_json(&body).map_err(transport_error)?;
+        let mut response = post
+            .send_json(&body)
+            .map_err(|e| with_context(transport_error(e), "sending HTTP request"))?;
         let status = response.status().as_u16();
         let headers = response
             .headers()
@@ -170,7 +172,7 @@ fn transport(request: Request, timeout: Duration) -> Result<Reply, Failure> {
             .with_config()
             .lossy_utf8(true)
             .read_to_string()
-            .map_err(transport_error)?;
+            .map_err(|e| with_context(transport_error(e), "reading HTTP response body"))?;
         Ok(Reply {
             status,
             headers,
@@ -271,7 +273,12 @@ pub fn send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failu
 mod tests {
     use super::*;
     use sc_agent_types::{AuthTemplate, Target};
-    use std::cell::Cell;
+    use std::{
+        cell::Cell,
+        io::{BufRead, BufReader, Read, Write},
+        net::{TcpListener, TcpStream},
+        thread,
+    };
 
     fn request(path: &str, key: Option<&str>) -> Result<Request, Error> {
         Ok(Request {
@@ -286,6 +293,43 @@ mod tests {
                 value_prefix: "Bearer ".into(),
             }),
         })
+    }
+    fn request_to(path: &str, endpoint: String) -> Result<Request, Error> {
+        let mut request = request(path, None)?;
+        request.target = Target::from_preflight(endpoint, || Ok(None))?;
+        Ok(request)
+    }
+    fn stub_server(response: &'static [u8]) -> (String, thread::JoinHandle<std::io::Result<()>>) {
+        let listener = TcpListener::bind("127.0.0.1:0").expect("bind stub server");
+        let address = listener.local_addr().expect("stub server address");
+        let server = thread::spawn(move || {
+            let (mut stream, _) = listener.accept()?;
+            stream.set_read_timeout(Some(Duration::from_secs(5)))?;
+            stream.set_write_timeout(Some(Duration::from_secs(5)))?;
+            read_request(&mut stream)?;
+            stream.write_all(response)
+        });
+        (format!("http://{address}"), server)
+    }
+    fn read_request(stream: &mut TcpStream) -> std::io::Result<()> {
+        let mut reader = BufReader::new(stream.try_clone()?);
+        let mut content_length = 0;
+        loop {
+            let mut line = String::new();
+            if reader.read_line(&mut line)? == 0 {
+                return Err(std::io::ErrorKind::UnexpectedEof.into());
+            }
+            if line == "\r\n" || line == "\n" {
+                break;
+            }
+            if let Some((name, value)) = line.split_once(':')
+                && name.eq_ignore_ascii_case("content-length")
+            {
+                content_length = value.trim().parse().unwrap_or(0);
+            }
+        }
+        let mut body = vec![0; content_length];
+        reader.read_exact(&mut body)
     }
     fn failure_fields(f: &Failure) -> (&str, &str, &str, &str) {
         let e = match f {
@@ -638,6 +682,32 @@ mod tests {
             ),
             ("http.network", "network", "Retry later.")
         );
+    }
+    #[test]
+    fn send_failure_names_the_request_operation() -> Result<(), Box<dyn std::error::Error>> {
+        let (endpoint, server) = stub_server(b"not an HTTP response\r\n\r\n");
+        let failure = transport(request_to("/v1", endpoint)?, Duration::from_secs(5))
+            .err()
+            .ok_or("malformed response accepted")?;
+        server.join().map_err(|_| "stub server panicked")??;
+        assert!(failure_fields(&failure).3.contains("sending HTTP request"));
+        Ok(())
+    }
+    #[test]
+    fn body_read_failure_names_the_response_operation() -> Result<(), Box<dyn std::error::Error>> {
+        let (endpoint, server) = stub_server(
+            b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\nZ\r\ninvalid chunk\r\n",
+        );
+        let failure = transport(request_to("/v1", endpoint)?, Duration::from_secs(5))
+            .err()
+            .ok_or("invalid chunk accepted")?;
+        server.join().map_err(|_| "stub server panicked")??;
+        assert!(
+            failure_fields(&failure)
+                .3
+                .contains("reading HTTP response body")
+        );
+        Ok(())
     }
     #[test]
     fn failed_preflight_lookup_is_preserved_and_called_once() {
