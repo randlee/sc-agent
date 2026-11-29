@@ -67,11 +67,8 @@ impl std::fmt::Debug for Context<'_> {
             .finish_non_exhaustive()
     }
 }
-fn fail(id: &'static str, text: impl ToString) -> Error {
-    error(id, text)
-}
 fn lock_error(text: impl ToString) -> Error {
-    fail(
+    error(
         "log.sqlite_lock",
         format!("{}; lock wait expired", text.to_string()),
     )
@@ -89,7 +86,7 @@ fn deadline(ctx: &Context<'_>) -> Instant {
 }
 fn check(ctx: &Context<'_>, end: Instant) -> Result<(), Error> {
     if (ctx.cancelled)() {
-        return Err(fail("decision.cancelled", "database operation cancelled"));
+        return Err(error("decision.cancelled", "database operation cancelled"));
     }
     if (ctx.now)() >= end {
         return Err(lock_error("SQLite operation deadline reached"));
@@ -113,17 +110,17 @@ fn locked(e: &rusqlite::Error) -> bool {
     matches!(e, rusqlite::Error::SqliteFailure(x, _) if matches!(x.code, ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked))
 }
 fn wait(ctx: &Context<'_>, end: Instant, last: &rusqlite::Error) -> Result<(), Error> {
-    check(ctx, end).map_err(|e| detail(e, last))?;
+    check_last(ctx, end, Some(last))?;
     let remaining = end.saturating_duration_since((ctx.now)());
     if remaining.is_zero() {
         return Err(lock_error(last));
     }
     let left = remaining.min(ctx.interval);
     (ctx.wait)(left).map_err(|e| detail(e, last))?;
-    check(ctx, end).map_err(|e| detail(e, last))
+    check_last(ctx, end, Some(last))
 }
 fn sqlite(e: rusqlite::Error) -> Error {
-    fail("log.sqlite", e)
+    error("log.sqlite", e)
 }
 fn bind(v: &Value) -> Result<ToSqlOutput<'_>, Error> {
     match v {
@@ -137,14 +134,14 @@ fn bind(v: &Value) -> Result<ToSqlOutput<'_>, Error> {
                     .map(SqlValue::Real)
             });
             value.map(ToSqlOutput::Owned).ok_or_else(|| {
-                fail(
+                error(
                     "log.sqlite_value",
                     format!("integer is outside SQLite's signed range: {n}"),
                 )
             })
         }
         Value::String(s) => Ok(ToSqlOutput::Borrowed(ValueRef::Text(s.as_bytes()))),
-        _ => Err(fail(
+        _ => Err(error(
             "log.sqlite_value",
             "SQLite parameters must be scalar values",
         )),
@@ -163,11 +160,11 @@ fn value(v: ValueRef<'_>) -> Result<Value, Error> {
         ValueRef::Integer(i) => Ok(Value::Number(i.into())),
         ValueRef::Real(f) => Number::from_f64(f)
             .map(Value::Number)
-            .ok_or_else(|| fail("log.sqlite_value", "non-finite SQLite result")),
+            .ok_or_else(|| error("log.sqlite_value", "non-finite SQLite result")),
         ValueRef::Text(t) => String::from_utf8(t.to_vec())
             .map(Value::String)
-            .map_err(|e| fail("log.sqlite_value", e)),
-        ValueRef::Blob(_) => Err(fail(
+            .map_err(|e| error("log.sqlite_value", e)),
+        ValueRef::Blob(_) => Err(error(
             "log.sqlite_value",
             "SQLite blob results are unsupported",
         )),
@@ -237,7 +234,7 @@ fn retry<T>(
                 last = Some(e);
             }
             Err(OperationError::Sql(e)) => {
-                return Err(with_last(fail(sql_error_id, e), last.as_ref()));
+                return Err(with_last(error(sql_error_id, e), last.as_ref()));
             }
             Err(OperationError::Agent(e)) => return Err(with_last(e, last.as_ref())),
             Err(OperationError::Terminal(e)) => return Err(e),
@@ -258,15 +255,15 @@ impl Db {
             path,
             rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_CREATE,
         )
-        .map_err(|e| fail("log.sqlite_open", e))?;
+        .map_err(|e| error("log.sqlite_open", e))?;
         conn.busy_timeout(Duration::ZERO)
-            .map_err(|e| fail("log.sqlite_open", e))?;
+            .map_err(|e| error("log.sqlite_open", e))?;
         let db = Self { conn };
         retry(ctx, end, "log.sqlite_open", |_| {
             db.conn.pragma_update(None, "foreign_keys", "ON")?;
             let fk: i64 = db.conn.query_row("PRAGMA foreign_keys", [], |r| r.get(0))?;
             if fk != 1 {
-                return Err(fail(
+                return Err(error(
                     "log.sqlite_open",
                     format!("PRAGMA foreign_keys expected 1, got {fk}"),
                 )
@@ -276,7 +273,7 @@ impl Db {
                 .conn
                 .query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))?;
             if !mode.eq_ignore_ascii_case("wal") {
-                return Err(fail(
+                return Err(error(
                     "log.sqlite_open",
                     format!("PRAGMA journal_mode expected WAL, got {mode}"),
                 )
@@ -319,7 +316,7 @@ impl Db {
         retry(ctx, end, "log.sqlite", |_| {
             let mut q = self.conn.prepare(&stmt.sql)?;
             if !q.readonly() {
-                return Err(fail("log.sqlite", "query requires a read-only statement").into());
+                return Err(error("log.sqlite", "query requires a read-only statement").into());
             }
             let n = q.column_count();
             let mut rows = q.query(rusqlite::params_from_iter(&vals))?;
@@ -386,10 +383,10 @@ impl Db {
                 let first = rows.next()?;
                 if let Some(r) = first {
                     let v: String = r.get(0).map_err(|e| {
-                        fail("log.sqlite_schema", format!("owner {}: {e}", spec.owner))
+                        error("log.sqlite_schema", format!("owner {}: {e}", spec.owner))
                     })?;
                     if rows.next()?.is_some() {
-                        return Err(fail(
+                        return Err(error(
                             "log.sqlite_schema",
                             format!("owner {}: multiple schema version rows", spec.owner),
                         )
@@ -402,7 +399,7 @@ impl Db {
             })()?;
             if let Some(v) = version {
                 if v != spec.version {
-                    return Err(fail(
+                    return Err(error(
                         "log.sqlite_schema",
                         format!(
                             "owner {}: schema version {v} does not match {}",
@@ -422,7 +419,7 @@ impl Db {
                 rusqlite::params![spec.owner, spec.version],
             )? != 1
             {
-                return Err(fail(
+                return Err(error(
                     "log.sqlite_schema",
                     format!(
                         "owner {}: schema version registration did not insert one row",
@@ -448,7 +445,9 @@ impl Db {
             };
             let result = body(guard.conn, ctx, end).and_then(|()| {
                 if guard.conn.is_autocommit() {
-                    return Err(fail("log.sqlite", "caller statement ended the transaction").into());
+                    return Err(
+                        error("log.sqlite", "caller statement ended the transaction").into(),
+                    );
                 }
                 check(ctx, end)?;
                 guard
@@ -577,7 +576,7 @@ mod tests {
     {
         let file = path();
         let cancelled = || false;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected contention"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
         let now = || base;
         let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
@@ -668,7 +667,7 @@ mod tests {
     {
         let file = path();
         let cancelled = || false;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected contention"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
         let now = || base;
         let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
@@ -708,7 +707,7 @@ mod tests {
     fn batch_value_refusal_names_the_statement() -> Result<(), Box<dyn std::error::Error>> {
         let file = path();
         let cancelled = || false;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected contention"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
         let now = || base;
         let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
@@ -746,7 +745,7 @@ mod tests {
             checks.set(n);
             n >= 3
         };
-        let wait = |_| Err(fail("decision.cancelled", "unexpected contention"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
         let now = || base;
         let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
@@ -777,7 +776,7 @@ mod tests {
     fn batch_expiry_after_a_write_rolls_back() -> Result<(), Box<dyn std::error::Error>> {
         let file = path();
         let never = || false;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected contention"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
         let fixed = || base;
         let setup = ctx(&never, base + Duration::from_secs(20), &fixed, &wait);
@@ -828,7 +827,7 @@ mod tests {
                 } else if durations.borrow().len() == 2 {
                     held.borrow_mut().take();
                 } else {
-                    return Err(fail("decision.cancelled", "unexpected extra wait"));
+                    return Err(error("decision.cancelled", "unexpected extra wait"));
                 }
                 Ok(())
             };
@@ -864,7 +863,7 @@ mod tests {
                 let wait = |d: Duration| {
                     waits.set(waits.get() + 1);
                     if waits.get() > 1 {
-                        return Err(fail("decision.cancelled", "unexpected repeated wait"));
+                        return Err(error("decision.cancelled", "unexpected repeated wait"));
                     }
                     if cancel {
                         did_cancel.set(true);
@@ -916,7 +915,7 @@ mod tests {
     {
         let file = path();
         let cancelled = || false;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected contention"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
         let now = || base;
         let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
@@ -1021,7 +1020,7 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         let file = path();
         let never = || false;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected contention"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
         let now = || base;
         let setup = ctx(&never, base + Duration::from_secs(20), &now, &wait);
@@ -1084,7 +1083,7 @@ mod tests {
         let waits = Cell::new(0);
         let wait = |_| {
             waits.set(waits.get() + 1);
-            Err(fail("decision.cancelled", "unexpected wait"))
+            Err(error("decision.cancelled", "unexpected wait"))
         };
         let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
         let err = Db::open(Path::new(":memory:"), &ctx)
@@ -1127,7 +1126,7 @@ mod tests {
         let start = Instant::now();
         let never = || false;
         let now = || start;
-        let wait = |_| Err(fail("decision.cancelled", "caller stopped"));
+        let wait = |_| Err(error("decision.cancelled", "caller stopped"));
         let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
         let err = Db::open(&file, &ctx).err().ok_or("expected lock")?;
         assert_eq!(id(&err), "decision.cancelled");
@@ -1146,7 +1145,7 @@ mod tests {
                 let clock = Cell::new(start);
                 let never = || false;
                 let now = || clock.get();
-                let no_wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+                let no_wait = |_| Err(error("decision.cancelled", "unexpected wait"));
                 let setup = ctx(&never, start + Duration::from_secs(10), &now, &no_wait);
                 let mut db = Db::open(&file, &setup)?;
                 db.execute(&stmt("CREATE TABLE t(v)", vec![]), &setup)?;
@@ -1160,7 +1159,7 @@ mod tests {
                     waits.set(waits.get() + 1);
                     durations.borrow_mut().push(d);
                     if waits.get() > 2 {
-                        return Err(fail("decision.cancelled", "unexpected repeated wait"));
+                        return Err(error("decision.cancelled", "unexpected repeated wait"));
                     }
                     if waits.get() == 1 {
                         clock.set(clock.get() + Duration::from_secs(4));
@@ -1205,7 +1204,7 @@ mod tests {
         let start = Instant::now();
         let never = || false;
         let now = || start;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
         let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
         let mut db = Db::open(&file, &ctx)?;
         db.execute(&stmt("CREATE TABLE t(v INTEGER UNIQUE)", vec![]), &ctx)?;
@@ -1265,7 +1264,7 @@ mod tests {
                     waits.set(waits.get() + 1);
                     durations.borrow_mut().push(d);
                     if waits.get() > 2 {
-                        return Err(fail("decision.cancelled", "unexpected second wait"));
+                        return Err(error("decision.cancelled", "unexpected second wait"));
                     }
                     if waits.get() == 1 {
                         clock.set(clock.get() + Duration::from_secs(4));
@@ -1318,7 +1317,7 @@ mod tests {
         let start = Instant::now();
         let never = || false;
         let fixed = || start;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
         let setup = ctx(&never, start + Duration::from_secs(20), &fixed, &wait);
         let mut db = Db::open(&file, &setup)?;
         let reads = Cell::new(0);
@@ -1368,7 +1367,7 @@ mod tests {
         let start = Instant::now();
         let never = || false;
         let fixed = || start;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
         let setup = ctx(&never, start + Duration::from_secs(20), &fixed, &wait);
         let mut db = Db::open(&file, &setup)?;
         db.execute(&stmt("CREATE TABLE t(v)", vec![]), &setup)?;
@@ -1424,7 +1423,7 @@ mod tests {
             let never = || false;
             let wait = |_| {
                 if waited.replace(true) {
-                    return Err(fail("decision.cancelled", "unexpected repeated wait"));
+                    return Err(error("decision.cancelled", "unexpected repeated wait"));
                 }
                 Ok(())
             };
@@ -1475,7 +1474,7 @@ mod tests {
             };
             let wait = |_| {
                 if waited.replace(true) {
-                    return Err(fail("decision.cancelled", "unexpected repeated wait"));
+                    return Err(error("decision.cancelled", "unexpected repeated wait"));
                 }
                 held.borrow_mut().take();
                 Ok(())
@@ -1503,7 +1502,7 @@ mod tests {
         let start = Instant::now();
         let never = || false;
         let now = || start;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
         let context = ctx(&never, start + Duration::from_secs(10), &now, &wait);
         let missing = file.dir.join("missing").join("db.sqlite");
         let e = Db::open(&missing, &context)
@@ -1581,7 +1580,7 @@ mod tests {
             rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
             Some("controlled busy".into()),
         );
-        let original = fail("decision.cancelled", "caller cancelled");
+        let original = error("decision.cancelled", "caller cancelled");
         let combined = detail(
             with_last(original, Some(&last)),
             "rollback failed: controlled rollback",
@@ -1602,7 +1601,7 @@ mod tests {
         let start = Instant::now();
         let never = || false;
         let now = || start;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
         let context = ctx(&never, start + Duration::from_secs(10), &now, &wait);
         let mut db = Db::open(&file, &context)?;
         db.execute(&stmt("CREATE TABLE t(v)", vec![]), &context)?;
@@ -1626,7 +1625,7 @@ mod tests {
         let start = Instant::now();
         let never = || false;
         let now = || start;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
         let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
         let mut db = Db::open(&file, &ctx)?;
         db.execute(&stmt("CREATE TABLE u(v UNIQUE)", vec![]), &ctx)?;
@@ -1648,7 +1647,7 @@ mod tests {
         let start = Instant::now();
         let never = || false;
         let now = || start;
-        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
         let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
         let mut db = Db::open(&file, &ctx)?;
         db.execute(&stmt("CREATE TABLE t(v)", vec![]), &ctx)?;
