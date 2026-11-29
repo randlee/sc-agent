@@ -125,8 +125,8 @@ pub const DEFAULT_SYSTEM_PROMPT: &str = "Answer every question in the decision r
 
 /// Cancellation and whole-send timeout supplied by the caller.
 ///
-/// This context is per-thread: the cancellation callback is invoked by the
-/// thread using the context and need not be `Sync`.
+/// Per-thread: each sending thread builds its own `SendContext` from the shared
+/// cancel signal; its callback need not be `Sync`.
 pub struct SendContext<'a> {
     pub cancelled: &'a dyn Fn() -> bool,
     pub timeout: std::time::Duration,
