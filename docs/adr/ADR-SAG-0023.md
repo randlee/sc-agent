@@ -1,6 +1,6 @@
 # Decision: SQLite session schema
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-11-28  
 **Last Updated:** 2026-11-28  
@@ -11,7 +11,7 @@
 
 ## ADR-SAG-0023: SQLite session schema
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Related Documents
 
@@ -40,17 +40,20 @@
 
 Session logging, cache lookup and tool results share a repository database. A successful reply must point to its request without duplicating it, and a tool's schema version must remain independent of the core. Concurrent local processes must be able to write to the same store.
 
+Rand Lee, 2026-11-28 at 16:13 PST, on journal mode and which answer columns to restore: “1 - WAL, 2 - keep provider, model_answered, usage”.
+
 ### Decision
 
 - Each repository has one SQLite database for session rows and tool results. sc-agent writes session rows through `sc-agent-sqlite`. This replaces `sessions.jsonl` and separate JSON or JSONL tool-result stores (ANC-023, ANC-031).
 - `messages` stores one request per SHA-256. `responses` stores one row per successful reply, including the query identity. Failed calls go to the general log and create no session row (ANC-027, REQ-SAG-0004, REQ-SAG-0005).
 - Each tool declares its own tables and schema version, independently of the core and other tools. The Python wheel contains no table definitions. Before schema 1.0, a reader rejects any version other than the version it writes. Removing a compatibility reader also removes its tests (ANC-002, ANC-003, ANC-032).
 - Literal core table SQL lives only in `sc-agent-schema`. That crate has no SQLite dependency or upgrade code (ANC-025, ANC-026).
+- The database uses SQLite WAL on a local filesystem.
 - A database lock wait is bounded and cancellable. If the lock remains held at the limit, the operation returns a typed lock error. The wait uses no sleep function (L2-43, REQ-SAG-0010).
 
 **Proposed physical schema**
 
-Use `<repository-root>/.sc/sc-agent/sessions.sqlite3` (L2-58), WAL on a local filesystem, a cancellable five-second lock-wait limit per operation and foreign-key enforcement. The initial core version is `0.1.0`.
+Use `<repository-root>/.sc/sc-agent/sessions.sqlite3` (L2-58), a cancellable five-second lock-wait limit per operation and foreign-key enforcement. The initial core version is `0.1.0`.
 
 Four tables hold product data. `schema_versions` is a fifth physical table for version metadata only.
 
@@ -69,18 +72,21 @@ Four tables hold product data. `schema_versions` is a fifth physical table for v
 | session_id | TEXT | No | Unique, ULID and part 1 of the answer-reference key |
 | request_sha256 | TEXT | No | Foreign to messages and part 2 of the answer-reference key |
 | model_requested | TEXT | No | |
+| model_answered | TEXT | Yes, when the reply reports none | |
+| provider | TEXT | No | |
 | repo | TEXT | No | |
 | project | TEXT | No | |
 | agent_role | TEXT | No | |
 | tool | TEXT | No | |
 | tool_version | TEXT | No | |
+| usage_json | TEXT | Yes, when the reply reports none | |
 | result_json | TEXT | No | |
 
 The answer foreign key already represents one message to many replies. Both tables also store LLM history. The stored message and reply provide the context for continuing a decision session as an LLM session (ANC-027, ANC-033).
 
 The unique answer-reference key is `(session_id, request_sha256)`. The answer keeps the original successful query identity, including the producing tool and its released version (REQ-SAG-0004). A cached answer keeps that identity when another tool uses it. The run's tool is the current user of the answer. A run ID is not stored on the answer.
 
-**Removed answer columns.** The earlier trim review named `model_answered`, `provider` and `usage_json`. The current records do not require these dedicated columns, so this proposal omits them for owner review. It also omits `attempts`, `kind` and `parent_session_id` as separate columns.
+**Removed answer columns.** The answer table omits `attempts`, `kind` and `parent_session_id` as separate columns.
 
 `runs` (one row at run start)
 
@@ -116,10 +122,6 @@ A tool defines and versions its own result tables in this database. Each result 
 One owner/version row shape serves the core and all tools (ANC-002, ANC-032). The core owner is `sc-agent`. A tool registers its stable owner name, current schema version and table-creation SQL. Register a new owner's tables and version atomically and reject a mismatch before using its tables. This proposal has no pre-1.0 upgrade.
 
 The cache index is `responses_cache_idx` on `responses(request_sha256, model_requested, insert_seq DESC)`. Request SHA-256 and requested model are the complete cache key (ANC-028). The proposal picks the matching success with the greatest `insert_seq`. Insertion order resolves equal-time replies without relying on process clocks. The `run_entries` primary key supports listing a run in entry order.
-
-**Open for the owner**
-
-- WAL or rollback journal. Pick WAL for simultaneous local reads and one writer. Pick rollback journal if a deployment requires shared network storage.
 
 ### Rationale
 
