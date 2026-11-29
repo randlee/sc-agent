@@ -2704,6 +2704,11 @@
           "item": "agt-m-19",
           "reason": "m-19 edits shared workspace/lock/boundary/release files, old-crate manifests and sc-agent-py/build.rs; it edits no file under crates/sc-agent-schema, whose source and Cargo.toml belong to m-13.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T04:11:11+00:00",
+          "event": "exclusion_removed",
+          "item": "agt-m-19"
         }
       ],
       "exclude": [
@@ -2722,10 +2727,6 @@
         {
           "item": "agt-m-14",
           "reason": "m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content."
-        },
-        {
-          "item": "agt-m-19",
-          "reason": "m-19 edits shared workspace/lock/boundary/release files, old-crate manifests and sc-agent-py/build.rs; it edits no file under crates/sc-agent-schema, whose source and Cargo.toml belong to m-13."
         }
       ]
     },
