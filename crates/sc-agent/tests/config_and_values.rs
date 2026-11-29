@@ -1,5 +1,6 @@
 pub mod support;
-use sc_agent::{config, key, schema};
+use sc_agent::{config, schema};
+use sc_agent_config::key;
 use sc_agent_schema::Answer;
 use sc_agent_types::{digest, error, result, slug};
 use serde_json::json;
@@ -44,7 +45,9 @@ fn req_sag_0401_env_dotenv_keyring_order_and_invalid_credentials() -> Test {
     }
     assert_eq!(calls.borrow().len(), 1);
     let failure = key("TYPESAFE_API_KEY", &[], &root.0, &|_| {
-        Err(sc_agent::KeyringError::Read("controlled refusal".into()))
+        Err(sc_agent_config::KeyringError::Read(
+            "controlled refusal".into(),
+        ))
     })
     .err()
     .ok_or("keyring failure lost")?;
@@ -162,7 +165,7 @@ fn req_sag_0004_config_injected_env_nested_keys_and_outside_git() -> Test {
     .map(|(k, v)| (k.into(), v.into()));
     let loaded = config("decidr", None, Some(&root.0), &environment, None, &[])?;
     assert_eq!(loaded.config.get::<usize>("workers")?, 3);
-    let runner = loaded.config.get::<sc_agent::Runner>("laya")?;
+    let runner = loaded.config.get::<sc_agent_config::Runner>("laya")?;
     assert_eq!(
         (runner.host.as_str(), runner.port),
         ("example.invalid", 9000)
@@ -299,7 +302,7 @@ fn req_sag_0101_models_use_provider_tables_and_reseller_passthrough() -> Test {
             .map(|provider| {
                 (
                     name.into(),
-                    sc_agent::ModelEntry {
+                    sc_agent_config::ModelEntry {
                         provider: provider.into(),
                         id: id.into(),
                         released: None,
@@ -321,7 +324,7 @@ fn req_sag_0101_models_use_provider_tables_and_reseller_passthrough() -> Test {
             "jev",
             &[(
                 "jev".into(),
-                sc_agent::ModelEntry {
+                sc_agent_config::ModelEntry {
                     provider: "missing".into(),
                     id: "unused".into(),
                     released: None
@@ -370,8 +373,8 @@ fn req_sag_0019_model_entry_accepts_released_date_and_rejects_malformed_date() -
             "released": "2026-11-20"
         }
     }))?;
-    let models =
-        configured.get::<std::collections::BTreeMap<String, sc_agent::ModelEntry>>("models")?;
+    let models = configured
+        .get::<std::collections::BTreeMap<String, sc_agent_config::ModelEntry>>("models")?;
     let model = models.get("luna").ok_or("missing configured luna")?;
     assert_eq!(model.provider, "nous");
     assert_eq!(model.id, "openai/gpt-6.1-luna");
@@ -477,11 +480,12 @@ fn req_sag_0004_repository_identity_normalizes_origins_and_local_fallback() -> T
 #[test]
 fn req_sag_0702_nonpositive_worker_counts_are_typed_errors() -> Test {
     for workers in [-1, 0] {
-        let got = sc_agent_types::result(sc_agent::workers(workers).map(|workers| json!(workers)));
+        let got =
+            sc_agent_types::result(sc_agent_config::workers(workers).map(|workers| json!(workers)));
         assert_eq!(got["error"]["id"], "decidr.invalid_workers");
     }
-    assert_eq!(sc_agent::workers(1)?, 1);
-    assert_eq!(sc_agent::workers(20)?, 20);
+    assert_eq!(sc_agent_config::workers(1)?, 1);
+    assert_eq!(sc_agent_config::workers(20)?, 20);
     Ok(())
 }
 
@@ -674,7 +678,7 @@ fn environment_json_and_strings_share_file_validation() -> Test {
         let env = vec![("DECIDR_LAYA__HOST".into(), raw.into())];
         let loaded = config("decidr", None, Some(&root.0), &env, None, &[])?;
         assert_eq!(
-            loaded.config.get::<sc_agent::Runner>("laya")?.host,
+            loaded.config.get::<sc_agent_config::Runner>("laya")?.host,
             if raw == "plain" { "plain" } else { "1" }
         );
     }
@@ -747,7 +751,7 @@ fn config_local_endpoints() -> Test {
     let runners = ["decider_2b", "decider_4b"].map(|name| {
         loaded
             .config
-            .get::<sc_agent::Runner>(name)
+            .get::<sc_agent_config::Runner>(name)
             .map(|r| (name, r))
     });
     let runners = runners.into_iter().collect::<Result<Vec<_>, _>>()?;
@@ -787,7 +791,7 @@ fn config_local_endpoints() -> Test {
 
 #[test]
 fn built_in_rows_are_newest_first() {
-    for provider in sc_agent::PROVIDERS {
+    for provider in sc_agent_config::PROVIDERS {
         assert!(
             provider
                 .models
@@ -1097,7 +1101,7 @@ fn doctor_keeps_unset_declarations_and_model_prompts() -> Test {
         "consumer_note".to_owned(),
         "decidr.custom.full/id-system-prompt".into(),
     ];
-    for provider in sc_agent::PROVIDERS {
+    for provider in sc_agent_config::PROVIDERS {
         if provider.url.is_empty() {
             expected.extend(["host", "port"].map(|key| format!("{}.{key}", provider.name)));
         }

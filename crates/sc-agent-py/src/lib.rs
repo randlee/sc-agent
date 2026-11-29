@@ -373,7 +373,7 @@ impl PyRun {
         };
         let created = (|| {
             bind(extra, rest, &[], &[])?;
-            let args = sc_agent::RunArgs {
+            let args = sc_agent_config::RunArgs {
                 tool: tool.clone(),
                 model: arg(model, "model")?,
                 project: arg(project, "project")?,
@@ -407,7 +407,7 @@ impl PyRun {
             if let Some(callback) = lookup {
                 run.keyring = Box::new(move |name| {
                     call_back(&callback, name.to_owned(), &flag)
-                        .map_err(|e| sc_agent::KeyringError::Read(e.to_string()))
+                        .map_err(|e| sc_agent_config::KeyringError::Read(e.to_string()))
                 });
             }
             Ok(run)
@@ -516,7 +516,7 @@ impl PyRun {
 }
 #[pyfunction]
 fn provider_keys(py: Python<'_>) -> Py<PyAny> {
-    let keys = sc_agent::PROVIDERS
+    let keys = sc_agent_config::PROVIDERS
         .iter()
         .map(|p| p.key)
         .filter(|k| !k.is_empty())
@@ -614,7 +614,7 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     );
     module.add_class::<PyLogger>()?;
     module.add_class::<PyRun>()?;
-    module.add("TYPESAFE", sc_agent::TYPESAFE)?;
+    module.add("TYPESAFE", sc_agent_config::TYPESAFE)?;
     Ok(())
 }
 

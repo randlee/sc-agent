@@ -1,5 +1,6 @@
 pub mod support;
-use sc_agent::{Cancel, Runner};
+use sc_agent::Cancel;
+use sc_agent_config::Runner;
 use serde_json::{Value, json};
 use std::{
     sync::{Mutex, mpsc},
@@ -28,7 +29,7 @@ fn req_sag_0201_0007_provider_wires_and_responses_preserve_values() -> Test {
         let stub = Stub::new(vec![http(200, raw)])?;
         let mut opts = options(&root, &stub.url);
         opts.model = model.into();
-        opts.settings.values["models"][opts.model.clone()] = json!(sc_agent::ModelEntry {
+        opts.settings.values["models"][opts.model.clone()] = json!(sc_agent_config::ModelEntry {
             released: None,
             provider: provider.into(),
             id: pinned_model(provider, &opts.model)?.1,
@@ -400,7 +401,9 @@ fn req_sag_0011_precancel_never_reads_a_key_and_invalid_tags_write_no_row() -> T
         let keys = keys.clone();
         run.keyring = Box::new(move |_| {
             keys.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
-            Err(sc_agent::KeyringError::Read("unexpected lookup".into()))
+            Err(sc_agent_config::KeyringError::Read(
+                "unexpected lookup".into(),
+            ))
         });
         run.send(&request())
     });
@@ -618,7 +621,9 @@ fn cancel_after_a_lower_layer_error_keeps_it() -> Test {
         let cancel = run.cancel.clone();
         run.keyring = Box::new(move |_| {
             cancel.cancel();
-            Err(sc_agent::KeyringError::Read("controlled failure".into()))
+            Err(sc_agent_config::KeyringError::Read(
+                "controlled failure".into(),
+            ))
         });
         run.send(&request())
     });
@@ -650,7 +655,7 @@ fn resolving_and_sending_read_the_selected_credential_once() -> Test {
         if called.fetch_add(1, std::sync::atomic::Ordering::SeqCst) == 0 {
             Ok("controlled-secret".into())
         } else {
-            Err(sc_agent::KeyringError::Read(
+            Err(sc_agent_config::KeyringError::Read(
                 "credential read more than once".into(),
             ))
         }

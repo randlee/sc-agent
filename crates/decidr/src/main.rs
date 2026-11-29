@@ -58,7 +58,7 @@ fn main() {
                     } => (model, agent_role, input, batch, workers, timeout_secs),
                 };
                 let run = sc_agent::Run::new(
-                    sc_agent::RunArgs {
+                    sc_agent_config::RunArgs {
                         tool: TOOL.into(),
                         agent_role,
                         model,

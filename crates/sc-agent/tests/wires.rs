@@ -1,5 +1,6 @@
 pub mod support;
-use sc_agent::{AnthropicCompat, Cancel, Jev, OpenAiCompat, Options, Route, Runner};
+use sc_agent::{AnthropicCompat, Cancel, Jev, OpenAiCompat, Options, Route};
+use sc_agent_config::Runner;
 use sc_agent_schema::LlmRequest;
 use sc_agent_types::{DEFAULT_SYSTEM_PROMPT, Decision, Llm, result};
 use serde_json::{Value, json};
@@ -429,9 +430,9 @@ fn compat_reply_missing_the_schema_is_schema_mismatch() -> Test {
         let opts = options(&root, &stub.url);
         let failure = with_route(&opts, (provider, model), &stub.url, |route| {
             match route.provider.wire {
-                sc_agent::Wire::Jev => Jev(route).decide(&request()),
-                sc_agent::Wire::Chat => OpenAiCompat(route).decide(&request()),
-                sc_agent::Wire::Messages => AnthropicCompat(route).decide(&request()),
+                sc_agent_config::Wire::Jev => Jev(route).decide(&request()),
+                sc_agent_config::Wire::Chat => OpenAiCompat(route).decide(&request()),
+                sc_agent_config::Wire::Messages => AnthropicCompat(route).decide(&request()),
             }
         })?;
         assert_eq!(result(failure)["error"]["id"], "decision.schema_mismatch");
@@ -462,7 +463,7 @@ fn system_prompt_override_by_full_id() -> Test {
         let stub = Stub::new(vec![http(200, raw)])?;
         let mut opts = options(&root, &stub.url);
         opts.model = model.into();
-        opts.settings.values["models"][opts.model.clone()] = json!(sc_agent::ModelEntry {
+        opts.settings.values["models"][opts.model.clone()] = json!(sc_agent_config::ModelEntry {
             released: None,
             provider: provider.into(),
             id: pinned_model(provider, &opts.model)?.1,
@@ -588,17 +589,19 @@ fn llm_decision_backends_reject_answers_outside_the_requested_schema() -> Test {
             let reply = json!({"answers":{"q":answer}}).to_string();
             let wire = pinned_model(provider, model)?.0.wire;
             let raw = match wire {
-                sc_agent::Wire::Messages => json!({"content":[{"type":"text","text":reply}]}),
-                sc_agent::Wire::Chat => json!({"choices":[{"message":{"content":reply}}]}),
-                sc_agent::Wire::Jev => return Err("expected an LLM wire".into()),
+                sc_agent_config::Wire::Messages => {
+                    json!({"content":[{"type":"text","text":reply}]})
+                }
+                sc_agent_config::Wire::Chat => json!({"choices":[{"message":{"content":reply}}]}),
+                sc_agent_config::Wire::Jev => return Err("expected an LLM wire".into()),
             };
             let stub = Stub::new(vec![http(200, raw)])?;
             let opts = options(&root, &stub.url);
             let request = json!({"questions":{"q":question}});
             let failure = with_route(&opts, (provider, model), &stub.url, |route| match wire {
-                sc_agent::Wire::Messages => AnthropicCompat(route).decide(&request),
-                sc_agent::Wire::Chat => OpenAiCompat(route).decide(&request),
-                sc_agent::Wire::Jev => Jev(route).decide(&request),
+                sc_agent_config::Wire::Messages => AnthropicCompat(route).decide(&request),
+                sc_agent_config::Wire::Chat => OpenAiCompat(route).decide(&request),
+                sc_agent_config::Wire::Jev => Jev(route).decide(&request),
             })?;
             assert_eq!(result(failure)["error"]["id"], "decision.schema_mismatch");
             assert_eq!(stub.finish()?.len(), 1);
