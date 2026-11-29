@@ -80,9 +80,6 @@ Scope: adds or changes code that reads batch result lines, session rows or run r
 
 Deterministic check to pair with the development gate: `rg -n 'jev-batch-result/1\
 
-Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-16`: m-16 executes supplied SQL and maps scalar values without interpreting session/run records or schema versions; m-20 owns current-schema row contracts, m-24 the sc-agent sink and m-11 consumer record readers.
-
 Beads: anchor `agt-8y0m`, plan questions `agt-8y0m.1`, dev questions `agt-8y0m.2`
 
 Fixtures:
