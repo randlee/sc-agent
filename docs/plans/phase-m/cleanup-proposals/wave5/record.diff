@@ -1,0 +1,155 @@
+diff --git a/docs/adr/ADR-SAG-0021.md b/docs/adr/ADR-SAG-0021.md
+index a37b879a..9a6690e9 100644
+--- a/docs/adr/ADR-SAG-0021.md
++++ b/docs/adr/ADR-SAG-0021.md
+@@ -24,13 +24,12 @@
+ 
+ **Architecture Decisions:**
+ 
+-- ADR-SAG-0002
+ - ADR-SAG-0019
+ - ADR-SAG-0020
+ 
+ ### Context
+ 
+-sc-agent logs through sc-observability. The `decidr` CLI, the `sitr` CLI and the sc-decidr wheel already link the sc-observability crate. Two kinds of log exist: the general log (diagnostics, searched for issues) and session logs (the long-term record of every successful model query and its response, analysed later and loaded into SQLite, ADR-SAG-0002).
++sc-agent logs through sc-observability. The `decidr` CLI, the `sitr` CLI and the sc-decidr wheel already link the sc-observability crate. Two kinds of log exist: the general log (diagnostics, searched for issues) and session logs (the long-term record of every successful model query and its response, written to the SQLite database in ADR-SAG-0023 for later analysis).
+ 
+ **Problem Statement:**
+ 
+diff --git a/docs/adr/ADR-SAG-0023.md b/docs/adr/ADR-SAG-0023.md
+index b986a5f0..a45cce0d 100644
+--- a/docs/adr/ADR-SAG-0023.md
++++ b/docs/adr/ADR-SAG-0023.md
+@@ -23,7 +23,6 @@
+ 
+ **Architecture Decisions:**
+ 
+-- ADR-SAG-0002
+ - ADR-SAG-0019
+ - ADR-SAG-0021
+ 
+diff --git a/docs/requirements/REQ-SAG-0004.md b/docs/requirements/REQ-SAG-0004.md
+index 84419a39..d5626534 100644
+--- a/docs/requirements/REQ-SAG-0004.md
++++ b/docs/requirements/REQ-SAG-0004.md
+@@ -59,6 +59,5 @@ Session logs are separated and analysed by repository, by type of work and by pr
+ 
+ - REQ-SAG-0005
+ - REQ-SAG-0021
+-- ADR-SAG-0002
+ - ADR-SAG-0019
+ - ADR-SAG-0021
+diff --git a/docs/sc-agent-log/adr/ADR-SAG-0002.md b/docs/sc-agent-log/adr/ADR-SAG-0002.md
+deleted file mode 100644
+index 05978ef3..00000000
+--- a/docs/sc-agent-log/adr/ADR-SAG-0002.md
++++ /dev/null
+@@ -1,52 +0,0 @@
+-# Decision: Session logs load into SQLite
+-
+-**Status:** Approved  
+-**Version:** 0.3.0  
+-**Created:** 2026-11-09  
+-**Last Updated:** 2026-11-18  
+-**Owner:** Rand Lee  
+-**Decision Date:** 2026-11-09  
+-
+----
+-
+-## ADR-SAG-0002: Session logs load into SQLite
+-
+-**Status:** Approved  
+-
+-### Related Documents
+-
+-**Requirements:**
+-
+-- REQ-SAG-0001
+-- REQ-SAG-0003
+-- REQ-SAG-0004
+-- REQ-SAG-0005
+-
+-**Architecture Decisions:**
+-
+-- ADR-SAG-0021
+-
+-### Context
+-
+-The owner builds tools that read session logs to tune consumer code, analysing 10,000 to 20,000 or more decisions at a time. One task produced 40,000 sessions, each a single Jev query with its own ULID and question digest.
+-
+-**Problem Statement:**
+-
+-Session logs must be separable by repository, type of work and project, kept indefinitely.
+-
+-### Decision
+-
+-Session logs load into a local SQLite database.
+-
+-**Key Principles:**
+-
+-
+-### Rationale
+-
+-SQLite gives indexed retrieval of a response by its question digest.
+-
+-### Consequences
+-
+-- Positive: a response is retrieved by its question digest through an indexed SQLite lookup.
+-
+-### Alternatives Considered
+diff --git a/docs/sc-agent-log/requirements/REQ-SAG-0003.md b/docs/sc-agent-log/requirements/REQ-SAG-0003.md
+index 44eb262c..6a84024b 100644
+--- a/docs/sc-agent-log/requirements/REQ-SAG-0003.md
++++ b/docs/sc-agent-log/requirements/REQ-SAG-0003.md
+@@ -41,6 +41,5 @@ Fixed default log paths let any tool find a CLI's general log without configurat
+ 
+ **Related:**
+ 
+-- ADR-SAG-0002
+ - ADR-SAG-0021
+ - REQ-SAG-0005
+diff --git a/docs/sc-agent-log/requirements/REQ-SAG-0005.md b/docs/sc-agent-log/requirements/REQ-SAG-0005.md
+index 5a7f7500..481f6b6c 100644
+--- a/docs/sc-agent-log/requirements/REQ-SAG-0005.md
++++ b/docs/sc-agent-log/requirements/REQ-SAG-0005.md
+@@ -46,6 +46,5 @@ Every successfully answered query from every tool lands in the session log, whil
+ - REQ-SAG-0004
+ - REQ-SAG-0102
+ - REQ-SAG-0601
+-- ADR-SAG-0002
+ - ADR-SAG-0019
+ - ADR-SAG-0021
+diff --git a/docs/sc-agent-py/adr/ADR-SAG-0019.md b/docs/sc-agent-py/adr/ADR-SAG-0019.md
+index fba46cb1..f2f56b9a 100644
+--- a/docs/sc-agent-py/adr/ADR-SAG-0019.md
++++ b/docs/sc-agent-py/adr/ADR-SAG-0019.md
+@@ -62,7 +62,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
+ 
+    **The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
+ 
+-2. **Typed fields: `attempts` and `category`.** An error value carries at least `id`, `message` and `action`, plus `attempts` (sends made, the first included) and `category` (decision 6) when they apply; unset fields are not written (REQ-SAG-0016).
++2. **Typed error fields.** REQ-SAG-0016 defines the error value fields.
+ 
+ 5. **Python errors.** (REQ-SAG-0002, REQ-SAG-0016).
+ 
+diff --git a/docs/sc-treesitter/requirements/REQ-SAG-0303.md b/docs/sc-treesitter/requirements/REQ-SAG-0303.md
+index 820c9e8b..27b10647 100644
+--- a/docs/sc-treesitter/requirements/REQ-SAG-0303.md
++++ b/docs/sc-treesitter/requirements/REQ-SAG-0303.md
+@@ -14,13 +14,13 @@
+ 
+ ### Requirement Statement
+ 
+-Definitions: CLI means command-line interface. A loaded grammar is a tree-sitter grammar loaded by `sc-treesitter`. The PyO3 bindings expose the Python query interface to `sc-treesitter`.
++Definitions: CLI means command-line interface. A loaded grammar is a tree-sitter grammar loaded by `sc-treesitter`. The sitr Python API `sc_agent.sitr` exposes the Python query interface to `sc-treesitter`.
+ 
+ The `sitr` CLI can expose a subset of the PyO3 query surface.
+ 
+ **MUST statements:**
+ 
+-- The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar.
++- The sitr Python API `sc_agent.sitr` MUST accept any tree-sitter query for any loaded tree-sitter grammar.
+ - The `sitr` CLI MUST provide the `languages` subcommand.
+ - The `sitr` CLI MUST provide the `queries` subcommand.
+ - The `sitr` CLI MUST provide a `--version` flag.

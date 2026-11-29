@@ -24,13 +24,12 @@
 
 **Architecture Decisions:**
 
-- ADR-SAG-0002
 - ADR-SAG-0019
 - ADR-SAG-0020
 
 ### Context
 
-sc-agent logs through sc-observability. The `decidr` CLI, the `sitr` CLI and the sc-decidr wheel already link the sc-observability crate. Two kinds of log exist: the general log (diagnostics, searched for issues) and session logs (the long-term record of every successful model query and its response, analysed later and loaded into SQLite, ADR-SAG-0002).
+sc-agent logs through sc-observability. The `decidr` CLI, the `sitr` CLI and the sc-decidr wheel already link the sc-observability crate. Two kinds of log exist: the general log (diagnostics, searched for issues) and session logs (the long-term record of every successful model query and its response, written to the SQLite database in ADR-SAG-0023 for later analysis).
 
 **Problem Statement:**
 

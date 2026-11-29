@@ -23,7 +23,6 @@
 
 **Architecture Decisions:**
 
-- ADR-SAG-0002
 - ADR-SAG-0019
 - ADR-SAG-0021
 
