@@ -12,7 +12,7 @@ Intent: `docs/plans/phase-m/intent.md`
 | ANC-004 | locked | C04 sc-agent must impose no request input size limit of its own  | 2026-11-26 |
 | ANC-005 | locked | C05 In production runs, every logger sc-agent creates by default | 2026-11-26 |
 | ANC-006 | locked | C06 sc-agent must not change a logger the caller injects, so tes | 2026-11-26 |
-| ANC-007 | locked | C07 Phase j's non-test Rust code, as counted by scripts/gate/rew | 2026-11-26 |
+| ANC-007 | retired | C07 Phase j's non-test Rust code, as counted by scripts/gate/rew | 2026-11-26 |
 | ANC-008 | locked | C08 In phase-j code, related values passed to several methods mu | 2026-11-26 |
 | ANC-009 | locked | C10 The sc-agent model table must accept extra model rows from c | 2026-11-26 |
 | ANC-010 | locked | scope rewritten as bead-level signals (arch-ai dec123, Decision 2-3; owner 08:02 item 1) | 2026-11-26 |
@@ -182,7 +182,7 @@ Anchor: Phase m's non-test Rust code, as counted by scripts/gate/rewrite.py, mus
 
 > 2.5k phase cap is what matters
 
-Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: locked. Version 4.
+Said by Rand Lee, planning session; session, 2026-11-26, 2026-11-26. Status: retired. Version 5.
 
 Summary: C07 Phase j's non-test Rust code, as counted by scripts/gate/rew
 

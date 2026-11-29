@@ -502,8 +502,8 @@
         ]
       },
       "question_overrides": {},
-      "version": 4,
-      "status": "locked",
+      "version": 5,
+      "status": "retired",
       "promoted_to": null,
       "beads": {
         "anchor": "agt-ctuj",
@@ -546,6 +546,12 @@
           "fields": [
             "deterministic_check"
           ]
+        },
+        {
+          "at": "2026-11-29T01:38:54+00:00",
+          "event": "retired",
+          "replaced_by": null,
+          "reason": "We should keep size per crate limits (as opposed to totals, easier to manage and will allow any 'over-limit' to be addressed after wave/phase and not block sprints."
         }
       ]
     },
