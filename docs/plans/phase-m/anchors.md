@@ -396,6 +396,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-1`: This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.
 - `agt-m-2`: This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.
 - `agt-m-17`: m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.
+- `agt-m-0`: m-0 creates empty crates and build/boundary wiring without editing REQ/NFR/ADR records; m-11 owns judge-jev/plan-anchor integration, whose tool-specific records must refer to the shared sc-agent rules.
 
 Beads: anchor `agt-fokq`, plan questions `agt-fokq.1`, dev questions `agt-fokq.2`
 

@@ -152,7 +152,9 @@ Phase m's registry pre-step, `agt-m-19`, may list requirements exactly
 test suite and the boundary check. This exception applies to that build/release
 registry step, not to later behavior changes or their governing record lists.
 
-Authority: **arch-ai’s ruling**, `decisions-1446.txt` item 2, relayed by ai-lead
-in `01M8JDXDQJAPD8RW940VVGQAE3`; Rand approval is not asserted here:
+Authority: **owner-approved**. Rand, 28 Nov 2026 at 17:24 PT, answered
+"Yes" to arch-ai’s question: "the quality-policy exception that lets the
+move-only registry bead list no requirements ... recorded ... as my ruling ...
+Say yes or no." The original scope is arch-ai’s `decisions-1446.txt` item 2:
 
 > SPLIT BEAD: accepted as you suggest. The move-only split is its own small bead ahead of m-13, requirements exactly ["NONE"], justified in one line: no statement's behaviour changes; the unchanged test suite and the boundary check are its acceptance.

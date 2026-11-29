@@ -1630,6 +1630,13 @@
           "item": "agt-m-17",
           "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T01:26:34+00:00",
+          "event": "excluded",
+          "item": "agt-m-0",
+          "reason": "m-0 creates empty crates and build/boundary wiring without editing REQ/NFR/ADR records; m-11 owns judge-jev/plan-anchor integration, whose tool-specific records must refer to the shared sc-agent rules.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -1668,6 +1675,10 @@
         {
           "item": "agt-m-17",
           "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+        },
+        {
+          "item": "agt-m-0",
+          "reason": "m-0 creates empty crates and build/boundary wiring without editing REQ/NFR/ADR records; m-11 owns judge-jev/plan-anchor integration, whose tool-specific records must refer to the shared sc-agent rules."
         }
       ]
     },
