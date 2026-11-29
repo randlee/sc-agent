@@ -1124,6 +1124,32 @@ fn doctor_keeps_unset_declarations_and_model_prompts() -> Test {
 }
 
 #[test]
+fn doctor_redacts_undeclared_environment_values() -> Test {
+    let root = Temp::new()?;
+    let marker = "sk-fake-PM11-marker";
+    let environment = [
+        ("DECIDR_API_KEY".into(), marker.into()),
+        ("DECIDR_WORKERS".into(), "4".into()),
+    ];
+    let loaded = config("decidr", None, Some(&root.0), &environment, None, &[])?;
+    let api_key = loaded
+        .rows
+        .iter()
+        .find(|row| row["path"] == "api_key")
+        .ok_or("undeclared environment setting missing")?;
+    assert_eq!(api_key["value"], "redacted");
+    assert!(!serde_json::to_string(&loaded.rows)?.contains(marker));
+    let workers = loaded
+        .rows
+        .iter()
+        .find(|row| row["path"] == "workers")
+        .ok_or("declared environment setting missing")?;
+    assert_eq!(workers["value"], "4");
+    assert_eq!(workers["source"], "DECIDR_WORKERS");
+    Ok(())
+}
+
+#[test]
 fn an_environment_map_cannot_hide_an_unknown_prompt_in_a_file() -> Test {
     let root = Temp::new()?;
     let file = root.0.join("decidr.json");

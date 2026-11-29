@@ -296,8 +296,18 @@ pub fn config(
         .filter(|d| at(&resolved.value, &d.key).is_none())
         .map(|d| (d.key.clone(), (Value::Null, Source::default("default"))))
         .collect::<BTreeMap<_, _>>();
+    let declared = schema
+        .iter()
+        .map(|declaration| declaration.key.clone())
+        .collect::<std::collections::BTreeSet<_>>();
     for row in resolved.rows() {
-        rows.insert(row.path.join("."), (row.value, row.source));
+        let path = row.path.join(".");
+        let value = if declared.contains(&path) {
+            row.value
+        } else {
+            Value::String("redacted".into())
+        };
+        rows.insert(path, (value, row.source));
     }
     let rows = rows
         .into_iter()
