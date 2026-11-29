@@ -1,6 +1,7 @@
 //! A single blocking HTTP send with caller-supplied preflight and cancellation.
 use sc_agent_types::{Error, Failure, Reply, Request, SendContext, error};
 use std::{
+    borrow::Cow,
     sync::mpsc,
     time::{Duration, Instant},
 };
@@ -55,17 +56,27 @@ fn valid_path(path: &str) -> Result<(), Failure> {
         Err(network("invalid origin-relative request path"))
     }
 }
-fn redact(text: &str, key: Option<&str>) -> String {
+fn redact<'a>(text: &'a str, key: Option<&str>) -> Cow<'a, str> {
     match key {
-        Some(key) => text.replace(key, "[redacted]"),
-        None => text.to_owned(),
+        Some(key) if !key.is_empty() && text.contains(key) => {
+            Cow::Owned(text.replace(key, "[redacted]"))
+        }
+        _ => Cow::Borrowed(text),
     }
 }
-fn redact_header_name(name: &str, key: Option<&str>) -> String {
+fn redact_in_place(text: &mut String, key: Option<&str>) {
+    if let Cow::Owned(redacted) = redact(text, key) {
+        *text = redacted;
+    }
+}
+fn redact_header_name<'a>(name: &'a str, key: Option<&str>) -> Cow<'a, str> {
     let Some(key) = key else {
-        return name.to_owned();
+        return Cow::Borrowed(name);
     };
-    let mut redacted = String::with_capacity(name.len());
+    if key.is_empty() {
+        return Cow::Borrowed(name);
+    }
+    let mut redacted = None;
     let mut copied = 0;
     for (start, _) in name.char_indices() {
         let end = start.saturating_add(key.len());
@@ -75,24 +86,30 @@ fn redact_header_name(name: &str, key: Option<&str>) -> String {
                 .is_some_and(|candidate| candidate.eq_ignore_ascii_case(key))
         {
             let Some(prefix) = name.get(copied..start) else {
-                return name.to_owned();
+                return Cow::Borrowed(name);
             };
-            redacted.push_str(prefix);
-            redacted.push_str("[redacted]");
+            let output = redacted.get_or_insert_with(|| String::with_capacity(name.len()));
+            output.push_str(prefix);
+            output.push_str("[redacted]");
             copied = end;
         }
     }
-    let Some(suffix) = name.get(copied..) else {
-        return name.to_owned();
-    };
-    redacted.push_str(suffix);
-    redacted
+    match redacted {
+        Some(mut redacted) => {
+            let Some(suffix) = name.get(copied..) else {
+                return Cow::Borrowed(name);
+            };
+            redacted.push_str(suffix);
+            Cow::Owned(redacted)
+        }
+        None => Cow::Borrowed(name),
+    }
 }
 fn redact_failure(mut failure: Failure, key: Option<&str>) -> Failure {
     match &mut failure {
         Failure::Timeout(inner) | Failure::Other(inner) => {
             let Error::Failure { message, .. } = inner;
-            *message = redact(message, key);
+            redact_in_place(message, key);
         }
     }
     failure
@@ -117,10 +134,12 @@ fn perform_with(
         }
         match send(url, headers, request.body) {
             Ok(mut reply) => {
-                reply.body = redact(&reply.body, key);
+                redact_in_place(&mut reply.body, key);
                 for (name, value) in &mut reply.headers {
-                    *name = redact_header_name(name, key);
-                    *value = redact(value, key);
+                    if let Cow::Owned(redacted) = redact_header_name(name, key) {
+                        *name = redacted;
+                    }
+                    redact_in_place(value, key);
                 }
                 Ok(reply)
             }
@@ -198,8 +217,8 @@ fn dispatch(
 ) -> Result<Reply, Failure> {
     request.target.with_send_parts(|_, key| {
         let key = key.filter(|key| !key.is_empty());
-        let escaped_path = format!("{:?}", redact(&request.path, key));
         valid_path(&request.path).map_err(|failure| {
+            let escaped_path = format!("{:?}", redact(&request.path, key));
             let failure = with_context(
                 failure,
                 &format!("refused HTTP request path {escaped_path}"),
@@ -572,6 +591,14 @@ mod tests {
             )
         );
         Ok(())
+    }
+    #[test]
+    fn redaction_borrows_text_when_no_key_occurs() {
+        let text = String::from("response contains no credential");
+        for key in [None, Some("topsecret"), Some("")] {
+            assert!(matches!(redact(&text, key), Cow::Borrowed(_)));
+            assert!(matches!(redact_header_name(&text, key), Cow::Borrowed(_)));
+        }
     }
     #[test]
     fn echoed_header_name_is_redacted_ascii_case_insensitively() -> Result<(), Error> {
