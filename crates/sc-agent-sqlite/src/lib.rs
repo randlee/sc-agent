@@ -1354,6 +1354,15 @@ mod tests {
             .ok_or("expiry accepted")?;
         assert_eq!(id(&err), "log.sqlite_lock");
         assert_eq!(
+            contract(&err),
+            ("log", "Fix the named input or provider response.")
+        );
+        assert!(
+            message(&err).contains("SQLite operation deadline reached"),
+            "{}",
+            message(&err)
+        );
+        assert_eq!(
             scalar(db.query(
                 &stmt(
                     "SELECT count(*) FROM sqlite_master WHERE name IN ('versions','owner_data')",
