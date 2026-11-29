@@ -1,0 +1,262 @@
+{
+  "consumer": "ai-lead dispatch gate and ai-qa exact finding verification",
+  "feature": "approved standalone SQLite and HTTP boundary sprints m16/m18",
+  "observed_defect": "weak parameter-group / caller-policy explanations, stale tier names and scope-attribution errors stopped dispatch",
+  "retention": "Preserve exact plan recovery and native gate provenance for this revision; supersede on later recut",
+  "changes": [
+    {
+      "id": "agt-m-16",
+      "changes": {
+        "design": {
+          "before": "Layer-1 sc-agent-sqlite is the lowest shared executor; it consumes only m-14 Error. Db owns one private rusqlite Connection, is Send and not Sync, and operations serialize through &mut self. No reverse legacy dependency, core table literal or public rusqlite type.\n\nPublic signature contract (Value is serde_json::Value):\n```rust\nStatement { sql: String, params: Vec<Value> }\nContext<'a> { cancelled: &'a dyn Fn() -> bool, deadline: Instant,\n    interval: Duration, now: &'a dyn Fn() -> Instant,\n    wait: &'a dyn Fn(Duration) -> Result<(), Error> }\nRegisterSchema<'a> { owner: &'a str, version: &'a str,\n    bootstrap: &'a [Statement], read_version_sql: &'a str,\n    create: &'a [Statement], write_version_sql: &'a str }\nDb::open(path: &Path, ctx: &Context<'_>) -> Result<Db, Error>\nDb::execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error>\nDb::query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error>\nDb::execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error>\nDb::register_schema(&mut self, spec: &RegisterSchema<'_>, ctx: &Context<'_>) -> Result<(), Error>\n```\nEach operation, including open, uses one deadline: min(ctx.deadline, start + SQLITE_LOCK_WAIT_LIMIT), with the sole five-second constant in this crate (ADR-SAG-0023). The injected wait receives only the remaining budget, bounded by ctx.interval; check cancellation and expiry before another attempt. No sleep function or Clock trait. Immediately after connection creation set the built-in busy timeout to zero, before any SQL/PRAGMA. Apply/read back foreign_keys=ON and journal_mode=WAL; contended open/PRAGMAs and every busy result use the same controlled wait, never rusqlite's default timed wait.\n\nBatch and registration share one private BEGIN IMMEDIATE transaction helper and one operation deadline for begin/statements/commit. Check cancel before commit. A retryable lock result after begin requires a successful rollback before waiting and restarting the whole transaction; never replay a partial transaction, failed rollback or unknown commit outcome. Failure, cancel or expiry leaves no partial rows.\n\nRegistration receives every SQL literal from the caller, including version-catalog bootstrap (core/catalog SQL in m-20; tool DDL in its tool). Bind spec.owner to read_version_sql ?1 and spec.owner/spec.version to write_version_sql ?1/?2. Under BEGIN IMMEDIATE, bootstrap then require zero rows or one TEXT version. Match: commit without owner DDL/version rewrite. Mismatch or invalid version result: rollback/refuse before owner use. Absent: execute create and insert that same owner/version atomically. Callers register before using owner tables. No compatibility reader or migration.\n\nMap null/bool/signed integer/finite real/string to SQLite scalars; reject arrays/objects/out-of-range parameters and blob/nonfinite results. Bool writes INTEGER; INTEGER queries return JSON numbers. Preserve complete SQLite failure text. Use unchanged error(): cancellation decision.cancelled -> cancelled / 'Fix the named input or provider response.'; expiry log.sqlite_lock, open log.sqlite_open, SQL log.sqlite, rejected values log.sqlite_value, version/cardinality failure log.sqlite_schema -> log / the same action. A lock failure carries its last SQLite detail and expiry context. Until m-21 supplies a lock-specific action, these database failures remain log-category and do not advise retry (Q3-03 fix-smaller).\n\nm-16 and m-17 independently follow m-14. m-19 owns the shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure.\n\nBefore the guard run, the execution stack must contain the approved per-crate reporting/rusqlite-allowance changes, preserving m-0's package/trait/data-only checks. This bead edits no gates. Per-crate limit:166, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-sqlite/Cargo.toml for this crate\u2019s dependencies. SQLite uses rusqlite =0.43.0 with bundled, serde_json and sc-agent-types only. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.\n\nRemove the unused sc-agent-sqlite -> sc-agent-schema Cargo edge and its reciprocal boundary grants in this sprint. The generic executor imports no schema DTOs. m-24 adds a schema edge only when its adapter imports the typed rows. Update this boundary and the reciprocal schema manifest; m-19 initial registration is already landed and is not rewritten.",
+          "after": "Layer-1 sc-agent-sqlite is the lowest shared executor; it consumes only m-14 Error. Db owns one private rusqlite Connection, is Send and not Sync, and operations serialize through &mut self. No reverse legacy dependency, core table literal or public rusqlite type. Statement groups SQL with its bound values; Context groups cancellation, deadline, interval, time and wait controls shared by every Db method; RegisterSchema groups owner, version and registration SQL. Methods take these groups rather than repeating their fields as separate parameters.\n\nPublic signature contract (Value is serde_json::Value):\n```rust\nStatement { sql: String, params: Vec<Value> }\nContext<'a> { cancelled: &'a dyn Fn() -> bool, deadline: Instant,\n    interval: Duration, now: &'a dyn Fn() -> Instant,\n    wait: &'a dyn Fn(Duration) -> Result<(), Error> }\nRegisterSchema<'a> { owner: &'a str, version: &'a str,\n    bootstrap: &'a [Statement], read_version_sql: &'a str,\n    create: &'a [Statement], write_version_sql: &'a str }\nDb::open(path: &Path, ctx: &Context<'_>) -> Result<Db, Error>\nDb::execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error>\nDb::query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error>\nDb::execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error>\nDb::register_schema(&mut self, spec: &RegisterSchema<'_>, ctx: &Context<'_>) -> Result<(), Error>\n```\nEach operation, including open, takes its contention-wait controls from the caller through Context: ctx.deadline, ctx.interval, ctx.now and ctx.wait. ADR-SAG-0023 separately fixes the maximum database lock wait at five seconds, so the effective deadline is min(ctx.deadline, start + SQLITE_LOCK_WAIT_LIMIT), with that sole safety-ceiling constant in this crate. The caller can shorten the wait with its supplied deadline and interval; no provider busy/quota, host or status-code policy is embedded here. The injected wait receives only the remaining budget, bounded by ctx.interval; check cancellation and expiry before another attempt. No sleep function or Clock trait. Immediately after connection creation set the built-in busy timeout to zero, before any SQL/PRAGMA. Apply/read back foreign_keys=ON and journal_mode=WAL; contended open/PRAGMAs and every busy result use the same controlled wait, never rusqlite's default timed wait.\n\nBatch and registration share one private BEGIN IMMEDIATE transaction helper and one operation deadline for begin/statements/commit. Check cancel before commit. A retryable lock result after begin requires a successful rollback before waiting and restarting the whole transaction; never replay a partial transaction, failed rollback or unknown commit outcome. Failure, cancel or expiry leaves no partial rows.\n\nRegistration receives every SQL literal from the caller, including version-catalog bootstrap (core/catalog SQL in m-20; tool DDL in its tool). Bind spec.owner to read_version_sql ?1 and spec.owner/spec.version to write_version_sql ?1/?2. Under BEGIN IMMEDIATE, bootstrap then require zero rows or one TEXT version. Match: commit without owner DDL/version rewrite. Mismatch or invalid version result: rollback/refuse before owner use. Absent: execute create and insert that same owner/version atomically. Callers register before using owner tables. No compatibility reader or migration.\n\nMap null/bool/signed integer/finite real/string to SQLite scalars; reject arrays/objects/out-of-range parameters and blob/nonfinite results. Bool writes INTEGER; INTEGER queries return JSON numbers. Preserve complete SQLite failure text. Use unchanged error(): cancellation decision.cancelled -> cancelled / 'Fix the named input or provider response.'; expiry log.sqlite_lock, open log.sqlite_open, SQL log.sqlite, rejected values log.sqlite_value, version/cardinality failure log.sqlite_schema -> log / the same action. A lock failure carries its last SQLite detail and expiry context. Until m-21 supplies a lock-specific action, these database failures remain log-category and do not advise retry (Q3-03 fix-smaller).\n\nm-16 and m-17 independently follow m-14. m-19 owns the shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure.\n\nBefore the guard run, the execution stack must contain the approved per-crate reporting/rusqlite-allowance changes, preserving m-0's package/trait/data-only checks. This bead edits no gates. Per-crate limit:166, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-sqlite/Cargo.toml for this crate\u2019s dependencies. SQLite uses rusqlite =0.43.0 with bundled, serde_json and sc-agent-types only. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.\n\nRemove the unused sc-agent-sqlite -> sc-agent-schema Cargo edge and its reciprocal boundary grants in this sprint. The generic executor imports no schema DTOs. m-24 adds a schema edge only when its adapter imports the typed rows. Update this boundary and the reciprocal schema manifest; m-19 initial registration is already landed and is not rewritten."
+        }
+      },
+      "to_fix": [
+        {
+          "anchor_id": "ANC-008",
+          "action": "replace",
+          "sentence": "Layer-1 sc-agent-sqlite is the lowest shared executor; it consumes only m-14 Error. Db owns one private rusqlite Connection, is Send and not Sync, and operations serialize through &mut self. No reverse legacy dependency, core table literal or public rusqlite type.",
+          "replacement": "Explicitly name the existing Statement/Context/RegisterSchema groups and the scalar parameters they avoid.",
+          "why": "plan-20261129T053335Z: why_case outside_scope .21, why_evidence uncertain .47; signature blocks show groups but do not say which related repeated fields they replace. Clarify the actual unchanged contract, without a new public API.",
+          "authority": "ANC-008; existing m16 signature contract predates the run."
+        },
+        {
+          "anchor_id": "ANC-030",
+          "action": "replace",
+          "replacement": "Each operation, including open, takes its contention-wait controls from the caller through Context: ctx.deadline, ctx.interval, ctx.now and ctx.wait. ADR-SAG-0023 separately fixes the maximum database lock wait at five seconds, so the effective deadline is min(ctx.deadline, start + SQLITE_LOCK_WAIT_LIMIT), with that sole safety-ceiling constant in this crate. The caller can shorten the wait with its supplied deadline and interval; no provider busy/quota, host or status-code policy is embedded here. The injected wait receives only the remaining budget, bounded by ctx.interval; check cancellation and expiry before another attempt.",
+          "why": "plan-20261129T053335Z: owned_violation .20, outside_scope and owned_violation probabilities .33 each; ambiguous whether the mandated five-second SQLite ceiling is mistaken for caller retry policy. Separate supplied controls from the existing ADR maximum; preserve both.",
+          "authority": "ANC-030 and ADR-SAG-0023 five-second cancellable operation limit."
+        }
+      ]
+    },
+    {
+      "id": "agt-m-18",
+      "changes": {
+        "description": {
+          "before": "Build one layer-1 blocking HTTP send_once; existing production callers remain unchanged.\n\n## Deliverables\n1. Put the shared Request/Reply/Failure/SendContext and credential/template values in sc-agent-types, used by both the sender and later shared retry code (ADR-SAG-0004, ANC-008/021/030).\n2. Implement one no-redirect, whole-send-timeout sender with caller-preflight credentials, path refusal before worker start, attached-key redaction, typed timeout/cancellation/failure and status-preserving replies (REQ-SAG-0002, ANC-034).\n3. Prove the boundary with controlled private worker/Agent seams and a tokio-free default dependency graph (ANC-017, REQ-SAG-0009/0010).\n\n## Does Not Close\nm-22 owns URL/provider/origin/plain-HTTP validation before key resolution. m-21 owns shared retry/holdoff and uses this same SendContext. m-25 alone splits legacy Route::post and installs this sender with caller preflight/adapters; this bead claims no production integration.",
+          "after": "Build one layer-3 blocking HTTP send_once; existing production callers remain unchanged.\n\n## Deliverables\n1. Put the shared Request/Reply/Failure/SendContext and credential/template values in sc-agent-types, used by both the sender and later shared retry code (ADR-SAG-0004, ANC-008/021/030).\n2. Implement one no-redirect, whole-send-timeout sender with caller-preflight credentials, path refusal before worker start, attached-key redaction, typed timeout/cancellation/failure and status-preserving replies (REQ-SAG-0002, ANC-034).\n3. Prove the boundary with controlled private worker/Agent seams and a tokio-free default dependency graph (ANC-017, REQ-SAG-0009/0010).\n\n## Does Not Close\nm-22 owns URL/provider/origin/plain-HTTP validation before key resolution. m-21 owns shared retry/holdoff and uses this same SendContext. m-25 alone splits legacy Route::post and installs this sender with caller preflight/adapters; this bead claims no production integration."
+        },
+        "design": {
+          "before": "sc-agent-http is layer1, the lowest common HTTP implementation for decision and LLM callers. Shared client-free value contracts live once in layer1 sc-agent-types; m-18 owns only additive declarations in its src/lib.rs after m-14. This narrow cross-crate contract precedes both sender and retry consumers; m-15/m-16 do not edit that file. No dependency on legacy sc-agent, Cancel or m-21, no new trait or second SendContext.\n\nPublic signature contract (Value is serde_json::Value; all strings owned unless noted):\n```rust\nSendContext<'a> { cancelled: &'a dyn Fn() -> bool, timeout: Duration }\nAuthTemplate { header_name: String, value_prefix: String }\nTarget { /* private endpoint: String, key: Option<String> */ }\nTarget::from_preflight(endpoint: String,\n    lookup_key: impl FnOnce() -> Result<Option<String>, Error>) -> Result<Target, Error>\nTarget::with_send_parts<T, E>(&self,\n    send: impl FnOnce(&str, Option<&str>) -> Result<T, E>) -> Result<T, E>\nRequest { target: Target, path: String, headers: Vec<(String, String)>,\n    body: Value, auth: Option<AuthTemplate> }\nReply { status: u16, headers: Vec<(String, String)>, body: String }\nFailure { Timeout(Error), Other(Error) }\nsc_agent_http::send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure>\n```\nTarget has no Debug/serialization. from_preflight invokes the caller's fallible key lookup exactly once, retaining its original error; with_send_parts lends endpoint/key to the HTTP sender's real fallible operation, not a public key getter. These functions do not certify provider policy: m-22 checks URL/provider/bound origin/plain HTTP before calling the constructor, and the transport trusts that caller precondition. No duplicate preflight validator or key lookup is added to the sender. AuthTemplate comes from the adapter; the sender attaches header_name with value_prefix plus the attached key (omits it for a keyless target).\n\nBefore spawning a worker, reject malformed, absolute/scheme-bearing or authority-overriding paths (including //); joining the origin-relative adapter path cannot replace the checked endpoint's authority. A refused path starts no worker. Use one private Agent builder with max_redirects(0), http_status_as_error(false) and timeout_global(Some(ctx.timeout)); it covers the whole send/body read. Move owned request/key/body into the blocking worker. Check cancellation before dispatch and before accepting a ready result; observed cancellation returns without claiming that the abandoned worker stopped. No retry loop, provider/status table, config/keyring lookup or redirects.\n\nEvery received status, including401/429, returns Reply for m-21 classification. Timeout -> Failure::Timeout(error(\"http.network\", detail)); other transport/path failures -> Other(error(\"http.network\", detail)), category network/action 'Retry later.'. Cancellation -> Other(error(\"decision.cancelled\", \"request cancelled\")), category cancelled/action 'Fix the named input or provider response.'. Preserve baseline IDs and full lower text except attached-key redaction in body, headers and errors before return/classification/logging. Credential/plain-HTTP refusals remain m-22 preflight errors, not a competing sender mapping (REQ-SAG-0002/0016/0017).\n\nUse existing ureq/json and serde_json; keep ureq transport types private. Public JSON body/values use serde_json::Value. m-18 follows m-14. m-19 owns shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure. Before guard runs, the execution stack includes the approved gate-policy changes; this bead edits no gates. Per-crate limit:200, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-http/Cargo.toml for this crate\u2019s dependencies. HTTP uses existing ureq/json, serde_json and its types edge. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.",
+          "after": "sc-agent-http is the layer-3 core-service HTTP implementation shared by decision and LLM callers. Shared client-free value contracts live once in layer-2 sc-agent-types; m-18 owns only additive declarations in its src/lib.rs after m-14. This narrow cross-crate contract precedes both sender and retry consumers; m-15/m-16 do not edit that file. No dependency on legacy sc-agent, Cancel or m-21, no new trait or second SendContext.\n\nPublic signature contract (Value is serde_json::Value; all strings owned unless noted):\n```rust\nSendContext<'a> { cancelled: &'a dyn Fn() -> bool, timeout: Duration }\nAuthTemplate { header_name: String, value_prefix: String }\nTarget { /* private endpoint: String, key: Option<String> */ }\nTarget::from_preflight(endpoint: String,\n    lookup_key: impl FnOnce() -> Result<Option<String>, Error>) -> Result<Target, Error>\nTarget::with_send_parts<T, E>(&self,\n    send: impl FnOnce(&str, Option<&str>) -> Result<T, E>) -> Result<T, E>\nRequest { target: Target, path: String, headers: Vec<(String, String)>,\n    body: Value, auth: Option<AuthTemplate> }\nReply { status: u16, headers: Vec<(String, String)>, body: String }\nFailure { Timeout(Error), Other(Error) }\nsc_agent_http::send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure>\n```\nTarget has no Debug/serialization. from_preflight invokes the caller's fallible key lookup exactly once, retaining its original error; with_send_parts lends endpoint/key to the HTTP sender's real fallible operation, not a public key getter. These functions do not certify provider policy: m-22 checks URL/provider/bound origin/plain HTTP before calling the constructor, and the transport trusts that caller precondition. No duplicate preflight validator or key lookup is added to the sender. AuthTemplate comes from the adapter; the sender attaches header_name with value_prefix plus the attached key (omits it for a keyless target).\n\nBefore spawning a worker, reject malformed, absolute/scheme-bearing or authority-overriding paths (including //); joining the origin-relative adapter path cannot replace the checked endpoint's authority. A refused path starts no worker. Use one private Agent builder with max_redirects(0), http_status_as_error(false) and timeout_global(Some(ctx.timeout)); it covers the whole send/body read. Move owned request/key/body into the blocking worker. Check cancellation before dispatch and before accepting a ready result; observed cancellation returns without claiming that the abandoned worker stopped. No retry loop, provider/status table, config/keyring lookup or redirects.\n\nEvery received status, including401/429, returns Reply for m-21 classification. Timeout -> Failure::Timeout(error(\"http.network\", detail)); other transport/path failures -> Other(error(\"http.network\", detail)), category network/action 'Retry later.'. Cancellation -> Other(error(\"decision.cancelled\", \"request cancelled\")), category cancelled/action 'Fix the named input or provider response.'. Preserve baseline IDs and full lower text except attached-key redaction in body, headers and errors before return/classification/logging. Credential/plain-HTTP refusals remain m-22 preflight errors, not a competing sender mapping (REQ-SAG-0002/0016/0017).\n\nUse existing ureq/json and serde_json; keep ureq transport types private. Public JSON body/values use serde_json::Value. m-18 follows m-14. m-19 owns shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure. Before guard runs, the execution stack includes the approved gate-policy changes; this bead edits no gates. Per-crate limit:200, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-http/Cargo.toml for this crate\u2019s dependencies. HTTP uses existing ureq/json, serde_json and its types edge. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.\n\nThese are architectural tiers from ADR-SAG-0004; metadata.layer is stack position. This new single-send boundary delegates network I/O to the existing ureq library and copies no legacy Route helper, parser, provider/key policy or retry loop. The existing Route::post remains a higher-level production caller; m-25 owns its later sender handoff and removal of the legacy network block. Verify the new implementation contains no copied custom Route block; this does not claim that the production handoff has occurred."
+        }
+      },
+      "to_fix": [
+        {
+          "anchor_id": "ANC-021",
+          "action": "replace",
+          "replacement": "Architectural tier3 HTTP and tier2 shared contracts, distinguished from stack position.",
+          "why": "plan-20261129T053611Z: owned_violation .33 / owned_conflict .36; old prose said layer1 while metadata.layer is a stack ordinal. ADR0004 now names HTTP tier3 and Types tier2; replace stale names.",
+          "authority": "ADR-SAG-0004 approved six-tier table and ANC-021."
+        },
+        {
+          "anchor_id": "ANC-010",
+          "action": "add",
+          "replacement": "Explicitly retain library delegation and prohibit copying any legacy Route helper/parser/key policy/retry block; production handoff remains m25.",
+          "why": "plan-20261129T053611Z: outside_scope .56 / evidence uncertain .54, because actual Route reuse was unspecified. Distinguish a new generic single-send contract from copying the higher caller; keep source inspection of this claim.",
+          "authority": "ANC-010; approved m18 standalone sender / m25 production handoff split."
+        }
+      ]
+    }
+  ],
+  "gate_denominator": "34 active anchors x 2 complete final sprint items = 68 cells, including not-applicable and excluded; two valid final runs; m16 zero failing, m18 ANC021 still underspecified",
+  "runs": {
+    "agt-m-16": [
+      {
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T053335Z-agt-m-16.json",
+        "kind": "why",
+        "summary": {
+          "counts": {
+            "underspecified": 3
+          },
+          "failing": [
+            "ANC-008",
+            "ANC-025",
+            "ANC-030"
+          ],
+          "leaning_counts": {
+            "satisfied": 3
+          },
+          "unstable": [],
+          "errors": [],
+          "excluded": [],
+          "pass": false
+        }
+      },
+      {
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T053907Z-agt-m-16.json",
+        "kind": "fixed",
+        "summary": {
+          "counts": {
+            "satisfied": 4,
+            "not_applicable": 22,
+            "excluded": 8
+          },
+          "failing": [],
+          "leaning_counts": {
+            "not_applicable": 22,
+            "satisfied": 4
+          },
+          "unstable": [],
+          "errors": [],
+          "excluded": [
+            {
+              "anchor_id": "ANC-002",
+              "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+            },
+            {
+              "anchor_id": "ANC-004",
+              "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+            },
+            {
+              "anchor_id": "ANC-010",
+              "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+            },
+            {
+              "anchor_id": "ANC-025",
+              "reason": "m-16 implements the SQLite executor and edits only its crate and reciprocal boundary manifests; it changes no file under crates/sc-agent-schema, whose content and dependency restrictions are owned by m-13/m-20."
+            },
+            {
+              "anchor_id": "ANC-026",
+              "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+            },
+            {
+              "anchor_id": "ANC-032",
+              "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+            }
+          ],
+          "pass": true
+        }
+      }
+    ],
+    "agt-m-18": [
+      {
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T053358Z-agt-m-18.json",
+        "kind": "current",
+        "summary": {
+          "counts": {
+            "underspecified": 3,
+            "satisfied": 2,
+            "not_applicable": 26,
+            "excluded": 3
+          },
+          "failing": [
+            "ANC-010",
+            "ANC-021",
+            "ANC-034"
+          ],
+          "leaning_counts": {
+            "not_addressed": 1,
+            "not_applicable": 26,
+            "satisfied": 4
+          },
+          "unstable": [
+            "ANC-021"
+          ],
+          "errors": [],
+          "excluded": [
+            {
+              "anchor_id": "ANC-013",
+              "reason": "m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools."
+            },
+            {
+              "anchor_id": "ANC-030",
+              "reason": "m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff."
+            }
+          ],
+          "pass": false
+        }
+      },
+      {
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T053611Z-agt-m-18.json",
+        "kind": "why",
+        "summary": {
+          "counts": {
+            "underspecified": 3
+          },
+          "failing": [
+            "ANC-010",
+            "ANC-021",
+            "ANC-034"
+          ],
+          "leaning_counts": {
+            "not_addressed": 1,
+            "satisfied": 2
+          },
+          "unstable": [
+            "ANC-010"
+          ],
+          "errors": [],
+          "excluded": [],
+          "pass": false
+        }
+      },
+      {
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T054000Z-agt-m-18.json",
+        "kind": "fixed",
+        "summary": {
+          "counts": {
+            "underspecified": 1,
+            "satisfied": 2,
+            "not_applicable": 26,
+            "excluded": 5
+          },
+          "failing": [
+            "ANC-021"
+          ],
+          "leaning_counts": {
+            "not_applicable": 26,
+            "satisfied": 3
+          },
+          "unstable": [],
+          "errors": [],
+          "excluded": [
+            {
+              "anchor_id": "ANC-010",
+              "reason": "m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block."
+            },
+            {
+              "anchor_id": "ANC-013",
+              "reason": "m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools."
+            },
+            {
+              "anchor_id": "ANC-030",
+              "reason": "m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff."
+            },
+            {
+              "anchor_id": "ANC-034",
+              "reason": "m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls."
+            }
+          ],
+          "pass": false
+        }
+      }
+    ]
+  },
+  "scope_decisions": [
+    "m16/ANC025: no files under crates/sc-agent-schema are changed, only its reciprocal boundary manifest; schema content belongs to m13/m20.",
+    "m18/ANC010: first generic single-send boundary uses ureq without copying/porting custom Route helpers, policy or parsers; m25 owns production handoff and legacy block deletion. This restriction remains explicit and is not an implementation acceptance claim.",
+    "m18/ANC034: generic transport preserves supplied endpoint/key pair; m22 selects configured provider/key and m25 wires model/provider reassignment. Key/path/redaction assertions are preserved."
+  ],
+  "unchanged": "No public signatures, product behavior, graph edges, anchor statements/scopes/questions/fixtures or runtime source changed.",
+  "failed_launcher": "m16 initial post-fix attempt used system Python without sc_agent and got DEPENDENCY.SC_DECIDR before any Jev answers. Native failure retained locally; corrected prescribed interpreter produced the first valid final judge call.",
+  "validation": "plan valid: 8 sprints",
+  "limits": "Plan gates only; independent implementation/QA and Rand dispatch go still required. Unrelated local read-side ADR draft is excluded from this commit."
+}
