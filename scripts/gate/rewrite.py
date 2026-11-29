@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and verify the shipped five-crate workspace and installed wheel."""
+"""Build and verify the shipped workspace and installed wheel."""
 import json
 from pathlib import Path
 import re
@@ -40,7 +40,7 @@ def run(name, command):
 def mask_rust(text):
     """Blank Rust comments and string/char literals, keeping newlines so line numbers hold."""
     masked = list(text)
-    tokens = re.compile(r'''//[^\n]*|/\*|(?:b|c)?r(?P<hash>\#{0,255})".*?"(?P=hash)|"(?:\\.|[^"\\])*"|b?'(?:\\.|[^'\\\n])' ''', re.S | re.X)
+    tokens = re.compile(r'''//[^\n]*|/\*|(?:b|c)?r(?P<hash>\#{0,255})".*?"(?P=hash)|"(?:\\.|[^"\\])*"|b?'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F][0-9a-fA-F_]*\}|.)|[^'\\\n])' ''', re.S | re.X)
     offset = 0
     while match := tokens.search(text, offset):
         start, end = match.span()
@@ -145,6 +145,7 @@ with tempfile.TemporaryDirectory(prefix="sc-agent-rewrite-") as temporary:
             installed = run("wheel install", [sys.executable, "-m", "pip", "install", "--no-deps", "--force-reinstall", str(wheels[0])])
         else:
             check("wheel install", [f"expected one wheel, found {len(wheels)}"])
+    run("gate script tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests/gate", "-v"])
     if installed and cli_ready:
         run("wheel and CLI contracts", [sys.executable, "-m", "unittest", "discover", "-s", "tests/contract", "-v"])
         run("rendered wheel loopback contracts", [sys.executable, "crates/sc-agent-py/tests/loopback.py"])
