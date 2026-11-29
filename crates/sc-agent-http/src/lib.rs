@@ -2,6 +2,7 @@
 use sc_agent_types::{Error, Failure, Reply, Request, SendContext, error};
 use std::{
     borrow::Cow,
+    net::IpAddr,
     sync::mpsc,
     time::{Duration, Instant},
 };
@@ -41,8 +42,31 @@ fn read_error(error: ureq::Error) -> Failure {
 fn cancelled() -> Failure {
     Failure::Other(error("decision.cancelled", "request cancelled"))
 }
-fn agent(timeout: Duration) -> ureq::Agent {
+fn proxy_for_target(
+    target: &ureq::http::Uri,
+    environment_proxy: Option<ureq::Proxy>,
+) -> Option<ureq::Proxy> {
+    if target.host().is_some_and(|host| {
+        host.eq_ignore_ascii_case("localhost")
+            || host
+                .trim_matches(['[', ']'])
+                .parse::<IpAddr>()
+                .is_ok_and(|ip| ip.is_loopback())
+    }) {
+        None
+    } else {
+        environment_proxy
+    }
+}
+fn agent(timeout: Duration, target: &str) -> ureq::Agent {
+    let environment_proxy = ureq::Proxy::try_from_env();
+    let proxy = target
+        .parse::<ureq::http::Uri>()
+        .map_or(environment_proxy.clone(), |uri| {
+            proxy_for_target(&uri, environment_proxy)
+        });
     ureq::Agent::config_builder()
+        .proxy(proxy)
         .max_redirects(0)
         .http_status_as_error(false)
         .timeout_global(Some(timeout))
@@ -155,7 +179,7 @@ fn perform_with(
 }
 fn transport(request: Request, timeout: Duration) -> Result<Reply, Failure> {
     perform_with(request, |url, headers, body| {
-        let mut post = agent(timeout).post(&url);
+        let mut post = agent(timeout, &url).post(&url);
         for (name, value) in headers {
             post = post.header(&name, &value);
         }
@@ -259,7 +283,8 @@ fn dispatch(
 /// redirects. Every received status, including non-success statuses, is
 /// returned in `Reply` for the caller to classify. Cancellation abandons a
 /// worker that may still be in flight. Attached keys are redacted from returned
-/// bodies, headers, and errors.
+/// bodies, headers, and errors. Environment proxy settings are honored except for
+/// loopback targets (`127.0.0.0/8`, `::1`, and `localhost`), which connect directly.
 ///
 /// # Errors
 /// Returns `Failure::Timeout` for a send timeout. Invalid paths, worker failures,
@@ -311,10 +336,29 @@ mod tests {
     #[test]
     fn agent_configuration_covers_the_whole_send() {
         let timeout = Duration::from_secs(7);
-        let client = agent(timeout);
+        let client = agent(timeout, "https://example.test/v1");
         assert_eq!(client.config().timeouts().global, Some(timeout));
         assert_eq!(client.config().max_redirects(), 0);
         assert!(!client.config().http_status_as_error());
+    }
+    #[test]
+    fn environment_proxy_is_selected_by_target_without_opening_a_socket() {
+        let proxy = ureq::Proxy::new("http://proxy.example.test:8080").unwrap();
+        for target in [
+            "http://127.0.0.1:9000",
+            "http://127.42.0.1:9000",
+            "https://[::1]:9000",
+            "http://localhost:9000",
+        ] {
+            let uri = target.parse().unwrap();
+            assert_eq!(
+                proxy_for_target(&uri, Some(proxy.clone())),
+                None,
+                "{target}"
+            );
+        }
+        let uri = "https://api.example.test/v1".parse().unwrap();
+        assert_eq!(proxy_for_target(&uri, Some(proxy.clone())), Some(proxy));
     }
     #[test]
     fn invalid_paths_never_start_a_worker() -> Result<(), Error> {
