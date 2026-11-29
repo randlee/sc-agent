@@ -1530,7 +1530,7 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn rollback_failure_keeps_prior_error_and_last_lock_detail() {
+    fn combined_error_includes_primary_lock_and_rollback_details() {
         let last = rusqlite::Error::SqliteFailure(
             rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
             Some("controlled busy".into()),
@@ -1550,7 +1550,8 @@ mod tests {
         assert!(message(&combined).contains("controlled rollback"));
     }
     #[test]
-    fn execute_refuses_returning_before_any_write() -> Result<(), Box<dyn std::error::Error>> {
+    fn execute_returning_failure_rolls_back_inserted_rows() -> Result<(), Box<dyn std::error::Error>>
+    {
         let file = path();
         let start = Instant::now();
         let never = || false;
