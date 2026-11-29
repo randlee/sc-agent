@@ -304,7 +304,13 @@ impl Db {
                     wait(ctx, end, &e)?;
                     last = Some(e);
                 }
-                Err(e) => return Err(e.into_error()),
+                Err(e) => {
+                    let e = e.into_error();
+                    return Err(match &last {
+                        Some(last) => detail(e, last),
+                        None => e,
+                    });
+                }
             }
         }
     }
@@ -354,7 +360,13 @@ impl Db {
                     wait(ctx, end, &e)?;
                     last = Some(e);
                 }
-                Err(e) => return Err(e.into_error()),
+                Err(e) => {
+                    let e = e.into_error();
+                    return Err(match &last {
+                        Some(last) => detail(e, last),
+                        None => e,
+                    });
+                }
             }
         }
     }
@@ -504,7 +516,13 @@ impl Db {
                             wait(ctx, end, &e)?;
                             last = Some(e);
                         }
-                        e => return Err(e.into_error()),
+                        e => {
+                            let e = e.into_error();
+                            return Err(match &last {
+                                Some(last) => detail(e, last),
+                                None => e,
+                            });
+                        }
                     }
                 }
             }
@@ -859,7 +877,12 @@ mod tests {
             let cancelled = || did_cancel.get();
             let now = || clock.get();
             let failure = {
+                let waits = Cell::new(0);
                 let wait = |d: Duration| {
+                    waits.set(waits.get() + 1);
+                    if waits.get() > 1 {
+                        return Err(fail("decision.cancelled", "unexpected repeated wait"));
+                    }
                     if cancel {
                         did_cancel.set(true);
                     } else {
@@ -1185,12 +1208,16 @@ mod tests {
                 blocker.execute_batch("BEGIN IMMEDIATE")?;
                 let held = RefCell::new(Some(blocker));
                 let waits = Cell::new(0);
+                let durations = RefCell::new(Vec::new());
                 let wait = |d| {
                     waits.set(waits.get() + 1);
-                    if waits.get() > 1 {
+                    durations.borrow_mut().push(d);
+                    if waits.get() > 2 {
                         return Err(fail("decision.cancelled", "unexpected repeated wait"));
                     }
-                    if expire {
+                    if waits.get() == 1 {
+                        clock.set(clock.get() + Duration::from_secs(4));
+                    } else if expire {
                         clock.set(clock.get() + d);
                     } else {
                         held.borrow_mut().take();
@@ -1215,7 +1242,11 @@ mod tests {
                 } else {
                     result?;
                 }
-                assert_eq!(waits.get(), 1);
+                assert_eq!(waits.get(), 2);
+                assert_eq!(
+                    &*durations.borrow(),
+                    &[Duration::from_secs(5), Duration::from_secs(1)]
+                );
             }
         }
         Ok(())
@@ -1282,12 +1313,16 @@ mod tests {
                 let never = || false;
                 let now = || clock.get();
                 let waits = Cell::new(0);
+                let durations = RefCell::new(Vec::new());
                 let wait = |d| {
                     waits.set(waits.get() + 1);
-                    if waits.get() > 1 {
+                    durations.borrow_mut().push(d);
+                    if waits.get() > 2 {
                         return Err(fail("decision.cancelled", "unexpected second wait"));
                     }
-                    if expire {
+                    if waits.get() == 1 {
+                        clock.set(clock.get() + Duration::from_secs(4));
+                    } else if expire {
                         clock.set(clock.get() + d);
                     } else {
                         held.borrow_mut().take();
@@ -1314,7 +1349,11 @@ mod tests {
                 } else {
                     result?;
                 }
-                assert_eq!(waits.get(), 1);
+                assert_eq!(waits.get(), 2);
+                assert_eq!(
+                    &*durations.borrow(),
+                    &[Duration::from_secs(5), Duration::from_secs(1)]
+                );
                 assert!(db.conn.is_autocommit());
                 if !query {
                     let count: i64 = db
@@ -1447,6 +1486,145 @@ mod tests {
             assert!(message(&e).contains("locked"));
             assert_eq!(waited.get(), !crossing_before_wait);
         }
+        Ok(())
+    }
+    #[test]
+    fn nested_expiry_after_retry_keeps_last_lock_detail() -> Result<(), Box<dyn std::error::Error>>
+    {
+        for op in 0..3 {
+            let name = format!(
+                "file:sc-expiry-{}-{}?mode=memory&cache=shared",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            );
+            let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE
+                | rusqlite::OpenFlags::SQLITE_OPEN_CREATE
+                | rusqlite::OpenFlags::SQLITE_OPEN_URI
+                | rusqlite::OpenFlags::SQLITE_OPEN_SHARED_CACHE;
+            let conn = Connection::open_with_flags(&name, flags)?;
+            conn.busy_timeout(Duration::ZERO)?;
+            conn.execute_batch("CREATE TABLE t(v); INSERT INTO t VALUES(1)")?;
+            let blocker = Connection::open_with_flags(&name, flags)?;
+            blocker.busy_timeout(Duration::ZERO)?;
+            if op == 1 {
+                blocker.execute_batch("BEGIN IMMEDIATE; UPDATE t SET v=2")?;
+            } else {
+                blocker.execute_batch("BEGIN; SELECT * FROM t")?;
+            }
+            let held = RefCell::new(Some(blocker));
+            let start = Instant::now();
+            let waited = Cell::new(false);
+            let after = Cell::new(0);
+            let never = || false;
+            let now = || {
+                if waited.get() {
+                    after.set(after.get() + 1);
+                    if after.get() >= 3 {
+                        return start + Duration::from_secs(10);
+                    }
+                }
+                start
+            };
+            let wait = |_| {
+                if waited.replace(true) {
+                    return Err(fail("decision.cancelled", "unexpected repeated wait"));
+                }
+                held.borrow_mut().take();
+                Ok(())
+            };
+            let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+            let mut db = Db { conn };
+            let outcome = match op {
+                0 => db
+                    .execute(&stmt("INSERT INTO t VALUES(2)", vec![]), &ctx)
+                    .map(|_| ()),
+                1 => db.query(&stmt("SELECT * FROM t", vec![]), &ctx).map(|_| ()),
+                _ => db.execute_batch(&[stmt("INSERT INTO t VALUES(2)", vec![])], &ctx),
+            };
+            let e = outcome.err().ok_or("expected nested expiry")?;
+            assert_eq!(id(&e), "log.sqlite_lock");
+            assert!(message(&e).contains("locked"), "{}", message(&e));
+            assert!(db.conn.is_autocommit());
+        }
+        Ok(())
+    }
+    #[test]
+    fn public_errors_preserve_id_category_action_and_sqlite_details()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let file = path();
+        let start = Instant::now();
+        let never = || false;
+        let now = || start;
+        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let context = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let missing = file.dir.join("missing").join("db.sqlite");
+        let e = Db::open(&missing, &context)
+            .err()
+            .ok_or("invalid open accepted")?;
+        assert_eq!(id(&e), "log.sqlite_open");
+        assert_eq!(
+            contract(&e),
+            ("log", "Fix the named input or provider response.")
+        );
+        assert!(message(&e).contains("unable to open database file"));
+        let mut db = Db::open(&file, &context)?;
+        let e = db
+            .execute(
+                &stmt("INSERT INTO missing_table VALUES(1)", vec![]),
+                &context,
+            )
+            .err()
+            .ok_or("invalid SQL accepted")?;
+        assert_eq!(id(&e), "log.sqlite");
+        assert_eq!(
+            contract(&e),
+            ("log", "Fix the named input or provider response.")
+        );
+        assert!(message(&e).contains("no such table: missing_table"));
+        let e = db
+            .execute(&stmt("SELECT ?1", vec![serde_json::json!({})]), &context)
+            .err()
+            .ok_or("object accepted")?;
+        assert_eq!(id(&e), "log.sqlite_value");
+        assert_eq!(
+            contract(&e),
+            ("log", "Fix the named input or provider response.")
+        );
+        assert!(message(&e).contains("parameter 1"));
+        db.execute(
+            &stmt(
+                "CREATE TABLE versions(owner TEXT PRIMARY KEY,version TEXT)",
+                vec![],
+            ),
+            &context,
+        )?;
+        db.execute(
+            &stmt("INSERT INTO versions VALUES('tool','1')", vec![]),
+            &context,
+        )?;
+        let e = db
+            .register_schema(&registration("tool", "2", &[]), &context)
+            .err()
+            .ok_or("mismatched version accepted")?;
+        assert_eq!(id(&e), "log.sqlite_schema");
+        assert_eq!(
+            contract(&e),
+            ("log", "Fix the named input or provider response.")
+        );
+        assert!(message(&e).contains("tool"));
+        assert!(message(&e).contains("version 1"));
+        let cancelled = || true;
+        let cancelled_ctx = ctx(&cancelled, start + Duration::from_secs(10), &now, &wait);
+        let e = db
+            .execute(&stmt("SELECT 1", vec![]), &cancelled_ctx)
+            .err()
+            .ok_or("cancellation ignored")?;
+        assert_eq!(id(&e), "decision.cancelled");
+        assert_eq!(
+            contract(&e),
+            ("cancelled", "Fix the named input or provider response.")
+        );
+        assert!(message(&e).contains("cancelled"));
         Ok(())
     }
 }
