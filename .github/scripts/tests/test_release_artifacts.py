@@ -1283,6 +1283,57 @@ def test_release_workflows_gate_cargo_and_python_legs_on_the_manifest() -> None:
     assert 'if [[ "${HAS_CRATES}" == "true" ]]; then' in preflight_text
 
 
+def test_ci_and_release_plan_read_rust_toolchain_file(tmp_path: Path) -> None:
+    import yaml
+
+    root = repo_root()
+    channel = tomllib.loads((root / "rust-toolchain.toml").read_text(encoding="utf-8"))[
+        "toolchain"
+    ]["channel"]
+    setup_action = yaml.safe_load(
+        (root / ".github/actions/setup-rust-toolchain/action.yml").read_text(encoding="utf-8")
+    )
+    pin_step = setup_action["runs"]["steps"][0]
+    assert "rust-toolchain.toml" in pin_step["run"]
+    output = tmp_path / "github-output"
+    subprocess.run(
+        ["bash", "-c", pin_step["run"]],
+        cwd=root,
+        env={**os.environ, "GITHUB_OUTPUT": str(output)},
+        check=True,
+        text=True,
+        capture_output=True,
+        timeout=30,
+    )
+    assert output.read_text(encoding="utf-8") == f"channel={channel}\n"
+    ci = yaml.safe_load((root / ".github/workflows/ci.yml").read_text(encoding="utf-8"))
+    ci_installs = [
+        step for job in ci["jobs"].values() for step in job.get("steps", [])
+        if step.get("name") == "Install Rust toolchain"
+    ]
+    assert ci_installs
+    assert all(step["uses"] == "./.github/actions/setup-rust-toolchain" for step in ci_installs)
+    assert "RUST_TOOLCHAIN" not in (root / ".github/workflows/ci.yml").read_text(encoding="utf-8")
+    dry_run = yaml.safe_load(
+        (root / ".github/workflows/sc-publish-dry-run.yml").read_text(encoding="utf-8")
+    )
+    dry_run_install = next(
+        step for step in dry_run["jobs"]["dry-run"]["steps"]
+        if step.get("name") == "Install Rust toolchain"
+    )
+    assert dry_run_install["uses"] == "./.github/actions/setup-rust-toolchain"
+    cache_step = next(
+        step for step in dry_run["jobs"]["dry-run"]["steps"]
+        if step.get("name") == "Cache cargo"
+    )
+    assert "steps.rust_toolchain.outputs.channel" in cache_step["with"]["key"]
+
+    manifest = root / "release/publish-artifacts.toml"
+    plan_result = run_fixture_command(root, "build-plan", manifest=manifest)
+    assert plan_result.returncode == 0, plan_result.stderr
+    assert json.loads(plan_result.stdout)["rust_toolchain"] == channel
+
+
 def test_homebrew_workflow_selects_manifest_formula_tracks(tmp_path: Path) -> None:
     _, manifest = write_repo_fixture(tmp_path, manifest_wheels=["ubuntu-latest"])
     formulas = """
