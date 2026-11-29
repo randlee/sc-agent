@@ -1,0 +1,10 @@
+{
+  "consumer": "m21 retry-loop implementer and plan reviewer",
+  "feature": "Resend request ownership",
+  "observed_defect": "m18 f4 requested premature Clone in standalone sender instead of retry owner choosing reuse strategy",
+  "retention": "Retain until m21 reviewed implementation records the chosen request reuse contract",
+  "authority": "ai-lead ATM01M8K44DH5YGS83D8ZGGVYQSKD, arch-ai m18f4 direction",
+  "bead": "agt-m-21",
+  "appended_line": "When implementing the retry loop, decide how each resend obtains its Request: make send_once borrow the Request, or make Request Clone; m-18 adds no Clone to Target or Request.",
+  "validation": "Exactly one design line appended; automatic revision/timestamp only; m18, signatures, runtime code, records, graph and task statuses unchanged"
+}
