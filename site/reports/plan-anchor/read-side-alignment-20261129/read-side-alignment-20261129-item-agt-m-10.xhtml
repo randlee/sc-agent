@@ -1,0 +1,735 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-item" id="item-agt-m-10">
+  <div class="section-head">
+    <h2>agt-m-10 <span class="unit-title">m-10: `sc-llm` (new code)</span> <span class="status status-fail">FAIL</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy item data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;changes&quot;: [
+    {
+      &quot;after_chars&quot;: 779,
+      &quot;before_chars&quot;: 683,
+      &quot;field&quot;: &quot;description&quot;
+    },
+    {
+      &quot;after_chars&quot;: 773,
+      &quot;before_chars&quot;: 465,
+      &quot;field&quot;: &quot;acceptance_criteria&quot;
+    },
+    {
+      &quot;after_chars&quot;: 2667,
+      &quot;before_chars&quot;: 1139,
+      &quot;field&quot;: &quot;design&quot;
+    }
+  ],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+      &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+      &quot;reason&quot;: &quot;This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+      &quot;reason&quot;: &quot;This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+      &quot;reason&quot;: &quot;This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+      &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+      &quot;reason&quot;: &quot;This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+      &quot;reason&quot;: &quot;This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.&quot;
+    }
+  ],
+  &quot;first&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T09:43:44+00:00&quot;,
+    &quot;excluded&quot;: [],
+    &quot;failing&quot;: [
+      &quot;ANC-013&quot;,
+      &quot;ANC-002&quot;,
+      &quot;ANC-006&quot;,
+      &quot;ANC-008&quot;,
+      &quot;ANC-015&quot;,
+      &quot;ANC-020&quot;,
+      &quot;ANC-023&quot;,
+      &quot;ANC-024&quot;,
+      &quot;ANC-027&quot;,
+      &quot;ANC-028&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T094344Z-agt-m-10&quot;,
+    &quot;score&quot;: &quot;4/15&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;id&quot;: &quot;agt-m-10&quot;,
+  &quot;last&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-29T06:05:34+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+        &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+        &quot;reason&quot;: &quot;This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+        &quot;reason&quot;: &quot;This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+        &quot;reason&quot;: &quot;This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+        &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+        &quot;reason&quot;: &quot;This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+        &quot;reason&quot;: &quot;This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-002&quot;,
+      &quot;ANC-011&quot;,
+      &quot;ANC-021&quot;,
+      &quot;ANC-025&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261129T060534Z-agt-m-10&quot;,
+    &quot;score&quot;: &quot;2/6&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;runs&quot;: 14,
+  &quot;status&quot;: &quot;fail&quot;,
+  &quot;text_note&quot;: &quot;&quot;,
+  &quot;text_source&quot;: &quot;bd&quot;,
+  &quot;title&quot;: &quot;m-10: `sc-llm` (new code)&quot;,
+  &quot;trail&quot;: [
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T09:43:44+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-013&quot;,
+        &quot;ANC-002&quot;,
+        &quot;ANC-006&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-020&quot;,
+        &quot;ANC-023&quot;,
+        &quot;ANC-024&quot;,
+        &quot;ANC-027&quot;,
+        &quot;ANC-028&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T094344Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;4/15&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T09:54:55+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This LLM runtime sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not change session persistence; agt-m-8 carries SQLite session writes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not define their tables; agt-m-8 carries the message and response schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-018&quot;,
+        &quot;ANC-024&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T095455Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;4/10&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T09:58:45+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This LLM runtime sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-018&quot;,
+          &quot;reason&quot;: &quot;m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not change session persistence; agt-m-8 carries SQLite session writes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+          &quot;reason&quot;: &quot;m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not define their tables; agt-m-8 carries the message and response schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-013&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T095845Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;4/7&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T10:11:47+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This LLM runtime sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-018&quot;,
+          &quot;reason&quot;: &quot;m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not change session persistence; agt-m-8 carries SQLite session writes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+          &quot;reason&quot;: &quot;m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not define their tables; agt-m-8 carries the message and response schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-031&quot;,
+        &quot;ANC-032&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T101147Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;6/9&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T10:14:28+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This LLM runtime sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-018&quot;,
+          &quot;reason&quot;: &quot;m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not change session persistence; agt-m-8 carries SQLite session writes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+          &quot;reason&quot;: &quot;m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not define their tables; agt-m-8 carries the message and response schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;m-10 defines no SQL table and no schema version and does not touch crates/sc-agent-py; agt-m-8 carries tool schema ownership and versions.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261128T101428Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;6/7&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T16:40:00+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This LLM runtime sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-018&quot;,
+          &quot;reason&quot;: &quot;m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not change session persistence; agt-m-8 carries SQLite session writes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+          &quot;reason&quot;: &quot;m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not define their tables; agt-m-8 carries the message and response schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;m-10 defines no SQL table and no schema version and does not touch crates/sc-agent-py; agt-m-8 carries tool schema ownership and versions.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261128T164000Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;7/8&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:03:05+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-018&quot;,
+          &quot;reason&quot;: &quot;m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not change session persistence; agt-m-8 carries SQLite session writes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+          &quot;reason&quot;: &quot;m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes sessions and does not define their tables; agt-m-8 carries the message and response schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;m-10 defines no SQL table and no schema version and does not touch crates/sc-agent-py; agt-m-8 carries tool schema ownership and versions.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-033&quot;,
+        &quot;ANC-002&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-022&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-030&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T210305Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;1/11&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:14:31+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-033&quot;,
+        &quot;ANC-002&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-030&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T211431Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;0/7&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:37:06+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-018&quot;,
+          &quot;reason&quot;: &quot;m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-022&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes fixed Selected/config interfaces and changes no provider/model seeds, configuration rows or overlay rules; m-2 implements those.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+          &quot;reason&quot;: &quot;m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;,
+        &quot;ANC-017&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T213706Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;6/9&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:46:12+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-017&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T214612Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;0/1&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:59:02+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-018&quot;,
+          &quot;reason&quot;: &quot;m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-022&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes fixed Selected/config interfaces and changes no provider/model seeds, configuration rows or overlay rules; m-2 implements those.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+          &quot;reason&quot;: &quot;m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-017&quot;,
+        &quot;ANC-021&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T215902Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;5/8&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T22:06:39+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-017&quot;,
+        &quot;ANC-021&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T220639Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;0/2&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T22:27:06+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-018&quot;,
+          &quot;reason&quot;: &quot;m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-022&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes fixed Selected/config interfaces and changes no provider/model seeds, configuration rows or overlay rules; m-2 implements those.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+          &quot;reason&quot;: &quot;m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-017&quot;,
+        &quot;ANC-021&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T222706Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;5/8&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T06:05:34+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint does not change cache-key definition; agt-m-8 carries the session cache.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-021&quot;,
+        &quot;ANC-025&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T060534Z-agt-m-10&quot;,
+      &quot;score&quot;: &quot;2/6&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    }
+  ],
+  &quot;url&quot;: &quot;&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Plan item agt-m-10: m-10: `sc-llm` (new code)
+Gate FAIL 4/15 -&gt; FAIL 2/6 over 14 runs.
+Failing at first run: ANC-013, ANC-002, ANC-006, ANC-008, ANC-015, ANC-020, ANC-023, ANC-024, ANC-027, ANC-028.
+Failing now: ANC-002, ANC-011, ANC-021, ANC-025.
+Excluded ANC-008: m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.
+Excluded ANC-023: This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.
+Excluded ANC-026: This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.
+Excluded ANC-027: This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence.
+Excluded ANC-028: This sprint does not change cache-key definition; agt-m-8 carries the session cache.
+Excluded ANC-031: This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.
+Excluded ANC-032: This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.
+Changed fields: description, acceptance_criteria, design.">&#x2398;</button>
+    </div>
+  </div>
+
+  <table class="gate">
+    <thead><tr><th scope="col">Planning gate</th><th scope="col">Result</th><th scope="col">Satisfied / applicable</th><th scope="col">Failing anchors</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First run</th><td><span class="status status-fail">FAIL</span></td><td>4/15</td><td>ANC-013, ANC-002, ANC-006, ANC-008, ANC-015, ANC-020, ANC-023, ANC-024, ANC-027, ANC-028</td></tr>
+      <tr><th scope="row">Last run</th><td><span class="status status-fail">FAIL</span></td><td>2/6</td><td>ANC-002, ANC-011, ANC-021, ANC-025</td></tr>
+    </tbody>
+  </table>
+
+  <details class="trail">
+    <summary>All 14 runs</summary>
+    <table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Created</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Failing</th></tr></thead>
+      <tbody>
+        <tr><td><code>plan-20261128T094344Z-agt-m-10</code></td><td>2026-11-28T09:43:44+00:00</td><td><span class="status status-fail">FAIL</span></td><td>4/15</td><td>ANC-013, ANC-002, ANC-006, ANC-008, ANC-015, ANC-020, ANC-023, ANC-024, ANC-027, ANC-028</td></tr>
+        <tr><td><code>plan-20261128T095455Z-agt-m-10</code></td><td>2026-11-28T09:54:55+00:00</td><td><span class="status status-fail">FAIL</span></td><td>4/10</td><td>ANC-002, ANC-008, ANC-013, ANC-018, ANC-024</td></tr>
+        <tr><td><code>plan-20261128T095845Z-agt-m-10</code></td><td>2026-11-28T09:58:45+00:00</td><td><span class="status status-fail">FAIL</span></td><td>4/7</td><td>ANC-002, ANC-013</td></tr>
+        <tr><td><code>plan-20261128T101147Z-agt-m-10</code></td><td>2026-11-28T10:11:47+00:00</td><td><span class="status status-fail">FAIL</span></td><td>6/9</td><td>ANC-031, ANC-032</td></tr>
+        <tr><td><code>plan-20261128T101428Z-agt-m-10</code></td><td>2026-11-28T10:14:28+00:00</td><td><span class="status status-pass">PASS</span></td><td>6/7</td><td></td></tr>
+        <tr><td><code>plan-20261128T164000Z-agt-m-10</code></td><td>2026-11-28T16:40:00+00:00</td><td><span class="status status-pass">PASS</span></td><td>7/8</td><td></td></tr>
+        <tr><td><code>plan-20261128T210305Z-agt-m-10</code></td><td>2026-11-28T21:03:05+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/11</td><td>ANC-021, ANC-033, ANC-002, ANC-010, ANC-013, ANC-017, ANC-022, ANC-026, ANC-030</td></tr>
+        <tr><td><code>plan-20261128T211431Z-agt-m-10</code></td><td>2026-11-28T21:14:31+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/7</td><td>ANC-021, ANC-033, ANC-002, ANC-013, ANC-017, ANC-026, ANC-030</td></tr>
+        <tr><td><code>plan-20261128T213706Z-agt-m-10</code></td><td>2026-11-28T21:37:06+00:00</td><td><span class="status status-fail">FAIL</span></td><td>6/9</td><td>ANC-010, ANC-017</td></tr>
+        <tr><td><code>plan-20261128T214612Z-agt-m-10</code></td><td>2026-11-28T21:46:12+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/1</td><td>ANC-017</td></tr>
+        <tr><td><code>plan-20261128T215902Z-agt-m-10</code></td><td>2026-11-28T21:59:02+00:00</td><td><span class="status status-fail">FAIL</span></td><td>5/8</td><td>ANC-017, ANC-021</td></tr>
+        <tr><td><code>plan-20261128T220639Z-agt-m-10</code></td><td>2026-11-28T22:06:39+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/2</td><td>ANC-017, ANC-021</td></tr>
+        <tr><td><code>plan-20261128T222706Z-agt-m-10</code></td><td>2026-11-28T22:27:06+00:00</td><td><span class="status status-fail">FAIL</span></td><td>5/8</td><td>ANC-017, ANC-021</td></tr>
+        <tr><td><code>plan-20261129T060534Z-agt-m-10</code></td><td>2026-11-29T06:05:34+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/6</td><td>ANC-002, ANC-011, ANC-021, ANC-025</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <h3>Excluded anchors (not judged)</h3>
+  <table class="exclusions">
+    <thead><tr><th scope="col">Anchor</th><th scope="col">Reason</th><th scope="col">Since</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#anchor-ANC-008">ANC-008</a></th><td>m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-023">ANC-023</a></th><td>This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-026">ANC-026</a></th><td>This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-027">ANC-027</a></th><td>This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-028">ANC-028</a></th><td>This sprint does not change cache-key definition; agt-m-8 carries the session cache.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-031">ANC-031</a></th><td>This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-032">ANC-032</a></th><td>This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.</td><td>this round</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Text: first judged to now</h3>
+  <p class="small">Source: bd</p>
+  <details open="open">
+    <summary>description</summary>
+    <div class="diff"><div class="ch"><del>The counterpart of</del><ins>Implement</ins> the <del>decider for plain</del><ins>non-streaming</ins> LLM <del>calls: JSON in, JSON out, through the same shapes, the same transport, the same log. It adds no second path to a provider. `--resume` lives here: it reads a stored response</del><ins>caller</ins> and <del>continues</del><ins>history</ins> <del>the</del><ins>orchestration</ins> <del>conversation,</del><ins>in</ins> <del>and</del><ins>sc-llm</ins> <del>a</del><ins>against</ins> <del>decision</del><ins>m-21&#x27;s</ins> <del>session</del><ins>injected</ins> <del>resumed</del><ins>send/history/record</ins> <del>this</del><ins>contracts.</ins> <del>way</del><ins>Plain</ins> <del>becomes</del><ins>JSON-in/JSON-out</ins> <del>an</del><ins>library</ins> <del>LLM</del><ins>calls</ins> <del>session.</del><ins>are</ins> <del>The</del><ins>usable</ins> <del>crate</del><ins>without</ins> <del>is small because everything it needs already exists below it.</del><ins>SQLite.</ins></div><div class="eq"></div><div class="eq">## Deliverables</div><div class="rm">- 1. M10-1 sc-llm calls and resume: apply the corresponding verbatim inventory/change section in design.</div><div class="ad">+ 1. M10-1 Implement LlmRun construction, call/close via the shared OpenAI/Anthropic factories, preflight, sender/resend and grouped private effects.</div><div class="ad">+ 2. M10-2 Implement current-schema history reconstruction and resume orchestration against the supplied history/recording callbacks. No streaming, tools or failover.</div><div class="eq"></div><div class="rm">- This sprint’s changes land in `sc-llm`, layer 3 (ADR-SAG-0004 v0.5.0), the lowest layer for LLM calls and resume built on the shared types, shapes, transport and log below it.</div><div class="ad">+ ## This Sprint Does Not Close</div><div class="ad">+ Persisted public resume/session results and actual configured policy/credentials through the CLI/wheel close in m-6, using real m-16/m-24 Db. Controlled history doubles here are boundary proof, not live persistence evidence.</div></div>
+  </details>
+  <details>
+    <summary>acceptance_criteria</summary>
+    <div class="diff"><div class="eq">## Acceptance Criteria</div><div class="rm">- A test calls an LLM through each LLM shape with no decision request involved; a test resumes a stored decision session and gets a reply that sees the earlier request and answer; `sc-llm` and `sc-decision-runner` do not depend on each other.</div><div class="rm">- </div><div class="ad">+ boundary:sc-llm — real library calls through both Llm formats return normalized JSON under controlled effects without a decision request. Controlled current-schema history proves original request/answer inclusion, full-conversation new LLM response, immutable old history, missing/schema error before send and original error preservation on recording failure. No stub branch, fake persisted session, HTTP-in-shape or peer dependency. Target crate tests/lints, workspace build and boundary lint pass.</div><div class="eq"></div><div class="eq">## Validation</div><div class="eq">- cargo test --workspace --all-features</div><div class="eq">- cargo fmt --check --all</div><div class="eq">- cargo clippy --workspace --all-targets --all-features -- -D warnings</div><div class="eq">- sc-lint lint sc-boundary --config sc-lint.toml</div><div class="ad">+ - python3 scripts/gate/rewrite.py while retained</div></div>
+  </details>
+  <details>
+    <summary>design</summary>
+    <div class="diff"><div class="ch"><del>Anchors:</del><ins>Use</ins> <del>ANC-013,</del><ins>the</ins> <del>ANC-029</del><ins>m-21</ins> <del>(Rand,</del><ins>Llm</ins> <del>2026-11-27:</del><ins>trait</ins> <del>&quot;Refers</del><ins>for</ins> <del>to</del><ins>JSON-in/JSON-out</ins> <del>sc-llm</del><ins>calls,</ins> <del>behavior.</del><ins>with</ins> <del>—resume</del><ins>one</ins> <del>on</del><ins>OpenAI-compatible</ins> <del>decision</del><ins>and one Anthropic-compatible implementation shared by every provider speaking that format; LlmRun consumes those contracts and the two injected</ins> session <del>would</del><ins>ports.</ins> <del>convert</del><ins>No</ins> <del>it</del><ins>decision-runner</ins> <del>to</del><ins>peer</ins> <del>llm-session&quot;).</del><ins>dependency,</ins> <del>Records:</del><ins>second</ins> <del>REQ-SAG-0502.</del><ins>logger, private sender or shape-specific retry. Existing shared setup and Select/SendContext values own precedence and cancellation. Controlled library tests inject the session ports; they make no claim of production SQLite persistence.</ins></div><div class="eq"></div><div class="rm">- ```rust</div><div class="rm">- pub struct LlmRun { /* options, cancel, logger, holdoffs; built the same way as Run */ }</div><div class="rm">- impl LlmRun {</div><div class="rm">-     pub fn new(args: RunArgs, logger: Option&lt;Arc&lt;Logger&gt;&gt;, cancel: Arc&lt;Cancel&gt;) -&gt; Result&lt;Self, Error&gt;;</div><div class="rm">-     pub fn call(&amp;self, req: &amp;LlmRequest) -&gt; Result&lt;Value, Error&gt;;</div><div class="rm">-     pub fn resume(&amp;self, session_id: &amp;str, message: &amp;str) -&gt; Result&lt;Value, Error&gt;;</div><div class="rm">-     pub fn close(&amp;self) -&gt; Result&lt;(), Error&gt;;</div><div class="rm">- }</div><div class="rm">- ```</div><div class="ad">+ sc-llm implements --resume: resuming a decision session continues it as an LLM session. Load its original request and normalized prior result, use the stored full canonical conversation, append the new user message and call the same Llm path. A decision result becomes the prior assistant message; new replies get a new Rust SessionId and store their complete conversation without a parent_session_id column, with no changes to old rows. Missing/unsupported history errors make no send. Recording callback errors preserve original provider error context. The SQLite backend and public dispatch are supplied by m-6, not implemented as a fake backend here.</div><div class="eq"></div><div class="ch"><del>**To</del><ins>Script</ins> <del>settle</del><ins>send/wait/now/delay</ins> <del>before</del><ins>and</ins> <del>this</del><ins>history</ins> <del>sprint</del><ins>inputs</ins> <del>is</del><ins>deterministically,</ins> <del>planned</del><ins>including decision-to-LLM conversion, multi-hop history, cancellation, failed recording and missing history. Preserve the same abandoned blocking-send disposition. Only crates/sc-llm/ may change: dependencies and shared entrypoint registration were fixed by m-21. No production timing/sleep/order assumptions</ins> in <del>detail:** `RunArgs` and the run set-up are needed by both layer-3 crates, which may not depend on each other. By the placing rule the shared part moves down, most likely to `sc-agent-config` (it is option loading). These signatures are a draft for that reason.</del><ins>tests.</ins></div><div class="eq"></div><div class="rm">- **Done when.** A test calls an LLM through each LLM shape with no decision request involved; a test resumes a stored decision session and gets a reply that sees the earlier request and answer; `sc-llm` and `sc-decision-runner` do not depend on each other.</div><div class="ad">+ All changes land in sc-llm, architectural tier 5: it combines lower shared config/log/sender and pure wire-format contracts into LLM call/history operations; those caller-specific operations do not belong in a shared lower crate.</div><div class="ad">+ </div><div class="ad">+ History callbacks read only the current record schema they write; before SQLite schema 1.0, no older-version reader or fallback is used.</div><div class="ad">+ </div><div class="ad">+ Pass the resolved caller waits, limits and busy/quota rules to shared retry/holdoff; this caller reuses that algorithm and adds no provider-name, host or status-code table to it.</div><div class="ad">+ </div><div class="ad">+ Use the injected SessionLogReader for current-version session/history lookup and SessionLog for writes/cache. The SQLite driven implementations belong to m-24; roots in m-6/m-24 inject them, never a concrete adapter into sc-llm. Fixed core read SQL comes from schema; caller read SQL is version-pinned data. Missing/unsupported history still sends nothing. Successful command finalization follows the shared run-end contract after its entries commit; no private completion table or copied reader. Core call semantics stay above the shared contracts, in tier5.</div></div>
+  </details>
+</section>

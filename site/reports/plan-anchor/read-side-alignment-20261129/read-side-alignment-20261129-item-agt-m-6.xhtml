@@ -1,0 +1,445 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-item" id="item-agt-m-6">
+  <div class="section-head">
+    <h2>agt-m-6 <span class="unit-title">m-6: public runtime integration</span> <span class="status status-fail">FAIL</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy item data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;changes&quot;: [
+    {
+      &quot;after_chars&quot;: 31,
+      &quot;before_chars&quot;: 66,
+      &quot;field&quot;: &quot;title&quot;
+    },
+    {
+      &quot;after_chars&quot;: 922,
+      &quot;before_chars&quot;: 1311,
+      &quot;field&quot;: &quot;description&quot;
+    },
+    {
+      &quot;after_chars&quot;: 1584,
+      &quot;before_chars&quot;: 454,
+      &quot;field&quot;: &quot;acceptance_criteria&quot;
+    },
+    {
+      &quot;after_chars&quot;: 8028,
+      &quot;before_chars&quot;: 1487,
+      &quot;field&quot;: &quot;design&quot;
+    }
+  ],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+      &quot;reason&quot;: &quot;This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+      &quot;reason&quot;: &quot;This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.&quot;
+    }
+  ],
+  &quot;first&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T09:43:46+00:00&quot;,
+    &quot;excluded&quot;: [],
+    &quot;failing&quot;: [
+      &quot;ANC-021&quot;,
+      &quot;ANC-032&quot;,
+      &quot;ANC-001&quot;,
+      &quot;ANC-011&quot;,
+      &quot;ANC-015&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T094346Z-agt-m-6&quot;,
+    &quot;score&quot;: &quot;2/8&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;id&quot;: &quot;agt-m-6&quot;,
+  &quot;last&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-29T06:00:33+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+        &quot;reason&quot;: &quot;This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+        &quot;reason&quot;: &quot;This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-021&quot;,
+      &quot;ANC-023&quot;,
+      &quot;ANC-031&quot;,
+      &quot;ANC-032&quot;,
+      &quot;ANC-033&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261129T060033Z-agt-m-6&quot;,
+    &quot;score&quot;: &quot;7/12&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;runs&quot;: 11,
+  &quot;status&quot;: &quot;fail&quot;,
+  &quot;text_note&quot;: &quot;&quot;,
+  &quot;text_source&quot;: &quot;bd&quot;,
+  &quot;title&quot;: &quot;m-6: public runtime integration&quot;,
+  &quot;trail&quot;: [
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T09:43:46+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-032&quot;,
+        &quot;ANC-001&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-015&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T094346Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;2/8&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T09:49:33+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-001&quot;,
+          &quot;reason&quot;: &quot;m-6 removes the old shell and rewires imports without changing the model table or jev resolution; agt-m-7 carries model-default configuration.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;m-6 rewires existing CLI and wheel imports without adding or changing their operations; agt-m-11 carries consumer integration verification.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-6 changes crate imports, workspace membership and release inputs, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;m-6 changes wheel imports only and defines no SQL tables or schema versions; agt-m-8 carries core-versus-tool schema ownership and versions.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261128T094933Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;3/4&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T16:40:01+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-001&quot;,
+          &quot;reason&quot;: &quot;m-6 removes the old shell and rewires imports without changing the model table or jev resolution; agt-m-7 carries model-default configuration.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-6 changes crate imports, workspace membership and release inputs, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;m-6 changes wheel imports only and defines no SQL tables or schema versions; agt-m-8 carries core-versus-tool schema ownership and versions.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261128T164001Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;4/5&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:03:15+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-001&quot;,
+          &quot;reason&quot;: &quot;m-6 removes the old shell and rewires imports without changing the model table or jev resolution; agt-m-7 carries model-default configuration.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-6 changes crate imports, workspace membership and release inputs, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;m-6 changes wheel imports only and defines no SQL tables or schema versions; agt-m-8 carries core-versus-tool schema ownership and versions.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-003&quot;,
+        &quot;ANC-005&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-009&quot;,
+        &quot;ANC-012&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-018&quot;,
+        &quot;ANC-022&quot;,
+        &quot;ANC-023&quot;,
+        &quot;ANC-025&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-027&quot;,
+        &quot;ANC-028&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-033&quot;,
+        &quot;ANC-034&quot;,
+        &quot;ANC-035&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T210315Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;5/25&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:10:33+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-027&quot;,
+        &quot;ANC-003&quot;,
+        &quot;ANC-005&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-009&quot;,
+        &quot;ANC-012&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-018&quot;,
+        &quot;ANC-022&quot;,
+        &quot;ANC-023&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-028&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-033&quot;,
+        &quot;ANC-034&quot;,
+        &quot;ANC-035&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T211033Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;0/18&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:37:14+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-6 changes crate imports, workspace membership and release inputs, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-001&quot;,
+        &quot;ANC-006&quot;,
+        &quot;ANC-012&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-024&quot;,
+        &quot;ANC-025&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-033&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T213714Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;19/29&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:43:21+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-001&quot;,
+        &quot;ANC-006&quot;,
+        &quot;ANC-012&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-024&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-033&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T214321Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;0/8&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:59:09+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-012&quot;,
+          &quot;reason&quot;: &quot;This sprint wires storage and public surfaces against the unchanged decision-provider dispatch/factories from m-1; it adds no provider table or decision-format implementation.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-6 changes crate imports, workspace membership and release inputs, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+          &quot;reason&quot;: &quot;This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-006&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-020&quot;,
+        &quot;ANC-033&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T215909Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;20/26&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T22:06:23+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-006&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-033&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T220623Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;0/4&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T22:27:16+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-012&quot;,
+          &quot;reason&quot;: &quot;This sprint wires storage and public surfaces against the unchanged decision-provider dispatch/factories from m-1; it adds no provider table or decision-format implementation.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-6 changes crate imports, workspace membership and release inputs, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+          &quot;reason&quot;: &quot;This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-006&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-033&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T222716Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;21/25&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T06:00:33+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+          &quot;reason&quot;: &quot;This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-023&quot;,
+        &quot;ANC-031&quot;,
+        &quot;ANC-032&quot;,
+        &quot;ANC-033&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T060033Z-agt-m-6&quot;,
+      &quot;score&quot;: &quot;7/12&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    }
+  ],
+  &quot;url&quot;: &quot;&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Plan item agt-m-6: m-6: public runtime integration
+Gate FAIL 2/8 -&gt; FAIL 7/12 over 11 runs.
+Failing at first run: ANC-021, ANC-032, ANC-001, ANC-011, ANC-015.
+Failing now: ANC-021, ANC-023, ANC-031, ANC-032, ANC-033.
+Excluded ANC-025: This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.
+Excluded ANC-026: This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.
+Changed fields: title, description, acceptance_criteria, design.">&#x2398;</button>
+    </div>
+  </div>
+
+  <table class="gate">
+    <thead><tr><th scope="col">Planning gate</th><th scope="col">Result</th><th scope="col">Satisfied / applicable</th><th scope="col">Failing anchors</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First run</th><td><span class="status status-fail">FAIL</span></td><td>2/8</td><td>ANC-021, ANC-032, ANC-001, ANC-011, ANC-015</td></tr>
+      <tr><th scope="row">Last run</th><td><span class="status status-fail">FAIL</span></td><td>7/12</td><td>ANC-021, ANC-023, ANC-031, ANC-032, ANC-033</td></tr>
+    </tbody>
+  </table>
+
+  <details class="trail">
+    <summary>All 11 runs</summary>
+    <table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Created</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Failing</th></tr></thead>
+      <tbody>
+        <tr><td><code>plan-20261128T094346Z-agt-m-6</code></td><td>2026-11-28T09:43:46+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/8</td><td>ANC-021, ANC-032, ANC-001, ANC-011, ANC-015</td></tr>
+        <tr><td><code>plan-20261128T094933Z-agt-m-6</code></td><td>2026-11-28T09:49:33+00:00</td><td><span class="status status-pass">PASS</span></td><td>3/4</td><td></td></tr>
+        <tr><td><code>plan-20261128T164001Z-agt-m-6</code></td><td>2026-11-28T16:40:01+00:00</td><td><span class="status status-pass">PASS</span></td><td>4/5</td><td></td></tr>
+        <tr><td><code>plan-20261128T210315Z-agt-m-6</code></td><td>2026-11-28T21:03:15+00:00</td><td><span class="status status-fail">FAIL</span></td><td>5/25</td><td>ANC-021, ANC-003, ANC-005, ANC-008, ANC-009, ANC-012, ANC-013, ANC-017, ANC-018, ANC-022, ANC-023, ANC-025, ANC-026, ANC-027, ANC-028, ANC-030, ANC-033, ANC-034, ANC-035</td></tr>
+        <tr><td><code>plan-20261128T211033Z-agt-m-6</code></td><td>2026-11-28T21:10:33+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/18</td><td>ANC-021, ANC-027, ANC-003, ANC-005, ANC-008, ANC-009, ANC-012, ANC-013, ANC-017, ANC-018, ANC-022, ANC-023, ANC-026, ANC-028, ANC-030, ANC-033, ANC-034, ANC-035</td></tr>
+        <tr><td><code>plan-20261128T213714Z-agt-m-6</code></td><td>2026-11-28T21:37:14+00:00</td><td><span class="status status-fail">FAIL</span></td><td>19/29</td><td>ANC-001, ANC-006, ANC-012, ANC-013, ANC-017, ANC-024, ANC-025, ANC-026, ANC-033</td></tr>
+        <tr><td><code>plan-20261128T214321Z-agt-m-6</code></td><td>2026-11-28T21:43:21+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/8</td><td>ANC-001, ANC-006, ANC-012, ANC-013, ANC-017, ANC-024, ANC-026, ANC-033</td></tr>
+        <tr><td><code>plan-20261128T215909Z-agt-m-6</code></td><td>2026-11-28T21:59:09+00:00</td><td><span class="status status-fail">FAIL</span></td><td>20/26</td><td>ANC-002, ANC-006, ANC-017, ANC-020, ANC-033</td></tr>
+        <tr><td><code>plan-20261128T220623Z-agt-m-6</code></td><td>2026-11-28T22:06:23+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/4</td><td>ANC-002, ANC-006, ANC-017, ANC-033</td></tr>
+        <tr><td><code>plan-20261128T222716Z-agt-m-6</code></td><td>2026-11-28T22:27:16+00:00</td><td><span class="status status-fail">FAIL</span></td><td>21/25</td><td>ANC-006, ANC-017, ANC-033</td></tr>
+        <tr><td><code>plan-20261129T060033Z-agt-m-6</code></td><td>2026-11-29T06:00:33+00:00</td><td><span class="status status-fail">FAIL</span></td><td>7/12</td><td>ANC-021, ANC-023, ANC-031, ANC-032, ANC-033</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <h3>Excluded anchors (not judged)</h3>
+  <table class="exclusions">
+    <thead><tr><th scope="col">Anchor</th><th scope="col">Reason</th><th scope="col">Since</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#anchor-ANC-025">ANC-025</a></th><td>This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-026">ANC-026</a></th><td>This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.</td><td>this round</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Text: first judged to now</h3>
+  <p class="small">Source: bd</p>
+  <details open="open">
+    <summary>title</summary>
+    <div class="diff">m-6: <del>old</del><ins>public</ins> <del>`sc-agent`</del><ins>runtime</ins> <del>crate deleted; CLI and wheel on the new crates</del><ins>integration</ins></div>
+  </details>
+  <details>
+    <summary>description</summary>
+    <div class="diff"><div class="ch"><del>The</del><ins>Integrate</ins> <del>shell</del><ins>config,</ins> <del>that kept every sprint green is removed. The CLI</del><ins>SQLite</ins> and <del>the</del><ins>LLM</ins> <del>wheel</del><ins>boundary</ins> <del>are</del><ins>implementations</ins> <del>what</del><ins>into</ins> <del>they</del><ins>production</ins> <del>should</del><ins>Run/LLM/log</ins> <del>be: argument parsing</del><ins>composition</ins> and <del>Python</del><ins>thin</ins> <del>binding</del><ins>installed</ins> <del>glue over the runner&#x27;s API, with no business logic to duplicate. Nothing is written.</del><ins>surfaces.</ins></div><div class="eq"></div><div class="eq">## Deliverables</div><div class="rm">- 1. M6-1 old sc-agent crate deletion: apply the corresponding verbatim inventory/change section in design.</div><div class="rm">- 2. M6-2 decidr imports: apply the corresponding verbatim inventory/change section in design.</div><div class="rm">- 3. M6-3 sitr imports: apply the corresponding verbatim inventory/change section in design.</div><div class="rm">- 4. M6-4 sc-agent-py imports: apply the corresponding verbatim inventory/change section in design.</div><div class="rm">- 5. M6-5 Update tests/contract/test_version_sync.py::VersionSync.test_checked_in_cli_versions_match_workspace to check the replacement workspace crate version entries instead of the removed sc-agent dependency; retain the remaining version checks (REQ-SAG-0018, ADR-SAG-0017).</div><div class="rm">- 6. M6-6 Remove the deleted sc-agent manifest from release/sc-publish-consumer-input.json and regenerate release/publish-artifacts.toml through the pinned release installer, preserving the remaining release entries (ADR-SAG-0017, ADR-SAG-0018).</div><div class="ad">+ 1. M6-1 Switch core session writer/readers to actual SQLite, retaining atomic rows, cache/model identity and run links for decision and LLM.</div><div class="ad">+ 2. M6-2 Supply real Db history/recording callbacks, expose public decision-to-LLM resume and the thin Python Database API.</div><div class="ad">+ 3. M6-3 Integrate configured model/provider/credential/timeouts/policy/default prompts once for both callers; installed CLI/wheel remain equivalent and thin.</div><div class="ad">+ 4. M6-4 Verify public features through the real composition with controlled external inputs; update corresponding public documentation/fixtures only when the contract actually changes.</div><div class="eq"></div><div class="rm">- Architecture placement: `decidr`, `sitr`, and `sc-agent-py` are layer-4 consumers; this sprint removes the former `sc-agent` shell and updates those consumer crates.</div><div class="ad">+ ## This Sprint Does Not Close</div><div class="ad">+ Tool-owned derived result migration and both external consumer suites close in m-11, whose required installed Database API is produced here.</div></div>
+  </details>
+  <details>
+    <summary>acceptance_criteria</summary>
+    <div class="diff"><div class="eq">## Acceptance Criteria</div><div class="rm">- CI green; `cargo metadata` lists no `sc-agent` package; the wheel&#x27;s contract tests pass, with only the version-sync dependency checks updated as specified in M6-5; the published crate named `sc-agent` is not built from this repo.</div><div class="rm">- </div><div class="ad">+ req:phase-m public runtime — installed CLI and wheel agree on decision/send_batch, catalog/doctor, plain LLM and resume values/errors. Both actual caller compositions prove configured additions/reassignment, credential destination safety, timeout precedence, default and both overridden prompts, retry/auth/quota precedence/exhaustion and cancellation. Real SQLite proves persisted decision/LLM outcomes, cache hit without send, runs/links and a public decision-to-LLM continuation with unchanged original conversation and a new stored LLM continuation. Missing/unsupported history sends nothing. Thin Database exposes actual open/register_schema/execute/query without tool SQL in the binding. Shared default/injected logger remains one instance with original error retained when recording fails. Full workspace validation and installed public procedures pass.</div><div class="eq"></div><div class="eq">## Validation</div><div class="eq">- cargo test --workspace --all-features</div><div class="eq">- cargo fmt --check --all</div><div class="eq">- cargo clippy --workspace --all-targets --all-features -- -D warnings</div><div class="eq">- sc-lint lint sc-boundary --config sc-lint.toml</div><div class="ad">+ - python3 scripts/gate/rewrite.py while retained</div><div class="ad">+ </div><div class="ad">+ req:REQ-SAG-0005 — a controlled authentication failure (401) writes no session row or response link and reports its error through the general log.</div><div class="ad">+  Installed wheel tests prove separate read-only and writer objects, typed session/run views, current-version tool registration and the supplied forward-step example, including no-path/rollback refusal. Successful finalization has an end only after derived-record commits; aborted finalization has none.</div></div>
+  </details>
+  <details>
+    <summary>design</summary>
+    <div class="diff"><div class="ch"><del>Rules</del><ins>Compose</ins> <del>for</del><ins>the</ins> <del>every</del><ins>three</ins> <del>move</del><ins>completed crate implementations into the real public runtime. This integration is required by their common production writer/call contexts, not an unrelated phase-end checkpoint. m-22 supplies typed selection/policy/preflight, including configuration-added model rows beyond the seeded table; m-16/m-24 supplies real Db; m-10 supplies call/resume. This</ins> sprint <del>(m-1</del><ins>alone</ins> <del>to</del><ins>owns</ins> <del>m-6):</del><ins>later</ins> <del>no</del><ins>shared</ins> <del>behaviour</del><ins>entrypoint/binding/module</ins> <del>change; signatures unchanged unless the sprint lists the change; the old `sc-agent` crate stays in the workspace, depends on the new crate</del><ins>registration</ins> and <del>imports</del><ins>manifest/lock</ins> <del>what it lost; callers&#x27; `use` lines are updated in the same sprint; no `pub use`; no crate is excluded from the build; tests move with the code they test; green in CI at the end. Each sprint is one /sc-gh-stack layer on integrate/phase-m.</del><ins>wiring.</ins></div><div class="eq"></div><div class="rm">- - Delete `crates/sc-agent/`. Remove it from the workspace and from the gate&#x27;s `PACKAGES`.</div><div class="rm">- - `decidr`: depends on `sc-decision-runner`, `sc-agent-types`, `sc-agent-log`.</div><div class="rm">- - `sitr`: depends on `sc-treesitter`, `sc-agent-types`, `sc-agent-log`.</div><div class="rm">- - `sc-agent-py` (707 lines today, 88 of them tests): depends on `sc-decision-runner`, `sc-agent-types`, `sc-agent-config`, `sc-agent-log`, `sc-agent-sqlite`, `sc-treesitter`. Its Python functions are unchanged: `logger`, `log`, `flush`, `digest`, `Run` (`new`, `__exit__`, `sends_to`, `send`, `send_batch`, `cancel`), `provider_keys`, `models`, `languages`, `queries`, `query`, `run`.</div><div class="rm">- - The wheel was read for its imports and function list only. Whether it holds logic that belongs lower is a finding for this sprint to report, not a cut that is promised.</div><div class="ad">+ Replace the moved baseline writer and all core-session readers with typed SQLite rows atomically; remove the JSONL writer/global lock, each backward-compatible reader and the tests/fixtures for that deleted reader. Non-resume session readers accept only the current schema written by the session writer. Use the one repository database independently of diagnostic log root. Write session rows and response links only for successful calls and cache hits; failed calls write no session row and their errors go to the general log. Record the run start at Rust Run creation; only successful command finalization writes the run_ends record after the last entry and tool results commit, including an empty successful run. Aborted finalization leaves it absent. Resume uses current-schema lookup and m-10 orchestration, writes a new immutable LLM response carrying the full conversation and leaves the original decision history unchanged. No second raw-reply store.</div><div class="eq"></div><div class="rm">- **Done when.** CI green; `cargo metadata` lists no `sc-agent` package; the wheel&#x27;s contract tests pass, with only the version-sync dependency checks updated as specified in M6-5; the published crate named `sc-agent` is not built from this repo.</div><div class="ad">+ Bind Database as thin open/register_schema/execute/query delegation to the SQLite adapter, using typed Statement and UpgradeStep data. It contains no tool DDL, version constants, upgrade steps or per-tool Rust crate. CLI --resume and equivalent Python methods delegate to the same library function. Shared setup owns discovery, doctor/catalog and option/worker precedence; surfaces only parse/marshal/format/callback-convert. Default-created production loggers use common setup&#x27;s configured log root and fixed logs/&lt;service&gt;.log.jsonl path; caller-injected instances and their configuration remain unchanged. Decision and LLM use the same preflight/timeout/policy/cancel/holdoffs; no layer-3 peer import. Preserve the shared baseline report/after_failure adapter rather than new per-surface conversion.</div><div class="ad">+ </div><div class="ad">+ Every operation the decidr CLI offers is callable from the Python API; installed parity tests cover equivalent values/errors for doctor/models/decision/batch/plain LLM/resume and every other CLI operation. Controlled outgoing request tests verify built-in prompts and both decidr.luna-system-prompt/decidr.haiku-system-prompt overrides. Before any send, preflight attaches only the selected destination provider&#x27;s configured key; moving a model to another provider uses that new provider&#x27;s key, never the old key. Scripted clock/wait/send interleavings prove exact Retry-After, fallback jitter, exhaustion and shared deadline extension with locks released before waits. No observed cancellation may deliver later success/retry. Tests use deterministic controlled inputs, never sleep, real timing, races or event-loop ordering.</div><div class="ad">+ </div><div class="ad">+ Retain release/version generation and all current error/signature/dependency guards, updating only directly changed public docs/fixtures without golden regeneration to force green. Use the approved per-crate reporting/limit policy and preserve constants-only/data, dependency, error and signature guards. Retire a remaining guard only after its replacement proves the same required check.</div><div class="ad">+ </div><div class="ad">+ Architectural placement: schema tier1, contracts tier2, flat config/sqlite/log/http tier3, wire shapes tier4, decision-runner/sc-llm tier5, decidr/Python wheel tier6. sitr remains the separate stack in ADR-SAG-0004. Tier-6 roots construct concrete SQLite adapters and inject both types-owned ports; log never opens SQLite or imports config.</div><div class="ad">+ </div><div class="ad">+ Both real callers resolve configuration-added providers/models and overrides of every seed, including jev, haiku and luna, through that same config path; tests exercise the resulting outgoing destination/model.</div><div class="ad">+ </div><div class="ad">+ Through the real writer, a request is inserted once into messages keyed by sha256 and each model reply references it from responses; test one request sent to two models.</div><div class="ad">+ </div><div class="ad">+ Real cache lookup uses only request sha256 and model, never run_id; the same request/model in a new run reuses the result and creates only its new cached run link.</div><div class="ad">+ </div><div class="ad">+ For local selection, code recognizes only the laya and decider families; available models and their model strings, plus any host/port other than a family default, come from configuration. The luna/haiku prompt aliases are not concrete local model IDs.</div><div class="ad">+ </div><div class="ad">+ Each caller passes waits, limits and busy/quota rules as resolved data to the shared retry/holdoff code; that code contains no provider name, host or status-code table.</div><div class="ad">+ </div><div class="ad">+ Wiring passes settings as RunArgs/Selected, cancellation-attempt-deadline state as SendContext, and session access as the two injected ports, rather than repeating each collection as parallel helper arguments.</div><div class="ad">+ </div><div class="ad">+ decidr::main and PyRun::new construct the SQLite writer/reader for the one existing repository path and inject them; sc-agent-log receives ready values and ports, never a concrete peer adapter. No core session path writes sessions.jsonl.</div><div class="ad">+ </div><div class="ad">+ These composed-runtime checks are unit tests with controlled inputs; m-11 manually runs the same unit tests against live agents for integration, rather than maintaining a separate integration-test suite.</div><div class="ad">+ </div><div class="ad">+ The composed caller check verifies that jev selects the newest Jev model from the table by default, and that a configuration-file default overrides it, through both public entrypoints.</div><div class="ad">+ </div><div class="ad">+ General log writes remain through the shared sc-observability logger and its rotation/deletion policy; sc-agent introduces no general-log retention rule while switching session storage to SQLite.</div><div class="ad">+ </div><div class="ad">+ Expose separate SessionLogReader and Database wheel objects. The reader offers read-only query with bound values and expected versions, plus typed session-by-id/run-by-id decoding of schema-owned projections. It has no execute/upgrade/cache method; cache stays on Run&#x27;s writer port. Database.open uses the Run&#x27;s resolved repository context and existing controls. register_schema(owner, version, ddl, upgrades=...) delegates catalog/version handling and ordered tool steps to m-24; new stores install current DDL directly, no path means typed refusal/no mutation, and no old-version reader is added. Each step and its version update are atomic. SQL/table/version data belongs in the Python tool package.</div><div class="ad">+ </div><div class="ad">+ The root&#x27;s successful-completion path records run end only after the consumer has committed its derived records. Error/cancel cleanup does not create an end marker; the typed completion outcome is explicit at the shared lifecycle boundary, including Python typed-error returns. All public methods keep the shared tagged-result error contract; no new error type or exception path.</div><div class="ad">+ </div><div class="ad">+ Proposed Python call shape (each returned tagged result is checked before continuing):</div><div class="ad">+ ```python</div><div class="ad">+ opened = Database.open(run)</div><div class="ad">+ if not opened.ok:</div><div class="ad">+     return opened</div><div class="ad">+ db = opened.value</div><div class="ad">+ registered = db.register_schema(</div><div class="ad">+     owner=&quot;judge-jev&quot;, version=&quot;0.2.0&quot;,</div><div class="ad">+     ddl=[Statement(&quot;CREATE TABLE quality_results (run_id TEXT NOT NULL REFERENCES runs(run_id), session_id TEXT, score REAL, explanation TEXT)&quot;, [])],</div><div class="ad">+     upgrades=[UpgradeStep(&quot;0.1.0&quot;, &quot;0.2.0&quot;, [</div><div class="ad">+         Statement(&quot;ALTER TABLE quality_results ADD COLUMN explanation TEXT&quot;, [])</div><div class="ad">+     ])],</div><div class="ad">+ )</div><div class="ad">+ if not registered.ok:</div><div class="ad">+     return registered</div><div class="ad">+ # execute/query use this tool&#x27;s current schema; the adapter updates schema_versions.</div><div class="ad">+ ```</div><div class="ad">+ These example versions belong to the tool, not the core. Before 1.0, tools use explicit forward steps; no implicit drop/recreate fallback. Readers inspect only current converted rows; they never parse an older schema. ANC-002 remains true, ANC-003 is not triggered because no compatibility reader is introduced. The core&#x27;s registration has no upgrade steps before 1.0. m-24 owns the generic registration implementation; this binding only marshals typed inputs/results.</div></div>
+  </details>
+</section>
