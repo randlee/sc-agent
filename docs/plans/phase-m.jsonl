@@ -3,4 +3,6 @@
 {"sprint": "m-13", "depends_on": ["m-19"]}
 {"sprint": "m-14", "depends_on": ["m-13"]}
 {"sprint": "m-15", "depends_on": ["m-14"]}
+{"sprint": "m-16", "depends_on": ["m-14"]}
+{"sprint": "m-18", "depends_on": ["m-14"]}
 {"sprint": "m-17", "depends_on": ["m-15"]}

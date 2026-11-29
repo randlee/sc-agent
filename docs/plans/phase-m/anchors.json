@@ -379,12 +379,23 @@
           "item": "agt-m-11",
           "reason": "This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-17",
+          "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.",
+          "replaced": false
         }
       ],
       "exclude": [
         {
           "item": "agt-m-11",
           "reason": "This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API."
+        },
+        {
+          "item": "agt-m-17",
+          "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
         }
       ]
     },
@@ -625,6 +636,34 @@
           "item": "agt-m-8",
           "reason": "This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-13",
+          "reason": "m-13 relocates existing data definitions without adding or changing function signatures; m-21 owns the shared parameter-group contract changes.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-14",
+          "reason": "m-14 relocates existing helpers and traits with the same signatures; m-21 owns changed shared signatures and grouped call context.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-15",
+          "reason": "m-15 relocates the existing config values and injected key resolver without changing signatures; m-22 owns changed configuration call contracts.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-17",
+          "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -643,6 +682,22 @@
         {
           "item": "agt-m-8",
           "reason": "This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1."
+        },
+        {
+          "item": "agt-m-13",
+          "reason": "m-13 relocates existing data definitions without adding or changing function signatures; m-21 owns the shared parameter-group contract changes."
+        },
+        {
+          "item": "agt-m-14",
+          "reason": "m-14 relocates existing helpers and traits with the same signatures; m-21 owns changed shared signatures and grouped call context."
+        },
+        {
+          "item": "agt-m-15",
+          "reason": "m-15 relocates the existing config values and injected key resolver without changing signatures; m-22 owns changed configuration call contracts."
+        },
+        {
+          "item": "agt-m-17",
+          "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
         }
       ]
     },
@@ -721,6 +776,19 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-2"
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-15",
+          "reason": "m-15 preserves every model row and resolution rule while relocating them; m-22 owns adding configured rows to the model table.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-m-15",
+          "reason": "m-15 preserves every model row and resolution rule while relocating them; m-22 owns adding configured rows to the model table."
         }
       ]
     },
@@ -860,6 +928,13 @@
           "item": "agt-m-10",
           "reason": "This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-19",
+          "reason": "m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -870,6 +945,10 @@
         {
           "item": "agt-m-10",
           "reason": "This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation."
+        },
+        {
+          "item": "agt-m-19",
+          "reason": "m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations."
         }
       ]
     },
@@ -979,6 +1058,13 @@
           "item": "agt-m-2",
           "reason": "This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-17",
+          "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -993,6 +1079,10 @@
         {
           "item": "agt-m-2",
           "reason": "This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity."
+        },
+        {
+          "item": "agt-m-17",
+          "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
         }
       ]
     },
@@ -1509,6 +1599,13 @@
           "item": "agt-m-2",
           "reason": "This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-17",
+          "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -1543,6 +1640,10 @@
         {
           "item": "agt-m-2",
           "reason": "This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record."
+        },
+        {
+          "item": "agt-m-17",
+          "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
         }
       ]
     },
@@ -2165,6 +2266,13 @@
           "item": "agt-m-11",
           "reason": "This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-15",
+          "reason": "m-15 moves the seeded rows unchanged, which the anchor scope excludes; m-22 owns configurable provider/model additions and overrides.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2183,6 +2291,10 @@
         {
           "item": "agt-m-11",
           "reason": "This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior."
+        },
+        {
+          "item": "agt-m-15",
+          "reason": "m-15 moves the seeded rows unchanged, which the anchor scope excludes; m-22 owns configurable provider/model additions and overrides."
         }
       ]
     },
@@ -2447,6 +2559,13 @@
           "item": "agt-m-6",
           "reason": "This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-14",
+          "reason": "m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2461,6 +2580,10 @@
         {
           "item": "agt-m-6",
           "reason": "This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs."
+        },
+        {
+          "item": "agt-m-14",
+          "reason": "m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content."
         }
       ]
     },
@@ -2608,6 +2731,13 @@
           "item": "agt-m-6",
           "reason": "This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-13",
+          "reason": "m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2634,6 +2764,10 @@
         {
           "item": "agt-m-6",
           "reason": "This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract."
+        },
+        {
+          "item": "agt-m-13",
+          "reason": "m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023."
         }
       ]
     },
@@ -3125,6 +3259,13 @@
           "item": "agt-m-10",
           "reason": "This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-17",
+          "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -3143,6 +3284,10 @@
         {
           "item": "agt-m-10",
           "reason": "This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers."
+        },
+        {
+          "item": "agt-m-17",
+          "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
         }
       ]
     },
@@ -3457,6 +3602,19 @@
             "plan_questions": "agt-r144.1",
             "dev_questions": null
           }
+        },
+        {
+          "at": "2026-11-29T00:33:41+00:00",
+          "event": "excluded",
+          "item": "agt-m-15",
+          "reason": "m-15 moves the injected key resolver without changing key lookup or provider selection; m-22 owns changed provider/credential binding and m-25 its send-path integration.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-m-15",
+          "reason": "m-15 moves the injected key resolver without changing key lookup or provider selection; m-22 owns changed provider/credential binding and m-25 its send-path integration."
         }
       ]
     },

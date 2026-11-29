@@ -145,6 +145,7 @@ Deterministic check to pair with the development gate: test: default_logger(name
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-11`: This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API.
+- `agt-m-17`: m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup.
 
 Beads: anchor `agt-2mm1`, plan questions `agt-2mm1.1`, dev questions `agt-2mm1.2`
 
@@ -211,6 +212,10 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-10`: m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.
 - `agt-m-11`: This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.
 - `agt-m-8`: This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.
+- `agt-m-13`: m-13 relocates existing data definitions without adding or changing function signatures; m-21 owns the shared parameter-group contract changes.
+- `agt-m-14`: m-14 relocates existing helpers and traits with the same signatures; m-21 owns changed shared signatures and grouped call context.
+- `agt-m-15`: m-15 relocates the existing config values and injected key resolver without changing signatures; m-22 owns changed configuration call contracts.
+- `agt-m-17`: m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.
 
 Beads: anchor `agt-jorx`, plan questions `agt-jorx.1`, dev questions `agt-jorx.2`
 
@@ -231,6 +236,9 @@ Summary: C10 The sc-agent model table must accept extra model rows from c
 Scope: adds or changes the model table or model configuration in sc-agent
 
 Deterministic check to pair with the development gate: test: a config file with an extra model row makes `decidr models` list it, and a send with that id resolves
+
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-m-15`: m-15 preserves every model row and resolution rule while relocating them; m-22 owns adding configured rows to the model table.
 
 Beads: anchor `agt-1quf`, plan questions `agt-1quf.1`, dev questions `agt-1quf.2`
 
@@ -255,6 +263,7 @@ Deterministic check to pair with the development gate: a duplicate-code scan (e.
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-8`: This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.
 - `agt-m-10`: This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.
+- `agt-m-19`: m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations.
 
 Beads: anchor `agt-43sg`, plan questions `agt-43sg.1`, dev questions `agt-43sg.2`
 
@@ -280,6 +289,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-7`: no sprint in phase m carries this anchor; listed for the owner
 - `agt-m-1`: This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity.
 - `agt-m-2`: This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.
+- `agt-m-17`: m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.
 
 Beads: anchor `agt-sa4v`, plan questions `agt-sa4v.1`, dev questions `agt-sa4v.2`
 
@@ -381,6 +391,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-3`: agt-m-3 moves only sc-agent logging and digest code and changes no REQ, NFR, or ADR records for derivative tools; derivative-record edits are not assigned to agt-m-3.
 - `agt-m-1`: This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.
 - `agt-m-2`: This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.
+- `agt-m-17`: m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.
 
 Beads: anchor `agt-fokq`, plan questions `agt-fokq.1`, dev questions `agt-fokq.2`
 
@@ -541,6 +552,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-4`: m-4 moves the API-shape implementations and adds no model row, local-model URL or model id; agt-m-7 carries local-model configuration.
 - `agt-m-10`: This sprint consumes fixed Selected/config interfaces and changes no provider/model seeds, configuration rows or overlay rules; m-2 implements those.
 - `agt-m-11`: This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior.
+- `agt-m-15`: m-15 moves the seeded rows unchanged, which the anchor scope excludes; m-22 owns configurable provider/model additions and overrides.
 
 Beads: anchor `agt-czru`, plan questions `agt-czru.1`, dev questions `agt-czru.2`
 
@@ -609,6 +621,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-2`: This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation.
 - `agt-m-8`: This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.
 - `agt-m-6`: This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.
+- `agt-m-14`: m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content.
 
 Beads: anchor `agt-3fwl`, plan questions `agt-3fwl.1`, dev questions `agt-3fwl.2`
 
@@ -635,6 +648,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-10`: This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.
 - `agt-m-2`: This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.
 - `agt-m-6`: This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.
+- `agt-m-13`: m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023.
 
 Beads: anchor `agt-lw7b`, plan questions `agt-lw7b.1`, dev questions `agt-lw7b.2`
 
@@ -747,6 +761,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-1`: This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.
 - `agt-m-8`: This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.
 - `agt-m-10`: This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.
+- `agt-m-17`: m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.
 
 Beads: anchor `agt-yz3r`, plan questions `agt-yz3r.1`, dev questions `agt-yz3r.2`
 
@@ -807,6 +822,9 @@ Said by Rand Lee, phase-m planning session; Rand 2026-11-28 08:29, approved 09:1
 Summary: API key goes only to its own provider
 
 Scope: adds or changes which API key is sent with a request to a provider, how a provider's key is configured or looked up, or moves a model to another provider
+
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-m-15`: m-15 moves the injected key resolver without changing key lookup or provider selection; m-22 owns changed provider/credential binding and m-25 its send-path integration.
 
 Beads: anchor `agt-r144`, plan questions `agt-r144.1`, dev questions `None`
 
