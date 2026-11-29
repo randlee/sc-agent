@@ -565,6 +565,19 @@ mod tests {
             } => (category, action),
         }
     }
+    fn assert_lock_error(e: &Error, message_part: &str) {
+        assert_eq!(id(e), "log.sqlite_lock");
+        assert_eq!(
+            contract(e),
+            ("log", "Fix the named input or provider response.")
+        );
+        assert!(
+            message(e).contains(message_part),
+            "expected {:?} in {:?}",
+            message_part,
+            message(e)
+        );
+    }
     fn scalar(rows: Vec<Vec<Value>>) -> Result<Value, &'static str> {
         rows.into_iter()
             .next()
@@ -795,7 +808,8 @@ mod tests {
         };
         let expiring = ctx(&never, base + Duration::from_secs(20), &now, &wait);
         let result = db.execute_batch(&[stmt("INSERT INTO t VALUES(1)", vec![])], &expiring);
-        assert_eq!(result.err().as_ref().map(id), Some("log.sqlite_lock"));
+        let error = result.err().ok_or("expected lock expiry")?;
+        assert_lock_error(&error, "SQLite operation deadline reached");
         let clean = ctx(&never, base + Duration::from_secs(20), &fixed, &wait);
         assert_eq!(
             scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &clean)?),
@@ -879,16 +893,10 @@ mod tests {
                     .err()
                     .ok_or("expected lock refusal")?
             };
-            assert_eq!(
-                id(&failure),
-                if cancel {
-                    "decision.cancelled"
-                } else {
-                    "log.sqlite_lock"
-                }
-            );
-            if !cancel {
-                assert!(message(&failure).contains("database is locked"));
+            if cancel {
+                assert_eq!(id(&failure), "decision.cancelled");
+            } else {
+                assert_lock_error(&failure, "database is locked");
             }
             drop(held.into_inner());
             fs::remove_file(file)?;
@@ -1183,12 +1191,7 @@ mod tests {
                 };
                 if expire {
                     let e = result.err().ok_or("expected expiry")?;
-                    assert_eq!(id(&e), "log.sqlite_lock");
-                    assert_eq!(
-                        contract(&e),
-                        ("log", "Fix the named input or provider response.")
-                    );
-                    assert!(message(&e).contains("locked"));
+                    assert_lock_error(&e, "locked");
                 } else {
                     result?;
                 }
@@ -1294,8 +1297,7 @@ mod tests {
                 };
                 if expire {
                     let e = result.err().ok_or("expected expiry")?;
-                    assert_eq!(id(&e), "log.sqlite_lock");
-                    assert!(message(&e).contains("locked"));
+                    assert_lock_error(&e, "locked");
                 } else {
                     result?;
                 }
@@ -1352,16 +1354,7 @@ mod tests {
             .register_schema(&spec, &context)
             .err()
             .ok_or("expiry accepted")?;
-        assert_eq!(id(&err), "log.sqlite_lock");
-        assert_eq!(
-            contract(&err),
-            ("log", "Fix the named input or provider response.")
-        );
-        assert!(
-            message(&err).contains("SQLite operation deadline reached"),
-            "{}",
-            message(&err)
-        );
+        assert_lock_error(&err, "SQLite operation deadline reached");
         assert_eq!(
             scalar(db.query(
                 &stmt(
@@ -1442,8 +1435,7 @@ mod tests {
             };
             let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
             let e = Db::open(&file, &ctx).err().ok_or("expected timeout")?;
-            assert_eq!(id(&e), "log.sqlite_lock");
-            assert!(message(&e).contains("locked"));
+            assert_lock_error(&e, "locked");
             assert_eq!(waited.get(), !crossing_before_wait);
         }
         Ok(())
@@ -1502,8 +1494,7 @@ mod tests {
                 _ => db.execute_batch(&[stmt("INSERT INTO t VALUES(2)", vec![])], &ctx),
             };
             let e = outcome.err().ok_or("expected nested expiry")?;
-            assert_eq!(id(&e), "log.sqlite_lock");
-            assert!(message(&e).contains("locked"), "{}", message(&e));
+            assert_lock_error(&e, "locked");
             assert!(db.conn.is_autocommit());
         }
         Ok(())
