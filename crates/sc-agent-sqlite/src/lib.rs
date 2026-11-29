@@ -309,7 +309,7 @@ impl Db {
     /// Returns a typed error on cancellation, deadline expiry, a wait-callback
     /// error, invalid parameter values (`log.sqlite_value`), SQLite failure,
     /// a row-returning statement, a statement that ends the transaction, or one SQLite disallows
-    /// or ignores within a transaction.
+    /// within a transaction.
     pub fn execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error> {
         let count = std::cell::Cell::new(0);
         self.atomic(ctx, |conn, ctx, end| {
