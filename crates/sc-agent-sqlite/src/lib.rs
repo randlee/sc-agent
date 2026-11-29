@@ -285,7 +285,8 @@ impl Db {
         })?;
         Ok(db)
     }
-    /// Execute one statement and return the affected row count.
+    /// Execute one statement and return the affected row count, which is meaningful only for
+    /// `INSERT`, `UPDATE`, and `DELETE` statements.
     ///
     /// # Errors
     ///
