@@ -1,8 +1,9 @@
 pub mod support;
 use sc_agent::{
-    AnthropicCompat, Cancel, DEFAULT_SYSTEM_PROMPT, Decision, Jev, Llm, LlmRequest, OpenAiCompat,
-    Options, Route, Runner, result,
+    AnthropicCompat, Cancel, DEFAULT_SYSTEM_PROMPT, Decision, Jev, Llm, OpenAiCompat, Options,
+    Route, Runner, result,
 };
+use sc_agent_schema::LlmRequest;
 use serde_json::{Value, json};
 use std::cell::Cell;
 use support::*;

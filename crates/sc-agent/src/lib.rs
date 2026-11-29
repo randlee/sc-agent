@@ -1,3 +1,4 @@
+use sc_agent_schema::{Answer, DecisionRequest, DecisionResult, LlmRequest};
 use sc_config::{ConfigError, EnvSource, FileSource, Layers, Resolved, Source, ValueSource};
 use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
 use serde::{
@@ -947,35 +948,6 @@ fn resolve(
     }
     Err(last.unwrap_or_else(|| error("types.unknown_short_name", &options.model)))
 }
-#[derive(Debug, Deserialize, Serialize)]
-pub struct Bounds {
-    pub top: f64,
-    pub bottom: f64,
-    pub left: f64,
-    pub right: f64,
-}
-#[derive(Debug, Deserialize, Serialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
-pub enum Answer {
-    Choice {
-        choice: String,
-        confidence: f64,
-        probabilities: BTreeMap<String, f64>,
-    },
-    Score {
-        score: f64,
-        confidence: f64,
-        legend: Prompts,
-        probabilities: BTreeMap<String, f64>,
-    },
-    Noul {
-        noul: f64,
-    },
-    Box {
-        r#box: Option<Bounds>,
-        confidence: Option<f64>,
-    },
-}
 pub fn schema(request: &Value, response: &Value) -> Result<(), Error> {
     fn check_shape(value: &Value, shape: &Value, path: &str) -> Result<(), Error> {
         if let Some(values) = shape.get("enum").and_then(Value::as_array)
@@ -1128,14 +1100,6 @@ fn answer_schema(question: &Value) -> Value {
     }
     let required = fields.keys().cloned().collect::<Vec<_>>();
     json!({"type":"object","properties":fields,"required":required,"additionalProperties":false})
-}
-pub type DecisionRequest = Value;
-pub type DecisionResult = Value;
-#[derive(Debug)]
-pub struct LlmRequest {
-    pub system: Option<String>,
-    pub messages: Value,
-    pub schema: Option<Value>,
 }
 pub trait Decision {
     fn decide(&self, req: &DecisionRequest) -> Result<DecisionResult, Error>;
