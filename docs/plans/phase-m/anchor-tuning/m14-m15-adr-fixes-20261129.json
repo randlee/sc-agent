@@ -1,0 +1,192 @@
+{
+  "consumer": "ai-lead and m14/m15 qa1-f1 verification",
+  "observed_defect": "Missing ADR-SAG-0019 on the two governing lists",
+  "feature": "record-only QA fixes",
+  "deletion_condition": "Supersede on future governing-list revision; retain commit as correction evidence",
+  "changes": [
+    {
+      "id": "agt-m-14",
+      "metadata_before": {
+        "adrs": [
+          "ADR-SAG-0001",
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-14-types",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 4,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-types/src/lib.rs",
+          "crates/sc-agent/src/lib.rs",
+          "crates/decidr/src/main.rs",
+          "crates/sc-agent-py/src/lib.rs",
+          "crates/sitr/src/main.rs",
+          "crates/sc-treesitter/src/lib.rs",
+          "crates/sc-agent/tests/config_and_values.rs",
+          "crates/sc-agent/tests/holdoff.rs",
+          "crates/sc-agent/tests/records.rs",
+          "crates/sc-agent/tests/sending.rs",
+          "crates/sc-agent/tests/support/mod.rs",
+          "crates/sc-agent/tests/wires.rs",
+          "crates/sc-agent-types/Cargo.toml"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-13-schema",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0010",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017",
+          "REQ-SAG-0901"
+        ],
+        "sprint": "m-14",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-types",
+        "worktree": "../sc-agent-worktrees/sprint/m-14-types"
+      },
+      "metadata_after": {
+        "adrs": [
+          "ADR-SAG-0001",
+          "ADR-SAG-0004",
+          "ADR-SAG-0019"
+        ],
+        "branch": "sprint/m-14-types",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 4,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-types/src/lib.rs",
+          "crates/sc-agent/src/lib.rs",
+          "crates/decidr/src/main.rs",
+          "crates/sc-agent-py/src/lib.rs",
+          "crates/sitr/src/main.rs",
+          "crates/sc-treesitter/src/lib.rs",
+          "crates/sc-agent/tests/config_and_values.rs",
+          "crates/sc-agent/tests/holdoff.rs",
+          "crates/sc-agent/tests/records.rs",
+          "crates/sc-agent/tests/sending.rs",
+          "crates/sc-agent/tests/support/mod.rs",
+          "crates/sc-agent/tests/wires.rs",
+          "crates/sc-agent-types/Cargo.toml"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-13-schema",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0010",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017",
+          "REQ-SAG-0901"
+        ],
+        "sprint": "m-14",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-types",
+        "worktree": "../sc-agent-worktrees/sprint/m-14-types"
+      },
+      "instruction_fields_unchanged": true
+    },
+    {
+      "id": "agt-m-15",
+      "metadata_before": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0020"
+        ],
+        "branch": "sprint/m-15-config",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 5,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-config/src/lib.rs",
+          "crates/sc-agent/src/lib.rs",
+          "crates/decidr/src/main.rs",
+          "crates/decidr/tests/cli.rs",
+          "crates/sc-agent-py/src/lib.rs",
+          "crates/sc-agent/tests/config_and_values.rs",
+          "crates/sc-agent/tests/sending.rs",
+          "crates/sc-agent/tests/support/mod.rs",
+          "crates/sc-agent/tests/wires.rs",
+          "crates/sc-agent-config/Cargo.toml"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-14-types",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0013",
+          "REQ-SAG-0016",
+          "REQ-SAG-0019",
+          "REQ-SAG-0020",
+          "REQ-SAG-0021",
+          "REQ-SAG-0102",
+          "REQ-SAG-0103",
+          "REQ-SAG-0401",
+          "REQ-SAG-0702",
+          "REQ-SAG-0801"
+        ],
+        "sprint": "m-15",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-config",
+        "worktree": "../sc-agent-worktrees/sprint/m-15-config"
+      },
+      "metadata_after": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0020",
+          "ADR-SAG-0019"
+        ],
+        "branch": "sprint/m-15-config",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 5,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-config/src/lib.rs",
+          "crates/sc-agent/src/lib.rs",
+          "crates/decidr/src/main.rs",
+          "crates/decidr/tests/cli.rs",
+          "crates/sc-agent-py/src/lib.rs",
+          "crates/sc-agent/tests/config_and_values.rs",
+          "crates/sc-agent/tests/sending.rs",
+          "crates/sc-agent/tests/support/mod.rs",
+          "crates/sc-agent/tests/wires.rs",
+          "crates/sc-agent-config/Cargo.toml"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-14-types",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0013",
+          "REQ-SAG-0016",
+          "REQ-SAG-0019",
+          "REQ-SAG-0020",
+          "REQ-SAG-0021",
+          "REQ-SAG-0102",
+          "REQ-SAG-0103",
+          "REQ-SAG-0401",
+          "REQ-SAG-0702",
+          "REQ-SAG-0801"
+        ],
+        "sprint": "m-15",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-config",
+        "worktree": "../sc-agent-worktrees/sprint/m-15-config"
+      },
+      "instruction_fields_unchanged": true
+    }
+  ]
+}
