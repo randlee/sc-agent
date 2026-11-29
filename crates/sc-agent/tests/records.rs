@@ -169,10 +169,11 @@ fn adr_sag_0021_send_and_report_return_logger_failures() -> Test {
         .as_str()
         .ok_or("missing session id")?
         .to_owned();
-    let original =
-        sc_agent_types::result(sc_agent::log(&logger, "error", json!({})).map(|()| json!(null)));
+    let original = sc_agent_types::result(
+        sc_agent_log::log(&logger, "error", json!({})).map(|()| json!(null)),
+    );
     for session in [None, Some(session_id)] {
-        let failure = sc_agent::report(
+        let failure = sc_agent_log::report(
             &logger,
             Err(sc_agent_types::Error::Failure {
                 id: "test.failure",
@@ -366,7 +367,7 @@ fn session_write_failure_survives_later_flush_failure() -> Test {
     let logger = builder.build()?;
     let stub = Stub::new(vec![http(200, answer())])?;
     let logger = std::sync::Arc::new(logger);
-    let failure = sc_agent::report(
+    let failure = sc_agent_log::report(
         &logger,
         run(options(&root, &stub.url), &logger)?.send(&request()),
     );
@@ -412,7 +413,7 @@ fn injected_test_sink_receives_every_general_record_without_default_file() -> Te
         run.send(&request())
     }?;
     assert_eq!(stub.finish()?.len(), 1);
-    sc_agent::report(
+    sc_agent_log::report(
         &logger,
         Err(sc_agent_types::error("test.error", "controlled failure")),
     );
@@ -439,7 +440,7 @@ fn failed_calls_are_general_log_errors_without_session_rows() -> Test {
         http(200, answer()),
     ])?;
     let client = run(options(&root, &stub.url), &logger)?;
-    let failure = sc_agent::report(&logger, client.send(&request()));
+    let failure = sc_agent_log::report(&logger, client.send(&request()));
     assert_eq!(failure["error"]["id"], "http.auth");
     assert!(!root.0.join("sessions").exists());
     client.send(&request())?;

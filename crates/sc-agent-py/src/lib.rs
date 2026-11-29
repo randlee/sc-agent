@@ -86,7 +86,7 @@ fn logger_for(given: Option<&Bound<'_, PyAny>>, name: &str) -> Result<Arc<Logger
 fn respond_error(given: Option<&Bound<'_, PyAny>>, name: &str, original: Error) -> Value {
     match logger_for(given, name) {
         Ok(logger) => {
-            let value = sc_agent::report(&logger, Err(original));
+            let value = sc_agent_log::report(&logger, Err(original));
             finish(&logger, given.is_none_or(|value| value.is_none()), value)
         }
         Err(failure) => sc_agent_types::after_failure(
@@ -114,7 +114,7 @@ fn respond_value(
     match logger {
         Err(error) => sc_agent_types::result(Err(error)),
         Ok(logger) => {
-            let value = sc_agent::report(&logger, run(&logger));
+            let value = sc_agent_log::report(&logger, run(&logger));
             finish(&logger, owned, value)
         }
     }
@@ -329,7 +329,11 @@ impl PyRun {
         raw(
             py,
             match &self.0 {
-                Ok(run) => finish(run.logger(), false, sc_agent::report(run.logger(), f(run))),
+                Ok(run) => finish(
+                    run.logger(),
+                    false,
+                    sc_agent_log::report(run.logger(), f(run)),
+                ),
                 Err(e) => e.clone(),
             },
         )
@@ -533,7 +537,7 @@ fn models(py: Python<'_>) -> Py<PyAny> {
 #[pyfunction(signature=(*,general_log=None,tool="sitr"))]
 fn languages(py: Python<'_>, general_log: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
-        sc_agent::log(logger, "sitr.languages", json!({}))?;
+        sc_agent_log::log(logger, "sitr.languages", json!({}))?;
         Ok(sc_treesitter::languages())
     })
 }
@@ -546,7 +550,7 @@ fn queries(
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
         let value = sc_treesitter::queries(&text(language)?)?;
-        sc_agent::log(logger, "sitr.queries", json!({}))?;
+        sc_agent_log::log(logger, "sitr.queries", json!({}))?;
         Ok(value)
     })
 }
@@ -565,7 +569,7 @@ fn query(
             &text(source)?,
             &text(query)?,
         )?;
-        sc_agent::log(logger, "sitr.query", json!({}))?;
+        sc_agent_log::log(logger, "sitr.query", json!({}))?;
         Ok(value)
     })
 }
@@ -580,7 +584,7 @@ fn run(
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
         let value = sc_treesitter::predefined(&text(language)?, &text(name)?, &text(source)?)?;
-        sc_agent::log(logger, "sitr.run", json!({}))?;
+        sc_agent_log::log(logger, "sitr.run", json!({}))?;
         Ok(value)
     })
 }

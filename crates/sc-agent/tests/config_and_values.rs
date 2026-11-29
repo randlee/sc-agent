@@ -458,16 +458,16 @@ fn req_sag_0004_repository_identity_normalizes_origins_and_local_fallback() -> T
         "https://github.com:8443/randlee/sc-agent.git/",
     ] {
         assert_eq!(
-            sc_agent::repository_identity(Some(origin), "m5", std::path::Path::new("work"))?,
+            sc_agent_log::repository_identity(Some(origin), "m5", std::path::Path::new("work"))?,
             "github.com/randlee/sc-agent"
         );
     }
     assert_eq!(
-        sc_agent::repository_identity(None, "m5", std::path::Path::new("work"))?,
+        sc_agent_log::repository_identity(None, "m5", std::path::Path::new("work"))?,
         "local/m5/work"
     );
     assert!(
-        sc_agent::repository_identity(
+        sc_agent_log::repository_identity(
             Some("https://host/../escape"),
             "m5",
             std::path::Path::new("work")

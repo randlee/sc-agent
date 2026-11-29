@@ -111,7 +111,7 @@ fn main() {
             let value = if doctor {
                 sc_agent_types::result(outcome)
             } else {
-                sc_agent::report(&logger, outcome)
+                sc_agent_log::report(&logger, outcome)
             };
             sc_agent_types::after_failure(value, logger.shutdown(), "log.shutdown")
         }

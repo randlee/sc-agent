@@ -1228,9 +1228,6 @@ dependencies = [
 name = "sc-agent-log"
 version = "0.4.1"
 dependencies = [
- "sc-agent-config",
- "sc-agent-schema",
- "sc-agent-sqlite",
  "sc-agent-types",
  "sc-observability",
  "serde_json",

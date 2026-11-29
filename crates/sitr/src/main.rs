@@ -38,11 +38,11 @@ fn main() {
                         sc_treesitter::predefined(&language, &query, &source)?
                     }
                 };
-                sc_agent::log(&logger, "sitr.result", json!({"result":value}))?;
+                sc_agent_log::log(&logger, "sitr.result", json!({"result":value}))?;
                 Ok(value)
             })();
             let value = sc_agent_types::after_failure(
-                sc_agent::report(&logger, result),
+                sc_agent_log::report(&logger, result),
                 logger.flush(),
                 "log.flush",
             );

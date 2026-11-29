@@ -15,9 +15,6 @@ readme.workspace = true
 serde_json.workspace = true
 sc-observability.workspace = true
 sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
-sc-agent-config = { path = "../sc-agent-config", version = "0.4.1" }
-sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.4.1" }
-sc-agent-schema = { path = "../sc-agent-schema", version = "0.4.1" }
 
 [lints]
 workspace = true
