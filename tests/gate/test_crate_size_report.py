@@ -72,7 +72,7 @@ class CrateSizeReportTests(unittest.TestCase):
 
 class MaskRustTests(unittest.TestCase):
     def test_escaped_char_literals_do_not_hide_a_function(self):
-        for literal in (r"'\x41'", r"'\u{41}'", r"'\u{4_1}'", r"'\u{00_00_41}'", r"'\u{41_}'", r"'\n'", "'a'"):
+        for literal in (r"'\x41'", r"'\u{41}'", r"'\u{4_1}'", r"'\u{00_00_41}'", r"'\u{41_}'", r"'\u{000041_______}'", r"'\n'", "'a'"):
             text = "const C: [char; 2] = [" + literal + r",'\"'];" + "\npub fn hidden() {}\nconst S: &str = \"x\";\n"
             self.assertIn("fn hidden", mask_rust(text), literal)
 
