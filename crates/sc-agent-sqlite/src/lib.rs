@@ -229,8 +229,31 @@ fn run(
     end: Instant,
 ) -> Result<usize, OperationError> {
     check(ctx, end)?;
-    conn.execute(&s.sql, rusqlite::params_from_iter(params(s)?))
+    let mut statement = conn.prepare(&s.sql)?;
+    let values = params(s)?;
+    if statement.column_count() != 0 {
+        return Err(fail(
+            "log.sqlite",
+            "execute does not accept statements that return rows",
+        )
+        .into());
+    }
+    statement
+        .execute(rusqlite::params_from_iter(values))
         .map_err(OperationError::Sql)
+}
+fn transaction_statement<T>(
+    conn: &Connection,
+    operation: impl FnOnce() -> Result<T, OperationError>,
+) -> Result<T, OperationError> {
+    if conn.is_autocommit() {
+        return Err(fail("log.sqlite", "transaction ended before statement").into());
+    }
+    let value = operation()?;
+    if conn.is_autocommit() {
+        return Err(fail("log.sqlite", "transaction ended after statement").into());
+    }
+    Ok(value)
 }
 impl Db {
     /// Open a file database with WAL and foreign keys enabled.
@@ -380,7 +403,7 @@ impl Db {
     pub fn execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error> {
         self.atomic(ctx, |c, ctx, end| {
             for s in stmts {
-                run(c, s, ctx, end)?;
+                transaction_statement(c, || run(c, s, ctx, end))?;
             }
             Ok(())
         })
@@ -397,27 +420,29 @@ impl Db {
     ) -> Result<(), Error> {
         self.atomic(ctx, |c, ctx, end| {
             for s in spec.bootstrap {
-                run(c, s, ctx, end)?;
+                transaction_statement(c, || run(c, s, ctx, end))?;
             }
-            check(ctx, end)?;
-            let mut q = c.prepare(spec.read_version_sql)?;
-            let mut rows = q.query([spec.owner])?;
-            let first = rows.next()?;
-            let version = if let Some(r) = first {
-                let v: String = r
-                    .get(0)
-                    .map_err(|e| fail("log.sqlite_schema", format!("owner {}: {e}", spec.owner)))?;
-                if rows.next()?.is_some() {
-                    return Err(fail(
-                        "log.sqlite_schema",
-                        format!("owner {}: multiple schema version rows", spec.owner),
-                    )
-                    .into());
+            let version = transaction_statement(c, || {
+                check(ctx, end)?;
+                let mut q = c.prepare(spec.read_version_sql)?;
+                let mut rows = q.query([spec.owner])?;
+                let first = rows.next()?;
+                if let Some(r) = first {
+                    let v: String = r.get(0).map_err(|e| {
+                        fail("log.sqlite_schema", format!("owner {}: {e}", spec.owner))
+                    })?;
+                    if rows.next()?.is_some() {
+                        return Err(fail(
+                            "log.sqlite_schema",
+                            format!("owner {}: multiple schema version rows", spec.owner),
+                        )
+                        .into());
+                    }
+                    Ok(Some(v))
+                } else {
+                    Ok(None)
                 }
-                Some(v)
-            } else {
-                None
-            };
+            })?;
             if let Some(v) = version {
                 if v != spec.version {
                     return Err(fail(
@@ -432,13 +457,13 @@ impl Db {
                 return Ok(());
             }
             for s in spec.create {
-                run(c, s, ctx, end)?;
+                transaction_statement(c, || run(c, s, ctx, end))?;
             }
             let version_stmt = Statement {
                 sql: spec.write_version_sql.to_owned(),
                 params: vec![spec.owner.into(), spec.version.into()],
             };
-            if run(c, &version_stmt, ctx, end)? != 1 {
+            if transaction_statement(c, || run(c, &version_stmt, ctx, end))? != 1 {
                 return Err(fail(
                     "log.sqlite_schema",
                     format!(
@@ -1675,6 +1700,92 @@ mod tests {
         assert_eq!(
             scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &ctx)?),
             Ok(1.into())
+        );
+        Ok(())
+    }
+    #[test]
+    fn execute_refuses_returning_before_any_write() -> Result<(), Box<dyn std::error::Error>> {
+        let file = path();
+        let start = Instant::now();
+        let never = || false;
+        let now = || start;
+        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let context = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let mut db = Db::open(&file, &context)?;
+        db.execute(&stmt("CREATE TABLE t(v)", vec![]), &context)?;
+        let failure = db
+            .execute(
+                &stmt("INSERT INTO t VALUES(1),(2) RETURNING v", vec![]),
+                &context,
+            )
+            .err()
+            .ok_or("RETURNING accepted")?;
+        assert_eq!(id(&failure), "log.sqlite");
+        assert_eq!(
+            scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &context)?),
+            Ok(0.into())
+        );
+        Ok(())
+    }
+    #[test]
+    fn transaction_guards_refuse_before_later_work() -> Result<(), Box<dyn std::error::Error>> {
+        let file = path();
+        let start = Instant::now();
+        let never = || false;
+        let now = || start;
+        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let context = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let mut db = Db::open(&file, &context)?;
+        db.conn
+            .execute_batch("CREATE TABLE t(v); BEGIN IMMEDIATE")?;
+        assert_eq!(
+            db.execute(&stmt("INSERT INTO t VALUES(1)", vec![]), &context)
+                .err()
+                .as_ref()
+                .map(id),
+            Some("log.sqlite")
+        );
+        assert_eq!(
+            db.query(&stmt("SELECT * FROM t", vec![]), &context)
+                .err()
+                .as_ref()
+                .map(id),
+            Some("log.sqlite")
+        );
+        assert_eq!(
+            db.execute_batch(&[stmt("INSERT INTO t VALUES(2)", vec![])], &context)
+                .err()
+                .as_ref()
+                .map(id),
+            Some("log.sqlite")
+        );
+        let failure = transaction_statement(&db.conn, || {
+            db.conn.execute_batch("ROLLBACK")?;
+            Ok(())
+        });
+        assert!(matches!(
+            failure,
+            Err(OperationError::Agent(Error::Failure {
+                id: "log.sqlite",
+                ..
+            }))
+        ));
+        let called = Cell::new(false);
+        let failure = transaction_statement(&db.conn, || {
+            called.set(true);
+            Ok(())
+        });
+        assert!(matches!(
+            failure,
+            Err(OperationError::Agent(Error::Failure {
+                id: "log.sqlite",
+                ..
+            }))
+        ));
+        assert!(!called.get());
+        assert_eq!(
+            scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &context)?),
+            Ok(0.into())
         );
         Ok(())
     }
