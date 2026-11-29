@@ -551,6 +551,25 @@ mod tests {
                 "before [redacted] after"
             )
         );
+        let failure = perform_with(request("/v1", Some("topsecret"))?, |_, _, _| {
+            Err(Failure::Other(error(
+                "http.network",
+                "before topsecret after",
+            )))
+        });
+        let Err(failure) = failure else {
+            panic!("expected other failure")
+        };
+        assert!(matches!(failure, Failure::Other(_)));
+        assert_eq!(
+            failure_fields(&failure),
+            (
+                "http.network",
+                "network",
+                "Retry later.",
+                "before [redacted] after"
+            )
+        );
         Ok(())
     }
     #[test]
