@@ -20,6 +20,7 @@ Definitions: A busy response is a non-quota HTTP 429, 502 or 529. A send is one 
 
 - Retry Overloaded, RateLimited, ServerError, Timeout and Network failures; never retry Authentication or quota failures.
 
+- A request that receives a busy response MUST be resent unchanged.
 - A request whose send has a network failure MUST be resent unchanged, counting toward the same maximum number of sends.
 - The maximum number of sends per request MUST be a configurable maximum, 5 by default.
 - Every later send to the provider endpoint MUST wait until the endpoint's not-before time.
