@@ -251,9 +251,7 @@ jobs:
       - uses: actions/checkout@v4
 
       - name: Install Rust toolchain
-        uses: dtolnay/rust-toolchain@master
-        with:
-          toolchain: ${{ env.RUST_TOOLCHAIN }}
+        uses: ./.github/actions/setup-rust-toolchain
 
       # Generated Just integration (sc-lint docs installation). The runner has no
       # `just`, so this runs the `just setup` recipe's command, then the boundary
