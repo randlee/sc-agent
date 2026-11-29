@@ -494,15 +494,21 @@ fn req_sag_0702_two_workers_reach_controlled_keyring_before_either_is_released()
     enum Event {
         Arrived(std::thread::ThreadId),
         Done,
-        Watchdog,
     }
     let (arrivals, arrived) = mpsc::channel();
     let completion = arrivals.clone();
-    let watchdog_events = arrivals.clone();
     let (finished, watchdog_done) = mpsc::channel();
+    let phase = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let watchdog_phase = phase.clone();
     let watchdog = std::thread::spawn(move || {
         if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
-            let _ = watchdog_events.send(Event::Watchdog);
+            use std::io::Write;
+            let _ = writeln!(
+                std::io::stderr(),
+                "two_workers_reach_controlled_keyring watchdog fired; phase={}",
+                watchdog_phase.load(std::sync::atomic::Ordering::SeqCst)
+            );
+            std::process::abort();
         }
     });
     let (release, permits) = mpsc::channel();
@@ -540,13 +546,11 @@ fn req_sag_0702_two_workers_reach_controlled_keyring_before_either_is_released()
                         Event::Done => {
                             return Err("batch finished before both workers arrived".into());
                         }
-                        Event::Watchdog => return Err("keyring worker watchdog fired".into()),
                     }
                 }
                 Ok(workers)
             })();
-            let _ = finished.send(());
-            watchdog.join().map_err(|_| "watchdog panicked")?;
+            phase.store(1, std::sync::atomic::Ordering::SeqCst);
             if workers.is_ok() {
                 for _ in 0..2 {
                     release.send(())?;
@@ -554,6 +558,8 @@ fn req_sag_0702_two_workers_reach_controlled_keyring_before_either_is_released()
             }
             drop(release);
             let result = work.join().map_err(|_| "batch panicked")??;
+            let _ = finished.send(());
+            watchdog.join().map_err(|_| "watchdog panicked")?;
             Ok((result, workers))
         },
     )?;

@@ -1,4 +1,5 @@
 """Run rendered consumer modules against the just-installed sc-decidr wheel."""
+import faulthandler
 import importlib.resources
 import importlib.util
 import json
@@ -268,13 +269,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                         errors.append(exc)
                     finally:
                         events.put("done")
-                def watchdog():
-                    events.put("watchdog")
-                    release.set()
                 client._logger_lock = Guard()
                 threads = [threading.Thread(target=invoke) for _ in range(2)]
-                guard = threading.Timer(30, watchdog)
-                guard.start()
+                faulthandler.dump_traceback_later(30, exit=True)
                 try:
                     threads[0].start()
                     self.assertEqual(events.get(), "entered")
@@ -285,8 +282,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                     for thread in threads:
                         if thread.ident is not None:
                             thread.join()
-                    guard.cancel()
-                    guard.join()
+                    faulthandler.cancel_dump_traceback_later()
                 self.assertFalse(errors, errors)
                 self.assertEqual(calls, [(client.CLIENT_NAME, client.CLIENT_NAME)])
                 self.assertEqual(len(results), 2)

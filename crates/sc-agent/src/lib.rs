@@ -474,6 +474,35 @@ mod keyring_timeout_test {
     }
 
     #[test]
+    fn keyring_wait_zero_timeout_does_not_wait_for_reader() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let (release, reader_gate) = std::sync::mpsc::channel();
+        let watchdog_release = release.clone();
+        let (done, watchdog_done) = std::sync::mpsc::channel();
+        let watchdog = std::thread::spawn(move || {
+            if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
+                let _ = watchdog_release.send(());
+                true
+            } else {
+                false
+            }
+        });
+        let value = keyring_wait(
+            move || {
+                let _ = reader_gate.recv();
+                Ok("released".into())
+            },
+            Duration::ZERO,
+        );
+        let _ = release.send(());
+        let _ = done.send(());
+        let fired = watchdog.join().map_err(|_| "keyring watchdog panicked")?;
+        assert!(!fired, "keyring watchdog fired");
+        assert!(matches!(value, Err(KeyringError::Timeout)), "{value:?}");
+        Ok(())
+    }
+
+    #[test]
     fn reader_failure_keeps_read_error() -> Result<(), Box<dyn std::error::Error>> {
         let value = keyring_result(Ok(Err(keyring::Error::PlatformFailure(Box::new(
             std::io::Error::other("controlled refusal"),
@@ -1578,6 +1607,26 @@ pub mod route_tests {
                 Some(Duration::from_secs(30))
             );
         }
+        let tool = format!("m26-config-test-{}", std::process::id());
+        std::fs::write(
+            root.0.join(format!("{tool}.json")),
+            r#"{"model":"haiku","timeout_secs":37.0}"#,
+        )?;
+        let configured_run = Run::new(
+            RunArgs {
+                tool,
+                project: Some("test".into()),
+                agent_role: "test".into(),
+                config_dir: Some(root.0.clone()),
+                model: None,
+                timeout_secs: None,
+                ..Default::default()
+            },
+            Some(logger.clone()),
+            Arc::new(Cancel::default()),
+        )?;
+        assert_eq!(configured_run.options.model, "haiku");
+        assert_eq!(configured_run.options.timeout, Duration::from_secs(37));
         let defaults = options(&root, "http://127.0.0.1:1/v1");
         let configured = defaults.settings.get::<usize>("workers")?;
         let next = self::super::Run::from_options(
@@ -1766,6 +1815,20 @@ pub mod route_tests {
     #[test]
     fn cancel_signals_a_waiter_on_the_condition() -> Test {
         let cancel = Arc::new(Cancel::default());
+        let (done, watchdog_done) = std::sync::mpsc::channel();
+        let phase = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let watchdog_phase = Arc::clone(&phase);
+        let watchdog = std::thread::spawn(move || {
+            if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
+                use std::io::Write;
+                let _ = writeln!(
+                    std::io::stderr(),
+                    "cancel_signals_a_waiter_on_the_condition watchdog fired; phase={}",
+                    watchdog_phase.load(std::sync::atomic::Ordering::SeqCst)
+                );
+                std::process::abort();
+            }
+        });
         let (ready_tx, ready_rx) = std::sync::mpsc::channel();
         let waiter = Arc::clone(&cancel);
         let thread = std::thread::spawn(move || -> Result<(), String> {
@@ -1781,23 +1844,12 @@ pub mod route_tests {
             Ok(())
         });
         ready_rx.recv()?;
-        let (done, watchdog_done) = std::sync::mpsc::channel();
-        let watchdog_cancel = Arc::clone(&cancel);
-        let watchdog = std::thread::spawn(move || {
-            if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
-                if let Ok(mut state) = watchdog_cancel.state.lock() {
-                    *state = true;
-                }
-                watchdog_cancel.changed.notify_all();
-                true
-            } else {
-                false
-            }
-        });
+        phase.store(1, std::sync::atomic::Ordering::SeqCst);
         cancel.cancel();
+        phase.store(2, std::sync::atomic::Ordering::SeqCst);
         thread.join().map_err(|_| "waiter panicked")??;
         let _ = done.send(());
-        assert!(!watchdog.join().map_err(|_| "watchdog panicked")?);
+        watchdog.join().map_err(|_| "watchdog panicked")?;
         assert!(cancel.is_cancelled());
         Ok(())
     }

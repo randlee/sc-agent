@@ -142,6 +142,20 @@ fn simultaneous_followers_wait_for_one_deadline_without_serializing() -> Test {
     opts.settings.values["max_sends"] = json!(1);
     let mut client = run(opts, &logger)?;
     assert!(client.send(&request()).is_err());
+    let (finished, watchdog_done) = mpsc::channel();
+    let phase = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let watchdog_phase = phase.clone();
+    let watchdog = std::thread::spawn(move || {
+        if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
+            use std::io::Write;
+            let _ = writeln!(
+                std::io::stderr(),
+                "simultaneous_followers_wait_for_one_deadline_without_serializing watchdog fired; phase={}",
+                watchdog_phase.load(std::sync::atomic::Ordering::SeqCst)
+            );
+            std::process::abort();
+        }
+    });
     let released = Arc::new((Mutex::new(false), Condvar::new()));
     let release = released.clone();
     enum Event {
@@ -177,19 +191,6 @@ fn simultaneous_followers_wait_for_one_deadline_without_serializing() -> Test {
         .collect::<Vec<_>>();
     drop(client);
     drop(events);
-    let (finished, watchdog_done) = mpsc::channel();
-    let watchdog_release = released.clone();
-    let watchdog = std::thread::spawn(move || {
-        if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
-            if let Ok(mut flag) = watchdog_release.0.lock() {
-                *flag = true;
-            }
-            watchdog_release.1.notify_all();
-            true
-        } else {
-            false
-        }
-    });
     let arrivals = (|| -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
         for _ in 0..2 {
             match observed.recv()? {
@@ -201,12 +202,12 @@ fn simultaneous_followers_wait_for_one_deadline_without_serializing() -> Test {
     })();
     *released.0.lock().map_err(|_| "release flag poisoned")? = true;
     released.1.notify_all();
-    let _ = finished.send(());
-    let timed_out = watchdog.join().map_err(|_| "watchdog panicked")?;
+    phase.store(1, std::sync::atomic::Ordering::SeqCst);
     for worker in workers {
         worker.join().map_err(|_| "send worker panicked")??;
     }
-    assert!(!timed_out, "follower watchdog fired");
+    let _ = finished.send(());
+    watchdog.join().map_err(|_| "watchdog panicked")?;
     arrivals?;
     assert_eq!(stub.finish()?.len(), 3);
     logger.shutdown()?;
