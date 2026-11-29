@@ -42,7 +42,12 @@ def main():
     if not payload.get("ok"):
         print(json.dumps(payload), file=sys.stderr)
         return 1
-    for line in report(payload["data"]["crate_totals"], limits):
+    totals = {row["crate"]: dict(row) for row in payload["data"]["crate_totals"]}
+    for file in payload["data"]["files"]:
+        parts = Path(file["path"]).parts
+        if len(parts) == 4 and parts[0] == "crates" and parts[2:] == ("src", "constants.rs"):
+            totals[file["crate"]]["prod"] -= file["prod"]
+    for line in report(totals.values(), limits):
         print(line)
     return 0
 
