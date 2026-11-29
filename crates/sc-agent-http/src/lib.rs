@@ -45,6 +45,33 @@ fn redact(text: &str, key: Option<&str>) -> String {
         None => text.to_owned(),
     }
 }
+fn redact_header_name(name: &str, key: Option<&str>) -> String {
+    let Some(key) = key.filter(|key| !key.is_empty()) else {
+        return name.to_owned();
+    };
+    let mut redacted = String::with_capacity(name.len());
+    let mut copied = 0;
+    for (start, _) in name.char_indices() {
+        let end = start.saturating_add(key.len());
+        if start >= copied
+            && name
+                .get(start..end)
+                .is_some_and(|candidate| candidate.eq_ignore_ascii_case(key))
+        {
+            let Some(prefix) = name.get(copied..start) else {
+                return name.to_owned();
+            };
+            redacted.push_str(prefix);
+            redacted.push_str("[redacted]");
+            copied = end;
+        }
+    }
+    let Some(suffix) = name.get(copied..) else {
+        return name.to_owned();
+    };
+    redacted.push_str(suffix);
+    redacted
+}
 fn redact_failure(failure: Failure, key: Option<&str>) -> Failure {
     let (timeout, mut inner) = match failure {
         Failure::Timeout(e) => (true, e),
@@ -79,7 +106,7 @@ fn perform_with(
             Ok(mut reply) => {
                 reply.body = redact(&reply.body, key);
                 for (name, value) in &mut reply.headers {
-                    *name = redact(name, key);
+                    *name = redact_header_name(name, key);
                     *value = redact(value, key);
                 }
                 Ok(reply)
@@ -403,6 +430,21 @@ mod tests {
                 "before [redacted] after"
             )
         );
+        Ok(())
+    }
+    #[test]
+    fn echoed_header_name_is_redacted_ascii_case_insensitively() -> Result<(), Error> {
+        let reply = perform_with(request("/v1", Some("SkTopSecret"))?, |_, _, _| {
+            Ok(Reply {
+                status: 200,
+                headers: vec![("sktopsecret".into(), "echoed".into())],
+                body: "ok".into(),
+            })
+        })
+        .map_err(|failure| match failure {
+            Failure::Timeout(error) | Failure::Other(error) => error,
+        })?;
+        assert_eq!(reply.headers, vec![("[redacted]".into(), "echoed".into())]);
         Ok(())
     }
     #[test]
