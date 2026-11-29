@@ -297,11 +297,16 @@ impl Db {
                 "connection already has an active transaction",
             ));
         }
+        let guard = TransactionGuard {
+            conn: &mut self.conn,
+            active: false,
+        };
+        guard.conn.authorizer(Some(authorize)).map_err(sqlite)?;
         let end = deadline(ctx);
         let mut last = None;
         loop {
             check_last(ctx, end, last.as_ref())?;
-            match run(&self.conn, stmt, ctx, end) {
+            match run(guard.conn, stmt, ctx, end) {
                 Ok(n) => return Ok(n),
                 Err(OperationError::Sql(e)) if locked(&e) => {
                     wait(ctx, end, &e)?;
@@ -327,12 +332,17 @@ impl Db {
             ));
         }
         let vals = params(stmt)?;
+        let guard = TransactionGuard {
+            conn: &mut self.conn,
+            active: false,
+        };
+        guard.conn.authorizer(Some(authorize)).map_err(sqlite)?;
         let end = deadline(ctx);
         let mut last = None;
         loop {
             check_last(ctx, end, last.as_ref())?;
             let result = (|| -> Result<Vec<Vec<Value>>, OperationError> {
-                let mut q = self.conn.prepare(&stmt.sql)?;
+                let mut q = guard.conn.prepare(&stmt.sql)?;
                 if !q.readonly() {
                     return Err(fail("log.sqlite", "query requires a read-only statement").into());
                 }
@@ -1464,7 +1474,9 @@ mod tests {
             };
             let never = || false;
             let wait = |_| {
-                waited.set(true);
+                if waited.replace(true) {
+                    return Err(fail("decision.cancelled", "unexpected repeated wait"));
+                }
                 Ok(())
             };
             let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
@@ -1633,5 +1645,37 @@ mod tests {
         assert!(message(&combined).contains("caller cancelled"));
         assert!(message(&combined).contains("controlled busy"));
         assert!(message(&combined).contains("controlled rollback"));
+    }
+    #[test]
+    fn standalone_execute_and_query_refuse_transaction_control()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let file = path();
+        let start = Instant::now();
+        let never = || false;
+        let now = || start;
+        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let mut db = Db::open(&file, &ctx)?;
+        db.execute(&stmt("CREATE TABLE t(v)", vec![]), &ctx)?;
+        for sql in ["BEGIN", "COMMIT", "SAVEPOINT x"] {
+            let err = db
+                .execute(&stmt(sql, vec![]), &ctx)
+                .err()
+                .ok_or("execute accepted transaction control")?;
+            assert_eq!(id(&err), "log.sqlite");
+            assert!(db.conn.is_autocommit());
+            let err = db
+                .query(&stmt(sql, vec![]), &ctx)
+                .err()
+                .ok_or("query accepted transaction control")?;
+            assert_eq!(id(&err), "log.sqlite");
+            assert!(db.conn.is_autocommit());
+        }
+        db.execute(&stmt("INSERT INTO t VALUES(1)", vec![]), &ctx)?;
+        assert_eq!(
+            scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &ctx)?),
+            Ok(1.into())
+        );
+        Ok(())
     }
 }
