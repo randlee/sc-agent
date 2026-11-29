@@ -96,6 +96,19 @@ fn check(ctx: &Context<'_>, end: Instant) -> Result<(), Error> {
     }
     Ok(())
 }
+fn with_last(failure: Error, last: Option<&rusqlite::Error>) -> Error {
+    match last {
+        Some(last) => detail(failure, last),
+        None => failure,
+    }
+}
+fn check_last(
+    ctx: &Context<'_>,
+    end: Instant,
+    last: Option<&rusqlite::Error>,
+) -> Result<(), Error> {
+    check(ctx, end).map_err(|e| with_last(e, last))
+}
 fn locked(e: &rusqlite::Error) -> bool {
     matches!(e, rusqlite::Error::SqliteFailure(x, _) if matches!(x.code, ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked))
 }
@@ -238,12 +251,7 @@ impl Db {
         let db = Self { conn };
         let mut last = None;
         loop {
-            if let Err(e) = check(ctx, end) {
-                return Err(match &last {
-                    Some(last) => detail(e, last),
-                    None => e,
-                });
-            }
+            check_last(ctx, end, last.as_ref())?;
             let result = (|| -> Result<(), OperationError> {
                 db.conn.pragma_update(None, "foreign_keys", "ON")?;
                 let fk: i64 = db.conn.query_row("PRAGMA foreign_keys", [], |r| r.get(0))?;
@@ -292,12 +300,7 @@ impl Db {
         let end = deadline(ctx);
         let mut last = None;
         loop {
-            if let Err(e) = check(ctx, end) {
-                return Err(match &last {
-                    Some(last) => detail(e, last),
-                    None => e,
-                });
-            }
+            check_last(ctx, end, last.as_ref())?;
             match run(&self.conn, stmt, ctx, end) {
                 Ok(n) => return Ok(n),
                 Err(OperationError::Sql(e)) if locked(&e) => {
@@ -306,10 +309,7 @@ impl Db {
                 }
                 Err(e) => {
                     let e = e.into_error();
-                    return Err(match &last {
-                        Some(last) => detail(e, last),
-                        None => e,
-                    });
+                    return Err(with_last(e, last.as_ref()));
                 }
             }
         }
@@ -330,12 +330,7 @@ impl Db {
         let end = deadline(ctx);
         let mut last = None;
         loop {
-            if let Err(e) = check(ctx, end) {
-                return Err(match &last {
-                    Some(last) => detail(e, last),
-                    None => e,
-                });
-            }
+            check_last(ctx, end, last.as_ref())?;
             let result = (|| -> Result<Vec<Vec<Value>>, OperationError> {
                 let mut q = self.conn.prepare(&stmt.sql)?;
                 if !q.readonly() {
@@ -362,10 +357,7 @@ impl Db {
                 }
                 Err(e) => {
                     let e = e.into_error();
-                    return Err(match &last {
-                        Some(last) => detail(e, last),
-                        None => e,
-                    });
+                    return Err(with_last(e, last.as_ref()));
                 }
             }
         }
@@ -463,12 +455,7 @@ impl Db {
         let end = deadline(ctx);
         let mut last = None;
         loop {
-            if let Err(e) = check(ctx, end) {
-                return Err(match &last {
-                    Some(last) => detail(e, last),
-                    None => e,
-                });
-            }
+            check_last(ctx, end, last.as_ref())?;
             match self.conn.execute_batch("BEGIN IMMEDIATE") {
                 Ok(()) => {}
                 Err(e) if locked(&e) => {
@@ -508,7 +495,10 @@ impl Db {
                         && let Err(r) = guard.conn.execute_batch("ROLLBACK")
                     {
                         guard.active = false;
-                        return Err(detail(e.into_error(), format!("rollback failed: {r}")));
+                        return Err(detail(
+                            with_last(e.into_error(), last.as_ref()),
+                            format!("rollback failed: {r}"),
+                        ));
                     }
                     guard.active = false;
                     match e {
@@ -518,10 +508,7 @@ impl Db {
                         }
                         e => {
                             let e = e.into_error();
-                            return Err(match &last {
-                                Some(last) => detail(e, last),
-                                None => e,
-                            });
+                            return Err(with_last(e, last.as_ref()));
                         }
                     }
                 }
@@ -1626,5 +1613,25 @@ mod tests {
         );
         assert!(message(&e).contains("cancelled"));
         Ok(())
+    }
+    #[test]
+    fn rollback_failure_keeps_prior_error_and_last_lock_detail() {
+        let last = rusqlite::Error::SqliteFailure(
+            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
+            Some("controlled busy".into()),
+        );
+        let original = fail("decision.cancelled", "caller cancelled");
+        let combined = detail(
+            with_last(original, Some(&last)),
+            "rollback failed: controlled rollback",
+        );
+        assert_eq!(id(&combined), "decision.cancelled");
+        assert_eq!(
+            contract(&combined),
+            ("cancelled", "Fix the named input or provider response.")
+        );
+        assert!(message(&combined).contains("caller cancelled"));
+        assert!(message(&combined).contains("controlled busy"));
+        assert!(message(&combined).contains("controlled rollback"));
     }
 }
