@@ -344,10 +344,6 @@
       },
       "dependencies": [
         {
-          "id": "agt-m-13.group-sanity",
-          "type": "blocks"
-        },
-        {
           "id": "agt-m-14.group-sanity",
           "type": "blocks"
         },
@@ -477,7 +473,232 @@
   "verification": {
     "structural_plan": "8 sprints valid",
     "raptor": "41 records, 0 issues",
-    "plan_gates": "running; native results will be appended without rewriting verdicts"
+    "plan_gates": {
+      "denominator": "34 active anchors x 5 complete changed sprint items = 170 native cells, including excluded and not-applicable; no retries or input shortening",
+      "items": {
+        "agt-m-16": {
+          "native_summary": {
+            "counts": {
+              "underspecified": 3,
+              "satisfied": 2,
+              "not_applicable": 22,
+              "excluded": 7
+            },
+            "failing": [
+              "ANC-008",
+              "ANC-025",
+              "ANC-030"
+            ],
+            "leaning_counts": {
+              "not_applicable": 22,
+              "satisfied": 5
+            },
+            "unstable": [],
+            "errors": [],
+            "excluded": [
+              {
+                "anchor_id": "ANC-002",
+                "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+              },
+              {
+                "anchor_id": "ANC-004",
+                "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+              },
+              {
+                "anchor_id": "ANC-010",
+                "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+              },
+              {
+                "anchor_id": "ANC-015",
+                "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+              },
+              {
+                "anchor_id": "ANC-026",
+                "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+              },
+              {
+                "anchor_id": "ANC-031",
+                "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+              },
+              {
+                "anchor_id": "ANC-032",
+                "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+              }
+            ],
+            "pass": false
+          },
+          "run": "docs/plans/phase-m/anchor-runs/plan-20261129T050354Z-agt-m-16.json",
+          "input_sha256": "8304f35596a6e2573a6a831a0482897cf38040e4dd3befdb1520d602bbb43788"
+        },
+        "agt-m-17": {
+          "native_summary": {
+            "counts": {
+              "underspecified": 1,
+              "satisfied": 4,
+              "not_applicable": 24,
+              "excluded": 5
+            },
+            "failing": [
+              "ANC-025"
+            ],
+            "leaning_counts": {
+              "not_addressed": 1,
+              "not_applicable": 24,
+              "satisfied": 4
+            },
+            "unstable": [],
+            "errors": [],
+            "excluded": [
+              {
+                "anchor_id": "ANC-005",
+                "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+              },
+              {
+                "anchor_id": "ANC-008",
+                "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+              },
+              {
+                "anchor_id": "ANC-011",
+                "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+              },
+              {
+                "anchor_id": "ANC-015",
+                "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+              },
+              {
+                "anchor_id": "ANC-031",
+                "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+              }
+            ],
+            "pass": false
+          },
+          "run": "docs/plans/phase-m/anchor-runs/plan-20261129T050403Z-agt-m-17.json",
+          "input_sha256": "256f8b83bafcc8f7f50880509255a2bd0c8c338c2c93ad4178b38c2965b56e0d"
+        },
+        "agt-m-20": {
+          "native_summary": {
+            "counts": {
+              "underspecified": 9,
+              "satisfied": 7,
+              "not_applicable": 18
+            },
+            "failing": [
+              "ANC-008",
+              "ANC-009",
+              "ANC-010",
+              "ANC-015",
+              "ANC-021",
+              "ANC-022",
+              "ANC-029",
+              "ANC-031",
+              "ANC-033"
+            ],
+            "leaning_counts": {
+              "not_addressed": 5,
+              "not_applicable": 20,
+              "satisfied": 9
+            },
+            "unstable": [
+              "ANC-009",
+              "ANC-031"
+            ],
+            "errors": [],
+            "excluded": [],
+            "pass": false
+          },
+          "run": "docs/plans/phase-m/anchor-runs/plan-20261129T050541Z-agt-m-20.json",
+          "input_sha256": "77b78cff1c556747d9e3a555bb590db51f148e1dde969756f575c3a27583b579"
+        },
+        "agt-m-21": {
+          "native_summary": {
+            "counts": {
+              "contradicted": 1,
+              "not_addressed": 3,
+              "underspecified": 14,
+              "satisfied": 2,
+              "not_applicable": 14
+            },
+            "failing": [
+              "ANC-030",
+              "ANC-013",
+              "ANC-021",
+              "ANC-023",
+              "ANC-002",
+              "ANC-003",
+              "ANC-008",
+              "ANC-009",
+              "ANC-010",
+              "ANC-011",
+              "ANC-012",
+              "ANC-015",
+              "ANC-022",
+              "ANC-025",
+              "ANC-026",
+              "ANC-027",
+              "ANC-031",
+              "ANC-034"
+            ],
+            "leaning_counts": {
+              "contradicted": 1,
+              "not_addressed": 7,
+              "not_applicable": 20,
+              "satisfied": 5,
+              "underspecified": 1
+            },
+            "unstable": [
+              "ANC-008",
+              "ANC-022"
+            ],
+            "errors": [],
+            "excluded": [],
+            "pass": false
+          },
+          "run": "docs/plans/phase-m/anchor-runs/plan-20261129T050640Z-agt-m-21.json",
+          "input_sha256": "6ab9580d57aa2697ee651c0c6e89ef039b43e2533e8bab6ca6ea0b2f3618a306"
+        },
+        "agt-m-24": {
+          "native_summary": {
+            "counts": {
+              "not_addressed": 1,
+              "underspecified": 14,
+              "satisfied": 7,
+              "not_applicable": 12
+            },
+            "failing": [
+              "ANC-021",
+              "ANC-005",
+              "ANC-008",
+              "ANC-010",
+              "ANC-015",
+              "ANC-016",
+              "ANC-018",
+              "ANC-020",
+              "ANC-024",
+              "ANC-025",
+              "ANC-026",
+              "ANC-027",
+              "ANC-029",
+              "ANC-032",
+              "ANC-033"
+            ],
+            "leaning_counts": {
+              "not_addressed": 5,
+              "not_applicable": 14,
+              "satisfied": 13,
+              "underspecified": 2
+            },
+            "unstable": [],
+            "errors": [],
+            "excluded": [],
+            "pass": false
+          },
+          "run": "docs/plans/phase-m/anchor-runs/plan-20261129T050418Z-agt-m-24.json",
+          "input_sha256": "a7087b27ee6c546a3bcf3e0cf55d444d785ba24b7a35ee64b94b244930018946"
+        }
+      },
+      "disposition": "Native failures remain failures. m16 ANC008 repeats the prior unresolved parameter-group uncertainty; ANC025 on m16/m17 concerns boundary metadata, not schema crate contents, and is a scope-screen candidate. Future m20/m21/m24 retain their full behavior-review prerequisite; this approved port change is not claimed as a full planning-gate PASS or permission to dispatch. No anchor statement/scope/question or exclusion changed in this transaction."
+    },
+    "independent_check": "arch-hexide checked exact three approved replacements, live five-bead fields, four-method port, 8-row index/DAG and sole m14 direct sprint blocker at e69589d2; no additional scoped drift observed."
   },
   "limitations": "Planning changes only; no runtime implementation or dispatch approval claimed."
 }
