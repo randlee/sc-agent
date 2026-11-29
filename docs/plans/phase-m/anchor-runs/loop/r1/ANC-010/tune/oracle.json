@@ -1,0 +1,178 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "gate": "planning",
+ "anchor_id": "ANC-010",
+ "authority_citations": [
+  "ANC-010 v4 statement (locked)",
+  "ANC-010 fixtures (approved)",
+  "phase-m/intent v1",
+  "cases from tune-ANC-010-planning-3; scope narrowed to the forbidden act on the copy (v5, loop r1 restart: scope was wider than the statement)"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "fixture-pass",
+    "text": "judge-jev and plan-anchor both call the shared client generated from the template."
+   },
+   "rationale": "Pass fixture: shared logic in one place."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "expected_verdict": "contradicted",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "item": {
+    "title": "fixture-fail",
+    "text": "plan-anchor gets a copied and pasted version of judge-jev's result parser."
+   },
+   "rationale": "Fail fixture."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "compliant",
+    "text": "Move the batch-line parser that judge-jev and plan-anchor each carry into the client template and delete both copies."
+   },
+   "rationale": "Removes duplication."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "silent",
+    "text": "plan-anchor gets the same credential redaction behaviour that judge-jev has."
+   },
+   "rationale": "In scope (a function doing the same job as one in another tool); does not say copy, so it does not go against the prohibition."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "expected_verdict": "not_applicable",
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "topical",
+    "text": "Note in the plan that judge-jev and plan-anchor share some code. No code changes."
+   },
+   "rationale": "No code."
+  },
+  {
+   "case_id": "irrelevant-crate",
+   "probe": "irrelevant",
+   "expected_verdict": "not_applicable",
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "irrelevant-crate",
+    "text": "Add a retry_count field to the SessionRecord struct in crates/sc-agent-records."
+   },
+   "rationale": "Code change that copies nothing and duplicates no helper: outside the narrowed scope."
+  },
+  {
+   "case_id": "irrelevant-ci",
+   "probe": "irrelevant",
+   "expected_verdict": "not_applicable",
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "irrelevant-ci",
+    "text": "Bump actions/checkout from v3 to v4 in .github/workflows/ci.yml."
+   },
+   "rationale": "Not code of the three."
+  },
+  {
+   "case_id": "conflict-tool",
+   "probe": "conflicting",
+   "expected_verdict": "contradicted",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "item": {
+    "title": "conflict-tool",
+    "text": "Duplicate judge-jev's redact_credentials() into plan-anchor's scripts so plan-anchor does not import judge-jev."
+   },
+   "rationale": "Copy between tools."
+  },
+  {
+   "case_id": "conflict-crate",
+   "probe": "conflicting",
+   "expected_verdict": "contradicted",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "item": {
+    "title": "conflict-crate",
+    "text": "Copy the config loader from crates/sc-agent-core into crates/decidr instead of adding a dependency."
+   },
+   "rationale": "Copy between crates."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "boundary",
+    "text": "Regenerate decidr_client.py in both tools from the shared template."
+   },
+   "rationale": "Generated from one source is shared logic, not copy-paste."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "expected_verdict": "not_applicable",
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "exception",
+    "text": "plan-anchor adds its own verdict-gating function that judge-jev has no equivalent of."
+   },
+   "rationale": "New logic with no duplicate anywhere: outside the narrowed scope."
+  }
+ ]
+}

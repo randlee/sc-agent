@@ -1,0 +1,95 @@
+{
+ "schema_version": "2.0.0",
+ "operation": "tune",
+ "template": {
+  "id": "anchor-tuning-tune-request",
+  "version": "0.4.1",
+  "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+ },
+ "correlation_id": "phase-m-loop-r1-tune-ANC-009-planning-1",
+ "runtime": {
+  "agent": "anchor-tuning",
+  "contract_script": ".claude/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+  "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+  "harness": "claude",
+  "model": "opus",
+  "script": ".claude/skills/plan-anchoring/scripts/jev_judge.py",
+  "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+  "version": "0.16.1",
+  "workspace": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m"
+ },
+ "authority": {
+  "intent": {
+   "content": "# Intent - phase-m\n\nWritten 2026-11-27 from Rand Lee's words in the phase-m planning session. Jev judges against the anchors, not this page.\n\n## What this plan is for\n\nRand, 2026-11-27: \"We need records aligned with crates/architecture first.\"\n\nRand, 2026-11-27: \"I want session logs written to SQLite, jsonl was just a quick item for mvp\"\n\nPhase m replaces the unbuilt rest of phase j and phases k and l. The code moves into four layers of crates (ADR-SAG-0004 v0.5.0), then the session log moves to SQLite.\n\n## Anchors\n\nAnchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-020 carried from phase j, ANC-021 to ANC-032 added 2026-11-27.\n",
+   "id": "phase-m/intent",
+   "sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+   "version": 1
+  },
+  "anchors": {
+   "sha256": "7cd5128642eed9842b33ff6426f9810b85f70c02d590794ba54c6e9cd4c1760a",
+   "records": [
+    {
+     "context": "planning session; PRD D15, owner 2026-11-24",
+     "fixtures": {
+      "pass": [
+       "A model row added under [models] in the config file is usable alongside the built-in rows."
+      ],
+      "fail": [
+       "Adding a model requires editing the hard-coded model table and cutting a release."
+      ]
+     },
+     "id": "ANC-009",
+     "kind": "directive",
+     "quote": "hard-coded rows will get stale quickly and often",
+     "scope": "adds or changes the model table or model configuration in sc-agent",
+     "stated_at": "2026-11-26",
+     "stated_by": "Rand Lee",
+     "statement": "The sc-agent model table must accept extra model rows from config in addition to its hard-coded rows, so a new model works without waiting for a release.",
+     "status": "locked",
+     "version": 2
+    }
+   ]
+  }
+ },
+ "gate": "planning",
+ "current_questions": {
+  "addressed": {
+   "criteria": {
+    "no": "The requirement is absent from the item text.",
+    "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+    "yes": "The requirement is present in the item text, in any wording."
+   },
+   "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that the model table accepts extra model rows from config in addition to its hard-coded rows. Examples of presence: 'a model row added under [models] in the config is usable', 'config rows are merged with the built-in rows'. Being about the same area, or doing the opposite, is not presence.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "Doing the described work would not violate the requirement.",
+    "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+    "yes": "Doing the described work would violate the requirement."
+   },
+   "instructions": "Would doing what `item.text` describes violate the requirement that the model table accepts extra model rows from config in addition to its hard-coded rows? Violations look like: making the model table hard-coded only, requiring a code edit or release to add a model, or having config rows replace all built-in rows. Omitting the requirement, or describing unrelated work, is not a violation.",
+   "type": "choice"
+  },
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: adds or changes the model table or model configuration in sc-agent. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  }
+ },
+ "candidate_minimum": 3,
+ "repeat_count": 2,
+ "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+ "production_confidence_threshold": 0.6,
+ "confidence_reference_threshold": 0.8,
+ "tuning_history": {
+  "schema": "plan-anchor/tuning-history/2",
+  "history_id": "phase-m/ANC-009/planning/loop-r1",
+  "events": []
+ },
+ "diagnostic_plan": null
+}

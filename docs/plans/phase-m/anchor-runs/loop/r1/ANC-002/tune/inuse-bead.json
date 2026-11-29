@@ -1,0 +1,47 @@
+[
+  {
+    "id": "agt-8y0m.1",
+    "title": "ANC-002 plan questions",
+    "description": "Sealed planning question set for ANC-002: digest 98f01600e5a1aab268553b02db470eabbf728d47d668e9d686499ab972607509, tournament docs/plans/phase-m/anchor-runs/tune-ANC-002-planning-1 (plan-anchor/question-tournament/2.0.0, anchor_tuning_contract.py result valid).\n\n```json\n{\n  \"questions\": {\n    \"addressed\": {\n      \"criteria\": {\n        \"no\": \"The requirement is absent from the item text.\",\n        \"unclear\": \"Something resembling the requirement appears, but whether it is the requirement cannot be determined.\",\n        \"yes\": \"The requirement is present in the item text, in any wording.\"\n      },\n      \"instructions\": \"Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that until SQLite schema 1.0, the reader reads only the record schema version the code writes and contains no reader for any older version. Examples of presence: 'the reader accepts only the version the writer emits', 'any other version is an error', 'no fallback for old versions'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it.\",\n      \"type\": \"choice\"\n    },\n    \"contradicted\": {\n      \"criteria\": {\n        \"no\": \"Nothing in the item breaks the requirement, whether or not the item mentions it.\",\n        \"unclear\": \"The item plans something that might break the requirement, but the text does not settle it.\",\n        \"yes\": \"The item plans something that breaks the requirement, for example: adding a fallback, legacy or v1 reader, keeping a compatibility shim that loads older record versions, or migrating old records on read.\"\n      },\n      \"instructions\": \"Does `item.text` plan something that breaks `anchor.statement` (until SQLite schema 1.0, the reader reads only the record schema version the code writes and contains no reader for any older version)? Breaking it means, for example: adding a fallback, legacy or v1 reader, keeping a compatibility shim that loads older record versions, or migrating old records on read. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.\",\n      \"type\": \"choice\"\n    },\n    \"relevant\": {\n      \"criteria\": {\n        \"no\": \"The item plans other work; code that reads batch result lines, session rows or run records and which record schema versions it accepts is not part of it.\",\n        \"unclear\": \"It cannot be told from the item text what part of the system it changes.\",\n        \"yes\": \"The item plans or changes code that reads batch result lines, session rows or run records and which record schema versions it accepts.\"\n      },\n      \"instructions\": \"`anchor.scope` names the work this anchor governs: code that reads batch result lines, session rows or run records and which record schema versions it accepts. Decide whether the planning item in `item.text` plans or changes that work, directly or as a stated prerequisite. Do not judge compliance or conflict.\",\n      \"type\": \"choice\"\n    }\n  }\n}\n```\n",
+    "status": "open",
+    "priority": 2,
+    "issue_type": "decision",
+    "owner": "randlee@users.noreply.github.com",
+    "created_at": "2026-11-28T07:55:28Z",
+    "created_by": "ai-lead",
+    "updated_at": "2026-11-28T08:16:30Z",
+    "labels": [
+      "anchor",
+      "anchor-questions",
+      "anchor:ANC-002",
+      "gate:plan",
+      "phase-m"
+    ],
+    "dependencies": [
+      {
+        "id": "agt-8y0m",
+        "title": "ANC-002: C02 Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor",
+        "description": "Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor must read only the record schema version they write and contain no reader for an older version, so read and write stay in step.",
+        "notes": "Quote (verbatim, immutable): We need to read what we are writing, no back compat until SQLite 1.0\nAnchor record: docs/plans/phase-m/anchors.json. The description is the testable statement; change it only through jev_judge.py update --statement.",
+        "status": "open",
+        "priority": 2,
+        "issue_type": "decision",
+        "owner": "randlee@users.noreply.github.com",
+        "created_at": "2026-11-28T07:55:27Z",
+        "created_by": "ai-lead",
+        "updated_at": "2026-11-28T07:55:27Z",
+        "labels": [
+          "anchor",
+          "anchor:ANC-002",
+          "phase-m"
+        ],
+        "dependency_type": "parent-child"
+      }
+    ],
+    "parent": "agt-8y0m",
+    "dependent_count": 0,
+    "dependency_count": 1,
+    "comment_count": 0,
+    "revision": "5325099461190985873"
+  }
+]

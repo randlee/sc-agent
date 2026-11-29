@@ -22,7 +22,7 @@ Definitions:
 
 - An error value is the `error` object that the CLI, the Python binding, session rows and result lines carry. It has at least an `id`, a `message` and an `action`, and may carry more fields.
 - The typed fields of an error value are:
-  - `category`, the error category that REQ-SAG-0017 assigns, always set;
+  - `category`, the error category that REQ-SAG-0017 assigns;
   - `attempts`, the sends made with the first included, set when the error follows a send.
 
 **MUST statements:**
@@ -73,4 +73,3 @@ Owner ruling (2026-11-21), Rand Lee: "Extra fields are fine, make sure adr doesn
 - REQ-SAG-0007
 - REQ-SAG-0017
 - REQ-SAG-0601
-- REQ-SAG-0602

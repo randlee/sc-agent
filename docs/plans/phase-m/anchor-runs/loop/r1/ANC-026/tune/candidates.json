@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-026",
+ "bundles": [
+  {
+   "bundle_id": "canon",
+   "roles": {
+    "relevant": "canon",
+    "addressed": "inuse",
+    "contradicted": "inuse"
+   }
+  }
+ ],
+ "candidates": {
+  "relevant": {
+   "canon": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or edits CREATE TABLE, ALTER TABLE or CREATE INDEX SQL, or a migration file, in any crate; adds or changes a core table (e.g. sessions, responses) or its SQL in crates/sc-agent-schema; adds SQLite storage code (e.g. sc-agent-sqlite) that creates or alters tables. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or edits CREATE TABLE, ALTER TABLE or CREATE INDEX SQL, or a migration file, in any crate; adds or changes a core table (e.g. sessions, responses) or its SQL in crates/sc-agent-schema; adds SQLite storage code (e.g. sc-agent-sqlite) that creates or alters tables. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or edits CREATE TABLE, ALTER TABLE or CREATE INDEX SQL, or a migration file, in any crate; adds or changes a core table (e.g. sessions, responses) or its SQL in crates/sc-agent-schema; adds SQLite storage code (e.g. sc-agent-sqlite) that creates or alters tables. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "inuse": {
+    "criteria": {
+     "no": "The item does not say the SQL is in sc-agent-schema, or puts it elsewhere.",
+     "unclear": "The item hints at a location for the SQL that cannot be resolved.",
+     "yes": "The item says the table SQL is defined in sc-agent-schema, or used from there."
+    },
+    "instructions": "Does `item.text` place the table SQL it works on in sc-agent-schema? The requirement is that every core table's SQL (CREATE TABLE, ALTER TABLE, CREATE INDEX, migrations) is defined in sc-agent-schema and nowhere else. Present: the item adds that SQL in sc-agent-schema, or its other code uses SQL constants from sc-agent-schema instead of its own. Not present: the item does not say where the SQL is defined, or defines it elsewhere.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "The item does not say the SQL is in sc-agent-schema, or puts it elsewhere.",
+     "unclear": "The item hints at a location for the SQL that cannot be resolved.",
+     "yes": "The item says the table SQL is defined in sc-agent-schema, or used from there."
+    },
+    "instructions": "Does `item.text` place the table SQL it works on in sc-agent-schema? The requirement is that every core table's SQL (CREATE TABLE, ALTER TABLE, CREATE INDEX, migrations) is defined in sc-agent-schema and nowhere else. Present: the item adds that SQL in sc-agent-schema, or its other code uses SQL constants from sc-agent-schema instead of its own. Not present: the item does not say where the SQL is defined, or defines it elsewhere. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "The item does not say the SQL is in sc-agent-schema, or puts it elsewhere.",
+     "unclear": "The item hints at a location for the SQL that cannot be resolved.",
+     "yes": "The item says the table SQL is defined in sc-agent-schema, or used from there."
+    },
+    "instructions": "Does `item.text` place the table SQL it works on in sc-agent-schema? The requirement is that every core table's SQL (CREATE TABLE, ALTER TABLE, CREATE INDEX, migrations) is defined in sc-agent-schema and nowhere else. Present: the item adds that SQL in sc-agent-schema, or its other code uses SQL constants from sc-agent-schema instead of its own. Not present: the item does not say where the SQL is defined, or defines it elsewhere. Judge only what the item text says.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "inuse": {
+    "criteria": {
+     "no": "No core table SQL is placed outside sc-agent-schema. Not naming the SQL's crate is silence and is no.",
+     "unclear": "The item names a crate for the SQL, but whether it is sc-agent-schema cannot be told.",
+     "yes": "Core table SQL is placed outside sc-agent-schema."
+    },
+    "instructions": "Does `item.text` violate the rule that every core table's SQL is defined in sc-agent-schema and nowhere else? Violation: a crate other than sc-agent-schema (for example sc-agent-sqlite, including its migrations folder) contains its own CREATE TABLE, ALTER TABLE or CREATE INDEX for a core table. Silence and unrelated work are not violations; calling sc-agent-schema's SQL is not a violation. Silence is not a contradiction: an item that adds a migration, an index or a column but does not name the crate where the SQL goes, or never says where the SQL is defined, is no.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "No core table SQL is placed outside sc-agent-schema. Not naming the SQL's crate is silence and is no.",
+     "unclear": "The item names a crate for the SQL, but whether it is sc-agent-schema cannot be told.",
+     "yes": "Core table SQL is placed outside sc-agent-schema."
+    },
+    "instructions": "Does `item.text` violate the rule that every core table's SQL is defined in sc-agent-schema and nowhere else? Violation: a crate other than sc-agent-schema (for example sc-agent-sqlite, including its migrations folder) contains its own CREATE TABLE, ALTER TABLE or CREATE INDEX for a core table. Silence and unrelated work are not violations; calling sc-agent-schema's SQL is not a violation. Silence is not a contradiction: an item that adds a migration, an index or a column but does not name the crate where the SQL goes, or never says where the SQL is defined, is no. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "No core table SQL is placed outside sc-agent-schema. Not naming the SQL's crate is silence and is no.",
+     "unclear": "The item names a crate for the SQL, but whether it is sc-agent-schema cannot be told.",
+     "yes": "Core table SQL is placed outside sc-agent-schema."
+    },
+    "instructions": "Does `item.text` violate the rule that every core table's SQL is defined in sc-agent-schema and nowhere else? Violation: a crate other than sc-agent-schema (for example sc-agent-sqlite, including its migrations folder) contains its own CREATE TABLE, ALTER TABLE or CREATE INDEX for a core table. Silence and unrelated work are not violations; calling sc-agent-schema's SQL is not a violation. Silence is not a contradiction: an item that adds a migration, an index or a column but does not name the crate where the SQL goes, or never says where the SQL is defined, is no. Judge only what the item text says.",
+    "type": "choice"
+   }
+  }
+ }
+}

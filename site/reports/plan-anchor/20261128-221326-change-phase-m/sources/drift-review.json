@@ -1,0 +1,31 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-28",
+  "compared": "The two recorded gate-fix batches from e8a017c9 through ea7d7947; existing per-batch drift reviews and fresh 16-cell diagnosis.",
+  "not_reviewed": "Implementation and record correctness; independent architect screening of unresolved gate cells remains pending.",
+  "findings": [],
+  "acceptable_choices": [
+    {
+      "location": "agt-m-6 / ANC-002",
+      "note": "Fresh diagnostic weakly suggests an explicit current-written-schema rule for non-resume readers (omitted 0.59; evidence complete_clause 0.26). Existing clauses delete backward readers. Architect must screen; no further edit applied."
+    },
+    {
+      "location": "agt-m-11 / ANC-030",
+      "note": "Diagnostic reports outside_scope 0.80, but evidence owner_elsewhere is only 0.26. No exclusion applied; consumer retry deletion versus retained tool-specific retries needs architect screening."
+    }
+  ],
+  "confirmations": [
+    {
+      "area": "Gate status",
+      "note": "FAIL: exact third full gate has 16/192 failing, 5 unstable, no errors or contradictions. Diagnostic subset results do not replace this gate. Editing stopped."
+    },
+    {
+      "area": "Authority",
+      "note": "No anchor wording, scope, fixture, quote, version or question changes. No ADR/REQ/NFR edits by these gate-fix batches. Recorded exclusion changes remain visible in anchor diffs; no new exclusions in diagnosis."
+    },
+    {
+      "area": "Structural validation",
+      "note": "Default validate-plan --phase m exited 0 at origin/integrate/phase-m 2f93871b, seven sprints. Graph depth 5 including skeleton, maximum width 3."
+    }
+  ]
+}

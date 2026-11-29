@@ -1,0 +1,51 @@
+[
+  {
+    "item_id": "agt-m-1-sc-agent-config",
+    "crate": "sc-agent-config",
+    "target_anchor": "ANC-001",
+    "item_file": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/items-dilution-m1/sc-agent-config.md",
+    "characters": 26060,
+    "sha256": "3f578fe038b8964e30347a63fe47018be0b31adcdcb7a12c8a2d9c1443543369",
+    "record_ids": [
+      "ADR-SAG-0020",
+      "REQ-SAG-0013",
+      "REQ-SAG-0019",
+      "REQ-SAG-0020",
+      "REQ-SAG-0021",
+      "REQ-SAG-0102",
+      "REQ-SAG-0103",
+      "REQ-SAG-0401",
+      "REQ-SAG-0801"
+    ],
+    "record_source": "trace-20261128T221624Z.raptor-1.json",
+    "source_plan_revision": "e394a7c4"
+  },
+  {
+    "item_id": "agt-m-1-sc-agent-sqlite",
+    "crate": "sc-agent-sqlite",
+    "target_anchor": "ANC-002",
+    "item_file": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/items-dilution-m1/sc-agent-sqlite.md",
+    "characters": 5321,
+    "sha256": "e2faf16b64d98eb48a911ba73ffa9779df35ac0ff49db8d00f33554537c65855",
+    "record_ids": [
+      "ADR-SAG-0002"
+    ],
+    "record_source": "trace-20261128T221624Z.raptor-1.json",
+    "source_plan_revision": "e394a7c4"
+  },
+  {
+    "item_id": "agt-m-1-sc-agent-log",
+    "crate": "sc-agent-log",
+    "target_anchor": "ANC-006",
+    "item_file": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/items-dilution-m1/sc-agent-log.md",
+    "characters": 5738,
+    "sha256": "e5a49ce72d0191cb65ef6261686a704d274e84b19a764ebeaa7b1e2946e6a850",
+    "record_ids": [
+      "REQ-SAG-0003",
+      "REQ-SAG-0005",
+      "REQ-SAG-0503"
+    ],
+    "record_source": "trace-20261128T221624Z.raptor-1.json",
+    "source_plan_revision": "e394a7c4"
+  }
+]

@@ -1,0 +1,1 @@
+Session rows are inserted through sc-agent-sqlite into the repository database, and sessions.jsonl is no longer written.

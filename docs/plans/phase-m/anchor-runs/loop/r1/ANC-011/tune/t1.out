@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "accepted": false,
+    "selected_bundle": null,
+    "decision": {
+      "status": "rejected",
+      "question_set_sha256": null,
+      "reason_code": "TOURNAMENT.SEMANTIC_REJECTED"
+    },
+    "tie_needs_choice": false,
+    "co_leaders": [],
+    "semantic_score": {
+      "exact_role_cells": 58,
+      "total_role_cells": 60,
+      "exact_semantic_verdicts": 18,
+      "total_semantic_verdicts": 20,
+      "stable_cases": 10,
+      "total_cases": 10,
+      "regressions": 0
+    },
+    "oracle_sha256": "c7eb0cfbbbfe946f126ad2cd629fbc5a5ef099bf42e0ed2612bf868f2afd14db",
+    "result_vars": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-011/tune/t1/result_vars.json",
+    "results": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-011/tune/t1/results.jsonl",
+    "calls": 40,
+    "failed_calls": [],
+    "retries": 0
+  }
+}

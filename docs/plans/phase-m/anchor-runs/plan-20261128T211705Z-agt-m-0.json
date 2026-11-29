@@ -1,0 +1,223 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T211705Z-agt-m-0",
+  "gate": "plan",
+  "created_at": "2026-11-28T21:17:05+00:00",
+  "anchors_path": "docs/plans/phase-m/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "agt-m-0",
+    "title": "",
+    "source": "docs/plans/phase-m/anchor-runs/items-e8a017c/agt-m-0.md",
+    "chars": 3708
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/tmp/sc-agent-s5-c1/diagnosis-extra.jsonl",
+      "sha256": "5517b4c1ed8e28e393e57dee8fe2b8c81f548cc6aff6dcfb00889687d9c0129a",
+      "ids": [
+        "why_case",
+        "why_cause"
+      ]
+    },
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/.sc/plan-anchor/triage/plan-questions.jsonl",
+      "sha256": "68180fbd2de8a3dee2421351672f9a321506af1f4bb19531c2c26d7d21c2c521",
+      "ids": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-026",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every core table's SQL is defined in `sc-agent-schema` and nowhere else.",
+      "quote": "SQLite schema is in sc-agent-schema.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27",
+      "anchor_version": 3,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "not_addressed",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "5d5f696b5ce4c97465db03dc9c00305ef6eea30adb9f54e0f79322474233fde8",
+      "near_threshold": true,
+      "confirmed": true,
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.13,
+          "probabilities": {
+            "no": 0.42,
+            "unclear": 0.17,
+            "yes": 0.41
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.01,
+            "yes": 0.1
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.5,
+          "probabilities": {
+            "no": 0.32,
+            "unclear": 0.01,
+            "yes": 0.67
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.68,
+          "probabilities": {
+            "conflict": 0.02,
+            "omitted": 0.04,
+            "other_owner": 0.21,
+            "outside_scope": 0.73,
+            "question_issue": 0.0,
+            "uncertain": 0.0,
+            "unclear": 0.0
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "choice": "no_scoped_work",
+          "confidence": 0.44,
+          "probabilities": {
+            "explicit_compliance": 0.18,
+            "explicit_violation": 0.02,
+            "missing_specifics": 0.25,
+            "no_scoped_work": 0.52,
+            "split_ownership": 0.0,
+            "uncertain": 0.02,
+            "vague_preservation": 0.01
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.0,
+            "yes": 0.03
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.7,
+          "probabilities": {
+            "no": 0.8,
+            "unclear": 0.08,
+            "yes": 0.12
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.5,
+          "probabilities": {
+            "no": 0.32,
+            "unclear": 0.01,
+            "yes": 0.67
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.96,
+            "unclear": 0.02,
+            "yes": 0.02
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.91,
+            "unclear": 0.0,
+            "yes": 0.09
+          }
+        }
+      },
+      "min_confidence": 0.13,
+      "explanation": "Jev was not confident (min confidence 0.13); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 2468,
+        "output_tokens": 281
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "yes",
+          "confidence": 0.5
+        },
+        {
+          "ask": "first",
+          "role": "compliance",
+          "question_id": "addressed",
+          "choice": "no",
+          "confidence": 0.13
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 2,
+      "item_chars_sent": 3708
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-026"
+    ],
+    "leaning_counts": {
+      "not_addressed": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

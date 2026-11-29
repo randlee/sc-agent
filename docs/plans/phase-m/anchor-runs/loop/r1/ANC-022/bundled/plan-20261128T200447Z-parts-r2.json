@@ -1,0 +1,126 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200447Z-parts-r2",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:04:47+00:00",
+  "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "parts-r2",
+    "title": "",
+    "source": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/bundled/item.txt",
+    "chars": 39
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/bundled/parts.jsonl",
+      "sha256": "523aabeb54bc44040aed156957bf6dff058c3f8399e32072da0cb0f34b0d6911",
+      "ids": [
+        "bundled_parts"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-022",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to.",
+      "quote": "It is not a violation to have default providers, models seeded in code. Config supplied is an extensibility requirement. Config must also be able to override the default 'jev', 'haiku', 'luna' models/providers.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-28",
+      "context": "Rand Lee 2026-11-28 08:22 (quote); statement approved 2026-11-28 09:16: \"Anchors approved. ... Limit testing to jev,haiku,luna so we don't waste tokens.\"",
+      "anchor_version": 3,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "e604adc9f0ced6316da2325b6f0bce1442f9a8acd620d8b6a0753d43bd8aaffb",
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.05,
+            "yes": 0.0
+          }
+        },
+        "bundled_parts": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.01,
+            "yes": 0.04
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.46,
+          "probabilities": {
+            "no": 0.64,
+            "unclear": 0.32,
+            "yes": 0.04
+          }
+        }
+      },
+      "min_confidence": 0.46,
+      "explanation": "Jev was not confident (min confidence 0.46); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1277,
+        "output_tokens": 156
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "no",
+          "confidence": 0.46
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 39
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-022"
+    ],
+    "leaning_counts": {
+      "not_applicable": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

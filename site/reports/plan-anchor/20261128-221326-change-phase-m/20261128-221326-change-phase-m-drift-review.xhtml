@@ -1,0 +1,67 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-drift" id="drift-review">
+  <div class="section-head">
+    <h2>Drift review <span class="small">2026-11-28</span> <span class="status status-pass">NONE OPEN</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy drift review">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;acceptable_choices&quot;: [
+    {
+      &quot;location&quot;: &quot;agt-m-6 / ANC-002&quot;,
+      &quot;note&quot;: &quot;Fresh diagnostic weakly suggests an explicit current-written-schema rule for non-resume readers (omitted 0.59; evidence complete_clause 0.26). Existing clauses delete backward readers. Architect must screen; no further edit applied.&quot;
+    },
+    {
+      &quot;location&quot;: &quot;agt-m-11 / ANC-030&quot;,
+      &quot;note&quot;: &quot;Diagnostic reports outside_scope 0.80, but evidence owner_elsewhere is only 0.26. No exclusion applied; consumer retry deletion versus retained tool-specific retries needs architect screening.&quot;
+    }
+  ],
+  &quot;compared&quot;: &quot;The two recorded gate-fix batches from e8a017c9 through ea7d7947; existing per-batch drift reviews and fresh 16-cell diagnosis.&quot;,
+  &quot;confirmations&quot;: [
+    {
+      &quot;area&quot;: &quot;Gate status&quot;,
+      &quot;note&quot;: &quot;FAIL: exact third full gate has 16/192 failing, 5 unstable, no errors or contradictions. Diagnostic subset results do not replace this gate. Editing stopped.&quot;
+    },
+    {
+      &quot;area&quot;: &quot;Authority&quot;,
+      &quot;note&quot;: &quot;No anchor wording, scope, fixture, quote, version or question changes. No ADR/REQ/NFR edits by these gate-fix batches. Recorded exclusion changes remain visible in anchor diffs; no new exclusions in diagnosis.&quot;
+    },
+    {
+      &quot;area&quot;: &quot;Structural validation&quot;,
+      &quot;note&quot;: &quot;Default validate-plan --phase m exited 0 at origin/integrate/phase-m 2f93871b, seven sprints. Graph depth 5 including skeleton, maximum width 3.&quot;
+    }
+  ],
+  &quot;findings&quot;: [],
+  &quot;not_reviewed&quot;: &quot;Implementation and record correctness; independent architect screening of unresolved gate cells remains pending.&quot;,
+  &quot;reviewed_at&quot;: &quot;2026-11-28&quot;,
+  &quot;schema&quot;: &quot;plan-anchoring/drift-review/1&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Drift review (2026-11-28)">&#x2398;</button>
+    </div>
+  </div>
+  <p class="small">Compared: The two recorded gate-fix batches from e8a017c9 through ea7d7947; existing per-batch drift reviews and fresh 16-cell diagnosis.</p>
+
+  <h3>Findings (0)</h3>
+  <p class="small">No drift found.</p>
+
+  <details open="open">
+    <summary>Acceptable choices the owner should know (2)</summary>
+    <table>
+      <thead><tr><th scope="col">Where</th><th scope="col">Note</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">agt-m-6 / ANC-002</th><td>Fresh diagnostic weakly suggests an explicit current-written-schema rule for non-resume readers (omitted 0.59; evidence complete_clause 0.26). Existing clauses delete backward readers. Architect must screen; no further edit applied.</td></tr>
+        <tr><th scope="row">agt-m-11 / ANC-030</th><td>Diagnostic reports outside_scope 0.80, but evidence owner_elsewhere is only 0.26. No exclusion applied; consumer retry deletion versus retained tool-specific retries needs architect screening.</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <details>
+    <summary>No-drift confirmations (3)</summary>
+    <table>
+      <thead><tr><th scope="col">Area</th><th scope="col">Confirmed</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">Gate status</th><td>FAIL: exact third full gate has 16/192 failing, 5 unstable, no errors or contradictions. Diagnostic subset results do not replace this gate. Editing stopped.</td></tr>
+        <tr><th scope="row">Authority</th><td>No anchor wording, scope, fixture, quote, version or question changes. No ADR/REQ/NFR edits by these gate-fix batches. Recorded exclusion changes remain visible in anchor diffs; no new exclusions in diagnosis.</td></tr>
+        <tr><th scope="row">Structural validation</th><td>Default validate-plan --phase m exited 0 at origin/integrate/phase-m 2f93871b, seven sprints. Graph depth 5 including skeleton, maximum width 3.</td></tr>
+      </tbody>
+    </table>
+  </details>
+  <p class="small">Not reviewed: Implementation and record correctness; independent architect screening of unresolved gate cells remains pending.</p>
+</section>

@@ -1,0 +1,177 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T201044Z-exception",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:10:44+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/tune/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "exception",
+      "title": "",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/tune/diag2/exception.md",
+      "chars": 67
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/tune/diag2/x.jsonl",
+        "sha256": "6727ef39ab3ac7394c98c83798e2b55c62b5832ef6ebdf4979220ece0125e954",
+        "ids": [
+          "x2"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-030",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "Retry and holdoff code must take its waits, limits and busy and quota rules as parameters from the calling layer and contain no provider name, host or status-code table.",
+        "quote": "retry and holdoff are pushed down as far as possible w/ info/data patameterized coming from implementation.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-27",
+        "context": "phase-m planning session, 2026-11-27",
+        "anchor_version": 4,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "not_addressed",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": true
+        },
+        "questions_sha256": "73530dcb948ddeb7e98d9acee8a2dc920e3e1a4c88a23f9d561d8b3ecb2f99d1",
+        "extra_questions_sha256": "1ac5184ef97beab2e3c38bcf36f4493cd0bb36a5a7f8749b8a1605f3611ecd5d",
+        "questions": {
+          "relevant": {
+            "type": "choice",
+            "instructions": "The anchor's scope is: adds or changes retry, resend, backoff or holdoff code. Does `item.text` plan that work?",
+            "criteria": {
+              "yes": "The item plans work the scope names.",
+              "no": "The item plans no work the scope names.",
+              "unclear": "The item text does not let one tell."
+            }
+          },
+          "addressed": {
+            "criteria": {
+              "no": "The item does not say this, including items that only mention retries or that hard-code rules.",
+              "unclear": "The item mentions parameters or rules but it cannot be told whether they come from the calling layer.",
+              "yes": "The item says the rules are supplied as parameters by the calling layer, in any wording."
+            },
+            "instructions": "Does `item.text` state that the retry or holdoff code receives its waits, limits and busy and quota rules as parameters from the calling layer (for example a provider crate), rather than containing provider names, hosts or status codes itself? Mentioning retries, or describing retry behaviour without saying where these rules come from, is not stating it. Planning a hard-coded table is not stating it.",
+            "type": "choice"
+          },
+          "contradicted": {
+            "criteria": {
+              "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+              "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+              "yes": "The item plans something that breaks the requirement, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code."
+            },
+            "instructions": "Does `item.text` plan something that breaks `anchor.statement` (retry and holdoff code takes its waits, limits and busy and quota rules as parameters from the calling layer and contains no provider name, host or status-code table)? Breaking it means, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.",
+            "type": "choice"
+          },
+          "x2": {
+            "criteria": {
+              "no": "The item does not say the calling layer supplies them: it only mentions retries, only says the retry code uses a wait it is given without naming who supplies it, or hard-codes rules.",
+              "unclear": "The item mentions parameters or rules but it cannot be told whether they come from the calling layer.",
+              "yes": "The item says the calling layer supplies rules or values to the retry code as parameters, in any wording, for example a provider crate passing its busy rule to the shared retry helper."
+            },
+            "instructions": "Does `item.text` state that the retry or holdoff code receives its waits, limits and busy and quota rules as parameters from the calling layer (for example a provider crate), rather than containing provider names, hosts or status codes itself? Mentioning retries, or describing retry behaviour without saying where these rules come from, is not stating it. Planning a hard-coded table is not stating it. An item states it when it says the calling layer (for example a provider crate) supplies some of these rules or values to the retry code. An item that only says the retry code uses a wait it is given, without saying who supplies it, does not state it.",
+            "type": "choice"
+          }
+        },
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.37,
+            "probabilities": {
+              "no": 0.58,
+              "unclear": 0.24,
+              "yes": 0.18
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.99,
+              "unclear": 0.01,
+              "yes": 0.0
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.34,
+            "probabilities": {
+              "no": 0.19,
+              "unclear": 0.25,
+              "yes": 0.56
+            }
+          },
+          "x2": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.99,
+              "unclear": 0.01,
+              "yes": 0.0
+            }
+          }
+        },
+        "min_confidence": 0.34,
+        "explanation": "Jev was not confident (min confidence 0.34); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1197,
+          "output_tokens": 154
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "yes",
+            "confidence": 0.34
+          },
+          {
+            "ask": "first",
+            "role": "compliance",
+            "question_id": "addressed",
+            "choice": "no",
+            "confidence": 0.37
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 67
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-030"
+      ],
+      "leaning_counts": {
+        "not_addressed": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/tune/diag2/exception-r2.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/tune/diag2/exception-r2.json"
+  },
+  "error": null
+}

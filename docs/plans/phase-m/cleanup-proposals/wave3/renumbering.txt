@@ -1,0 +1,6 @@
+ai-lead renumbering of arch-ai's approvals-wave3.txt (verbatim decisions; arch-ai numbered the 16-panel file; tai rendered the 13-panel file after the three marginal keeps moved to not_proposed). Mapping old->new: 1->1, 2->2, 3/4/5->not_proposed (justified keeps), 6->3, 7->4, 8->5, 9->6, 10->7, 11->8, 12->9, 13->10, 14->11, 15->12, 16->13.
+
+approvals.reply (13-panel numbering):
+approve 1-10.
+reject 11, 12, 13. No anchor text added.
+delete record REQ-SAG-0502 (emptied by approved panel 10), explicit record deletion as in wave 1.

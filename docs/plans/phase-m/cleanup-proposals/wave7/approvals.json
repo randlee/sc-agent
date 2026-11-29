@@ -1,0 +1,52 @@
+{
+  "schema": "plan-anchoring/record-cleanup-proposals/1",
+  "level": "aggressive",
+  "proposals": [
+    {
+      "kind": "resolve_conflict",
+      "title": "Separate failed-call logging obligations",
+      "records": [
+        "REQ-SAG-0005"
+      ],
+      "changes": []
+    }
+  ],
+  "approvals": {
+    "reply": "REQ-SAG-0005 s2 SPLIT into two statements, meaning unchanged: \"sc-agent MUST NOT append a session row for a failed call.\" and \"The error of a failed call MUST go to the general log.\"",
+    "decisions": [
+      {
+        "panel": 1,
+        "status": "changed",
+        "text": "Replace the original second statement with the two exact owner-approved statements."
+      }
+    ]
+  },
+  "check_by_hand": {
+    "old": [
+      {
+        "modal": "Must",
+        "text": "For every query whose model call succeeded, sc-agent MUST append a session row to the query's session log."
+      },
+      {
+        "modal": "MustNot",
+        "text": "sc-agent MUST NOT append a session row for a failed call; the error goes to the general log."
+      }
+    ],
+    "new": [
+      {
+        "modal": "Must",
+        "text": "For every query whose model call succeeded, sc-agent MUST append a session row to the query's session log."
+      },
+      {
+        "modal": "Must",
+        "text": "The error of a failed call MUST go to the general log."
+      },
+      {
+        "modal": "MustNot",
+        "text": "sc-agent MUST NOT append a session row for a failed call."
+      }
+    ],
+    "result": "The split exactly matches the approved wording; all other Raptor record fields are unchanged.",
+    "independent_review": "pending"
+  }
+}

@@ -1,0 +1,5 @@
+arch-ai: WAVE 6 = yes, by the cleanup skill, verified -> merge then report.
+- (i) ADR-0019 decision 6 vs REQ-0017, (ii) ADR-0019 vs REQ-0702, (v) ADR-0019 decision 1 vs REQ-0018: cut the ADR restatement to a reference; the REQ keeps the MUST. Keep in the ADR anything that is a decision the REQ does not state (e.g. the category list itself if REQ-0017 does not carry it): check before cutting, statement by statement.
+- (iv) REQ-0016 vs REQ-0017.s3: one MUST for "category always set", in REQ-0017; remove the copy from REQ-0016 only if it is a full restatement. Check anchors and Rand quotes first.
+- (iii) ADR-0023 vs REQ-0005: NO EDIT. Rand approved ADR-0023 today; its table/transaction text stays.
+Gate 12/224 noted. For ANC-031 (m-13, m-19, m-16) and ANC-010 (m-16, m-17, m-18): one diagnosis per anchor across its beads, not per bead; tell me the cause in one line each. If m-19 ANC-021 fails a third time send me the item text and Jev's reasons, not a request to rule.

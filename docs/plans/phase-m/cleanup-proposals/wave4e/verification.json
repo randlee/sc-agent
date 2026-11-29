@@ -1,0 +1,12 @@
+{
+  "data": {
+    "check_by_hand": [
+      "proposal 1 (REQ-SAG-0601): changed by the owner to: Restore the approved busy response resend statement exactly."
+    ],
+    "not_applied": [],
+    "pass": true,
+    "unapproved": []
+  },
+  "error": null,
+  "success": true
+}

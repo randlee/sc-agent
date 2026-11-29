@@ -59,6 +59,5 @@ Session logs are separated and analysed by repository, by type of work and by pr
 
 - REQ-SAG-0005
 - REQ-SAG-0021
-- ADR-SAG-0002
 - ADR-SAG-0019
 - ADR-SAG-0021

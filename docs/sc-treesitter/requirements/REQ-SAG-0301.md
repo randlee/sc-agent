@@ -16,7 +16,7 @@
 
 **MUST NOT statements:**
 
-- `sc-treesitter` MUST NOT depend on any sc-agent crate other than `sc-agent`, whose error and logging it shares.
+- `sc-treesitter` MUST NOT depend on sc-agent crates outside layer 1 (ADR-SAG-0004).
 - `sc-treesitter` MUST NOT contain agent or decision-model code.
 
 ### Rationale
@@ -29,4 +29,4 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
 **Acceptance Criteria:**
 
-- [ ] `cargo tree -p sc-treesitter` lists no sc-agent crate other than `sc-agent`.
+- [ ] `cargo tree -p sc-treesitter` lists no sc-agent crate outside layer 1 (ADR-SAG-0004).

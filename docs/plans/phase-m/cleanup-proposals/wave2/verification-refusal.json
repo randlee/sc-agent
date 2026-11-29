@@ -1,0 +1,60 @@
+{
+  "data": {
+    "check_by_hand": [
+      "proposal 1 (REQ-SAG-0005): changed by the owner to: as proposed, except the first replacement reads \"A query's session log is the session rows in the repository's SQLite database.\" (the run-log clause is deleted, not kept as JSONL).",
+      "proposal 22 (REQ-SAG-0601): changed by the owner to: delete only \"When an `HttpClient` receives a busy reply from a host, the `HttpClient` MUST set a not-before time shared by every send through that client to that host.\"; the other three statements stay."
+    ],
+    "not_applied": [
+      "proposal 2: REQ-SAG-0011 has no statement “The session log is the JSONL file `sessions.jsonl` that holds one row for each r” before the repair",
+      "proposal 3: ADR-SAG-0002 has no statement “Session logs must be separable by repository, type of work and project, kept ind” before the repair",
+      "proposal 3: ADR-SAG-0002 has no statement “Every row describes itself, so it stays meaningful when moved or loaded.” before the repair",
+      "proposal 4: ADR-SAG-0002 has no statement “Session logs are JSONL first, then SQLite with server sync” before the repair",
+      "proposal 4: ADR-SAG-0002 has no statement “JSONL is simple to write and to read with the owner's tools now. Self-describing” before the repair",
+      "proposal 4: ADR-SAG-0002 has no statement “Path globs select a repository, role or project without opening files.” before the repair",
+      "proposal 4: ADR-SAG-0002 has no statement “Until the SQLite stage, retrieving a response by digest needs a load of the JSON” before the repair",
+      "proposal 5: ADR-SAG-0002 has no statement “#### Alternative 1: One JSONL file per session **Description:** Write each sessi” before the repair",
+      "proposal 5: ADR-SAG-0002 has no statement “#### Alternative 2: One JSONL file per run **Description:** Write each caller ru” before the repair",
+      "proposal 5: ADR-SAG-0002 has no statement “#### Alternative 3: Encode repo, project and role in one hyphenated name **Descr” before the repair",
+      "proposal 6: ADR-SAG-0004 has no statement “Errors are discriminated unions: every call returns `Result<T, E>`, and `E` carr” before the repair",
+      "proposal 7: ADR-SAG-0021 has no statement “With no Logger injected, sc-agent uses the default sc-observability Logger (REQ-” before the repair",
+      "proposal 8: ADR-SAG-0021 has no statement “Libraries hold no logging policy: they take a Logger or use the default.” before the repair",
+      "proposal 9: ADR-SAG-0021 has no statement “**Session identity.** - `agent_role` is the agent or app making the request (REQ” before the repair",
+      "proposal 10: ADR-SAG-0021 has no statement “**Errors.** An error is logged once, in Rust, with the same id and fields whatev” before the repair",
+      "proposal 12: REQ-SAG-0003 has no statement “A link record ties one run to one session (REQ-SAG-0005). A run log is the file ” before the repair",
+      "proposal 12: REQ-SAG-0003 has no statement “The default session files are the session files REQ-SAG-0005 names for an agent ” before the repair",
+      "proposal 12: REQ-SAG-0003 has no statement “The client's logs are the general log the client Logger writes and the default s” before the repair",
+      "proposal 12: REQ-SAG-0003 has no statement “A CLI run of decidr with `DECIDR_LOG_ROOT` set to `<dir>` writes its session log” before the repair",
+      "proposal 12: REQ-SAG-0003 has no statement “A CLI run of decidr with nothing configured writes its session log under `~/.sc-” before the repair",
+      "proposal 12: REQ-SAG-0003 has no statement “A Rust unit test shows a run log older than the sc-observability retention age i” before the repair",
+      "proposal 12: REQ-SAG-0003 has no statement “A Rust unit test shows a run log's earlier lines are unchanged after decidr runs” before the repair",
+      "proposal 12: REQ-SAG-0003 has no statement “A Rust unit test shows a run log past the sc-observability rotation size has no ” before the repair",
+      "proposal 12: REQ-SAG-0003 has no statement “Link records are append-only and immutable, so the run log is kept the same way.” before the repair",
+      "proposal 13: REQ-SAG-0003 has no statement “To remove a log is to rotate, prune or delete it.” before the repair",
+      "proposal 13: REQ-SAG-0003 has no statement “A Rust unit test shows a session log older than the sc-observability retention a” before the repair",
+      "proposal 13: REQ-SAG-0003 has no statement “A Rust unit test shows a session log is unchanged and present after decidr runs ” before the repair",
+      "proposal 13: REQ-SAG-0003 has no statement “A Rust unit test shows a session log past the sc-observability rotation size has” before the repair",
+      "proposal 13: REQ-SAG-0003 has no statement “Session logs are the long-term record used to analyse tens of thousands of decis” before the repair",
+      "proposal 14: REQ-SAG-0008 has no statement “The linked crate is the sc-observability Rust crate compiled into the wheel.” before the repair",
+      "proposal 14: REQ-SAG-0008 has no statement “Install check: in a fresh virtual environment, `pip install sc-decidr` installs ” before the repair",
+      "proposal 15: REQ-SAG-0018 has no statement “The consent gate is the consumer module's `allow_remote_judge` check before a de” before the repair",
+      "proposal 15: REQ-SAG-0018 has no statement “A loopback test finds consent asked for a TypeSafe Run and not asked for a `haik” before the repair",
+      "proposal 16: REQ-SAG-0019 has no statement “A paid API is a remote model provider that requires an API key; its key is sent ” before the repair",
+      "proposal 16: REQ-SAG-0019 has no statement “Configuration may add model rows because built-in rows go stale; it may not redi” before the repair",
+      "proposal 17: REQ-SAG-0019 has no statement “Unit test (paid API base address): a model entry whose `provider` is not a built” before the repair",
+      "ADR-SAG-0004: expected “Crates are in four layers. | Layer | Crates | |---|---| | 1, core types and trai” after the repair",
+      "ADR-SAG-0021: expected “**One Logger per process, owned by the entry point.** The entry point is the CLI” after the repair"
+    ],
+    "pass": false,
+    "unapproved": [
+      "ADR-SAG-0004: “Crates are in four layers. | Layer | Crates | |---|---| | 1, core types and trai” is not an approved change",
+      "ADR-SAG-0021: “**One Logger per process, owned by the entry point.** The entry point is the CLI” is not an approved change"
+    ]
+  },
+  "error": {
+    "code": "REPAIR.UNAPPROVED",
+    "message": "the repair does not match the approvals: 2 unapproved, 38 not applied",
+    "recoverable": false,
+    "suggested_action": "Revert every unapproved edit (or make it a proposal for the next wave) and apply every approved change."
+  },
+  "success": false
+}

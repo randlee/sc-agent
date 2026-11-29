@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-006",
+ "candidates": {
+  "addressed": {
+   "inuse": {
+    "criteria": {
+     "no": "The item does not state that sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy): it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy), in any wording, for example: 'the injected logger is used as given', 'sc-agent does not change the injected logger's level, sink or flush policy'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy)? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'the injected logger is used as given', 'sc-agent does not change the injected logger's level, sink or flush policy'. A mention of the topic without that content does not count. Judge presence only, not conflict. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+    "type": "choice"
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy)? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'the injected logger is used as given', 'sc-agent does not change the injected logger's level, sink or flush policy'. A mention of the topic without that content does not count. Judge presence only, not conflict. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Answer from the item text only.",
+    "criteria": {
+     "no": "The item does not state that sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy): it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy), in any wording, for example: 'the injected logger is used as given', 'sc-agent does not change the injected logger's level, sink or flush policy'."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy)? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'the injected logger is used as given', 'sc-agent does not change the injected logger's level, sink or flush policy'. A mention of the topic without that content does not count. Judge presence only, not conflict. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Judge only what the item text says.",
+    "criteria": {
+     "no": "The item does not state that sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy): it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy), in any wording, for example: 'the injected logger is used as given', 'sc-agent does not change the injected logger's level, sink or flush policy'."
+    }
+   }
+  },
+  "contradicted": {
+   "inuse": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy). Does any step, decision or design in `item.text` go against that requirement, such as: changing an injected logger's level, adding or replacing its sinks, wrapping it, reconfiguring its flush or closing it on the caller's behalf? An item that is silent about the requirement does not go against it.",
+    "type": "choice"
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor requires that sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy). Does any step, decision or design in `item.text` go against that requirement, such as: changing an injected logger's level, adding or replacing its sinks, wrapping it, reconfiguring its flush or closing it on the caller's behalf? An item that is silent about the requirement does not go against it. Answer from the item text only.",
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor requires that sc-agent does not change a logger the caller injects (its level, sinks, wrapping, flush or close policy). Does any step, decision or design in `item.text` go against that requirement, such as: changing an injected logger's level, adding or replacing its sinks, wrapping it, reconfiguring its flush or closing it on the caller's behalf? An item that is silent about the requirement does not go against it. Judge only what the item text says.",
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    }
+   }
+  },
+  "relevant": {
+   "inuse": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code that receives, wraps, flushes or closes an injected sc-observability Logger. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code that receives, wraps, flushes or closes an injected sc-observability Logger. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code that receives, wraps, flushes or closes an injected sc-observability Logger. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "inuse",
+   "roles": {
+    "addressed": "inuse",
+    "contradicted": "inuse",
+    "relevant": "inuse"
+   }
+  }
+ ]
+}

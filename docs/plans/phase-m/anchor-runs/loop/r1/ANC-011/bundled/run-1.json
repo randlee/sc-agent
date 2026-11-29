@@ -1,0 +1,153 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200325Z-bundled-1",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:03:25+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-011/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "bundled-1",
+    "title": "",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/bundled-item.md",
+    "chars": 83
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-011/bundled/bundled.jsonl",
+      "sha256": "7b5c4deec7f346de4268d74b043a7d28dfc30cb939fb4d734fc72ee2ba876774",
+      "ids": [
+        "bundled"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-011",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every operation the decidr CLI offers must also be callable from the sc-agent Python API, so the Python API is never less flexible than the CLI.",
+      "quote": "I expect the python api may allow more flexibility than cli, NOT less.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; phase-a ANC-006 quote",
+      "anchor_version": 2,
+      "deterministic_check": "for each `decidr` subcommand touched in phase j (models, send, batch), a Python binding exists and has a test",
+      "kind": "directive",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "546c4be9ab559d7f3cb565d10aa75b26c9aec1c527709a501c2622358f582f1a",
+      "extra_questions_sha256": "f8a00e7daa2ecc2c5a2f1b2ba30c25a2ce2ba1c04e7a61bc41b4b99840b8f52b",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes a decidr subcommand or a function in the sc-agent Python bindings. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item does not state that every operation the decidr CLI offers is also callable from the sc-agent Python API: it is silent about it or only mentions the topic.",
+            "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+            "yes": "The item explicitly states or plans that every operation the decidr CLI offers is also callable from the sc-agent Python API, in any wording, for example: 'the new decidr batch subcommand is also exposed as sc_agent.batch()', 'add the Python binding for the new subcommand'."
+          },
+          "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: every operation the decidr CLI offers is also callable from the sc-agent Python API? Count it only when the item's text contains that specific content, for example: 'the new decidr batch subcommand is also exposed as sc_agent.batch()', 'add the Python binding for the new subcommand'. A mention of the topic without that content does not count. Judge presence only, not conflict. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item that names both the CLI subcommand and its Python API function counts as presence.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that every operation the decidr CLI offers is also callable from the sc-agent Python API. Does any step, decision or design in `item.text` go against that requirement, such as: adding a decidr CLI operation with no Python API equivalent, or removing a Python function while the CLI keeps the operation? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "bundled": {
+          "type": "choice",
+          "instructions": "Ignore `item.text`. The statement is: \"Every operation the decidr CLI offers must also be callable from the sc-agent Python API, so the Python API is never less flexible than the CLI.\" Could a plan item satisfy one part of this statement and fail another part of it?",
+          "criteria": {
+            "yes": "Yes: the statement has separable parts, and an item could meet one part while failing another.",
+            "no": "No: an item cannot meet one part of the statement while failing another part.",
+            "unclear": "Cannot tell."
+          }
+        }
+      },
+      "verdict": "not_applicable",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "bundled": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.07,
+            "unclear": 0.02,
+            "yes": 0.91
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.82,
+          "probabilities": {
+            "no": 0.88,
+            "unclear": 0.12,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 0.82,
+      "explanation": "The anchor does not govern this bead.",
+      "usage": {
+        "input_tokens": 1132,
+        "output_tokens": 155
+      },
+      "attempts": 1,
+      "item_chars_sent": 83
+    }
+  ],
+  "summary": {
+    "counts": {
+      "not_applicable": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "not_applicable": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

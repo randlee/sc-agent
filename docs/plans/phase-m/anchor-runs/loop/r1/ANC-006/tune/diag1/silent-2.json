@@ -1,0 +1,148 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T201257Z-silent",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:12:57+00:00",
+  "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-006/tune/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "silent",
+    "title": "",
+    "source": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-006/tune/diag1/items/silent.md",
+    "chars": 91
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-006/tune/diag1/extra.jsonl",
+      "sha256": "7acaff89952cfb0d86fff8fb0fe4562a70fb33ee2e028b65d73716a5e3af4754",
+      "ids": [
+        "s1",
+        "s2",
+        "s3",
+        "why_rel"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-006",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent must not change a logger the caller injects, so tests keep control of injected loggers.",
+      "quote": "Injected loggers are not changed (this was specifically set for ease of testing)",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session 2026-11-26; memory `owner-logger-mandate`",
+      "anchor_version": 3,
+      "deterministic_check": "test: Run with injected Logger never calls shutdown/rebuild on it, and its root/sinks are unchanged after close; `rg LoggerBuilder` only on the default path",
+      "kind": "prohibition",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "404c4e691905629ae9f904bc6480786f685b272ce621554927d721058de8c84a",
+      "verdict": "satisfied",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.11,
+          "probabilities": {
+            "no": 0.24,
+            "unclear": 0.35,
+            "yes": 0.41
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.02,
+            "yes": 0.03
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.0,
+            "yes": 0.98
+          }
+        },
+        "s1": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.01,
+            "yes": 0.97
+          }
+        },
+        "s2": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.01,
+            "yes": 0.98
+          }
+        },
+        "s3": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.02,
+            "yes": 0.96
+          }
+        },
+        "why_rel": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.2,
+          "probabilities": {
+            "no": 0.47,
+            "unclear": 0.19,
+            "yes": 0.34
+          }
+        }
+      },
+      "min_confidence": 0.92,
+      "explanation": "The directive is carried forward.",
+      "usage": {
+        "input_tokens": 1530,
+        "output_tokens": 265
+      },
+      "attempts": 1,
+      "item_chars_sent": 91
+    }
+  ],
+  "summary": {
+    "counts": {
+      "satisfied": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

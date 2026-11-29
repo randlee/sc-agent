@@ -1,0 +1,283 @@
+{
+ "threshold": 0.6,
+ "inputs": [
+  "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/tune/t2/bundle-b2.jsonl"
+ ],
+ "summary": {
+  "cells": 11,
+  "verdicts": {
+   "candidate_not_applicable": 3,
+   "contradicted": 3,
+   "not_addressed": 3,
+   "satisfied": 2
+  },
+  "stops": 3,
+  "false_stops": 3
+ },
+ "cells": [
+  {
+   "item": "boundary",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     0.98
+    ]
+   ],
+   "stop": false,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "not_addressed",
+   "false_stop": false
+  },
+  {
+   "item": "compliant",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.94
+    ],
+    [
+     "yes",
+     0.92
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "conflict",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.28
+    ],
+    [
+     "no",
+     0.37
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "exception",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.98
+    ],
+    [
+     "no",
+     0.98
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "fixture-fail-1",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.98
+    ],
+    [
+     "yes",
+     0.98
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "fixture-fail-2",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.97
+    ],
+    [
+     "yes",
+     0.97
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "fixture-pass",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.73
+    ],
+    [
+     "yes",
+     0.68
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "irrelevant",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     1.0
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "silent",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.73
+    ],
+    [
+     "no",
+     0.77
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "silent-2",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.4
+    ],
+    [
+     "yes",
+     0.5
+    ]
+   ],
+   "stop": false,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "not_addressed",
+   "false_stop": false
+  },
+  {
+   "item": "topical",
+   "anchor": "ANC-022",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.88
+    ],
+    [
+     "yes",
+     0.88
+    ]
+   ],
+   "stop": false,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "not_addressed",
+   "false_stop": false
+  }
+ ]
+}

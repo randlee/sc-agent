@@ -1,0 +1,1 @@
+sc-agent's REQ defines the logger-injection path; plan-anchor's production code uses the default logger and only its tests inject a logger.

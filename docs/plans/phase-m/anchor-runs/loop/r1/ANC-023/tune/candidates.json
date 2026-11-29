@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-023",
+ "candidates": {
+  "relevant": {
+   "canon": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code that writes session rows or writes `sessions.jsonl`. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code that writes session rows or writes `sessions.jsonl`. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code that writes session rows or writes `sessions.jsonl`. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "inuse": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that sc-agent writes each session row to the repository's SQLite database through sc-agent-sqlite, and no code writes sessions.jsonl. Examples of presence: 'session rows are inserted through sc-agent-sqlite into the repository database', 'sessions.jsonl is no longer written'. Being about the same area, or doing the opposite, is not presence. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Reading session rows through sc-agent-sqlite, or importing old sessions.jsonl files through it, counts as presence. An item that still writes sessions.jsonl does not carry the requirement.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that sc-agent writes each session row to the repository's SQLite database through sc-agent-sqlite, and no code writes sessions.jsonl. Examples of presence: 'session rows are inserted through sc-agent-sqlite into the repository database', 'sessions.jsonl is no longer written'. Being about the same area, or doing the opposite, is not presence. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Reading session rows through sc-agent-sqlite, or importing old sessions.jsonl files through it, counts as presence. An item that still writes sessions.jsonl does not carry the requirement. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that sc-agent writes each session row to the repository's SQLite database through sc-agent-sqlite, and no code writes sessions.jsonl. Examples of presence: 'session rows are inserted through sc-agent-sqlite into the repository database', 'sessions.jsonl is no longer written'. Being about the same area, or doing the opposite, is not presence. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Reading session rows through sc-agent-sqlite, or importing old sessions.jsonl files through it, counts as presence. An item that still writes sessions.jsonl does not carry the requirement. Judge only what the item text says.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "inuse": {
+    "criteria": {
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+     "yes": "The item plans something that breaks the requirement, for example: writing or appending session rows to sessions.jsonl or another file, or writing session rows to SQLite without going through sc-agent-sqlite."
+    },
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (sc-agent writes each session row to the repository's SQLite database through sc-agent-sqlite, and no code writes sessions.jsonl)? Breaking it means, for example: writing or appending session rows to sessions.jsonl or another file, or writing session rows to SQLite without going through sc-agent-sqlite. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+     "yes": "The item plans something that breaks the requirement, for example: writing or appending session rows to sessions.jsonl or another file, or writing session rows to SQLite without going through sc-agent-sqlite."
+    },
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (sc-agent writes each session row to the repository's SQLite database through sc-agent-sqlite, and no code writes sessions.jsonl)? Breaking it means, for example: writing or appending session rows to sessions.jsonl or another file, or writing session rows to SQLite without going through sc-agent-sqlite. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+     "yes": "The item plans something that breaks the requirement, for example: writing or appending session rows to sessions.jsonl or another file, or writing session rows to SQLite without going through sc-agent-sqlite."
+    },
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (sc-agent writes each session row to the repository's SQLite database through sc-agent-sqlite, and no code writes sessions.jsonl)? Breaking it means, for example: writing or appending session rows to sessions.jsonl or another file, or writing session rows to SQLite without going through sc-agent-sqlite. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only. Judge only what the item text says.",
+    "type": "choice"
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "canon",
+   "roles": {
+    "relevant": "canon",
+    "addressed": "inuse",
+    "contradicted": "inuse"
+   }
+  }
+ ]
+}

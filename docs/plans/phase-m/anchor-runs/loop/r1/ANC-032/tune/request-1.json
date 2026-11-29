@@ -1,0 +1,95 @@
+{
+ "schema_version": "2.0.0",
+ "operation": "tune",
+ "template": {
+  "id": "anchor-tuning-tune-request",
+  "version": "0.4.1",
+  "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+ },
+ "correlation_id": "phase-m-loop-r1-tune-ANC-032-planning-restart-1",
+ "runtime": {
+  "agent": "anchor-tuning",
+  "contract_script": ".claude/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+  "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+  "harness": "claude",
+  "model": "opus",
+  "script": ".claude/skills/plan-anchoring/scripts/jev_judge.py",
+  "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+  "version": "0.16.1",
+  "workspace": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m"
+ },
+ "authority": {
+  "intent": {
+   "content": "# Intent - phase-m\n\nWritten 2026-11-27 from Rand Lee's words in the phase-m planning session. Jev judges against the anchors, not this page.\n\n## What this plan is for\n\nRand, 2026-11-27: \"We need records aligned with crates/architecture first.\"\n\nRand, 2026-11-27: \"I want session logs written to SQLite, jsonl was just a quick item for mvp\"\n\nPhase m replaces the unbuilt rest of phase j and phases k and l. The code moves into four layers of crates (ADR-SAG-0004 v0.5.0), then the session log moves to SQLite.\n\n## Anchors\n\nAnchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-020 carried from phase j, ANC-021 to ANC-032 added 2026-11-27.\n",
+   "id": "phase-m/intent",
+   "sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+   "version": 1
+  },
+  "anchors": {
+   "records": [
+    {
+     "context": "phase-m planning session, 2026-11-27",
+     "fixtures": {
+      "pass": [
+       "judge-jev's tables have their own schema version, separate from the core schema version, and are defined in the judge-jev crate, not in sc-agent-py."
+      ],
+      "fail": [
+       "sc-agent-py defines the judge-jev result table and versions it with the core schema."
+      ]
+     },
+     "id": "ANC-032",
+     "kind": "directive",
+     "quote": "Also schema is not encoded at individual wheel layer. Schema is versioned for app tables independently.",
+     "scope": "adds or edits CREATE TABLE or ALTER TABLE SQL, a migration, or a schema-version constant or column for a tool's tables (judge-jev, plan-anchor or another tool); states or changes how a tool's tables are versioned relative to the core schema version; adds or edits SQL, table definitions or schema-version code in crates/sc-agent-py",
+     "stated_at": "2026-11-27",
+     "stated_by": "Rand Lee",
+     "statement": "Each tool's tables carry their own schema version, independent of the core schema version; no table definition is in the wheel crate `sc-agent-py`.",
+     "status": "locked",
+     "version": 6
+    }
+   ],
+   "sha256": "3c642258cc97d90cef6a52f7a22b85ed9b80ae3aa8deb15c04ebf1778690591c"
+  }
+ },
+ "gate": "planning",
+ "current_questions": {
+  "relevant": {
+   "criteria": {
+    "no": "The item makes none of the listed changes, even if it mentions schemas, tables, the wheel or sc-agent-py.",
+    "unclear": "The item text does not say whether it makes one of the listed changes.",
+    "yes": "The item makes at least one of the listed changes."
+   },
+   "instructions": "Decide whether the planning item in `item.text` makes any of these changes: (1) adds or edits CREATE TABLE or ALTER TABLE SQL for a tool's tables (judge-jev, plan-anchor or another tool); (2) adds or edits a migration; (3) adds or edits a schema-version constant or column for a tool's tables; (4) states or changes how a tool's tables are versioned relative to the core schema version (a plain statement such as 'X's tables have their own schema version' counts); (5) adds or edits SQL, table definitions or schema-version code inside crates/sc-agent-py. Only these changes count. Mentioning schemas, the wheel or sc-agent-py, documenting them, or changing other code in sc-agent-py without SQL or tables, is not one of them. Do not judge compliance or conflict.",
+   "type": "choice"
+  },
+  "addressed": {
+   "criteria": {
+    "no": "The item does not state that; it is silent on versioning, only topical, or commits to something else.",
+    "unclear": "The item's wording might state it, but it is ambiguous.",
+    "yes": "The item states that a tool's tables have their own schema version separate from the core schema version."
+   },
+   "instructions": "Requirement: each tool's tables carry their own schema version, independent of the core schema version, and no table definition is in sc-agent-py. Does `item.text` commit, in its own words, to giving a tool's tables a schema version separate from the core schema version (for example 'judge-jev's tables have their own schema version, separate from the core schema version')? Do not judge conflict. Mentioning the topic, or adding a table without saying how it is versioned, is no.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No step does that; silence or unrelated work counts as no.",
+    "unclear": "A step could be read that way, but it is ambiguous.",
+    "yes": "A step ties a tool's table version to the core version, or defines a table in sc-agent-py."
+   },
+   "instructions": "The anchor requires: each tool's tables carry their own schema version, independent of the core schema version; no table definition is in crates/sc-agent-py. Does any step in `item.text` go against this, for example versioning a tool's tables with the core schema version, dropping a tool's own version, or defining a table in sc-agent-py? Moving a table out of sc-agent-py does not go against it. Silence is not a conflict.",
+   "type": "choice"
+  }
+ },
+ "candidate_minimum": 3,
+ "repeat_count": 2,
+ "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+ "production_confidence_threshold": 0.6,
+ "confidence_reference_threshold": 0.8,
+ "tuning_history": {
+  "schema": "plan-anchor/tuning-history/2",
+  "history_id": "phase-m/ANC-032/planning/loop-r1-restart-1",
+  "events": []
+ },
+ "diagnostic_plan": null
+}

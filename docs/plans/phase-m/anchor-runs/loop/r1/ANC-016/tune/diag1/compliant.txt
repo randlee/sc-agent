@@ -1,0 +1,1 @@
+judge-jev's CLI calls sc_agent without general_log= so the default logger is used; its pytest fixtures pass an in-memory logger through general_log=.

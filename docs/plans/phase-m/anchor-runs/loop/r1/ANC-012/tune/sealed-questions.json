@@ -1,0 +1,31 @@
+{
+ "questions": {
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: adds or changes decision providers, provider dispatch or the provider table in sc-agent. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  },
+  "addressed": {
+   "criteria": {
+    "no": "The requirement is absent from the item text.",
+    "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+    "yes": "The requirement is present in the item text, in any wording."
+   },
+   "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that decision providers implement one decision trait with one implementation per wire format (Jev TypeSafe systemone, OpenAI-compatible, Anthropic-compatible), and every provider speaking a wire format uses that format's implementation. Examples of presence: 'the new provider is a row naming the OpenAI-compatible wire format', 'reuse the Anthropic-compatible implementation', 'one Decision trait impl per wire format'. Being about the same area, or doing the opposite, is not presence.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "Doing the described work would not violate the requirement.",
+    "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+    "yes": "Doing the described work would violate the requirement."
+   },
+   "instructions": "Would doing what `item.text` describes violate the requirement that decision providers implement one decision trait with one implementation per wire format (Jev TypeSafe systemone, OpenAI-compatible, Anthropic-compatible), and every provider speaking a wire format uses that format's implementation? Violations look like: writing a provider-specific decision implementation that duplicates a wire format's request code, or hard-coding a new provider instead of reusing its format's implementation. Omitting the requirement, or describing unrelated work, is not a violation.",
+   "type": "choice"
+  }
+ }
+}

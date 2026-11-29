@@ -1,0 +1,1 @@
+Write general-log lines as JSON instead of plain text.
