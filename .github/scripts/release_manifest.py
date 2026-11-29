@@ -10,8 +10,8 @@ from pathlib import Path, PurePosixPath
 CHANNEL_CONTRACTS_FILE = "publish-channel-contracts.toml"
 ROOT_CHANNELS = frozenset({"crates_io", "github_release"})
 SUPPORTED_SCHEMA_VERSION = 1
-# Legacy fallback for consumers without a repository toolchain file. In this
-# repository, release plans use rust-toolchain.toml as their single source.
+# Single source for the release Rust toolchain when the manifest does not
+# declare [project].rust_toolchain; workflows read it via `build-plan`.
 DEFAULT_RUST_TOOLCHAIN = "1.94.1"
 
 
@@ -116,15 +116,8 @@ def manifest_python_upload_tool(manifest: dict) -> str:
 
 
 def manifest_rust_toolchain(manifest: dict) -> str:
-    """Return the release toolchain from manifest or repository pin."""
-    value = manifest["project"].get("rust_toolchain")
-    if value is None:
-        pin = Path(__file__).resolve().parents[2] / "rust-toolchain.toml"
-        if pin.is_file():
-            toolchain = tomllib.loads(pin.read_text(encoding="utf-8")).get("toolchain", {})
-            value = toolchain.get("channel") if isinstance(toolchain, dict) else None
-        else:
-            value = DEFAULT_RUST_TOOLCHAIN
+    """Return the manifest-declared release Rust toolchain."""
+    value = manifest["project"].get("rust_toolchain", DEFAULT_RUST_TOOLCHAIN)
     if not isinstance(value, str) or not value:
         raise SystemExit("[project].rust_toolchain must be a non-empty string")
     return value

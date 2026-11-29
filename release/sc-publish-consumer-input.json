@@ -7,6 +7,7 @@
     "homepage": "https://github.com/randlee/sc-agent",
     "license": "MIT",
     "workspace_toml": "Cargo.toml",
+    "rust_toolchain": "1.100.1",
     "renderer_archive_path": "bin/decidr",
     "readme_dependency_crate": "decidr"
   },
