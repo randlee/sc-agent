@@ -1,9 +1,7 @@
 pub mod support;
-use sc_agent::{
-    AnthropicCompat, Cancel, DEFAULT_SYSTEM_PROMPT, Decision, Jev, Llm, OpenAiCompat, Options,
-    Route, Runner, result,
-};
+use sc_agent::{AnthropicCompat, Cancel, Jev, OpenAiCompat, Options, Route, Runner};
 use sc_agent_schema::LlmRequest;
+use sc_agent_types::{DEFAULT_SYSTEM_PROMPT, Decision, Llm, result};
 use serde_json::{Value, json};
 use std::cell::Cell;
 use support::*;
@@ -234,8 +232,8 @@ fn runner(stub: &Stub) -> Result<Runner, Box<dyn std::error::Error + Send + Sync
         port: port.parse()?,
     })
 }
-fn sent(root: &Temp, opts: &Options) -> Result<Value, sc_agent::Error> {
-    let logger = logger(root).map_err(|e| sc_agent::error("config.logger", e))?;
+fn sent(root: &Temp, opts: &Options) -> Result<Value, sc_agent_types::Error> {
+    let logger = logger(root).map_err(|e| sc_agent_types::error("config.logger", e))?;
     let reply = {
         let run = run(opts.clone(), &logger)?;
 
@@ -243,7 +241,7 @@ fn sent(root: &Temp, opts: &Options) -> Result<Value, sc_agent::Error> {
     };
     logger
         .shutdown()
-        .map_err(|e| sc_agent::error("config.logger", e))?;
+        .map_err(|e| sc_agent_types::error("config.logger", e))?;
     reply
 }
 

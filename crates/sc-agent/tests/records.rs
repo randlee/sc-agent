@@ -40,7 +40,7 @@ fn req_sag_0001_0004_0005_session_rows_append_with_distinct_ulids() -> Test {
         assert_eq!(row["request"], request());
         assert_eq!(
             row["question_digests"]["q"],
-            sc_agent::digest(&request(), "q")?
+            sc_agent_types::digest(&request(), "q")?
         );
         assert_eq!(row["result"]["value"]["answers"]["q"]["noul"], 0.123456789);
     }
@@ -153,7 +153,7 @@ fn adr_sag_0021_send_and_report_return_logger_failures() -> Test {
         run.keyring = Box::new(move |_| panic!("cancelled send read a key"));
         run.send(&request())
     };
-    let failure = sc_agent::result(outcome);
+    let failure = sc_agent_types::result(outcome);
     assert_eq!(failure["error"]["id"], "decision.cancelled");
     let original = logger
         .flush()
@@ -170,11 +170,11 @@ fn adr_sag_0021_send_and_report_return_logger_failures() -> Test {
         .ok_or("missing session id")?
         .to_owned();
     let original =
-        sc_agent::result(sc_agent::log(&logger, "error", json!({})).map(|()| json!(null)));
+        sc_agent_types::result(sc_agent::log(&logger, "error", json!({})).map(|()| json!(null)));
     for session in [None, Some(session_id)] {
         let failure = sc_agent::report(
             &logger,
-            Err(sc_agent::Error::Failure {
+            Err(sc_agent_types::Error::Failure {
                 id: "test.failure",
                 message: "reported error".into(),
                 action: "Retry later.",
@@ -216,7 +216,7 @@ fn req_sag_0019_missing_runner_names_its_setting_layers() -> Test {
     let logger = logger(&root)?;
     let mut opts = options(&root, "http://127.0.0.1:1");
     opts.model = "laya".into();
-    let failure = sc_agent::result({
+    let failure = sc_agent_types::result({
         let run = run(opts.clone(), &logger)?;
 
         run.send(&request())
@@ -245,7 +245,7 @@ fn failed_general_logger_preserves_the_successful_session() -> Test {
     let logger = logger(&root)?;
     logger.shutdown()?;
     let stub = Stub::new(vec![http(200, answer())])?;
-    let failure = sc_agent::result(run(options(&root, &stub.url), &logger)?.send(&request()));
+    let failure = sc_agent_types::result(run(options(&root, &stub.url), &logger)?.send(&request()));
     assert_eq!(failure["error"]["id"], "log.write");
     assert!(failure["error"]["session_id"].as_str().is_some());
     assert!(
@@ -414,7 +414,7 @@ fn injected_test_sink_receives_every_general_record_without_default_file() -> Te
     assert_eq!(stub.finish()?.len(), 1);
     sc_agent::report(
         &logger,
-        Err(sc_agent::error("test.error", "controlled failure")),
+        Err(sc_agent_types::error("test.error", "controlled failure")),
     );
     logger.flush()?;
     let events = sink.events.lock().map_err(|e| e.to_string())?;

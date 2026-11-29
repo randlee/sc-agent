@@ -23,11 +23,11 @@ fn final_busy_reply_holds_off_the_next_send() -> Test {
     client.wait = Box::new(move |delay| {
         recorded
             .lock()
-            .map_err(|e| sc_agent::error("http.network", e))?
+            .map_err(|e| sc_agent_types::error("http.network", e))?
             .push(delay);
         Ok(())
     });
-    let first = sc_agent::result(client.send(&request()));
+    let first = sc_agent_types::result(client.send(&request()));
     assert_eq!(first["error"]["id"], "http.provider_busy");
     assert!(
         waits
@@ -60,17 +60,17 @@ fn callback_failure_does_not_clear_the_host_deadline() -> Test {
     client.wait = Box::new(move |delay| {
         let mut waits = recorded
             .lock()
-            .map_err(|e| sc_agent::error("http.network", e))?;
+            .map_err(|e| sc_agent_types::error("http.network", e))?;
         waits.push(delay);
         if waits.len() == 1 {
-            return Err(sc_agent::error(
+            return Err(sc_agent_types::error(
                 "sc_agent_py.callback",
                 "controlled callback failure",
             ));
         }
         Ok(())
     });
-    let first = sc_agent::result(client.send(&request()));
+    let first = sc_agent_types::result(client.send(&request()));
     assert_eq!(first["error"]["id"], "http.provider_busy");
     let message = first["error"]["message"]
         .as_str()
@@ -102,7 +102,7 @@ fn deadline_is_per_host_within_one_run_and_isolated_between_runs() -> Test {
     client.wait = Box::new(move |delay| {
         recorded
             .lock()
-            .map_err(|e| sc_agent::error("http.network", e))?
+            .map_err(|e| sc_agent_types::error("http.network", e))?
             .push(delay);
         Ok(())
     });
@@ -148,16 +148,16 @@ fn simultaneous_followers_wait_for_one_deadline_without_serializing() -> Test {
     client.wait = Box::new(move |delay| {
         entered
             .send(delay)
-            .map_err(|e| sc_agent::error("http.network", e))?;
+            .map_err(|e| sc_agent_types::error("http.network", e))?;
         let (lock, ready) = &*release;
         let guard = lock
             .lock()
-            .map_err(|e| sc_agent::error("http.network", e))?;
+            .map_err(|e| sc_agent_types::error("http.network", e))?;
         let (guard, _) = ready
             .wait_timeout_while(guard, Duration::from_secs(10), |released| !*released)
-            .map_err(|e| sc_agent::error("http.network", e))?;
+            .map_err(|e| sc_agent_types::error("http.network", e))?;
         if !*guard {
-            return Err(sc_agent::error(
+            return Err(sc_agent_types::error(
                 "http.network",
                 "test holdoff was not released",
             ));
@@ -201,7 +201,7 @@ fn cancelling_from_the_holdoff_wait_prevents_a_resend() -> Test {
         cancel.cancel();
         Ok(())
     });
-    let failure = sc_agent::result(client.send(&request()));
+    let failure = sc_agent_types::result(client.send(&request()));
     assert_eq!(failure["error"]["id"], "decision.cancelled");
     assert!(client.cancel.is_cancelled());
     assert_eq!(stub.finish()?.len(), 1);

@@ -1,6 +1,7 @@
 pub mod support;
-use sc_agent::{config, digest, error, key, result, schema, slug};
+use sc_agent::{config, key, schema};
 use sc_agent_schema::Answer;
+use sc_agent_types::{digest, error, result, slug};
 use serde_json::json;
 use std::{cell::RefCell, ffi::OsString, fs};
 use support::*;
@@ -469,7 +470,7 @@ fn req_sag_0004_repository_identity_normalizes_origins_and_local_fallback() -> T
 #[test]
 fn req_sag_0702_nonpositive_worker_counts_are_typed_errors() -> Test {
     for workers in [-1, 0] {
-        let got = sc_agent::result(sc_agent::workers(workers).map(|workers| json!(workers)));
+        let got = sc_agent_types::result(sc_agent::workers(workers).map(|workers| json!(workers)));
         assert_eq!(got["error"]["id"], "decidr.invalid_workers");
     }
     assert_eq!(sc_agent::workers(1)?, 1);

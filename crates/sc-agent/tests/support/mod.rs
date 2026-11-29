@@ -278,7 +278,7 @@ pub fn keyring(_: &str) -> Result<String, sc_agent::KeyringError> {
         "test must not access keyring".into(),
     ))
 }
-pub fn no_wait(_: Duration) -> Result<(), sc_agent::Error> {
+pub fn no_wait(_: Duration) -> Result<(), sc_agent_types::Error> {
     Ok(())
 }
 pub fn rows(root: &Temp) -> Result<Vec<Value>, Box<dyn std::error::Error + Send + Sync>> {
@@ -291,7 +291,7 @@ pub fn rows(root: &Temp) -> Result<Vec<Value>, Box<dyn std::error::Error + Send 
         .collect()
 }
 
-pub fn run(options: Options, logger: &Arc<Logger>) -> Result<sc_agent::Run, sc_agent::Error> {
+pub fn run(options: Options, logger: &Arc<Logger>) -> Result<sc_agent::Run, sc_agent_types::Error> {
     let mut run = sc_agent::Run::from_options(
         options,
         Some(logger.clone()),
@@ -306,11 +306,11 @@ pub fn run(options: Options, logger: &Arc<Logger>) -> Result<sc_agent::Run, sc_a
 pub fn pinned_model(
     provider: &str,
     name: &str,
-) -> Result<(&'static sc_agent::Provider, String), sc_agent::Error> {
+) -> Result<(&'static sc_agent::Provider, String), sc_agent_types::Error> {
     let provider = sc_agent::PROVIDERS
         .iter()
         .find(|p| p.name == provider)
-        .ok_or_else(|| sc_agent::error("types.unknown_provider", provider))?;
+        .ok_or_else(|| sc_agent_types::error("types.unknown_provider", provider))?;
     let id = provider
         .models
         .iter()
@@ -324,6 +324,6 @@ pub fn pinned_model(
 pub fn model_with(
     name: &str,
     configured: &std::collections::BTreeMap<String, sc_agent::ModelEntry>,
-) -> Result<(&'static sc_agent::Provider, String), sc_agent::Error> {
+) -> Result<(&'static sc_agent::Provider, String), sc_agent_types::Error> {
     Ok(sc_agent::candidates(name, configured)?.remove(0))
 }

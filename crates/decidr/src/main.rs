@@ -11,7 +11,7 @@ fn main() {
     let cancelled = Arc::new(sc_agent::Cancel::default());
     let flag = cancelled.clone();
     let signal = ctrlc::set_handler(move || flag.cancel())
-        .map_err(|error| sc_agent::error("decidr.signal", error));
+        .map_err(|error| sc_agent_types::error("decidr.signal", error));
     let parsed = Cli::try_parse();
     if let Err(error) = &parsed
         && matches!(
@@ -28,11 +28,11 @@ fn main() {
         .as_ref()
         .is_ok_and(|cli| matches!(cli.command, Command::Doctor));
     let value = match signal.and_then(|()| sc_agent::default_logger(TOOL)) {
-        Err(error) => sc_agent::result(Err(error)),
+        Err(error) => sc_agent_types::result(Err(error)),
         Ok(logger) => {
             let logger = Arc::new(logger);
-            let outcome = (|| -> Result<Value, sc_agent::Error> {
-                let cli = parsed.map_err(|e| sc_agent::error("decidr.usage", e))?;
+            let outcome = (|| -> Result<Value, sc_agent_types::Error> {
+                let cli = parsed.map_err(|e| sc_agent_types::error("decidr.usage", e))?;
                 let (model, agent_role, input, batch, workers, timeout_secs) = match cli.command {
                     Command::Models => {
                         return sc_agent::model_catalog(
@@ -74,7 +74,7 @@ fn main() {
                 cancelled.check()?;
                 let text = match input {
                     Some(path) => std::fs::read_to_string(path)
-                        .map_err(|e| sc_agent::error("decidr.input_read", e))?,
+                        .map_err(|e| sc_agent_types::error("decidr.input_read", e))?,
                     None => {
                         let (sender, receiver) = mpsc::sync_channel(1);
                         std::thread::spawn(move || {
@@ -84,7 +84,7 @@ fn main() {
                         });
                         cancelled
                             .recv(&receiver, "decidr.input_read")?
-                            .map_err(|e| sc_agent::error("decidr.input_read", e))?
+                            .map_err(|e| sc_agent_types::error("decidr.input_read", e))?
                     }
                 };
                 if batch {
@@ -93,7 +93,7 @@ fn main() {
                         .enumerate()
                         .map(|(i, line)| {
                             serde_json::from_str(line).map_err(|e| {
-                                sc_agent::error(
+                                sc_agent_types::error(
                                     "decision.request_parse",
                                     format!("line {}: {e}", i + 1),
                                 )
@@ -104,16 +104,16 @@ fn main() {
                 } else {
                     run.send(
                         &serde_json::from_str(&text)
-                            .map_err(|e| sc_agent::error("decision.request_parse", e))?,
+                            .map_err(|e| sc_agent_types::error("decision.request_parse", e))?,
                     )
                 }
             })();
             let value = if doctor {
-                sc_agent::result(outcome)
+                sc_agent_types::result(outcome)
             } else {
                 sc_agent::report(&logger, outcome)
             };
-            sc_agent::after_failure(value, logger.shutdown(), "log.shutdown")
+            sc_agent_types::after_failure(value, logger.shutdown(), "log.shutdown")
         }
     };
     let status = if value.get("ok") == Some(&Value::Bool(true)) && !cancelled.is_cancelled() {

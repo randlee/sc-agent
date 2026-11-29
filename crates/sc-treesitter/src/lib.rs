@@ -1,11 +1,11 @@
 use serde_json::{Value, json};
 use tree_sitter::{Language, Parser, Query, QueryCursor, StreamingIterator};
 
-use sc_agent::error;
+use sc_agent_types::error;
 pub fn languages() -> Value {
     json!(["python", "rust"])
 }
-pub fn language(name: &str) -> Result<Language, sc_agent::Error> {
+pub fn language(name: &str) -> Result<Language, sc_agent_types::Error> {
     match name {
         "python" => Ok(tree_sitter_python::LANGUAGE.into()),
         "rust" => Ok(tree_sitter_rust::LANGUAGE.into()),
@@ -15,7 +15,7 @@ pub fn language(name: &str) -> Result<Language, sc_agent::Error> {
         )),
     }
 }
-pub fn queries(name: &str) -> Result<Value, sc_agent::Error> {
+pub fn queries(name: &str) -> Result<Value, sc_agent_types::Error> {
     language(name)?;
     Ok(if name == "rust" {
         json!(["match-arms"])
@@ -23,7 +23,11 @@ pub fn queries(name: &str) -> Result<Value, sc_agent::Error> {
         json!(["branches"])
     })
 }
-pub fn query(language: &Language, source: &str, query: &str) -> Result<Value, sc_agent::Error> {
+pub fn query(
+    language: &Language,
+    source: &str,
+    query: &str,
+) -> Result<Value, sc_agent_types::Error> {
     let query = Query::new(language, query).map_err(|e| error("treesitter.query_compile", e))?;
     let mut parser = Parser::new();
     parser
@@ -47,7 +51,11 @@ pub fn query(language: &Language, source: &str, query: &str) -> Result<Value, sc
     }
     Ok(json!(captures))
 }
-pub fn predefined(language_name: &str, name: &str, source: &str) -> Result<Value, sc_agent::Error> {
+pub fn predefined(
+    language_name: &str,
+    name: &str,
+    source: &str,
+) -> Result<Value, sc_agent_types::Error> {
     let text = match (language_name, name) {
         ("rust", "match-arms") => "(match_arm pattern: (_) @arm)",
         ("python", "branches") => "(case_clause (case_pattern) @arm)",
