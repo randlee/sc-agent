@@ -80,6 +80,9 @@ Scope: adds or changes code that reads batch result lines, session rows or run r
 
 Deterministic check to pair with the development gate: `rg -n 'jev-batch-result/1\
 
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-m-16`: m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.
+
 Beads: anchor `agt-8y0m`, plan questions `agt-8y0m.1`, dev questions `agt-8y0m.2`
 
 Fixtures:
@@ -122,6 +125,7 @@ Deterministic check to pair with the development gate: `rg -n '8 \* 1024 \* 1024
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-11`: This integration sprint does not change request input-size limits.
+- `agt-m-16`: m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.
 
 Beads: anchor `agt-bouw`, plan questions `agt-bouw.1`, dev questions `agt-bouw.2`
 
@@ -291,6 +295,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-1`: This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity.
 - `agt-m-2`: This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.
 - `agt-m-17`: m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.
+- `agt-m-15`: m-15 relocates existing configuration values and injected key resolution, preserving external signatures and only repairing caller imports; it adds, changes or removes no CLI operation or Python binding function. m-6 owns public CLI/Python parity.
 
 Beads: anchor `agt-sa4v`, plan questions `agt-sa4v.1`, dev questions `agt-sa4v.2`
 
@@ -342,6 +347,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-5`: m-5 is the decision runner and adds no non-Jev LLM interface; agt-m-10 carries the shared Llm API.
 - `agt-m-9`: m-9 changes retry and holdoff parameters in sc-agent-http; it adds or changes no LLM interface. agt-m-10 carries the shared Llm API.
 - `agt-m-6`: This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope.
+- `agt-m-18`: m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.
 
 Beads: anchor `agt-jod5`, plan questions `agt-jod5.1`, dev questions `agt-jod5.2`
 
@@ -394,6 +400,8 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-2`: This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.
 - `agt-m-17`: m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references.
 - `agt-m-0`: m-0 creates empty crates and build/boundary wiring without editing REQ/NFR/ADR records; m-11 owns judge-jev/plan-anchor integration, whose tool-specific records must refer to the shared sc-agent rules.
+- `agt-m-16`: m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.
+- `agt-m-18`: m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.
 
 Beads: anchor `agt-fokq`, plan questions `agt-fokq.1`, dev questions `agt-fokq.2`
 
@@ -530,7 +538,7 @@ Scope: adds or changes code in any crate under crates/
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-11`: The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes.
-- `agt-m-19`: m-19 changes workspace manifests, the lockfile, boundary and release files only; it adds or changes no Rust code, so the anchor's scope (adds or changes code in a crate) does not apply. Crate-and-layer placement for the code is owned by m-13, m-14, m-15, m-16, m-17 and m-18.
+- `agt-m-19`: Owner 2026-11-28: "Keep necessary file"; m-19 adds only crates/sc-agent-py/build.rs, build-time macOS link args for the extension module, no runtime code.
 
 Beads: anchor `agt-s6th`, plan questions `agt-s6th.1`, dev questions `agt-s6th.2`
 
@@ -625,6 +633,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-8`: This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.
 - `agt-m-6`: This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.
 - `agt-m-14`: m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content.
+- `agt-m-17`: m-17 moves general logging and discovery and removes reciprocal grants in boundaries/sc-agent-schema/sc-agent-schema.toml; it changes no file under crates/sc-agent-schema, whose structs, SQL and dependency restrictions belong to m-13/m-20.
 
 Beads: anchor `agt-3fwl`, plan questions `agt-3fwl.1`, dev questions `agt-3fwl.2`
 
@@ -742,6 +751,7 @@ Scope: adds or changes retry, resend, backoff or holdoff code
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-4`: agt-m-4 moves the existing resend and holdoff behavior unchanged; agt-m-9 owns parameterized waits, limits, and busy/quota rules.
+- `agt-m-18`: m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.
 
 Beads: anchor `agt-2sum`, plan questions `agt-2sum.1`, dev questions `agt-2sum.2`
 
@@ -794,6 +804,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-3`: m-3 defines no table and no schema version and does not touch crates/sc-agent-py; agt-m-8 carries tool schema ownership and versions.
 - `agt-m-2`: This sprint changes only configuration resolution and no table definition, schema version or wheel code.
 - `agt-m-10`: This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.
+- `agt-m-16`: m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.
 
 Beads: anchor `agt-ws1i`, plan questions `agt-ws1i.1`, dev questions `agt-ws1i.2`
 

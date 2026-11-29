@@ -2709,6 +2709,13 @@
           "at": "2026-11-29T04:11:11+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-19"
+        },
+        {
+          "at": "2026-11-29T05:27:51+00:00",
+          "event": "excluded",
+          "item": "agt-m-17",
+          "reason": "m-17 moves general logging and discovery and removes reciprocal grants in boundaries/sc-agent-schema/sc-agent-schema.toml; it changes no file under crates/sc-agent-schema, whose structs, SQL and dependency restrictions belong to m-13/m-20.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2727,6 +2734,10 @@
         {
           "item": "agt-m-14",
           "reason": "m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content."
+        },
+        {
+          "item": "agt-m-17",
+          "reason": "m-17 moves general logging and discovery and removes reciprocal grants in boundaries/sc-agent-schema/sc-agent-schema.toml; it changes no file under crates/sc-agent-schema, whose structs, SQL and dependency restrictions belong to m-13/m-20."
         }
       ]
     },
