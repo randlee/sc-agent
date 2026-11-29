@@ -88,18 +88,14 @@ fn redact_header_name(name: &str, key: Option<&str>) -> String {
     redacted.push_str(suffix);
     redacted
 }
-fn redact_failure(failure: Failure, key: Option<&str>) -> Failure {
-    let (timeout, mut inner) = match failure {
-        Failure::Timeout(e) => (true, e),
-        Failure::Other(e) => (false, e),
-    };
-    let Error::Failure { message, .. } = &mut inner;
-    *message = redact(message, key);
-    if timeout {
-        Failure::Timeout(inner)
-    } else {
-        Failure::Other(inner)
+fn redact_failure(mut failure: Failure, key: Option<&str>) -> Failure {
+    match &mut failure {
+        Failure::Timeout(inner) | Failure::Other(inner) => {
+            let Error::Failure { message, .. } = inner;
+            *message = redact(message, key);
+        }
     }
+    failure
 }
 fn perform_with(
     request: Request,
