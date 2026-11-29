@@ -18,6 +18,11 @@ spec.loader.exec_module(tag)
 
 
 class ReleaseContract(unittest.TestCase):
+    def test_release_manifest_uses_pinned_rust_toolchain(self):
+        manifest = tomllib.loads((ROOT / "release/publish-artifacts.toml").read_text())
+        toolchain = tomllib.loads((ROOT / "rust-toolchain.toml").read_text())
+        self.assertEqual(manifest["project"]["rust_toolchain"], toolchain["toolchain"]["channel"])
+
     def test_remote_tag_refresh_selects_next_version_before_heading_check(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
