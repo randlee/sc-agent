@@ -122,3 +122,61 @@ pub trait Llm {
     fn call(&self, req: &LlmRequest) -> Result<Value, Error>;
 }
 pub const DEFAULT_SYSTEM_PROMPT: &str = "Answer every question in the decision request. Reply with one JSON object that matches the supplied schema, including probabilities and confidence.";
+
+/// Cancellation and whole-send timeout supplied by the caller.
+pub struct SendContext<'a> {
+    pub cancelled: &'a dyn Fn() -> bool,
+    pub timeout: std::time::Duration,
+}
+
+/// Header template supplied by the wire adapter.
+#[derive(Clone, Debug)]
+pub struct AuthTemplate {
+    pub header_name: String,
+    pub value_prefix: String,
+}
+
+/// An endpoint and credential already checked by the caller's preflight.
+pub struct Target {
+    endpoint: String,
+    key: Option<String>,
+}
+impl Target {
+    pub fn from_preflight(
+        endpoint: String,
+        lookup_key: impl FnOnce() -> Result<Option<String>, Error>,
+    ) -> Result<Self, Error> {
+        Ok(Self {
+            endpoint,
+            key: lookup_key()?,
+        })
+    }
+    pub fn with_send_parts<T, E>(
+        &self,
+        send: impl FnOnce(&str, Option<&str>) -> Result<T, E>,
+    ) -> Result<T, E> {
+        send(&self.endpoint, self.key.as_deref())
+    }
+}
+
+/// One HTTP request supplied by a wire adapter.
+pub struct Request {
+    pub target: Target,
+    pub path: String,
+    pub headers: Vec<(String, String)>,
+    pub body: Value,
+    pub auth: Option<AuthTemplate>,
+}
+/// A received HTTP status, headers, and text body.
+#[derive(Debug)]
+pub struct Reply {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: String,
+}
+/// A timeout or another typed send failure.
+#[derive(Debug)]
+pub enum Failure {
+    Timeout(Error),
+    Other(Error),
+}

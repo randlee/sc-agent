@@ -1,1 +1,405 @@
+//! A single blocking HTTP send with caller-supplied preflight and cancellation.
+use sc_agent_types::{Error, Failure, Reply, Request, SendContext, error};
+use std::{sync::mpsc, time::Duration};
 
+fn network(detail: impl ToString) -> Failure {
+    Failure::Other(error("http.network", detail))
+}
+fn transport_error(e: ureq::Error) -> Failure {
+    if matches!(e, ureq::Error::Timeout(_)) {
+        Failure::Timeout(error("http.network", e))
+    } else {
+        network(e)
+    }
+}
+fn cancelled() -> Failure {
+    Failure::Other(error("decision.cancelled", "request cancelled"))
+}
+fn agent(timeout: Duration) -> ureq::Agent {
+    ureq::Agent::config_builder()
+        .max_redirects(0)
+        .http_status_as_error(false)
+        .timeout_global(Some(timeout))
+        .build()
+        .new_agent()
+}
+fn valid_path(path: &str) -> bool {
+    if path.is_empty() || path.starts_with("//") || path.contains('\\') || path.contains('#') {
+        return false;
+    }
+    match path.parse::<ureq::http::Uri>() {
+        Ok(uri) => {
+            uri.scheme().is_none() && uri.authority().is_none() && uri.path().starts_with('/')
+        }
+        Err(_) => false,
+    }
+}
+fn redact(text: &str, key: Option<&str>) -> String {
+    match key.filter(|key| !key.is_empty()) {
+        Some(key) => text.replace(key, "[redacted]"),
+        None => text.to_owned(),
+    }
+}
+fn redact_failure(failure: Failure, key: Option<&str>) -> Failure {
+    let (timeout, mut inner) = match failure {
+        Failure::Timeout(e) => (true, e),
+        Failure::Other(e) => (false, e),
+    };
+    let Error::Failure { message, .. } = &mut inner;
+    *message = redact(message, key);
+    if timeout {
+        Failure::Timeout(inner)
+    } else {
+        Failure::Other(inner)
+    }
+}
+fn perform_with(
+    request: Request,
+    send: impl FnOnce(String, Vec<(String, String)>, serde_json::Value) -> Result<Reply, Failure>,
+) -> Result<Reply, Failure> {
+    request.target.with_send_parts(|endpoint, key| {
+        let url = format!(
+            "{}/{}",
+            endpoint.trim_end_matches('/'),
+            request.path.trim_start_matches('/')
+        );
+        let mut headers = request.headers;
+        if let (Some(template), Some(key)) = (request.auth, key) {
+            headers.push((
+                template.header_name,
+                format!("{}{key}", template.value_prefix),
+            ));
+        }
+        match send(url, headers, request.body) {
+            Ok(mut reply) => {
+                reply.body = redact(&reply.body, key);
+                for (name, value) in &mut reply.headers {
+                    *name = redact(name, key);
+                    *value = redact(value, key);
+                }
+                Ok(reply)
+            }
+            Err(failure) => Err(redact_failure(failure, key)),
+        }
+    })
+}
+fn transport(request: Request, timeout: Duration) -> Result<Reply, Failure> {
+    perform_with(request, |url, headers, body| {
+        let mut post = agent(timeout).post(&url);
+        for (name, value) in headers {
+            post = post.header(&name, &value);
+        }
+        let mut response = post.send_json(&body).map_err(transport_error)?;
+        let status = response.status().as_u16();
+        let headers = response
+            .headers()
+            .iter()
+            .map(|(name, value)| {
+                (
+                    name.to_string(),
+                    String::from_utf8_lossy(value.as_bytes()).into_owned(),
+                )
+            })
+            .collect();
+        let body = response
+            .body_mut()
+            .with_config()
+            .lossy_utf8(true)
+            .read_to_string()
+            .map_err(transport_error)?;
+        Ok(Reply {
+            status,
+            headers,
+            body,
+        })
+    })
+}
+fn wait_with(
+    ctx: &SendContext<'_>,
+    mut poll: impl FnMut() -> Result<Option<Result<Reply, Failure>>, String>,
+) -> Result<Reply, Failure> {
+    loop {
+        if (ctx.cancelled)() {
+            return Err(cancelled());
+        }
+        match poll() {
+            Ok(Some(result)) => {
+                if (ctx.cancelled)() {
+                    return Err(cancelled());
+                }
+                return result;
+            }
+            Ok(None) => {}
+            Err(e) => return Err(network(e)),
+        }
+    }
+}
+fn dispatch(
+    request: Request,
+    ctx: &SendContext<'_>,
+    start: impl FnOnce(Request, Duration) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure>,
+) -> Result<Reply, Failure> {
+    if !valid_path(&request.path) {
+        return Err(network("invalid origin-relative request path"));
+    }
+    if (ctx.cancelled)() {
+        return Err(cancelled());
+    }
+    let receiver = start(request, ctx.timeout)?;
+    wait_with(ctx, || {
+        match receiver.recv_timeout(Duration::from_millis(20)) {
+            Ok(value) => Ok(Some(value)),
+            Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
+            Err(e) => Err(e.to_string()),
+        }
+    })
+}
+/// Send one request; cancellation abandons a worker that may still be in flight.
+pub fn send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure> {
+    dispatch(request, ctx, |request, timeout| {
+        let (sender, receiver) = mpsc::sync_channel(1);
+        std::thread::Builder::new()
+            .spawn(move || {
+                let _ = sender.send(transport(request, timeout));
+            })
+            .map_err(network)?;
+        Ok(receiver)
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use sc_agent_types::{AuthTemplate, Target};
+    use std::cell::Cell;
+
+    fn request(path: &str, key: Option<&str>) -> Result<Request, Error> {
+        Ok(Request {
+            target: Target::from_preflight("https://example.test".into(), || {
+                Ok(key.map(str::to_owned))
+            })?,
+            path: path.into(),
+            headers: vec![],
+            body: serde_json::json!({"test":true}),
+            auth: Some(AuthTemplate {
+                header_name: "Authorization".into(),
+                value_prefix: "Bearer ".into(),
+            }),
+        })
+    }
+    fn failure_fields(f: &Failure) -> (&str, &str, &str, &str) {
+        let e = match f {
+            Failure::Timeout(e) | Failure::Other(e) => e,
+        };
+        let Error::Failure {
+            id,
+            category,
+            action,
+            message,
+            ..
+        } = e;
+        (id, category, action, message)
+    }
+    #[test]
+    fn agent_configuration_covers_the_whole_send() {
+        let timeout = Duration::from_secs(7);
+        let client = agent(timeout);
+        assert_eq!(client.config().timeouts().global, Some(timeout));
+        assert_eq!(client.config().max_redirects(), 0);
+        assert!(!client.config().http_status_as_error());
+    }
+    #[test]
+    fn invalid_paths_never_start_a_worker() -> Result<(), Error> {
+        let started = Cell::new(false);
+        let never = || false;
+        let ctx = SendContext {
+            cancelled: &never,
+            timeout: Duration::from_secs(1),
+        };
+        for path in [
+            "",
+            "//evil.test/x",
+            "https://evil.test/x",
+            "/x#fragment",
+            "/x\\evil",
+            "/bad path",
+        ] {
+            let value = dispatch(request(path, None)?, &ctx, |_, _| {
+                started.set(true);
+                Err(network("started"))
+            });
+            assert!(value.is_err(), "accepted {path}");
+            assert!(!started.get());
+        }
+        Ok(())
+    }
+    #[test]
+    fn scripted_wait_checks_cancellation_before_and_after_ready() {
+        let count = Cell::new(0);
+        let cancelled = || {
+            count.set(count.get() + 1);
+            count.get() == 2
+        };
+        let ctx = SendContext {
+            cancelled: &cancelled,
+            timeout: Duration::from_secs(1),
+        };
+        let result = wait_with(&ctx, || {
+            Ok(Some(Ok(Reply {
+                status: 200,
+                headers: vec![],
+                body: "ok".into(),
+            })))
+        });
+        let Err(failure) = result else {
+            panic!("accepted ready reply after cancellation")
+        };
+        assert_eq!(failure_fields(&failure).0, "decision.cancelled");
+        assert_eq!(failure_fields(&failure).1, "cancelled");
+        let never = || false;
+        let ctx = SendContext {
+            cancelled: &never,
+            timeout: Duration::from_secs(1),
+        };
+        let mut calls = 0;
+        let reply = wait_with(&ctx, || {
+            calls += 1;
+            if calls == 1 {
+                Ok(None)
+            } else {
+                Ok(Some(Ok(Reply {
+                    status: 429,
+                    headers: vec![],
+                    body: "busy".into(),
+                })))
+            }
+        });
+        assert_eq!(reply.map(|r| r.status).ok(), Some(429));
+    }
+    #[test]
+    fn replies_auth_and_failures_are_redacted_without_reclassification() -> Result<(), Error> {
+        for status in [401, 429] {
+            let reply = perform_with(request("/v1", Some("topsecret"))?, |url, headers, _| {
+                assert_eq!(url, "https://example.test/v1");
+                assert_eq!(
+                    headers,
+                    vec![("Authorization".into(), "Bearer topsecret".into())]
+                );
+                Ok(Reply {
+                    status,
+                    headers: vec![("X-Echo".into(), "prefix topsecret suffix".into())],
+                    body: "before topsecret after".into(),
+                })
+            });
+            let reply = reply.map_err(|f| match f {
+                Failure::Timeout(e) | Failure::Other(e) => e,
+            })?;
+            assert_eq!(reply.status, status);
+            assert_eq!(reply.body, "before [redacted] after");
+            assert_eq!(reply.headers[0].1, "prefix [redacted] suffix");
+        }
+        let failure = perform_with(request("/v1", Some("topsecret"))?, |_, _, _| {
+            Err(Failure::Timeout(error(
+                "http.network",
+                "before topsecret after",
+            )))
+        });
+        let Err(failure) = failure else {
+            panic!("expected timeout")
+        };
+        assert!(matches!(failure, Failure::Timeout(_)));
+        assert_eq!(
+            failure_fields(&failure),
+            (
+                "http.network",
+                "network",
+                "Retry later.",
+                "before [redacted] after"
+            )
+        );
+        Ok(())
+    }
+    #[test]
+    fn timeout_and_other_errors_keep_network_contract() {
+        let a = transport_error(ureq::Error::Timeout(ureq::Timeout::Global));
+        assert!(matches!(a, Failure::Timeout(_)));
+        assert_eq!(
+            (
+                failure_fields(&a).0,
+                failure_fields(&a).1,
+                failure_fields(&a).2
+            ),
+            ("http.network", "network", "Retry later.")
+        );
+        let b = transport_error(ureq::Error::BadUri("controlled failure".into()));
+        assert!(matches!(b, Failure::Other(_)));
+        assert!(failure_fields(&b).3.contains("controlled failure"));
+        assert_eq!(
+            (
+                failure_fields(&b).0,
+                failure_fields(&b).1,
+                failure_fields(&b).2
+            ),
+            ("http.network", "network", "Retry later.")
+        );
+    }
+    #[test]
+    fn failed_preflight_lookup_is_preserved_and_called_once() {
+        let calls = Cell::new(0);
+        let result = Target::from_preflight("https://example.test".into(), || {
+            calls.set(calls.get() + 1);
+            Err(error("secrets.key_missing", "lookup failed"))
+        });
+        let Err(Error::Failure { id, message, .. }) = result else {
+            panic!("lookup accepted")
+        };
+        assert_eq!(calls.get(), 1);
+        assert_eq!(id, "secrets.key_missing");
+        assert_eq!(message, "lookup failed");
+    }
+    #[test]
+    fn dispatch_handles_ready_and_pre_dispatch_cancellation() -> Result<(), Error> {
+        let never = || false;
+        let context = SendContext {
+            cancelled: &never,
+            timeout: Duration::from_secs(2),
+        };
+        let value = dispatch(request("/v1", None)?, &context, |_, timeout| {
+            assert_eq!(timeout, Duration::from_secs(2));
+            let (tx, rx) = mpsc::channel();
+            tx.send(Ok(Reply {
+                status: 401,
+                headers: vec![],
+                body: "denied".into(),
+            }))
+            .map_err(network)?;
+            Ok(rx)
+        });
+        assert_eq!(value.ok().map(|r| r.status), Some(401));
+        let started = Cell::new(false);
+        let yes = || true;
+        let context = SendContext {
+            cancelled: &yes,
+            timeout: Duration::from_secs(2),
+        };
+        let value = dispatch(request("/v1", None)?, &context, |_, _| {
+            started.set(true);
+            Err(network("unexpected"))
+        });
+        let Err(failure) = value else {
+            panic!("accepted cancelled send")
+        };
+        assert_eq!(failure_fields(&failure).0, "decision.cancelled");
+        assert!(!started.get());
+        let reply = perform_with(request("/v1", None)?, |_, headers, _| {
+            assert!(headers.is_empty());
+            Ok(Reply {
+                status: 204,
+                headers: vec![],
+                body: String::new(),
+            })
+        });
+        assert_eq!(reply.ok().map(|r| r.status), Some(204));
+        Ok(())
+    }
+}
