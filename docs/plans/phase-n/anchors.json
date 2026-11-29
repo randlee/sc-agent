@@ -99,6 +99,19 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-6"
+        },
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "event": "excluded",
+          "item": "agt-n-0",
+          "reason": "agt-n-1 implements jev alias/model resolution; agt-n-0 freezes its input/output contracts and adds no resolution body or model seed rows.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-n-0",
+          "reason": "agt-n-1 implements jev alias/model resolution; agt-n-0 freezes its input/output contracts and adds no resolution body or model seed rows."
         }
       ]
     },
@@ -464,6 +477,19 @@
           "fields": [
             "scope"
           ]
+        },
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "event": "excluded",
+          "item": "agt-n-0",
+          "reason": "agt-n-7 implements logger injection/lifecycle at the public roots; agt-n-0 only freezes constructor signatures and implements no path that receives or changes an injected Logger.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-n-0",
+          "reason": "agt-n-7 implements logger injection/lifecycle at the public roots; agt-n-0 only freezes constructor signatures and implements no path that receives or changes an injected Logger."
         }
       ]
     },
@@ -755,6 +781,19 @@
           "item": "agt-m-15",
           "reason": "m-15 preserves every model row and resolution rule while relocating them; m-22 owns adding configured rows to the model table.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "event": "excluded",
+          "item": "agt-n-0",
+          "reason": "agt-n-1 implements configurable model rows and the seed table; agt-n-0 declares their data types without adding rows or model configuration behavior.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-n-0",
+          "reason": "agt-n-1 implements configurable model rows and the seed table; agt-n-0 declares their data types without adding rows or model configuration behavior."
         }
       ]
     },
@@ -1557,6 +1596,19 @@
           "item": "agt-m-18",
           "reason": "m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "event": "excluded",
+          "item": "agt-n-0",
+          "reason": "agt-n-7 owns any necessary consumer record integration; agt-n-0 cites governing records but creates or edits no sc-agent or derivative-tool REQ/NFR/ADR record.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-n-0",
+          "reason": "agt-n-7 owns any necessary consumer record integration; agt-n-0 cites governing records but creates or edits no sc-agent or derivative-tool REQ/NFR/ADR record."
         }
       ]
     },
@@ -1619,6 +1671,19 @@
             "scope",
             "fixtures"
           ]
+        },
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "event": "excluded",
+          "item": "agt-n-0",
+          "reason": "agt-n-7 implements derivative-tool entry paths and their default production logger use; agt-n-0 changes neither a derivative caller nor logger-injection records.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-n-0",
+          "reason": "agt-n-7 implements derivative-tool entry paths and their default production logger use; agt-n-0 changes neither a derivative caller nor logger-injection records."
         }
       ]
     },
@@ -1958,6 +2023,19 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-11"
+        },
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "event": "excluded",
+          "item": "agt-n-0",
+          "reason": "agt-n-7 implements wheel calls and their Logger construction/injection; agt-n-0 only fixes their signatures and adds no Logger-building wheel call.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-n-0",
+          "reason": "agt-n-7 implements wheel calls and their Logger construction/injection; agt-n-0 only fixes their signatures and adds no Logger-building wheel call."
         }
       ]
     },
@@ -1965,7 +2043,7 @@
       "id": "ANC-021",
       "source_type": "ANC",
       "source_ref": null,
-      "statement": "Every phase-m sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
+      "statement": "Every phase-n sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
       "quote": "You need to be able to push shared methods down and move differences up",
       "kind": "directive",
       "stated_by": "Rand Lee",
@@ -1983,7 +2061,7 @@
         ]
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -2052,6 +2130,14 @@
           "item": "agt-m-18",
           "reason": "The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176).",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "event": "updated",
+          "fields": [
+            "statement"
+          ],
+          "previous_statement": "Every phase-m sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change."
         }
       ]
     },
@@ -2339,6 +2425,19 @@
           "at": "2026-11-28T21:11:02+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-8"
+        },
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "event": "excluded",
+          "item": "agt-n-0",
+          "reason": "agt-n-7 implements general-log wiring through sc-observability; agt-n-0 declares Logger inputs and adds no log-writing, rotation or deletion behavior.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-n-0",
+          "reason": "agt-n-7 implements general-log wiring through sc-observability; agt-n-0 declares Logger inputs and adds no log-writing, rotation or deletion behavior."
         }
       ]
     },
@@ -3472,6 +3571,19 @@
             "plan_questions": "agt-um8f.1",
             "dev_questions": null
           }
+        },
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "event": "excluded",
+          "item": "agt-n-0",
+          "reason": "agt-n-1 owns local-family seed rows and configuration-driven model/host/port selection; agt-n-0 declares the associated types without naming any concrete local model.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-n-0",
+          "reason": "agt-n-1 owns local-family seed rows and configuration-driven model/host/port selection; agt-n-0 declares the associated types without naming any concrete local model."
         }
       ]
     },

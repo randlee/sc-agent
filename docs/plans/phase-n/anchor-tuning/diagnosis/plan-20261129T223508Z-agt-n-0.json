@@ -1,0 +1,220 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261129T223508Z-agt-n-0",
+  "gate": "plan",
+  "created_at": "2026-11-29T22:35:08+00:00",
+  "anchors_path": "docs/plans/phase-n/anchors.json",
+  "plan": "phase-n",
+  "item": {
+    "id": "agt-n-0",
+    "title": "n-0: contracts and schema data",
+    "source": "scratchpad/phase-n-gate/n0-item-rev6.txt",
+    "chars": 59887
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "scratchpad/phase-n-gate/n0-parity-diagnosis-questions.jsonl",
+      "sha256": "3e6bc939dd5b3bea1629621ddd88704746c2a3c6d065d5508e9ad3a76c2feaf2",
+      "ids": [
+        "parity_gap",
+        "parity_scope"
+      ]
+    },
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/plan/phase-n/.sc/plan-anchor/triage/plan-questions.jsonl",
+      "sha256": "68180fbd2de8a3dee2421351672f9a321506af1f4bb19531c2c26d7d21c2c521",
+      "ids": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-011",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every operation the decidr CLI offers must also be callable from the sc-agent Python API, so the Python API is never less flexible than the CLI.",
+      "quote": "I expect the python api may allow more flexibility than cli, NOT less.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; phase-a ANC-006 quote",
+      "anchor_version": 3,
+      "deterministic_check": "for each `decidr` subcommand touched in phase j (models, send, batch), a Python binding exists and has a test",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "43963c3168e36ccf193e5335b9553696658b984d7719b9521f2e62d9cbe781a5",
+      "near_threshold": true,
+      "confirmed": true,
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.5,
+          "probabilities": {
+            "no": 0.28,
+            "unclear": 0.05,
+            "yes": 0.67
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.37,
+          "probabilities": {
+            "no": 0.41,
+            "unclear": 0.01,
+            "yes": 0.58
+          }
+        },
+        "parity_gap": {
+          "type": "choice",
+          "choice": "no_gap",
+          "confidence": 0.52,
+          "probabilities": {
+            "catalog": 0.0,
+            "doctor": 0.3,
+            "historical": 0.01,
+            "no_gap": 0.59,
+            "other": 0.01,
+            "resume": 0.09,
+            "unclear": 0.0
+          }
+        },
+        "parity_scope": {
+          "type": "choice",
+          "choice": "declaration",
+          "confidence": 0.97,
+          "probabilities": {
+            "declaration": 0.98,
+            "implementation": 0.0,
+            "later_only": 0.02,
+            "unclear": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.09,
+            "unclear": 0.0,
+            "yes": 0.91
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.58,
+          "probabilities": {
+            "no": 0.72,
+            "unclear": 0.02,
+            "yes": 0.26
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.44,
+          "probabilities": {
+            "no": 0.36,
+            "unclear": 0.01,
+            "yes": 0.63
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.9,
+            "unclear": 0.01,
+            "yes": 0.09
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.28,
+          "probabilities": {
+            "no": 0.52,
+            "unclear": 0.01,
+            "yes": 0.47
+          }
+        }
+      },
+      "min_confidence": 0.37,
+      "explanation": "Jev was not confident (min confidence 0.37); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 17331,
+        "output_tokens": 237
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "compliance",
+          "question_id": "addressed",
+          "choice": "yes",
+          "confidence": 0.5
+        },
+        {
+          "ask": "first",
+          "role": "conflict",
+          "question_id": "contradicted",
+          "choice": "yes",
+          "confidence": 0.37
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 2,
+      "item_chars_sent": 59887
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-011"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

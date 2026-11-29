@@ -1,0 +1,335 @@
+{
+  "before_run": "plan-20261129T222223Z-agt-n-0",
+  "question_changes": false,
+  "decisions": [
+    {
+      "anchor_id": "ANC-001",
+      "diagnosis": "outside_item_scope",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "no",
+            "confidence": 0.42
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "reason": "agt-n-1 implements jev alias/model resolution; agt-n-0 freezes its input/output contracts and adds no resolution body or model seed rows.",
+      "applies_to": "agt-n-0 only",
+      "authority": "plan-anchoring triage table; current n0 compiling split and named later owners"
+    },
+    {
+      "anchor_id": "ANC-009",
+      "diagnosis": "outside_item_scope",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "compliance",
+            "question_id": "addressed",
+            "choice": "yes",
+            "confidence": 0.48
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.6,
+          "probabilities": {
+            "no": 0.73,
+            "unclear": 0.01,
+            "yes": 0.26
+          }
+        }
+      },
+      "reason": "agt-n-1 implements configurable model rows and the seed table; agt-n-0 declares their data types without adding rows or model configuration behavior.",
+      "applies_to": "agt-n-0 only",
+      "authority": "plan-anchoring triage table; current n0 compiling split and named later owners"
+    },
+    {
+      "anchor_id": "ANC-035",
+      "diagnosis": "outside_item_scope",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "yes",
+            "confidence": 0.43
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.66,
+            "unclear": 0.0,
+            "yes": 0.34
+          }
+        }
+      },
+      "reason": "agt-n-1 owns local-family seed rows and configuration-driven model/host/port selection; agt-n-0 declares the associated types without naming any concrete local model.",
+      "applies_to": "agt-n-0 only",
+      "authority": "plan-anchoring triage table; current n0 compiling split and named later owners"
+    },
+    {
+      "anchor_id": "ANC-006",
+      "diagnosis": "outside_item_scope",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "yes",
+            "confidence": 0.4
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.93,
+            "unclear": 0.0,
+            "yes": 0.07
+          }
+        }
+      },
+      "reason": "agt-n-7 implements logger injection/lifecycle at the public roots; agt-n-0 only freezes constructor signatures and implements no path that receives or changes an injected Logger.",
+      "applies_to": "agt-n-0 only",
+      "authority": "plan-anchoring triage table; current n0 compiling split and named later owners"
+    },
+    {
+      "anchor_id": "ANC-016",
+      "diagnosis": "outside_item_scope",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "yes",
+            "confidence": 0.37
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.77,
+          "probabilities": {
+            "no": 0.85,
+            "unclear": 0.01,
+            "yes": 0.14
+          }
+        }
+      },
+      "reason": "agt-n-7 implements derivative-tool entry paths and their default production logger use; agt-n-0 changes neither a derivative caller nor logger-injection records.",
+      "applies_to": "agt-n-0 only",
+      "authority": "plan-anchoring triage table; current n0 compiling split and named later owners"
+    },
+    {
+      "anchor_id": "ANC-020",
+      "diagnosis": "outside_item_scope",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "second",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "no",
+            "confidence": 0.55
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.01,
+            "yes": 0.1
+          }
+        }
+      },
+      "reason": "agt-n-7 implements wheel calls and their Logger construction/injection; agt-n-0 only fixes their signatures and adds no Logger-building wheel call.",
+      "applies_to": "agt-n-0 only",
+      "authority": "plan-anchoring triage table; current n0 compiling split and named later owners"
+    },
+    {
+      "anchor_id": "ANC-024",
+      "diagnosis": "outside_item_scope",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "yes",
+            "confidence": 0.4
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        }
+      },
+      "reason": "agt-n-7 implements general-log wiring through sc-observability; agt-n-0 declares Logger inputs and adds no log-writing, rotation or deletion behavior.",
+      "applies_to": "agt-n-0 only",
+      "authority": "plan-anchoring triage table; current n0 compiling split and named later owners"
+    },
+    {
+      "anchor_id": "ANC-015",
+      "diagnosis": "outside_item_scope",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "yes",
+            "confidence": 0.58
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.79,
+            "unclear": 0.01,
+            "yes": 0.2
+          }
+        }
+      },
+      "reason": "agt-n-7 owns any necessary consumer record integration; agt-n-0 cites governing records but creates or edits no sc-agent or derivative-tool REQ/NFR/ADR record.",
+      "applies_to": "agt-n-0 only",
+      "authority": "plan-anchoring triage table; current n0 compiling split and named later owners"
+    },
+    {
+      "anchor_id": "ANC-012",
+      "action": "replace",
+      "replacement": "n-0 declares the single Decision trait shared by all decision providers; agt-n-3 supplies one implementation per wire format and every compatible provider uses that implementation.",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "yes",
+            "confidence": 0.38
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.56,
+          "probabilities": {
+            "no": 0.71,
+            "unclear": 0.0,
+            "yes": 0.29
+          }
+        },
+        "cause": "Current declarations carry this contract, but the clause does not directly tie the one shared trait or independent owner row to it."
+      },
+      "authority": "ANC-012"
+    },
+    {
+      "anchor_id": "ANC-032",
+      "action": "replace",
+      "replacement": "schema_versions stores one independently versioned row per owner; Database.register_schema(owner, version, create, upgrades) takes the tool's DDL as arguments, never defines it in the wheel, and agt-n-7 supplies each consumer's own Python schema.",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "no",
+            "confidence": 0.35
+          },
+          {
+            "ask": "first",
+            "role": "compliance",
+            "question_id": "addressed",
+            "choice": "yes",
+            "confidence": 0.49
+          }
+        ],
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.79,
+            "unclear": 0.01,
+            "yes": 0.2
+          }
+        },
+        "cause": "Current declarations carry this contract, but the clause does not directly tie the one shared trait or independent owner row to it."
+      },
+      "authority": "ANC-032"
+    },
+    {
+      "anchor_id": "ANC-021",
+      "action": "anchor_statement_clarity",
+      "before": "Every phase-m sprint bead",
+      "after": "Every phase-n sprint bead",
+      "why": {
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "compliance",
+            "question_id": "addressed",
+            "choice": "yes",
+            "confidence": 0.58
+          }
+        ],
+        "cause": "Copied wording names the prior phase even though the unchanged quote concerns shared-code placement in the current plan."
+      },
+      "authority": "ANC-021 unchanged quote; gate-triage.txt directs current-phase wording and drift review"
+    }
+  ],
+  "held": [
+    {
+      "anchor_id": "ANC-011",
+      "cause": "Concrete CLI doctor lacks a Python doctor signature in current sheet; sent arch-ai, not excluded."
+    }
+  ],
+  "evidence_recovery": {
+    "what": "Move invalid native execution runs214235Z and214732Z unchanged out of full-gate run directory",
+    "why": "Coverage/change-report tools scan anchor-runs as authoritative verdicts; these executions lacked required overrides or Jev answers",
+    "destination": "anchor-tuning/execution-invalid",
+    "bytes_unchanged": true
+  }
+}

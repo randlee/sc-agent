@@ -57,6 +57,9 @@ Scope: adds or changes model resolution, the model table or the jev alias in sc-
 
 Deterministic check to pair with the development gate: unit test: resolve("jev") == first Jev row of the date-sorted table; with config default set, == configured id
 
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-n-0`: agt-n-1 implements jev alias/model resolution; agt-n-0 freezes its input/output contracts and adds no resolution body or model seed rows.
+
 Beads: anchor `agt-jzag`, plan questions `agt-jzag.1`, dev questions `agt-jzag.2`
 
 Fixtures:
@@ -157,6 +160,9 @@ Scope: adds or changes how sc-agent handles an injected sc-observability Logger:
 
 Deterministic check to pair with the development gate: test: Run with injected Logger never calls shutdown/rebuild on it, and its root/sinks are unchanged after close; `rg LoggerBuilder` only on the default path
 
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-n-0`: agt-n-7 implements logger injection/lifecycle at the public roots; agt-n-0 only freezes constructor signatures and implements no path that receives or changes an injected Logger.
+
 Beads: anchor `agt-o43c`, plan questions `agt-o43c.1`, dev questions `agt-o43c.2`
 
 Fixtures:
@@ -216,6 +222,9 @@ Summary: C10 The sc-agent model table must accept extra model rows from c
 Scope: adds or changes the model table or model configuration in sc-agent
 
 Deterministic check to pair with the development gate: test: a config file with an extra model row makes `decidr models` list it, and a send with that id resolves
+
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-n-0`: agt-n-1 implements configurable model rows and the seed table; agt-n-0 declares their data types without adding rows or model configuration behavior.
 
 Beads: anchor `agt-1quf`, plan questions `agt-1quf.1`, dev questions `agt-1quf.2`
 
@@ -337,6 +346,9 @@ Scope: adds or edits a REQ, NFR or ADR record of judge-jev, plan-anchor or anoth
 
 Deterministic check to pair with the development gate: no derivative-tool record states log placement, model resolution, consent, retries or result-line fields; each points to the sc-agent record
 
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-n-0`: agt-n-7 owns any necessary consumer record integration; agt-n-0 cites governing records but creates or edits no sc-agent or derivative-tool REQ/NFR/ADR record.
+
 Beads: anchor `agt-fokq`, plan questions `agt-fokq.1`, dev questions `agt-fokq.2`
 
 Fixtures:
@@ -356,6 +368,9 @@ Summary: logger injection is test-only for derivative tools
 Scope: adds or changes logger injection in sc-agent or a derivative tool: the injection path, its definition in sc-agent's records, or a derivative tool passing its own logger
 
 Deterministic check to pair with the development gate: grep derivative tools' non-test code for logger injection: none; one sc-agent record defines the injection path
+
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-n-0`: agt-n-7 implements derivative-tool entry paths and their default production logger use; agt-n-0 changes neither a derivative caller nor logger-injection records.
 
 Beads: anchor `agt-mww2`, plan questions `agt-mww2.1`, dev questions `agt-mww2.2`
 
@@ -437,6 +452,9 @@ Scope: adds or changes, in crates/sc-agent-py, a wheel call that accepts a calle
 
 Deterministic check to pair with the development gate: no LoggerBuilder call in crates/sc-agent-py runs on a path where the caller supplied a logger
 
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-n-0`: agt-n-7 implements wheel calls and their Logger construction/injection; agt-n-0 only fixes their signatures and adds no Logger-building wheel call.
+
 Beads: anchor `agt-g3pq`, plan questions `agt-g3pq.1`, dev questions `agt-g3pq.2`
 
 Fixtures:
@@ -445,11 +463,11 @@ Fixtures:
 
 ## ANC-021
 
-Anchor: Every phase-m sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.
+Anchor: Every phase-n sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.
 
 > You need to be able to push shared methods down and move differences up
 
-Said by Rand Lee, phase-m planning session, 2026-11-27; layer rule of ADR-SAG-0004 v0.5.0, 2026-11-27. Status: locked. Version 2.
+Said by Rand Lee, phase-m planning session, 2026-11-27; layer rule of ADR-SAG-0004 v0.5.0, 2026-11-27. Status: locked. Version 3.
 
 Summary: Shared code sits in the lowest layer using it
 
@@ -509,6 +527,9 @@ Said by Rand Lee, phase-m planning session, 2026-11-27, 2026-11-27. Status: lock
 Summary: General log follows sc-observability retention
 
 Scope: adds or changes general-log writing, rotation or deletion
+
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-n-0`: agt-n-7 implements general-log wiring through sc-observability; agt-n-0 declares Logger inputs and adds no log-writing, rotation or deletion behavior.
 
 Beads: anchor `agt-69i3`, plan questions `agt-69i3.1`, dev questions `agt-69i3.2`
 
@@ -707,6 +728,9 @@ Said by Rand Lee, phase-m planning session; Rand 2026-11-28 08:45, approved 09:1
 Summary: code knows local families, config supplies models
 
 Scope: adds or changes code or seeded data that names a local model family (laya, decider) or a local model, or sets where a local model's model string, host or port comes from
+
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-n-0`: agt-n-1 owns local-family seed rows and configuration-driven model/host/port selection; agt-n-0 declares the associated types without naming any concrete local model.
 
 Beads: anchor `agt-um8f`, plan questions `agt-um8f.1`, dev questions `None`
 

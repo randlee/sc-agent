@@ -1,0 +1,45 @@
+{
+  "success": true,
+  "data": {
+    "gate": "plan",
+    "dry_run": false,
+    "fixture": false,
+    "checks": [
+      {
+        "anchor_id": "ANC-021",
+        "kind": "pass",
+        "index": 1,
+        "sentence": "The bead puts the retry helper in sc-agent-types, layer 1, because both sc-anthropic and sc-openai use it.",
+        "verdict": "satisfied",
+        "expected": [
+          "satisfied"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/phase-n/anchor-tuning/fixtures/fixtures/plan-20261129T223610Z-fixture_ANC-021_pass_1.json"
+      },
+      {
+        "anchor_id": "ANC-021",
+        "kind": "fail",
+        "index": 1,
+        "sentence": "The bead puts a helper used by both providers in sc-openai and copies it into sc-anthropic.",
+        "verdict": "contradicted",
+        "expected": [
+          "not_addressed",
+          "contradicted"
+        ],
+        "expected_ok": true,
+        "run_path": "docs/plans/phase-n/anchor-tuning/fixtures/fixtures/plan-20261129T223611Z-fixture_ANC-021_fail_1.json"
+      }
+    ],
+    "mismatches": [],
+    "judged": 2,
+    "pass": true,
+    "path": "docs/plans/phase-n/anchor-tuning/fixtures/fixtures",
+    "run_path": "docs/plans/phase-n/anchor-tuning/fixtures/fixtures",
+    "runs": [
+      "docs/plans/phase-n/anchor-tuning/fixtures/fixtures/plan-20261129T223610Z-fixture_ANC-021_pass_1.json",
+      "docs/plans/phase-n/anchor-tuning/fixtures/fixtures/plan-20261129T223611Z-fixture_ANC-021_fail_1.json"
+    ]
+  },
+  "error": null
+}

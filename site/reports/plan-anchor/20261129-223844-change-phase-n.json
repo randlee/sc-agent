@@ -1,0 +1,991 @@
+{
+  "anchors": [
+    {
+      "bead": "agt-jzag",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": true,
+          "item": "agt-n-0",
+          "item_url": "",
+          "reason": "agt-n-1 implements jev alias/model resolution; agt-n-0 freezes its input/output contracts and adds no resolution body or model seed rows."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "detail": "item: agt-n-0; reason: agt-n-1 implements jev alias/model resolution; agt-n-0 freezes its input/output contracts and adds no resolution body or model seed rows.; replaced: false",
+          "event": "excluded"
+        }
+      ],
+      "id": "ANC-001",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I want 'jev' to select latest, config can override default.",
+      "removed_exclusions": [],
+      "statement": "The decidr model name `jev` must select the newest Jev model in sc-agent's model table unless a config file sets another default, so callers get the latest Jev without a code change.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-8y0m",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-002",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "We need to read what we are writing, no back compat until SQLite 1.0",
+      "removed_exclusions": [],
+      "statement": "Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor must read only the record schema version they write and contain no reader for an older version, so read and write stay in step.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-tvqh",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-003",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "remove code & tests, don't just remove. We will baseline backward compatible reads in SQLite.",
+      "removed_exclusions": [],
+      "statement": "When a backward-compatible reader is removed, its code and its tests must both be deleted, because backward-compatible reads are baselined later in SQLite.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-bouw",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-004",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "These limits are clearly over-specified. Input is limited by model context.",
+      "removed_exclusions": [],
+      "statement": "sc-agent must impose no request input size limit of its own beyond the selected model's context, so input limits are not over-specified.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-2mm1",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-005",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I mandated - that all default loggers created in production have root/folder/file naming conventions specified.",
+      "removed_exclusions": [],
+      "statement": "In production runs, every logger sc-agent creates by default, not injected by a caller, must write under the configured log root with a fixed folder and file name, so tools can find the logs.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-o43c",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": true,
+          "item": "agt-n-0",
+          "item_url": "",
+          "reason": "agt-n-7 implements logger injection/lifecycle at the public roots; agt-n-0 only freezes constructor signatures and implements no path that receives or changes an injected Logger."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "detail": "item: agt-n-0; reason: agt-n-7 implements logger injection/lifecycle at the public roots; agt-n-0 only freezes constructor signatures and implements no path that receives or changes an injected Logger.; replaced: false",
+          "event": "excluded"
+        }
+      ],
+      "id": "ANC-006",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Injected loggers are not changed (this was specifically set for ease of testing)",
+      "removed_exclusions": [],
+      "statement": "sc-agent must not change a logger the caller injects, so tests keep control of injected loggers.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-jorx",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-008",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Related values are strategically grouped in one struct to remove repeated method parameters, for efficient encapsulation and to minimize repeated code as the architecture scales.",
+      "removed_exclusions": [],
+      "statement": "In sc-agent code, related values passed to several methods must be grouped in one struct that replaces those repeated parameters, so encapsulation is efficient and repeated code stays minimal as the architecture scales.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-1quf",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": true,
+          "item": "agt-n-0",
+          "item_url": "",
+          "reason": "agt-n-1 implements configurable model rows and the seed table; agt-n-0 declares their data types without adding rows or model configuration behavior."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "detail": "item: agt-n-0; reason: agt-n-1 implements configurable model rows and the seed table; agt-n-0 declares their data types without adding rows or model configuration behavior.; replaced: false",
+          "event": "excluded"
+        }
+      ],
+      "id": "ANC-009",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "hard-coded rows will get stale quickly and often",
+      "removed_exclusions": [],
+      "statement": "The sc-agent model table must accept extra model rows from config in addition to its hard-coded rows, so a new model works without waiting for a release.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-43sg",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-010",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "For years any copy/paste was a big red flag that I was growing the code base unnecessarily.",
+      "removed_exclusions": [],
+      "statement": "sc-agent, judge-jev and plan-anchor code must not copy and paste logic between files or tools, so the code base does not grow unnecessarily.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "5",
+      "version_now": "5"
+    },
+    {
+      "bead": "agt-sa4v",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-011",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I expect the python api may allow more flexibility than cli, NOT less.",
+      "removed_exclusions": [],
+      "statement": "Every operation the decidr CLI offers must also be callable from the sc-agent Python API, so the Python API is never less flexible than the CLI.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-et87",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-012",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "there should be implementations of the decison trait for jev, openai-sdk, anthropic-sdk and compatible providers.  we will also need a llm-trait or similar to enable json-in/json-out llm behavior for open-ai-sdk, anthropic-sdk and compatible providers.  i.e. all providers w/ compatible api should use the same impelemntation.",
+      "removed_exclusions": [],
+      "statement": "sc-agent's decision providers must implement one decision trait, with one implementation per wire format (Jev TypeSafe systemone, OpenAI-compatible chat/completions, Anthropic-compatible Messages), and every provider that speaks a wire format must use that format's implementation, so adding a provider needs no new code or hard-coding.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-jod5",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-013",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "we will also need a llm-trait or similar to enable json-in/json-out llm behavior for open-ai-sdk, anthropic-sdk and compatible providers.  i.e. all providers w/ compatible api should use the same impelemntation.",
+      "removed_exclusions": [],
+      "statement": "sc-agent must provide an LLM trait for JSON-in/JSON-out calls, with one implementation per wire format (OpenAI-compatible, Anthropic-compatible) shared by every provider speaking that format, so callers reach any LLM through one interface.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-pahi",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-014",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "make sure config allows settings for decidr.luna-system-prompt and decidr.haiku-system-prompt as alternatives that can be overridden from config when we do more extensive testing w/out code changes.",
+      "removed_exclusions": [],
+      "statement": "When an LLM answers a decision request in place of Jev, sc-agent must send a built-in default system prompt, and the config settings decidr.luna-system-prompt and decidr.haiku-system-prompt must each override that prompt for their model, so prompts can be tested without code changes.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-fokq",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": true,
+          "item": "agt-n-0",
+          "item_url": "",
+          "reason": "agt-n-7 owns any necessary consumer record integration; agt-n-0 cites governing records but creates or edits no sc-agent or derivative-tool REQ/NFR/ADR record."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "detail": "item: agt-n-0; reason: agt-n-7 owns any necessary consumer record integration; agt-n-0 cites governing records but creates or edits no sc-agent or derivative-tool REQ/NFR/ADR record.; replaced: false",
+          "event": "excluded"
+        }
+      ],
+      "id": "ANC-015",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "judge-jev and plan-anchor simply supply tool name and follow the rules established for all decidr based tools",
+      "removed_exclusions": [],
+      "statement": "A rule that applies to every decidr-based tool (logging, model resolution and the like) must be specified only in sc-agent's records; a derivative tool's records (judge-jev, plan-anchor and others) must not restate it and give only the tool name and the tool's own behaviour, so each rule has one source.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-mww2",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": true,
+          "item": "agt-n-0",
+          "item_url": "",
+          "reason": "agt-n-7 implements derivative-tool entry paths and their default production logger use; agt-n-0 changes neither a derivative caller nor logger-injection records."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "detail": "item: agt-n-0; reason: agt-n-7 implements derivative-tool entry paths and their default production logger use; agt-n-0 changes neither a derivative caller nor logger-injection records.; replaced: false",
+          "event": "excluded"
+        }
+      ],
+      "id": "ANC-016",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "judge-jev/plan-anchor and other derivative tools should defer to the default tool rules and not use injection path for production code (test only).",
+      "removed_exclusions": [],
+      "statement": "sc-agent's records must define the logger-injection path, and a derivative tool's production code must not use it, only its tests, so production logs always follow sc-agent's default rules.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-lnby",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-017",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Flaky tests are prohibited by design. Any flaky test identified (one that relies on a race, timing, sleeps, event-loop ordering or load) must be re-designed to be deterministic by driving the logic with controlled inputs.",
+      "removed_exclusions": [],
+      "statement": "sc-agent tests must not depend on races, wall-clock timing, sleeps, event-loop ordering or system load; a test found to depend on one must be redesigned to drive its logic with controlled inputs.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-y7m6",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-018",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I expect integration tests to be build as unit tests (ideally tests that already exist using mocks).  they are simply run w/ live agents and triggered manually.",
+      "removed_exclusions": [],
+      "statement": "sc-agent's integration tests must be its unit tests run against live agents, triggered manually.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "5",
+      "version_now": "5"
+    },
+    {
+      "bead": "agt-e0lk",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-019",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "sc-agent, judge-jev, prompt-anchor all must be 3.11+",
+      "removed_exclusions": [],
+      "statement": "sc-agent must require Python 3.11 or newer.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-g3pq",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": true,
+          "item": "agt-n-0",
+          "item_url": "",
+          "reason": "agt-n-7 implements wheel calls and their Logger construction/injection; agt-n-0 only fixes their signatures and adds no Logger-building wheel call."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "detail": "item: agt-n-0; reason: agt-n-7 implements wheel calls and their Logger construction/injection; agt-n-0 only fixes their signatures and adds no Logger-building wheel call.; replaced: false",
+          "event": "excluded"
+        }
+      ],
+      "id": "ANC-020",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "we created a oversized set of sprints expressly to normalize config and logging around sc-observability logger (injected).  why do you keep adding more loggers to the design? ... add a new anchor banning python_logger ... lock this",
+      "removed_exclusions": [],
+      "statement": "When a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent must not build a second Logger for that log.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-s6th",
+      "bead_url": "",
+      "changes": [
+        {
+          "after": "Every phase-n sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
+          "before": "Every phase-m sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
+          "field": "statement"
+        }
+      ],
+      "exclusions": [],
+      "fixtures_after": "2/2",
+      "fixtures_before": "2/2",
+      "history": [
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "detail": "fields: [\"statement\"]; previous_statement: Every phase-m sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
+          "event": "updated"
+        }
+      ],
+      "id": "ANC-021",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "You need to be able to push shared methods down and move differences up",
+      "removed_exclusions": [],
+      "statement": "Every phase-n sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-czru",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-022",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "It is not a violation to have default providers, models seeded in code. Config supplied is an extensibility requirement. Config must also be able to override the default 'jev', 'haiku', 'luna' models/providers.",
+      "removed_exclusions": [],
+      "statement": "sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-rdga",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-023",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I want session logs written to SQLite, jsonl was just a quick item for mvp",
+      "removed_exclusions": [],
+      "statement": "sc-agent writes each session row to the repository's SQLite database through `sc-agent-sqlite`; no code writes `sessions.jsonl`.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-69i3",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": true,
+          "item": "agt-n-0",
+          "item_url": "",
+          "reason": "agt-n-7 implements general-log wiring through sc-observability; agt-n-0 declares Logger inputs and adds no log-writing, rotation or deletion behavior."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "detail": "item: agt-n-0; reason: agt-n-7 implements general-log wiring through sc-observability; agt-n-0 declares Logger inputs and adds no log-writing, rotation or deletion behavior.; replaced: false",
+          "event": "excluded"
+        }
+      ],
+      "id": "ANC-024",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "general logs follow sc-obs rotation/deletion guidelines",
+      "removed_exclusions": [],
+      "statement": "The general log is written through sc-observability under its rotation and deletion policy; sc-agent adds no retention rule of its own.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-3fwl",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-025",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I consider schema to hold schema (structs and literal sql text) only. Exceptions would be extension convenience methods/transforms and schema versioning/upgrade code.",
+      "removed_exclusions": [],
+      "statement": "`sc-agent-schema` contains only struct definitions, literal SQL text and convenience methods on those structs; it has no SQLite dependency and no upgrade code.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-lw7b",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-026",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "SQLite schema is in sc-agent-schema.",
+      "removed_exclusions": [],
+      "statement": "Every core table's SQL is defined in `sc-agent-schema` and nowhere else.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-kkrv",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-027",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "We likely want message+sha256 and response+model in separate tables as this is one->many",
+      "removed_exclusions": [],
+      "statement": "The session schema must store each request once in `messages`, keyed by sha256, with each model reply as a row in `responses` that references it.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-0fau",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-028",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "run-id has nothing to do with caching. run is a collection of queries of which some may be cached (if caching enabled)",
+      "removed_exclusions": [],
+      "statement": "A cache hit is decided by the request sha256 and the model alone; `run_id` is not part of the cache key.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-x65j",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-029",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Refers to sc-llm behavior. —resume on decision session would convert it to llm-session",
+      "removed_exclusions": [],
+      "statement": "`--resume` is implemented in `sc-llm`.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-2sum",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-030",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "retry and holdoff are pushed down as far as possible w/ info/data patameterized coming from implementation.",
+      "removed_exclusions": [],
+      "statement": "Retry and holdoff code must take its waits, limits and busy and quota rules as parameters from the calling layer and contain no provider name, host or status-code table.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-yz3r",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-031",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "At the end of the day, I want all the 'results' from plan-anchor, judge-jev or any other app to save data to SQLite.",
+      "removed_exclusions": [],
+      "statement": "judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository's SQLite database, not in JSON or JSONL result files.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-ws1i",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-032",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Also schema is not encoded at individual wheel layer. Schema is versioned for app tables independently.",
+      "removed_exclusions": [],
+      "statement": "Each tool's tables carry their own schema version, independent of the core schema version; no table definition is in the wheel crate `sc-agent-py`.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "6",
+      "version_now": "6"
+    },
+    {
+      "bead": "agt-kkxs",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-033",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "—resume on decision session would convert it to llm-session",
+      "removed_exclusions": [],
+      "statement": "Resuming a decision session with `--resume` continues that session as an LLM session.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-r144",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-034",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "No key leakage allowed.",
+      "removed_exclusions": [],
+      "statement": "An API key must be sent only to the provider it is configured for; a model moved to another provider must use that provider's key.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-um8f",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": true,
+          "item": "agt-n-0",
+          "item_url": "",
+          "reason": "agt-n-1 owns local-family seed rows and configuration-driven model/host/port selection; agt-n-0 declares the associated types without naming any concrete local model."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [
+        {
+          "at": "2026-11-29T22:35:58+00:00",
+          "detail": "item: agt-n-0; reason: agt-n-1 owns local-family seed rows and configuration-driven model/host/port selection; agt-n-0 declares the associated types without naming any concrete local model.; replaced: false",
+          "event": "excluded"
+        }
+      ],
+      "id": "ANC-035",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "laya/decider are not specific models, they are model families rust knows about.",
+      "removed_exclusions": [],
+      "statement": "Code must name the local model families `laya` and `decider` and no specific local model; which models are available, their model strings, and any host or port other than a family's default must come from configuration.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    }
+  ],
+  "baseline_rev": "fc9ce2ee",
+  "commit": "fc9ce2ee",
+  "drift_review": {
+    "acceptable_choices": [
+      {
+        "location": "ANC-021.statement",
+        "note": "Only the current phase name changes from phase-m to phase-n; shared methods still belong in the lowest common layer. Quote, fixtures and questions unchanged; both fixtures retain expected outcomes."
+      },
+      {
+        "location": "agt-n-0 scoped exclusions",
+        "note": "Eight exclusions name actual agt-n-1/agt-n-7 owners. They do not retire a locked obligation; final eight-bead coverage must show each locked anchor satisfied somewhere. ANC011 is deliberately not excluded while its contract gap remains."
+      },
+      {
+        "location": "agt-n-0 ARCH24",
+        "note": "Rev7 supplies Rust-defined Python-visible read record types. The established Envelope container is retained under governing result-contract records and parked tests, per arch-ai; no second hand-maintained Python row shape is authorized."
+      }
+    ],
+    "compared": "Planner comparison of fc9ce2ee anchors and exact rev6 gate item with rev7 bead, immutable owner quotes and gate-triage.txt; this is not independent final verification.",
+    "confirmations": [
+      {
+        "area": "Owner provenance",
+        "note": "Every owner quote is byte-identical to fc9ce2ee; ANC036 stays proposed and is not reworded again."
+      },
+      {
+        "area": "Questions and fixtures",
+        "note": "No sealed question, live question bead or fixture text was edited. ANC021 fresh fixture check gives satisfied for pass and contradicted for fail."
+      },
+      {
+        "area": "Plan text clarifications",
+        "note": "ANC012/032 clauses replace existing text and tie existing traits/schema-version row/DDL arguments to the locked constraints. No new implementation subsystem or gate is introduced."
+      },
+      {
+        "area": "Scope and authority",
+        "note": "No phase-m bead or implementation is edited. Wave2 remains unstarted. Exclusions follow the skill after arch-ai withdrew its own conflicting blanket ban."
+      }
+    ],
+    "findings": [
+      {
+        "authority": {
+          "quote": "I expect the python api may allow more flexibility than cli, NOT less.",
+          "ref": "ANC-011"
+        },
+        "fix_note": "",
+        "id": "N0-PARITY-1",
+        "location": "agt-n-0 sheet section8 Python API declarations",
+        "severity": "material",
+        "status": "open",
+        "suggested_fix": "Arch-ai supplies the Python doctor signature under the one authoritative sheet; n7 implements it with the shared Rust doctor operation.",
+        "what_changed": "The sheet is being frozen for phase-n while CLI doctor still lacks a Python doctor callable in the public contract. This is an inherited contract omission, retained across revisions6/7, not cured by excluding the implementation anchor."
+      }
+    ],
+    "not_reviewed": "Future n1..n7 implementations, complete eight-bead coverage, final hardening and independent plan approval.",
+    "reviewed_at": "2026-11-29",
+    "schema": "plan-anchoring/drift-review/1"
+  },
+  "gate": "plan",
+  "generated_at": "2026-11-29 22:38 UTC",
+  "items": [
+    {
+      "changes": [
+        {
+          "after": "## Summary\nFix the phase-n interfaces once, as code, so parallel boundary implementations compile against one reviewed contract. Start from integrate/phase-m after the landed fix stack; implement fresh against the approved sources, not by copying or moving legacy production bodies. This sprint closes shared contracts, not agent features.\n\n\n## Public contract and schema code\n\n# phase-n contract sheet (arch-ai, 29 Nov 2026; rev 7 at 14:45 PT (R6-PY-1 typed read records in the stub); rev 6 (R5-HX-1, R5-HX-2, ANC-008 structs, SQL aliases, n-0/wave-2 split); rev 5 (arch-hexide second look R4-HX-1..4 and sai's three completeness gaps closed); rev 4: records govern. ADR-SAG-0023 (Approved) requires the reader port, the wheel Database surface with ordered upgrades and the reverse index, so they are in the contract, not keep/cut)\n\nRand, 29 Nov 13:16 PT, verbatim: \"You need to supply/verify all member signatures, structs, traits align with design we discussed many times over the past 24 hours.  Follow hexide guidelines.  Sai should use hexide subagent we defined.\"\n\nThis sheet is the single source for every public struct, enum, trait and signature in phase-n. It goes into the wave-1 contract bead verbatim. Each block names its source. Three kinds of source:\n- LANDED = public item on integrate/phase-m 5f6c3d49 (QA-passed). Names stay. No second name for the same thing.\n- S<n> = section n of recovered-signatures.md (original text, Dolt history).\n- ARCH = supplied by arch-ai to reconcile a landed name with a recovered design; each is listed again in section 9 so Rand sees them in one place.\nNothing outside this sheet is public in phase-n. If something is missing, sai sends arch-ai the gap; nobody fills it by invention.\n\nLayers (ADR-SAG-0004 as approved 28 Nov 20:48 with the session-log design, S97): 1 schema; 2 types -> schema; 3 config -> types, sqlite -> schema+types, log -> schema+types, http -> types; 4 sc-decision-systemone, sc-openai, sc-anthropic -> types (+schema), no HTTP, no sibling; 5 sc-decision-runner, sc-llm, no sibling; 6 decidr, wheel (composition roots). sitr -> sc-treesitter separate.\n\n## 1. sc-agent-schema (data and literal SQL only; no functions with logic)\n```rust\n// LANDED, unchanged\npub struct Bounds { pub top: f64, pub bottom: f64, pub left: f64, pub right: f64 }\npub enum Answer {\n    Choice { choice: String, confidence: f64, probabilities: BTreeMap<String, f64> },\n    Score  { score: f64, confidence: f64, legend: BTreeMap<String, String>, probabilities: BTreeMap<String, f64> },\n    Noul   { noul: f64 },\n    Box    { r#box: Option<Bounds>, confidence: Option<f64> },\n}\npub type DecisionRequest = Value;\npub type DecisionResult  = Value;\npub struct LlmRequest { pub system: Option<String>, pub messages: Value, pub schema: Option<Value> }\n\n// S2 newtypes (string representation unchanged)\npub struct RequestDigest(pub String);\npub struct SessionId(pub String);   // ULID\npub struct RunId(pub String);       // ULID\n\n// Rows: columns exactly ADR-SAG-0023; field name = column name (one source of truth; S97 CacheKey already uses request_sha256);\n// newtypes from S2; JSON columns are serde_json::Value as in S2 (the adapter serializes); composition from S97.\npub const CORE_OWNER: &str = \"sc-agent\";\npub const CORE_SCHEMA_VERSION: &str = \"0.1.0\";\npub struct SchemaVersionRow { pub owner: String, pub schema_version: String }\npub struct MessageRow { pub request_sha256: RequestDigest, pub request_json: Value }\npub struct NewResponseRow {\n    pub session_id: SessionId, pub request_sha256: RequestDigest,\n    pub model_requested: String, pub model_answered: Option<String>, pub provider: String,\n    pub repo: String, pub project: String, pub agent_role: String,\n    pub tool: String, pub tool_version: String,\n    pub usage_json: Option<Value>, pub result_json: Value,\n}\npub struct ResponseRow { pub insert_seq: i64, pub row: NewResponseRow }   // S97: \"NewResponseRow owns fields once; ResponseRow adds generated insert_seq\"\npub struct RunRow { pub run_id: RunId, pub tool: String, pub mode: String }\npub struct RunEndRow { pub run_id: RunId }                                // Rand 28 Nov 21:27: run end = success, no outcome column\npub struct RunEntryRow { pub run_id: RunId, pub entry_seq: i64, pub request_sha256: RequestDigest, pub session_id: SessionId, pub cached: bool }\n// S97 parameter groups\npub struct SuccessfulQuery<'a> { pub request: &'a MessageRow, pub response: &'a NewResponseRow, pub entry: &'a RunEntryRow }\npub struct CacheKey<'a> { pub request_sha256: &'a RequestDigest, pub model_requested: &'a str }\n// Typed read results the wheel decodes (ADR-SAG-0023 \"decodes session-by-id and run-by-id results into typed values\"); ARCH-22\npub struct SessionRecord { pub message: MessageRow, pub response: ResponseRow }\npub struct RunEntryRecord { pub entry: RunEntryRow, pub session: SessionRecord }   // ARCH-23: a struct, not a tuple (ANC-008)\npub struct RunRecord { pub run: RunRow, pub ended: bool, pub entries: Vec<RunEntryRecord> }\n```\nFixed read statements (src/constants.rs, ARCH-22; shape from S97 section 3 \"Common reads\"):\n```sql\n-- pub const SESSION_BY_ID_SQL\nSELECT r.insert_seq, r.session_id, r.request_sha256, r.model_requested, r.model_answered, r.provider, r.repo, r.project,\n       r.agent_role, r.tool, r.tool_version, r.usage_json, r.result_json, m.request_json\nFROM responses AS r JOIN messages AS m ON m.request_sha256 = r.request_sha256\nWHERE r.session_id = ?1;\n-- pub const RUN_BY_ID_SQL  (outer joins keep an empty run)\nSELECT u.run_id, u.tool AS run_tool, u.mode, EXISTS(SELECT 1 FROM run_ends AS x WHERE x.run_id = u.run_id) AS ended,\n       e.entry_seq, e.cached,\n       r.insert_seq, r.session_id, r.request_sha256, r.model_requested, r.model_answered, r.provider, r.repo, r.project,\n       r.agent_role, r.tool AS response_tool, r.tool_version, r.usage_json, r.result_json, m.request_json\nFROM runs AS u\nLEFT JOIN run_entries AS e ON e.run_id = u.run_id\nLEFT JOIN responses AS r ON r.session_id = e.session_id AND r.request_sha256 = e.request_sha256\nLEFT JOIN messages AS m ON m.request_sha256 = e.request_sha256\nWHERE u.run_id = ?1\nORDER BY e.entry_seq;\n```\nSQL: the seven statements in schema-spec.md (six tables + responses_cache_idx) plus `CREATE INDEX run_entries_session_idx ON run_entries(session_id, request_sha256);` (ADR-SAG-0023), as `pub const` strings in src/constants.rs. Also there, as constants: the two fixed read statements the wheel decodes (session by id; run by id with entries ordered by entry_seq), per ADR-SAG-0023 and S97 section 3. Superseded and not restored: QuestionRow, RunStartRow, RunResponseRow, RunEndRow.outcome, Schema<'a> (S2).\n\n## 2. sc-agent-types (ports, errors, pure contracts, resend; no HTTP client, no SQLite)\n```rust\n// LANDED, unchanged\npub enum Error { Failure { id: &'static str, message: String, action: &'static str, category: &'static str,\n                           attempts: Option<u32>, session_id: Option<String> } }\npub fn error(id: &'static str, message: impl ToString) -> Error;\npub fn after_failure(value: Value, completion: Result<(), impl ToString>, id: &'static str) -> Value;\npub fn result(value: Result<Value, Error>) -> Value;\npub fn slug(value: &str) -> Result<(), Error>;\npub fn digest(request: &Value, question: &str) -> Result<String, Error>;\npub const DEFAULT_SYSTEM_PROMPT: &str;\npub struct SendContext<'a> { pub cancelled: &'a dyn Fn() -> bool, pub timeout: Duration }   // one send\npub struct AuthTemplate { pub header_name: String, pub value_prefix: String }\npub struct Target { /* private endpoint, key */ }\nimpl Target { pub fn from_preflight(endpoint: String, lookup_key: impl FnOnce() -> Result<Option<String>, Error>) -> Result<Self, Error>;\n              pub fn with_send_parts<T, E>(&self, send: impl FnOnce(&str, Option<&str>) -> Result<T, E>) -> Result<T, E>; }\npub struct Reply { pub status: u16, pub headers: Vec<(String, String)>, pub body: String }\npub enum Failure { Timeout(Error), Other(Error) }\n\n// S105 (legacy lib.rs 23-72, 145-154, 979-1049, 1087-1131), added in phase-n\n#[derive(Default)] pub struct Cancel { /* Mutex<bool>, Condvar */ }\nimpl Cancel {\n    pub fn cancel(&self);\n    pub fn is_cancelled(&self) -> bool;\n    pub fn check(&self) -> Result<(), Error>;\n    pub fn recv<T>(&self, receiver: &Receiver<T>, id: &'static str) -> Result<T, Error>;\n    pub fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> Result<MutexGuard<'a, T>, Error>;\n    pub fn wait(&self, delay: Duration) -> Result<(), Error>;\n}\npub fn contextual(failure: Error, context: impl Display, session: Option<&str>) -> Error;\npub fn schema(request: &Value, response: &Value) -> Result<(), Error>;\npub fn answer_schema(question: &Value) -> Value;\n\n// S2 / S23 retry data (values come from config; no status code, provider or host in this crate)\npub enum ProviderErrorKind { Overloaded, RateLimited, ServerError, Timeout, Network,\n    Authentication, Quota, ContextOverflow, Aborted, Other }\npub struct BackoffSettings { pub initial: Duration, pub factor: f64, pub jitter: bool }\npub struct ResponseRules { pub auth: Vec<u16>, pub quota: Vec<u16>, pub quota_markers: Vec<String>,\n    pub transient: Vec<(RangeInclusive<u16>, ProviderErrorKind)> }\npub struct RetryPolicy { pub max_sends: u32, pub rules: ResponseRules, pub backoff: BackoffSettings }\npub struct PrepareContext { pub model: String, pub system: Option<String> }\n#[derive(Default)] pub struct Holdoffs { /* private: one shared deadline per provider name */ }   // ARCH-12\n\n// CHANGED from landed (ARCH-1, ARCH-2): see section 9\npub struct Request { pub path: String, pub headers: Vec<(String, String)>, pub body: Value, pub auth: Option<AuthTemplate> }\npub trait Decision: Send + Sync {\n    fn prepare(&self, req: &DecisionRequest, ctx: &PrepareContext) -> Result<Request, Error>;\n    fn decode(&self, reply: &Reply) -> Result<DecisionResult, Error>;\n}\npub trait Llm: Send + Sync {\n    fn prepare(&self, req: &LlmRequest, ctx: &PrepareContext) -> Result<Request, Error>;\n    fn decode(&self, reply: &Reply) -> Result<Value, Error>;\n}\n\n// S2 / S23 resend, with landed names (ARCH-3)\npub struct ResendState<'a> { pub cancel: &'a Cancel, pub attempts: u32, pub holdoffs: &'a Holdoffs,\n    pub provider: &'a str /* holdoff key, ARCH-12 */, pub timeout: Duration }\npub struct SendEffects {                                   // owned, one effects struct only (ARCH-13); tests script all four\n    pub send: Arc<dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync>,   // ARCH-10: Failure, not Error\n    pub wait: Arc<dyn Fn(Duration) -> Result<(), Error> + Send + Sync>,\n    pub now: Arc<dyn Fn() -> Instant + Send + Sync>,\n    pub next_delay: Arc<dyn Fn(u32) -> Duration + Send + Sync>,\n}\npub fn classify(reply: &Reply, rules: &ResponseRules) -> Option<ProviderErrorKind>;       // ARCH-4: S2 \"classify status/body against supplied rules outside the resend loop\"\npub fn resend(req: &Request, target: &Target, policy: &RetryPolicy,\n    state: &mut ResendState<'_>, effects: &SendEffects) -> Result<Reply, Error>;\n\n// S2 resolved selection, moved here from config (ARCH-9) so a runtime takes resolved values and imports no config\npub enum Wire { Jev, Chat, Messages }\npub struct Selected { pub provider: String /* ARCH-12 */, pub wire: Wire, pub target: Target, pub model: String, pub timeout: Duration, pub policy: RetryPolicy }\n\n// ARCH-23: the repository value, one struct, produced by sc_agent_log::repository() and passed to config by the root\npub struct Repository { pub root: PathBuf, pub identity: String }\n\n// Runtime parts (ARCH-14, from sai's OPEN-2 proposal). Plain owned data; no adapter named.\npub struct RunIdentity { pub repo: String, pub project: String, pub agent_role: String, pub tool: String, pub tool_version: String }\npub struct RuntimeParts<P: ?Sized> {\n    pub selected: Selected, pub shape: Box<P>, pub effects: SendEffects, pub session: Arc<dyn SessionLog>,\n    pub cancel: Arc<Cancel>, pub identity: RunIdentity, pub holdoffs: Arc<Holdoffs>, pub workers: usize, pub cache: bool,\n}\n// Read-only port (ADR-SAG-0023, S97 section 3 \"Choose B\", Rand 28 Nov 20:54 and 21:27). Signature shape from S97; struct fields ARCH-16.\npub struct ReadQuery { pub sql: String, pub params: Vec<Value>, pub versions: Vec<SchemaVersionRow> /* expected core + joined tool versions */ }\npub struct ReadRows { pub columns: Vec<String>, pub rows: Vec<Vec<Value>> }\npub trait SessionLogReader: Send + Sync {\n    fn query(&self, query: &ReadQuery, cancel: &Cancel) -> Result<ReadRows, Error>;\n}\n\n// S97 port (approved 28 Nov 20:48) + run end (Rand 28 Nov 21:27)\npub trait SessionLog: Send + Sync {\n    fn record_run(&self, run: &RunRow, cancel: &Cancel) -> Result<(), Error>;\n    fn record_success(&self, query: SuccessfulQuery<'_>, cancel: &Cancel) -> Result<(), Error>;\n    fn record_cached_entry(&self, entry: &RunEntryRow, cancel: &Cancel) -> Result<(), Error>;\n    fn lookup_cached(&self, key: CacheKey<'_>, cancel: &Cancel) -> Result<Option<ResponseRow>, Error>;\n    fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error>;   // ARCH-5\n}\n```\nSend rule (Rand 28 Nov, S108/S111): URL and credential-destination check and key lookup happen once in the caller before resend; resend is a loop to policy.max_sends that returns on a successful send, waits otherwise, returns the final error with sends made. Retry Overloaded, RateLimited, ServerError, Timeout, Network; never Authentication or Quota (checked first); ContextOverflow, Aborted, Other do not retry. Retry-After sets the shared deadline exactly; otherwise next_delay. Tests script all four callbacks; no network, no real time.\n\n## 3. sc-agent-config (settings, model and provider tables, key lookup, preflight)\n```rust\n// LANDED, unchanged\npub struct Runner { pub host: String, pub port: u16 }\npub enum KeyringError { Read(String), Timeout }\npub fn key(variable: &str, environment: &[(OsString, OsString)], root: &Path,\n           keyring: &dyn Fn(&str) -> Result<String, KeyringError>) -> Result<String, Error>;\n// S2 config contract\npub struct RetrySettings { pub max_sends: Option<u32>, pub backoff: Option<BackoffSettings>, pub rules: Option<ResponseRules> }\npub struct ProviderEntry { pub name: String, pub base_url: String, pub wire: Wire,\n    pub credential: Option<CredentialBinding>, pub timeout_secs: f64, pub retry: RetrySettings }\n// ARCH-20 derives: ModelEntry keeps Clone, Debug, Deserialize, Serialize, PartialEq and its serde attributes; Eq is dropped (BackoffSettings.factor is f64).\n// RetrySettings, BackoffSettings, ResponseRules, ProviderErrorKind, Wire derive Clone, Debug, Deserialize, Serialize, PartialEq. ProviderEntry and CredentialBinding derive Clone and Deserialize only: no Debug on either (R5-HX-1), so a credential binding can never be formatted. No float wrapper, no custom equality.\npub struct ModelEntry { pub provider: String, pub id: String, pub released: Option<String>,     // landed fields +\n    pub timeout_secs: Option<f64>, pub retry: Option<RetrySettings> }                          // S2 additions\npub struct CredentialBinding { /* source and the origin it was configured for; no Debug */ }\npub type KeyringFn = dyn Fn(&str) -> Result<String, KeyringError> + Send + Sync;   // legacy lib.rs:1161, made public here\npub fn select(options: &Options, keyring: &KeyringFn) -> Result<Selected, Error>;\n```\nExisting API that moves into this crate unchanged, exact text in Appendix A: RunArgs and workers() (already here, config lib.rs:326, :319); from legacy lib.rs Setting (:98) + Setting::new, Settings (:113) + get + project_required, Configuration (:155), config() (:194), Options (:777), load() (:1411), model_catalog() (:1423), os_keyring() (:411). Removed, not carried: Provider, PROVIDERS (config lib.rs:202-223): the compiled-in provider table is replaced by ProviderEntry seed rows in constants.rs (Rand: adding a provider or model must not need Rust). TYPESAFE stays (ADR-SAG-0019 public name). Wire moves to types (ARCH-9).\n```rust\n// ARCH-18: no layer-3 peer edge. The root calls sc_agent_log::repository() once and passes the result in; log_root lives here with its helpers.\npub struct Loaded { pub configuration: Configuration, pub repository: Repository, pub environment: Vec<(OsString, OsString)> }   // ARCH-23: was a 4-tuple\npub fn load(tool: &str, config_dir: Option<&Path>, project: Option<&str>, repository: &Repository) -> Result<Loaded, Error>;          // was legacy :1411, called repository() itself\npub fn model_catalog(tool: &str, config_dir: Option<&Path>, project: Option<&str>, repository: &Repository) -> Result<Value, Error>; // legacy :1423\npub fn doctor(tool: &str, config_dir: Option<&Path>, project: Option<&str>, repository: &Repository) -> Result<Value, Error>;        // legacy :1445; closes OPEN-3\npub fn log_root(name: &str) -> Result<PathBuf, Error>;                                                                                    // legacy :375, moves here (uses prefix, home_root)\n``` Provider and model seeds are default rows in src/constants.rs; config adds rows and overrides any seed including jev, haiku, luna. laya and decider are the only local families named in code; model strings and host:port from config. A provider's key goes only to that provider's configured origin.\n\n## 4. sc-agent-sqlite (driven adapter for SessionLog; the only crate naming rusqlite)\n```rust\n// LANDED, unchanged, exact text in Appendix A: Statement, Context<'a>, RegisterSchema<'a>, Db::{open, execute, query, execute_batch, register_schema}\n// S97\npub fn session_log(path: &Path /* <repo>/.sc/sc-agent/sessions.sqlite3 */) -> Result<Arc<dyn SessionLog>, Error>;   // ARCH-6\npub fn session_reader(path: &Path) -> Result<Arc<dyn SessionLogReader>, Error>;                                     // ADR-SAG-0023: separate read-only handle; authorizer denies writes, attach and write-capable commands; checks versions, never upgrades\n// ARCH-17: ordered forward upgrades for tool owners (ADR-SAG-0023; Rand 28 Nov 21:30). RegisterSchema gains one field.\npub struct UpgradeStep<'a> { pub from_version: &'a str, pub to_version: &'a str, pub statements: &'a [Statement] }\npub struct RegisterSchema<'a> {            // landed fields in landed order (Appendix A, sqlite lib.rs:42) + upgrades\n    pub owner: &'a str, pub version: &'a str, pub bootstrap: &'a [Statement], pub read_version_sql: &'a str,\n    pub create: &'a [Statement], pub write_version_sql: &'a str,\n    pub upgrades: &'a [UpgradeStep<'a>],   // core registration passes &[]\n}\n```\nThe SessionLog implementation is private. It uses the landed executor and section 1's SQL constants; no SQL text in this crate for core tables.\n\n## 5. sc-agent-log (general log and repository discovery; depends on schema+types only)\n```rust\n// LANDED, exact text in Appendix A: log, repository_identity, report unchanged\npub fn repository() -> Result<Repository, Error>;   // ARCH-23: landed returned (PathBuf, String)\npub fn default_logger(name: &str, root: &Path) -> Result<Logger, Error>;   // ARCH-18: legacy :381 called log_root itself; the root now passes config::log_root(name)\n// ARCH-7 withdrawn: no LogContext. The Logger is passed to the runtime constructors directly; session and cancel are in RuntimeParts.\n```\n\n## 6. sc-agent-http (one blocking send; ureq; no redirects)\n```rust\npub fn send_once(request: &Request, target: &Target, ctx: &SendContext<'_>) -> Result<Reply, Failure>;   // ARCH-1: was send_once(request: Request, ctx)\n```\n\n## 7. Shape crates: sc-decision-systemone, sc-openai, sc-anthropic (translate only)\n```rust\npub fn decision() -> Box<dyn Decision>;   // all three (S23)\npub fn llm() -> Box<dyn Llm>;             // sc-openai, sc-anthropic only\n```\nConcrete types private. One implementation per wire format; every provider of that format uses it. No HTTP dependency, no sibling edge. Rule data a shape owns (format strings) is in its constants.rs.\n\n## 8. Layer 5 and 6\n```rust\n// sc-decision-runner. Edges: types (RuntimeParts, Decision, resend, SessionLog, Cancel, Error), schema (rows, DecisionRequest/Result). No config, log, sqlite, http edge.\npub struct Run { /* private */ }\nimpl Run {\n    pub fn new(parts: RuntimeParts<dyn Decision>, logger: Arc<Logger>) -> Result<Self, Error>;   // ARCH-14; Logger is sc_observability::Logger, as legacy Run::new\n    pub fn send(&self, request: &Value) -> Result<Value, Error>;                                  // LANDED legacy :1252\n    pub fn send_batch(&self, requests: &[Value], on_result: &(dyn Fn(usize, &Value) + Sync)) -> Result<Value, Error>;   // LANDED legacy :1374, unchanged (S2's variant not taken)\n    pub fn close(&self) -> Result<(), Error>;                                                     // flushes the Logger and writes the run end on success; does NOT shut the Logger down (ARCH-21)\n    pub fn run_id(&self) -> &RunId;                                                               // ARCH-19: Run::new mints the ULID and writes the RunRow; the wheel's run.run_id returns this\n}\n// sc-llm. Same edges with Llm in place of Decision.\npub struct LlmRun { /* private */ }\nimpl LlmRun {\n    pub fn new(parts: RuntimeParts<dyn Llm>, logger: Arc<Logger>, reader: Option<Arc<dyn SessionLogReader>>) -> Result<Self, Error>;   // ARCH-14; resume reads through the reader port with schema's session-by-id statement; None = call only, resume returns a typed error\n    pub fn call(&self, req: &LlmRequest) -> Result<Value, Error>;\n    pub fn resume(&self, session: &SessionId, message: &str) -> Result<Value, Error>;\n    pub fn close(&self) -> Result<(), Error>;   // as Run::close\n    pub fn run_id(&self) -> &RunId;             // ARCH-19\n}\n```\nComposition roots: decidr::main and the wheel's PyRun::new. Each calls config (load, select) once, picks the shape factory from Selected.wire, calls log::repository() and config::log_root, builds session_log / session_reader and SendEffects (send is a root-owned closure that captures the run's Arc<Cancel>, builds a SendContext { cancelled: reads that token, timeout: the Duration passed in } and calls sc_agent_http::send_once; R4-HX-2), and calls Run::new or LlmRun::new. The model is fixed per run (legacy Run::send :1272 resolves from options.model, never from the request), so one Selected per run and the key is looked up once. The two roots each make these few constructor calls; there is no third, adapter-aware builder (it would need a layer-6 sibling edge or a layer-3 peer edge). CLI and wheel otherwise only parse and marshal. Logger lifecycle (ARCH-21): a root that created the default Logger (config::log_root + log::default_logger) shuts it down after close(); a root that was handed an injected Logger never shuts it down or changes it (ANC-006).\nNot carried on Rust Run (OPEN-4 closed from sai's caller list): from_options (no callers); sends_to, logger(), and the public fields options/cancel/wait/keyring. The wheel root keeps what it injected: its Arc<Logger>, its Arc<Cancel>, Selected.provider, and it builds wait and keyring before Run::new.\nWheel public Python API is unchanged (ADR-SAG-0019 decision 1 and 14): Run (send, send_batch, sends_to, cancel, run_id, context manager), session_rows, provider_keys, TYPESAFE, digest, logger, log, flush, sc_agent.sitr; plus per ADR-SAG-0023 the generic Database (open, register_schema with ordered upgrades, execute, query) and the separate reader object. sends_to(provider) is answered in the wheel from Selected.provider with the same argument errors the parked tests assert; session_rows reads through SessionLogReader; provider_keys reads config's provider rows. The parked public tests are the acceptance for these and are not edited.\nWheel Python signatures for the ADR-SAG-0023 surface (ARCH-22; results and errors follow the wheel's existing typed-result convention, ADR-SAG-0019 decisions 2, 5, 6; no SQL or table definition in the wheel):\n```python\n# Every function and method returns the wheel's existing Envelope, never raises for an operational failure\n# (_native.pyi: {\"ok\": True, \"value\": ...} or {\"ok\": False, \"error\": {\"id\", \"message\", \"action\", \"category\", ...}}; REQ-SAG-0002, REQ-SAG-0016).\n# The comment after each line is the type of \"value\" on success. Exceptions only for API misuse (TypeError, ValueError).\ndef database(root: str | None = None, *, general_log: Logger | None = None, tool: str = \"decidr\") -> Envelope: ...   # Database; None = repository root; path is always <root>/.sc/sc-agent/sessions.sqlite3\ndef reader(root: str | None = None, *, general_log: Logger | None = None, tool: str = \"decidr\") -> Envelope: ...     # Reader\nclass Database:                      # tool-owned tables; writer handle\n    def register_schema(self, owner: str, version: str, create: list[str],\n                        upgrades: list[tuple[str, str, list[str]]] = []) -> Envelope: ...   # None; upgrades = (from_version, to_version, statements), ordered\n    def execute(self, sql: str, params: list[Any] = []) -> Envelope: ...                     # int, rows changed\n    def execute_batch(self, statements: list[tuple[str, list[Any]]]) -> Envelope: ...        # None; one transaction\n    def query(self, sql: str, params: list[Any] = []) -> Envelope: ...                       # list[list[Any]]\nclass Reader:                        # separate read-only object; cannot write\n    def query(self, sql: str, params: list[Any] = [], versions: dict[str, str] = {}) -> Envelope: ...   # list[list[Any]]; versions: owner -> expected schema version, core included\n    def session(self, session_id: str) -> Envelope: ...      # SessionRecord\n    def run(self, run_id: str) -> Envelope: ...              # RunRecord\n# Typed read values (ARCH-24, R6-PY-1): Rust-defined classes exported by the binding crate (pyclass, read-only attributes), declared in _native.pyi.\n# They wrap the sc-agent-schema structs field for field; there is no hand-kept Python dataclass or dict shape. JSON columns are Python values.\nclass MessageRow:      request_sha256: str; request_json: Any\nclass ResponseRow:     insert_seq: int; session_id: str; request_sha256: str; model_requested: str; model_answered: str | None; provider: str; repo: str; project: str; agent_role: str; tool: str; tool_version: str; usage_json: Any | None; result_json: Any\nclass RunRow:          run_id: str; tool: str; mode: str\nclass RunEntryRow:     run_id: str; entry_seq: int; request_sha256: str; session_id: str; cached: bool\nclass SessionRecord:   message: MessageRow; response: ResponseRow\nclass RunEntryRecord:  entry: RunEntryRow; session: SessionRecord\nclass RunRecord:       run: RunRow; ended: bool; entries: list[RunEntryRecord]\n# Envelope stays `dict[str, Any]` as landed: it is the wheel's public result convention (ADR-SAG-0019 \"The lower-level API stays the contract\", REQ-SAG-0016) and the parked public tests assert it. Phase-n does not change it.\n```\n\n## 9. Items arch-ai supplied (Rand sees these in the one approval; sai and arch-hexide check each)\n- ARCH-1 Request loses its `target` field; send_once takes (&Request, &Target, &SendContext). Why: landed send_once consumes a Request that owns its Target, so a second attempt cannot resend it and a shape crate would have to hold a credential. S2/S23 keep request and target separate. Landed names kept (Request, Target, Reply), not HttpRequest/CallTarget/HttpReply.\n- ARCH-2 Decision and Llm change from landed decide/call (the legacy traits, moved as-is) to prepare/decode (S2, S23). Why: the design approved 28 Nov 11:52 (S108) says shape crates are translation-only with no HTTP dependency and one resend loop serves both callers; decide/call cannot meet that without each shape sending.\n- ARCH-3 ResendState is S2's resend-level SendContext under a new name, because the landed SendContext (one send: cancelled, timeout) keeps its name.\n- ARCH-4 classify() signature: S2 states the behaviour, gave no signature.\n- ARCH-5 record_run_end signature: Rand asked for the run-end record; signature follows the other four.\n- ARCH-5a usage_json is Option<Value> (nullable column) and ResponseRow's inner field is named `row`: S2 had `usage: Value` and S97 gave composition without a field name.\n- ARCH-6 session_log() factory name and parameter (S97 says only that the factory returns Arc<dyn SessionLog>).\n- ARCH-7 and ARCH-8 withdrawn (rev 3).\n- ARCH-9 Wire and Selected live in sc-agent-types; config's select() produces them. Why: S97 (approved) makes decidr::main and PyRun::new the composition roots that resolve configuration once and inject; a runtime then needs the resolved value's type without importing config.\n- ARCH-10 SendEffects.send returns Result<Reply, Failure> (landed typed transport outcome); S2/S23 had Error. resend maps Failure::Timeout/Other to ProviderErrorKind::Timeout/Network.\n- ARCH-12 Holdoff key is the provider name. Rand, 27 Nov: the holdoff key is the provider (S56 \"holdoff is per provider, not per host\"); S2's \"provider identity and origin\" is not taken. Selected carries provider; ResendState carries it to resend; Holdoffs is Default-constructed once per run by the root.\n- ARCH-13 One effects struct, owned (Arc), replacing S23's borrowed SendEffects<'a>, so a Run can hold it; no second \"owned\" copy.\n- ARCH-14 RuntimeParts<P> and RunIdentity (sai's OPEN-2 proposal, accepted with two changes: no LogContext, session and cancel are fields; Logger is a second constructor argument so sc-agent-types takes no sc-observability dependency).\n- ARCH-15 withdrawn (rev 4): resume reads through SessionLogReader; no separate load callback.\n- ARCH-16 ReadQuery / ReadRows fields. S97 gives `query(&ReadQuery, &Cancel) -> Result<ReadRows, Error>` and \"one SQL statement and bound values as data\"; the fields are supplied.\n- ARCH-17 UpgradeStep and RegisterSchema.upgrades. ADR-SAG-0023 states the behaviour (ordered chain, verify complete path first, each step atomic with its version update); the struct is supplied.\n- ARCH-18 load / model_catalog / doctor take the repository value; log_root moves to config; default_logger takes the root. Why: at 5f6c3d49 config::load calls log::repository and log::log_root calls config helpers, two layer-3 peer edges. Closes OPEN-3.\n- ARCH-19 run_id() on Run and LlmRun. ADR-SAG-0019 decision 14: the run's ULID is minted in Rust and readable as run.run_id. One owner (the runtime constructor), one accessor.\n- ARCH-20 derives on ModelEntry and the new config/retry data (Eq dropped because of f64).\n- ARCH-21 Logger shutdown belongs to the root that created the Logger; runtime close() flushes and records the run end.\n- ARCH-22 SessionRecord, RunRecord, the two fixed read statements, and the wheel's Database / Reader Python signatures. ADR-SAG-0023 names the operations; the signatures are supplied.\n- ARCH-24 Python-visible read record classes are Rust-defined in the binding crate and declared in the stub; Envelope itself is unchanged because the records and the parked tests fix it.\n- ARCH-23 Repository, Loaded and RunEntryRecord are structs, not tuples (ANC-008: related values passed to several methods are grouped in one struct). log::repository() returns Repository.\n- OPEN-4 closed in section 8.\n- Size: per crate, constants.rs omitted, limit = planned end size + 20% (Rand 28 Nov 16:15 and 29 Nov 13:57). No phase or product total. The per-crate table is in the wave table, not here.\n- OPEN-1 closed (rev 4) by the reader port.\n\nContract and implementation split (confirmed, sai 14:09): n-0 lands the public types, traits, data, SQL constants, the changed retained signatures (send_once, repository, RegisterSchema) and compiling test doubles for the ports. The shape factories decision()/llm(), session_log(), session_reader(), select(), load()/doctor()/model_catalog(), Run and LlmRun keep the exact signatures above in the n-0 bead but land with their real bodies in the wave-2 sprint that owns the crate. No stub, dummy factory, unimplemented!() or placeholder body anywhere; contract tests use only the ports and doubles.\n\nPreservation rule for every LANDED item: derives, serde attributes and trait impls stay exactly as in Appendix A (for example Answer's `#[serde(tag = \"type\", rename_all = \"lowercase\")]`, Error's serde/thiserror attributes, AuthTemplate Clone+Debug, Reply/Failure Debug). Sections 1-8 show fields; Appendix A shows the full declaration.\n\n## Appendix A. Landed public declarations, extracted mechanically from integrate/phase-m 5f6c3d49\n\nGenerated by /tmp/claude-review/extract.py (attributes kept, doc comments and bodies dropped). This is the exact text behind every \"LANDED\" line above; where a section above abbreviates a landed item, this appendix is the declaration.\n\n### sc-agent-schema\n```rust\n// crates/sc-agent-schema/src/lib.rs:6\n#[derive(Debug, Deserialize, Serialize)]\npub struct Bounds {\n    pub top: f64,\n    pub bottom: f64,\n    pub left: f64,\n    pub right: f64,\n}\n// crates/sc-agent-schema/src/lib.rs:15\n#[derive(Debug, Deserialize, Serialize)]\n#[serde(tag = \"type\", rename_all = \"lowercase\")]\npub enum Answer {\n    Choice {\n        choice: String,\n        confidence: f64,\n        probabilities: BTreeMap<String, f64>,\n    },\n    Score {\n        score: f64,\n        confidence: f64,\n        legend: BTreeMap<String, String>,\n        probabilities: BTreeMap<String, f64>,\n    },\n    Noul {\n        noul: f64,\n    },\n    Box {\n        r#box: Option<Bounds>,\n        confidence: Option<f64>,\n    },\n}\n// crates/sc-agent-schema/src/lib.rs:36\npub type DecisionRequest = Value;\n// crates/sc-agent-schema/src/lib.rs:37\npub type DecisionResult = Value;\n// crates/sc-agent-schema/src/lib.rs:40\n#[derive(Debug)]\npub struct LlmRequest {\n    pub system: Option<String>,\n    pub messages: Value,\n    pub schema: Option<Value>,\n}\n```\n\n### sc-agent-types\n```rust\n// crates/sc-agent-types/src/lib.rs:8\n#[derive(Debug, Serialize, thiserror::Error)]\n#[serde(untagged)]\n#[error(\"{id}: {message}\")]\npub enum Error {\n    Failure {\n        id: &'static str,\n        message: String,\n        action: &'static str,\n        category: &'static str,\n        #[serde(skip_serializing_if = \"Option::is_none\")]\n        attempts: Option<u32>,\n        #[serde(skip_serializing_if = \"Option::is_none\")]\n        session_id: Option<String>,\n    },\n}\n// crates/sc-agent-types/src/lib.rs:21\npub fn after_failure(\n    mut value: Value,\n    completion: Result<(), impl ToString>,\n    id: &'static str,\n) -> Value;\n// crates/sc-agent-types/src/lib.rs:40\npub fn error(id: &'static str, message: impl ToString) -> Error;\n// crates/sc-agent-types/src/lib.rs:77\npub fn result(value: Result<Value, Error>) -> Value;\n// crates/sc-agent-types/src/lib.rs:84\npub fn slug(value: &str) -> Result<(), Error>;\n// crates/sc-agent-types/src/lib.rs:100\npub fn digest(request: &Value, question: &str) -> Result<String, Error>;\n// crates/sc-agent-types/src/lib.rs:122\npub trait Decision {\n    fn decide(&self, req: &DecisionRequest) -> Result<DecisionResult, Error>;\n}\n// crates/sc-agent-types/src/lib.rs:129\npub trait Llm {\n    fn call(&self, req: &LlmRequest) -> Result<Value, Error>;\n}\n// crates/sc-agent-types/src/lib.rs:132\npub const DEFAULT_SYSTEM_PROMPT: &str = \"Answer every question in the decision request. Reply with one JSON object that matches the supplied schema, including probabilities and confidence.\";\n// crates/sc-agent-types/src/lib.rs:138\npub struct SendContext<'a> {\n    pub cancelled: &'a dyn Fn() -> bool,\n    pub timeout: std::time::Duration,\n}\n// crates/sc-agent-types/src/lib.rs:145\n#[derive(Clone, Debug)]\npub struct AuthTemplate {\n    pub header_name: String,\n    pub value_prefix: String,\n}\n// crates/sc-agent-types/src/lib.rs:151\npub struct Target {\n    endpoint: String,\n    key: Option<String>,\n}\n// crates/sc-agent-types/src/lib.rs:164\n    pub fn from_preflight(\n        endpoint: String,\n        lookup_key: impl FnOnce() -> Result<Option<String>, Error>,\n    ) -> Result<Self, Error>;\n// crates/sc-agent-types/src/lib.rs:180\n    pub fn with_send_parts<T, E>(\n        &self,\n        send: impl FnOnce(&str, Option<&str>) -> Result<T, E>,\n    ) -> Result<T, E>;\n// crates/sc-agent-types/src/lib.rs:189\npub struct Request {\n    pub target: Target,\n    pub path: String,\n    pub headers: Vec<(String, String)>,\n    pub body: Value,\n    pub auth: Option<AuthTemplate>,\n}\n// crates/sc-agent-types/src/lib.rs:198\n#[derive(Debug)]\npub struct Reply {\n    pub status: u16,\n    pub headers: Vec<(String, String)>,\n    pub body: String,\n}\n// crates/sc-agent-types/src/lib.rs:205\n#[derive(Debug)]\npub enum Failure {\n    Timeout(Error),\n    Other(Error),\n}\n```\n\n### sc-agent-config\n```rust\n// crates/sc-agent-config/src/lib.rs:11\n#[derive(Clone, Debug, Deserialize, Serialize)]\npub struct Runner {\n    pub host: String,\n    pub port: u16,\n}\n// crates/sc-agent-config/src/lib.rs:18\n#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]\n#[serde(deny_unknown_fields)]\npub struct ModelEntry {\n    pub provider: String,\n    pub id: String,\n    #[serde(\n        default,\n        deserialize_with = \"deserialize_model_release\",\n        skip_serializing_if = \"Option::is_none\"\n    )]\n    pub released: Option<String>,\n}\n// crates/sc-agent-config/src/lib.rs:39\n#[derive(Debug)]\npub enum KeyringError {\n    Read(String),\n    Timeout,\n}\n// crates/sc-agent-config/src/lib.rs:61\npub fn key(\n    variable: &str,\n    environment: &[(OsString, OsString)],\n    root: &Path,\n    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,\n) -> Result<String, Error>;\n// crates/sc-agent-config/src/lib.rs:193\n#[derive(Clone, Copy, Debug, Serialize)]\npub enum Wire {\n    #[serde(rename = \"systemone\")]\n    Jev,\n    #[serde(rename = \"chat/completions\")]\n    Chat,\n    #[serde(rename = \"messages\")]\n    Messages,\n}\n// crates/sc-agent-config/src/lib.rs:202\n#[derive(Debug, Serialize)]\npub struct Provider {\n    pub name: &'static str,\n    pub url: &'static str,\n    pub key: &'static str,\n    pub wire: Wire,\n    pub models: &'static [(&'static str, &'static str, &'static str)],\n    pub open: bool,\n}\n// crates/sc-agent-config/src/lib.rs:222\npub const TYPESAFE: &str = \"typesafe\";\n// crates/sc-agent-config/src/lib.rs:223\npub static PROVIDERS: &[Provider] = &[\n    Provider { /* table continues in source */\n// crates/sc-agent-config/src/lib.rs:319\npub fn workers(value: impl TryInto<usize>) -> Result<usize, Error>;\n// crates/sc-agent-config/src/lib.rs:326\n#[derive(Default)]\npub struct RunArgs {\n    pub tool: String,\n    pub agent_role: String,\n    pub model: Option<String>,\n    pub project: Option<String>,\n    pub config_dir: Option<PathBuf>,\n    pub timeout_secs: Option<f64>,\n    pub workers: Option<i64>,\n    pub base_url: Option<String>,\n}\n```\n\n### sc-agent-sqlite\n```rust\n// crates/sc-agent-sqlite/src/lib.rs:21\n#[derive(Debug)]\npub struct Statement {\n    pub sql: String,\n    pub params: Vec<Value>,\n}\n// crates/sc-agent-sqlite/src/lib.rs:28\npub struct Context<'a> {\n    pub cancelled: &'a dyn Fn() -> bool,\n    pub deadline: Instant,\n    pub interval: Duration,\n    pub now: &'a dyn Fn() -> Instant,\n    pub wait: &'a dyn Fn(Duration) -> Result<(), Error>,\n}\n// crates/sc-agent-sqlite/src/lib.rs:42\n#[derive(Debug)]\npub struct RegisterSchema<'a> {\n    pub owner: &'a str,\n    pub version: &'a str,\n    pub bootstrap: &'a [Statement],\n    pub read_version_sql: &'a str,\n    pub create: &'a [Statement],\n    pub write_version_sql: &'a str,\n}\n// crates/sc-agent-sqlite/src/lib.rs:59\n#[derive(Debug)]\npub struct Db {\n    conn: Connection,\n}\n// crates/sc-agent-sqlite/src/lib.rs:227\n    pub fn open(path: &Path, ctx: &Context<'_>) -> Result<Self, Error>;\n// crates/sc-agent-sqlite/src/lib.rs:270\n    pub fn execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error>;\n// crates/sc-agent-sqlite/src/lib.rs:280\n    pub fn query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error>;\n// crates/sc-agent-sqlite/src/lib.rs:310\n    pub fn execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error>;\n// crates/sc-agent-sqlite/src/lib.rs:326\n    pub fn register_schema(\n        &mut self,\n        spec: &RegisterSchema<'_>,\n        ctx: &Context<'_>,\n    ) -> Result<(), Error>;\n```\n\n### sc-agent-log\n```rust\n// crates/sc-agent-log/src/lib.rs:6\npub fn log(logger: &Logger, action: &str, fields: Value) -> Result<(), Error>;\n// crates/sc-agent-log/src/lib.rs:13\npub fn repository() -> Result<(PathBuf, String), Error>;\n// crates/sc-agent-log/src/lib.rs:46\npub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Result<String, Error>;\n// crates/sc-agent-log/src/lib.rs:80\npub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value;\n```\n\n### sc-agent-http\n```rust\n// crates/sc-agent-http/src/lib.rs:257\npub fn send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure>;\n```\n\n### legacy sc-agent (frozen; source for existing API only)\n```rust\n// crates/sc-agent/src/lib.rs:28\n#[derive(Default)]\npub struct Cancel {\n    state: Mutex<bool>,\n    changed: Condvar,\n}\n// crates/sc-agent/src/lib.rs:37\n    pub fn cancel(&self);\n// crates/sc-agent/src/lib.rs:44\n    pub fn is_cancelled(&self) -> bool;\n// crates/sc-agent/src/lib.rs:47\n    pub fn check(&self) -> Result<(), Error>;\n// crates/sc-agent/src/lib.rs:53\n    pub fn recv<T>(&self, receiver: &Receiver<T>, id: &'static str) -> Result<T, Error>;\n// crates/sc-agent/src/lib.rs:62\n    pub fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> Result<MutexGuard<'a, T>, Error>;\n// crates/sc-agent/src/lib.rs:74\n    pub fn wait(&self, delay: Duration) -> Result<(), Error>;\n// crates/sc-agent/src/lib.rs:98\n#[derive(Clone)]\npub struct Setting {\n    key: String,\n    default: Option<Value>,\n    validate: fn(&Value) -> Result<(), serde_json::Error>,\n}\n// crates/sc-agent/src/lib.rs:104\n    pub fn new<T: DeserializeOwned>(key: impl Into<String>, default: Option<Value>) -> Self;\n// crates/sc-agent/src/lib.rs:113\n#[derive(Clone, Debug, Serialize)]\npub struct Settings {\n    pub values: Value,\n    #[serde(skip)]\n    pub tool: String,\n}\n// crates/sc-agent/src/lib.rs:139\n    pub fn get<'a, T: Deserialize<'a>>(&'a self, path: &str) -> Result<T, Error>;\n// crates/sc-agent/src/lib.rs:143\n    pub fn project_required(&self) -> Result<&str, Error>;\n// crates/sc-agent/src/lib.rs:155\npub struct Configuration {\n    pub config: Settings,\n    pub rows: Vec<Value>,\n    pub files: Vec<Value>,\n}\n// crates/sc-agent/src/lib.rs:194\npub fn config(\n    tool: &str,\n    local: Option<&Path>,\n    global: Option<&Path>,\n    environment: &[(OsString, OsString)],\n    project: Option<&str>,\n    extra: &[Setting],\n) -> Result<Configuration, Error>;\n// crates/sc-agent/src/lib.rs:375\npub fn log_root(name: &str) -> Result<PathBuf, Error>;\n// crates/sc-agent/src/lib.rs:381\npub fn default_logger(name: &str) -> Result<Logger, Error>;\n// crates/sc-agent/src/lib.rs:411\npub fn os_keyring(variable: &str) -> Result<String, KeyringError>;\n// crates/sc-agent/src/lib.rs:637\npub fn candidates(\n    name: &str,\n    configured: &Models,\n) -> Result<Vec<(&'static Provider, String)>, Error>;\n// crates/sc-agent/src/lib.rs:705\npub fn schema(request: &Value, response: &Value) -> Result<(), Error>;\n// crates/sc-agent/src/lib.rs:777\n#[derive(Clone)]\npub struct Options {\n    pub environment: Vec<(OsString, OsString)>,\n    pub settings: Settings,\n    pub model: String,\n    pub agent_role: String,\n    pub timeout: Duration,\n    pub base_url: Option<String>,\n    pub root: PathBuf,\n    pub log_root: PathBuf,\n    pub repo: String,\n}\n// crates/sc-agent/src/lib.rs:838\npub struct Holdoffs {\n    started: Instant,\n    deadlines: Mutex<BTreeMap<String, Duration>>,\n}\n// crates/sc-agent/src/lib.rs:850\npub struct Route<'a> {\n    pub options: &'a Options,\n    pub provider: &'static Provider,\n    pub model: String,\n    pub base: String,\n    pub cancel: &'a Cancel,\n    pub wait: &'a (dyn Fn(Duration) -> Result<(), Error> + Sync),\n    pub keyring: &'a (dyn Fn(&str) -> Result<String, KeyringError> + Sync),\n    pub key: Option<&'a str>,\n    pub sends: &'a Cell<u32>,\n    pub holdoffs: &'a Holdoffs,\n}\n// crates/sc-agent/src/lib.rs:862\npub struct Jev<'a>(pub &'a Route<'a>);\n// crates/sc-agent/src/lib.rs:863\npub struct OpenAiCompat<'a>(pub &'a Route<'a>);\n// crates/sc-agent/src/lib.rs:864\npub struct AnthropicCompat<'a>(pub &'a Route<'a>);\n// crates/sc-agent/src/lib.rs:1162\npub struct Run {\n    pub options: Options,\n    pub cancel: Arc<Cancel>,\n    pub wait: Box<dyn Fn(Duration) -> Result<(), Error> + Send + Sync>,\n    pub keyring: Box<KeyringFn>,\n    holdoffs: Holdoffs,\n    found: Vec<(&'static Provider, String)>,\n    logger: Arc<Logger>,\n    owned: bool,\n}\n// crates/sc-agent/src/lib.rs:1173\n    pub fn new(\n        args: RunArgs,\n        logger: Option<Arc<Logger>>,\n        cancel: Arc<Cancel>,\n    ) -> Result<Self, Error>;\n// crates/sc-agent/src/lib.rs:1205\n    pub fn from_options(\n        options: Options,\n        logger: Option<Arc<Logger>>,\n        cancel: Arc<Cancel>,\n    ) -> Result<Self, Error>;\n// crates/sc-agent/src/lib.rs:1232\n    pub fn sends_to(&self, provider: &str) -> Result<bool, Error>;\n// crates/sc-agent/src/lib.rs:1236\n    pub fn logger(&self) -> &Logger;\n// crates/sc-agent/src/lib.rs:1239\n    pub fn close(&self) -> Result<(), Error>;\n// crates/sc-agent/src/lib.rs:1252\n    pub fn send(&self, request: &Value) -> Result<Value, Error>;\n// crates/sc-agent/src/lib.rs:1374\n    pub fn send_batch(\n        &self,\n        requests: &[Value],\n        on_result: &(dyn Fn(usize, &Value) + Sync),\n    ) -> Result<Value, Error>;\n// crates/sc-agent/src/lib.rs:1411\npub fn load(tool: &str, config_dir: Option<&Path>, project: Option<&str>) -> Result<Loaded, Error>;\n// crates/sc-agent/src/lib.rs:1423\npub fn model_catalog(\n    tool: &str,\n    config_dir: Option<&Path>,\n    project: Option<&str>,\n) -> Result<Value, Error>;\n// crates/sc-agent/src/lib.rs:1445\npub fn doctor(\n    tool: &str,\n    config_dir: Option<&Path>,\n    project: Option<&str>,\n) -> Result<Value, Error>;\n```\n\n\n## Authoritative baseline SQL (schema-spec seven statements unchanged; ADR-required reverse index added; sheet section1 governs rows)\n```sql\nCREATE TABLE schema_versions (\n  owner          TEXT NOT NULL PRIMARY KEY,\n  schema_version TEXT NOT NULL\n);\n\nCREATE TABLE messages (\n  request_sha256 TEXT NOT NULL PRIMARY KEY,\n  request_json   TEXT NOT NULL\n);\n\nCREATE TABLE responses (\n  insert_seq      INTEGER NOT NULL PRIMARY KEY,\n  session_id      TEXT NOT NULL UNIQUE,\n  request_sha256  TEXT NOT NULL REFERENCES messages(request_sha256),\n  model_requested TEXT NOT NULL,\n  model_answered  TEXT,\n  provider        TEXT NOT NULL,\n  repo            TEXT NOT NULL,\n  project         TEXT NOT NULL,\n  agent_role      TEXT NOT NULL,\n  tool            TEXT NOT NULL,\n  tool_version    TEXT NOT NULL,\n  usage_json      TEXT,\n  result_json     TEXT NOT NULL,\n  UNIQUE (session_id, request_sha256)\n);\n\nCREATE TABLE runs (\n  run_id TEXT NOT NULL PRIMARY KEY,\n  tool   TEXT NOT NULL,\n  mode   TEXT NOT NULL\n);\n\nCREATE TABLE run_ends (\n  run_id TEXT NOT NULL PRIMARY KEY REFERENCES runs(run_id)\n);\n\nCREATE TABLE run_entries (\n  run_id         TEXT NOT NULL REFERENCES runs(run_id),\n  entry_seq      INTEGER NOT NULL,\n  request_sha256 TEXT NOT NULL,\n  session_id     TEXT NOT NULL,\n  cached         INTEGER NOT NULL CHECK (cached IN (0, 1)),\n  PRIMARY KEY (run_id, entry_seq),\n  FOREIGN KEY (session_id, request_sha256) REFERENCES responses(session_id, request_sha256)\n);\n\nCREATE INDEX responses_cache_idx ON responses(request_sha256, model_requested, insert_seq DESC);\nCREATE INDEX run_entries_session_idx ON run_entries(session_id, request_sha256);\n```\n\n## Deterministic contract-double example (test-only; not live proof)\n```rust\n#[cfg(test)]\nmod contract_tests {\n    use super::*;\n    struct Shape;\n    impl Decision for Shape {\n        fn prepare(&self, req: &DecisionRequest, _: &PrepareContext) -> Result<Request, Error> {\n            Ok(Request { path: \"/fixture\".into(), headers: vec![], body: req.clone(), auth: None })\n        }\n        fn decode(&self, reply: &Reply) -> Result<DecisionResult, Error> {\n            serde_json::from_str(&reply.body).map_err(|e| error(\"decision.response_parse\", e))\n        }\n    }\n    #[test]\n    fn decision_port_keeps_the_prepared_body_and_decodes_a_fixed_reply() -> Result<(), Error> {\n        let shape: Box<dyn Decision> = Box::new(Shape);\n        let request = serde_json::json!({\"questions\": {\"q\": {\"type\": \"noul\"}}});\n        let prepared = shape.prepare(&request, &PrepareContext { model: \"fixture\".into(), system: None })?;\n        assert_eq!(prepared.body, request);\n        assert_eq!(shape.decode(&Reply { status: 200, headers: vec![], body: \"{\\\"noul\\\":0.5}\".into() })?, serde_json::json!({\"noul\":0.5}));\n        Ok(())\n    }\n}\n```\n\n\n## Contract obligations and implementation owners\n- ANC-001: n-1 owns model-name resolution; n-0 declares ModelEntry, Selected and select only. n-1 resolves jev to the newest Jev table row unless configuration overrides the default.\n- ANC-005: n-7 owns default Logger construction at the public entry roots, using n-1/config log_root and log::default_logger(name,root); n-0 only fixes those signatures. Default production files use <log_root>/logs/<service>.log.jsonl.\n- ANC-006: n-7 owns the injected Logger lifecycle: it keeps the exact caller Logger and its level/sinks/path unchanged; n-0 declares the Arc<Logger> constructor input. Runtime close only flushes; a root never shuts down a Logger it borrowed.\n- ANC-008: n-0 groups repeated runtime inputs in RuntimeParts/RunIdentity, four send effects in SendEffects, retry progress in ResendState and storage arguments in SuccessfulQuery/CacheKey; downstream methods receive these groups instead of repeated parallel fields. Repository and Loaded are named structs, and RunEntryRecord groups each run entry with its typed session; no related field groups remain represented by the superseded tuples.\n- ANC-010: Shared decision, LLM, resend and storage contracts have one source in the shared crates; judge-jev and plan-anchor consume the wheel/template in n-7 instead of copying shared behavior into either tool.\n- ANC-011: n-7 owns callable Python parity for every decidr CLI operation and the public installed-wheel tests; n-0 fixes only the signatures/types those surfaces need and claims no CLI/Python behavior closure.\n- ANC-012: n-0 declares the single Decision trait shared by all decision providers; agt-n-3 supplies one implementation per wire format and every compatible provider uses that implementation.\n- ANC-013: Llm is the one shared JSON-in/JSON-out port; the OpenAI and Anthropic wire implementations in n-3 implement this same trait for all their compatible providers, and n-6 consumes it through RuntimeParts<dyn Llm>.\n- ANC-015: n-0 cites the sc-agent-owned universal REQ/ADR records; n-7 changes consumer records only for their own behavior and does not restate a universal decidr rule in judge-jev or plan-anchor.\n- ANC-024: n-7 uses sc-observability rotation/deletion for general logs; n-0 declares Logger inputs and introduces no retention implementation or policy.\n- ANC-027: n-0 SQL makes messages.request_sha256 the one stored request key and every responses.request_sha256 a foreign key to it; n-2 owns actual atomic writes through SessionLog.\n- ANC-029: n-6 owns the resume implementation in sc-llm; n-7 only parses --resume and delegates to LlmRun::resume. n-0 fixes that method and the reader/SessionRecord types, without a CLI implementation.\n- ANC-031: n-7 owns real judge-jev, plan-anchor and sc-agent-based tool result writes in repository SQLite instead of JSON/JSONL result stores; n-0 supplies the generic Database/reader contract, not a consumer migration.\n- ANC-032: schema_versions stores one independently versioned row per owner; Database.register_schema(owner, version, create, upgrades) takes the tool's DDL as arguments and never defines it in the wheel; agt-n-7 supplies each consumer's own Python schema, while agt-n-2 implements the generic adapter.\n- ANC-033: n-6 resumes a decision session as an LLM conversation using its stored request and normalized decision answer; n-7 exposes the same operation. n-0 declares only LlmRun::resume and SessionLogReader/SessionRecord.\n- ANC-034: Config preflight alone builds Target, binds the selected provider key to that provider origin and resolves it once; Selected.provider names that provider. Moving a model to another provider selects that destination provider key rather than keeping the former key.\n- ANC-035: Only the laya and decider local families are named in code; available local models, concrete model strings and non-default host/port values come from configuration in n-1. n-0 declares Runner/ModelEntry/ProviderEntry values and does not add a compiled local model id.\n\n## This Sprint Does Not Close\nThe configuration implementation, SQLite SessionLog adapter, wire format implementations and decision/LLM runtime behavior close in their wave-2 boundaries. Parser behavior closes independently in n-4; CLI/wheel/consumer behavior and full real composition close in n-7. No implementation dispatch is authorized by writing this bead. Doctor ownership and the retained Python surface follow sheet rev7 ARCH-18 and section8. Remaining signature/record discrepancies go to arch-ai; do not invent a second contract to bypass them.\n\n## Deliverables\n1. Land the sheet's lower public types, traits, data, SQL constants and changed retained signatures in the owning Rust modules, preserving attributes and the explicit ARCH changes. Freeze all later factory/runtime signatures in this bead for their owning wave-2 implementation. Its Appendix A is source evidence; superseded legacy names are not a second production API. Schema contains data and literal SQL only. types owns Decision/Llm/SessionLog, error/classification/cancellation data, RuntimeParts and owned SendEffects; SessionLogReader is the single history/report read mechanism; it imports no concrete adapter. Methods with new bodies belong to the named implementation sprint under the rev7 split; no production call is routed through a dummy implementation.\n2. Ship the eight schema/index SQL statements below in schema/src/constants.rs, with the row types in sheet section1. Preserve all six tables, column types/nullability/keys, cache key SHA+requested-model and newest insert_seq. Do not restore struck fields or define core SQL in Python/the SQLite adapter. Include the ADR-required reverse index, version-pinned read-only reader and ordered tool-upgrade contracts. Use the supplied SESSION_BY_ID_SQL and RUN_BY_ID_SQL literals with run_tool/response_tool aliases and the exact section8 Database/Reader Envelope signatures. No second LoadSession callback or SQL-bearing Python schema is introduced.\n3. Provide controlled contract doubles for Decision/Llm/SessionLog/SessionLogReader and ordinary send/wait/now/delay/load effects in the allowed test-double paths. Contract tests compile the public trait objects and grouped parameters. Run the six SQL roundtrip/constraint cases from schema-spec tests1-6 in the SQLite test boundary with a real temporary-file database and fixed inputs: all tables/version/cache index, nullable and non-null rows, newest cache hit and different-model miss, mismatched composite FK, duplicate session id, empty-run end and unknown-run refusal. They claim schema constraints, not a completed production SessionLog adapter. No race, sleep or load/timing-dependent result is permitted.\n4. Own the public-declaration file edits, boundary manifests, reciprocal named-symbol grants and shared Cargo/registry changes before parallel work starts. Every new edge names its actual symbol. No service-peer or runtime->config/log/http/sqlite edge. The two real roots construct adapters and inject values; no third adapter-aware builder. Make the retained HTTP borrowed Request/Target signature change with its own tests and count its cost; do not copy HTTP into a shape or runtime.\n5. Park legacy sc-agent, decidr, sc-agent-py and sitr in the first workspace transaction, keeping the parked public tests intact and unbuilt. sc-treesitter and the six retained libraries remain buildable. No temporary logger bridge, dual-name adapter, CI workaround or edit to legacy production code. Final agent integration deletes legacy whole and restores the public agent surfaces/tests; parser n-4 restores its separate surface. Any incompatibility with an approved public assertion is sent to arch-ai by exact assertion.\n6. Apply the per-crate limits below, with constants.rs omitted, using the existing PR594 classifier/report. Report implementation production lines, retained unchanged code, data-only constants and tests separately. Planned end sizes are estimates from the supplied contract; actual bodies are not measured yet. Address over-limit observations after wave/phase; stop and report unplanned work or redesign before adding it. Do not delete approved content to fit a number or silently enlarge a limit.\n\n## Per-crate limits for owned declarations and registries\nsc-agent-schema 138; sc-agent-types 514; sc-agent-config 396; sc-agent-sqlite 736; sc-agent-log 120; sc-agent-http 294; sc-openai 72; sc-anthropic 72; sc-decision-systemone 24; sc-decision-runner 216; sc-llm 144; decidr 240; sc-agent-py 900; sc-treesitter 93; sitr 113. The complete landed/planned-change/planned-end/limit table is in the phase root's design. These are per-crate limits, not a sprint or phase total. The n-0 declaration inventory is separate from final implementation size; the rev4 inventory measured338 new/changed declaration code lines and153 retained unchanged lines, excluding data-only constants, and rev5 adds the stated read records/accessors. This does not claim a compiled body fits.\n\n## Approved n-0 deferral dispositions\n- m-26 f8: boundary manifests name actual dependency symbols, including the CLI/wheel roots and standalone parser/sitr boundaries; no speculative import grants.\n- m-26 f24: Cargo manifests declare the dependencies actually used by the owned contract paths. This does not require removal of unrelated homepage metadata.\n- m-26 R4-2: remove dead or repeated redaction code encountered in the existing HTTP sender's borrowed-context adaptation; preserve the required credential redaction behavior.\n- m-26 f6: the shared resend contract classifies network/timeout failures according to its governing records, without fabricating HTTP status 0; fallback jitter is injected. This adds no blanket POST-retry prohibition.\n\n## Compiling n-0 / wave-2 split (sheet rev7)\nn-0 lands public types, traits, data, SQL constants, changed retained signatures and compiling test doubles. The exact factory, session_log/session_reader, select/load/doctor/model_catalog, Run and LlmRun signatures above are frozen plan contracts; they land with real bodies in their owning wave-2 crates. n-0 does not insert bodyless production prototypes, stubs, placeholder factories or dummy implementations. Its compiled tests exercise the landed lower contracts through controlled doubles.\n",
+          "before": "## Summary\nFix the phase-n interfaces once, as code, so parallel boundary implementations compile against one reviewed contract. Start from integrate/phase-m after the landed fix stack; implement fresh against the approved sources, not by copying or moving legacy production bodies. This sprint closes shared contracts, not agent features.\n\n\n## Public contract and schema code\n\n# phase-n contract sheet (arch-ai, 29 Nov 2026; rev 4 at 14:05 PT: records govern. ADR-SAG-0023 (Approved) requires the reader port, the wheel Database surface with ordered upgrades and the reverse index, so they are in the contract, not keep/cut)\n\nRand, 29 Nov 13:16 PT, verbatim: \"You need to supply/verify all member signatures, structs, traits align with design we discussed many times over the past 24 hours.  Follow hexide guidelines.  Sai should use hexide subagent we defined.\"\n\nThis sheet is the single source for every public struct, enum, trait and signature in phase-n. It goes into the wave-1 contract bead verbatim. Each block names its source. Three kinds of source:\n- LANDED = public item on integrate/phase-m 5f6c3d49 (QA-passed). Names stay. No second name for the same thing.\n- S<n> = section n of recovered-signatures.md (original text, Dolt history).\n- ARCH = supplied by arch-ai to reconcile a landed name with a recovered design; each is listed again in section 9 so Rand sees them in one place.\nNothing outside this sheet is public in phase-n. If something is missing, sai sends arch-ai the gap; nobody fills it by invention.\n\nLayers (ADR-SAG-0004 as approved 28 Nov 20:48 with the session-log design, S97): 1 schema; 2 types -> schema; 3 config -> types, sqlite -> schema+types, log -> schema+types, http -> types; 4 sc-decision-systemone, sc-openai, sc-anthropic -> types (+schema), no HTTP, no sibling; 5 sc-decision-runner, sc-llm, no sibling; 6 decidr, wheel (composition roots). sitr -> sc-treesitter separate.\n\n## 1. sc-agent-schema (data and literal SQL only; no functions with logic)\n```rust\n// LANDED, unchanged\npub struct Bounds { pub top: f64, pub bottom: f64, pub left: f64, pub right: f64 }\npub enum Answer {\n    Choice { choice: String, confidence: f64, probabilities: BTreeMap<String, f64> },\n    Score  { score: f64, confidence: f64, legend: BTreeMap<String, String>, probabilities: BTreeMap<String, f64> },\n    Noul   { noul: f64 },\n    Box    { r#box: Option<Bounds>, confidence: Option<f64> },\n}\npub type DecisionRequest = Value;\npub type DecisionResult  = Value;\npub struct LlmRequest { pub system: Option<String>, pub messages: Value, pub schema: Option<Value> }\n\n// S2 newtypes (string representation unchanged)\npub struct RequestDigest(pub String);\npub struct SessionId(pub String);   // ULID\npub struct RunId(pub String);       // ULID\n\n// Rows: columns exactly ADR-SAG-0023; field name = column name (one source of truth; S97 CacheKey already uses request_sha256);\n// newtypes from S2; JSON columns are serde_json::Value as in S2 (the adapter serializes); composition from S97.\npub const CORE_OWNER: &str = \"sc-agent\";\npub const CORE_SCHEMA_VERSION: &str = \"0.1.0\";\npub struct SchemaVersionRow { pub owner: String, pub schema_version: String }\npub struct MessageRow { pub request_sha256: RequestDigest, pub request_json: Value }\npub struct NewResponseRow {\n    pub session_id: SessionId, pub request_sha256: RequestDigest,\n    pub model_requested: String, pub model_answered: Option<String>, pub provider: String,\n    pub repo: String, pub project: String, pub agent_role: String,\n    pub tool: String, pub tool_version: String,\n    pub usage_json: Option<Value>, pub result_json: Value,\n}\npub struct ResponseRow { pub insert_seq: i64, pub row: NewResponseRow }   // S97: \"NewResponseRow owns fields once; ResponseRow adds generated insert_seq\"\npub struct RunRow { pub run_id: RunId, pub tool: String, pub mode: String }\npub struct RunEndRow { pub run_id: RunId }                                // Rand 28 Nov 21:27: run end = success, no outcome column\npub struct RunEntryRow { pub run_id: RunId, pub entry_seq: i64, pub request_sha256: RequestDigest, pub session_id: SessionId, pub cached: bool }\n// S97 parameter groups\npub struct SuccessfulQuery<'a> { pub request: &'a MessageRow, pub response: &'a NewResponseRow, pub entry: &'a RunEntryRow }\npub struct CacheKey<'a> { pub request_sha256: &'a RequestDigest, pub model_requested: &'a str }\n```\nSQL: the seven statements in schema-spec.md (six tables + responses_cache_idx) plus `CREATE INDEX run_entries_session_idx ON run_entries(session_id, request_sha256);` (ADR-SAG-0023), as `pub const` strings in src/constants.rs. Also there, as constants: the two fixed read statements the wheel decodes (session by id; run by id with entries ordered by entry_seq), per ADR-SAG-0023 and S97 section 3. Superseded and not restored: QuestionRow, RunStartRow, RunResponseRow, RunEndRow.outcome, Schema<'a> (S2).\n\n## 2. sc-agent-types (ports, errors, pure contracts, resend; no HTTP client, no SQLite)\n```rust\n// LANDED, unchanged\npub enum Error { Failure { id: &'static str, message: String, action: &'static str, category: &'static str,\n                           attempts: Option<u32>, session_id: Option<String> } }\npub fn error(id: &'static str, message: impl ToString) -> Error;\npub fn after_failure(value: Value, completion: Result<(), impl ToString>, id: &'static str) -> Value;\npub fn result(value: Result<Value, Error>) -> Value;\npub fn slug(value: &str) -> Result<(), Error>;\npub fn digest(request: &Value, question: &str) -> Result<String, Error>;\npub const DEFAULT_SYSTEM_PROMPT: &str;\npub struct SendContext<'a> { pub cancelled: &'a dyn Fn() -> bool, pub timeout: Duration }   // one send\npub struct AuthTemplate { pub header_name: String, pub value_prefix: String }\npub struct Target { /* private endpoint, key */ }\nimpl Target { pub fn from_preflight(endpoint: String, lookup_key: impl FnOnce() -> Result<Option<String>, Error>) -> Result<Self, Error>;\n              pub fn with_send_parts<T, E>(&self, send: impl FnOnce(&str, Option<&str>) -> Result<T, E>) -> Result<T, E>; }\npub struct Reply { pub status: u16, pub headers: Vec<(String, String)>, pub body: String }\npub enum Failure { Timeout(Error), Other(Error) }\n\n// S105 (legacy lib.rs 23-72, 145-154, 979-1049, 1087-1131), added in phase-n\n#[derive(Default)] pub struct Cancel { /* Mutex<bool>, Condvar */ }\nimpl Cancel {\n    pub fn cancel(&self);\n    pub fn is_cancelled(&self) -> bool;\n    pub fn check(&self) -> Result<(), Error>;\n    pub fn recv<T>(&self, receiver: &Receiver<T>, id: &'static str) -> Result<T, Error>;\n    pub fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> Result<MutexGuard<'a, T>, Error>;\n    pub fn wait(&self, delay: Duration) -> Result<(), Error>;\n}\npub fn contextual(failure: Error, context: impl Display, session: Option<&str>) -> Error;\npub fn schema(request: &Value, response: &Value) -> Result<(), Error>;\npub fn answer_schema(question: &Value) -> Value;\n\n// S2 / S23 retry data (values come from config; no status code, provider or host in this crate)\npub enum ProviderErrorKind { Overloaded, RateLimited, ServerError, Timeout, Network,\n    Authentication, Quota, ContextOverflow, Aborted, Other }\npub struct BackoffSettings { pub initial: Duration, pub factor: f64, pub jitter: bool }\npub struct ResponseRules { pub auth: Vec<u16>, pub quota: Vec<u16>, pub quota_markers: Vec<String>,\n    pub transient: Vec<(RangeInclusive<u16>, ProviderErrorKind)> }\npub struct RetryPolicy { pub max_sends: u32, pub rules: ResponseRules, pub backoff: BackoffSettings }\npub struct PrepareContext { pub model: String, pub system: Option<String> }\n#[derive(Default)] pub struct Holdoffs { /* private: one shared deadline per provider name */ }   // ARCH-12\n\n// CHANGED from landed (ARCH-1, ARCH-2): see section 9\npub struct Request { pub path: String, pub headers: Vec<(String, String)>, pub body: Value, pub auth: Option<AuthTemplate> }\npub trait Decision: Send + Sync {\n    fn prepare(&self, req: &DecisionRequest, ctx: &PrepareContext) -> Result<Request, Error>;\n    fn decode(&self, reply: &Reply) -> Result<DecisionResult, Error>;\n}\npub trait Llm: Send + Sync {\n    fn prepare(&self, req: &LlmRequest, ctx: &PrepareContext) -> Result<Request, Error>;\n    fn decode(&self, reply: &Reply) -> Result<Value, Error>;\n}\n\n// S2 / S23 resend, with landed names (ARCH-3)\npub struct ResendState<'a> { pub cancel: &'a Cancel, pub attempts: u32, pub holdoffs: &'a Holdoffs,\n    pub provider: &'a str /* holdoff key, ARCH-12 */, pub timeout: Duration }\npub struct SendEffects {                                   // owned, one effects struct only (ARCH-13); tests script all four\n    pub send: Arc<dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync>,   // ARCH-10: Failure, not Error\n    pub wait: Arc<dyn Fn(Duration) -> Result<(), Error> + Send + Sync>,\n    pub now: Arc<dyn Fn() -> Instant + Send + Sync>,\n    pub next_delay: Arc<dyn Fn(u32) -> Duration + Send + Sync>,\n}\npub fn classify(reply: &Reply, rules: &ResponseRules) -> Option<ProviderErrorKind>;       // ARCH-4: S2 \"classify status/body against supplied rules outside the resend loop\"\npub fn resend(req: &Request, target: &Target, policy: &RetryPolicy,\n    state: &mut ResendState<'_>, effects: &SendEffects) -> Result<Reply, Error>;\n\n// S2 resolved selection, moved here from config (ARCH-9) so a runtime takes resolved values and imports no config\npub enum Wire { Jev, Chat, Messages }\npub struct Selected { pub provider: String /* ARCH-12 */, pub wire: Wire, pub target: Target, pub model: String, pub timeout: Duration, pub policy: RetryPolicy }\n\n// Runtime parts (ARCH-14, from sai's OPEN-2 proposal). Plain owned data; no adapter named.\npub struct RunIdentity { pub repo: String, pub project: String, pub agent_role: String, pub tool: String, pub tool_version: String }\npub struct RuntimeParts<P: ?Sized> {\n    pub selected: Selected, pub shape: Box<P>, pub effects: SendEffects, pub session: Arc<dyn SessionLog>,\n    pub cancel: Arc<Cancel>, pub identity: RunIdentity, pub holdoffs: Arc<Holdoffs>, pub workers: usize, pub cache: bool,\n}\n// Read-only port (ADR-SAG-0023, S97 section 3 \"Choose B\", Rand 28 Nov 20:54 and 21:27). Signature shape from S97; struct fields ARCH-16.\npub struct ReadQuery { pub sql: String, pub params: Vec<Value>, pub versions: Vec<SchemaVersionRow> /* expected core + joined tool versions */ }\npub struct ReadRows { pub columns: Vec<String>, pub rows: Vec<Vec<Value>> }\npub trait SessionLogReader: Send + Sync {\n    fn query(&self, query: &ReadQuery, cancel: &Cancel) -> Result<ReadRows, Error>;\n}\n\n// S97 port (approved 28 Nov 20:48) + run end (Rand 28 Nov 21:27)\npub trait SessionLog: Send + Sync {\n    fn record_run(&self, run: &RunRow, cancel: &Cancel) -> Result<(), Error>;\n    fn record_success(&self, query: SuccessfulQuery<'_>, cancel: &Cancel) -> Result<(), Error>;\n    fn record_cached_entry(&self, entry: &RunEntryRow, cancel: &Cancel) -> Result<(), Error>;\n    fn lookup_cached(&self, key: CacheKey<'_>, cancel: &Cancel) -> Result<Option<ResponseRow>, Error>;\n    fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error>;   // ARCH-5\n}\n```\nSend rule (Rand 28 Nov, S108/S111): URL and credential-destination check and key lookup happen once in the caller before resend; resend is a loop to policy.max_sends that returns on a successful send, waits otherwise, returns the final error with sends made. Retry Overloaded, RateLimited, ServerError, Timeout, Network; never Authentication or Quota (checked first); ContextOverflow, Aborted, Other do not retry. Retry-After sets the shared deadline exactly; otherwise next_delay. Tests script all four callbacks; no network, no real time.\n\n## 3. sc-agent-config (settings, model and provider tables, key lookup, preflight)\n```rust\n// LANDED, unchanged\npub struct Runner { pub host: String, pub port: u16 }\npub enum KeyringError { Read(String), Timeout }\npub fn key(variable: &str, environment: &[(OsString, OsString)], root: &Path,\n           keyring: &dyn Fn(&str) -> Result<String, KeyringError>) -> Result<String, Error>;\n// S2 config contract\npub struct RetrySettings { pub max_sends: Option<u32>, pub backoff: Option<BackoffSettings>, pub rules: Option<ResponseRules> }\npub struct ProviderEntry { pub name: String, pub base_url: String, pub wire: Wire,\n    pub credential: Option<CredentialBinding>, pub timeout_secs: f64, pub retry: RetrySettings }\npub struct ModelEntry { pub provider: String, pub id: String, pub released: Option<String>,     // landed fields +\n    pub timeout_secs: Option<f64>, pub retry: Option<RetrySettings> }                          // S2 additions\npub struct CredentialBinding { /* source and the origin it was configured for; no Debug */ }\npub type KeyringFn = dyn Fn(&str) -> Result<String, KeyringError> + Send + Sync;   // legacy lib.rs:1161, made public here\npub fn select(options: &Options, keyring: &KeyringFn) -> Result<Selected, Error>;\n```\nExisting API that moves into this crate unchanged, exact text in Appendix A: RunArgs and workers() (already here, config lib.rs:326, :319); from legacy lib.rs Setting (:98) + Setting::new, Settings (:113) + get + project_required, Configuration (:155), config() (:194), Options (:777), load() (:1411), model_catalog() (:1423), os_keyring() (:411). Removed, not carried: Provider, PROVIDERS (config lib.rs:202-223): the compiled-in provider table is replaced by ProviderEntry seed rows in constants.rs (Rand: adding a provider or model must not need Rust). TYPESAFE stays (ADR-SAG-0019 public name). Wire moves to types (ARCH-9).\n```rust\n// ARCH-18: no layer-3 peer edge. The root calls sc_agent_log::repository() once and passes the result in; log_root lives here with its helpers.\npub type Loaded = (Configuration, PathBuf, String, Vec<(OsString, OsString)>);\npub fn load(tool: &str, config_dir: Option<&Path>, project: Option<&str>, repository: (PathBuf, String)) -> Result<Loaded, Error>;          // was legacy :1411, called repository() itself\npub fn model_catalog(tool: &str, config_dir: Option<&Path>, project: Option<&str>, repository: (PathBuf, String)) -> Result<Value, Error>; // legacy :1423\npub fn doctor(tool: &str, config_dir: Option<&Path>, project: Option<&str>, repository: (PathBuf, String)) -> Result<Value, Error>;        // legacy :1445; closes OPEN-3\npub fn log_root(name: &str) -> Result<PathBuf, Error>;                                                                                    // legacy :375, moves here (uses prefix, home_root)\n``` Provider and model seeds are default rows in src/constants.rs; config adds rows and overrides any seed including jev, haiku, luna. laya and decider are the only local families named in code; model strings and host:port from config. A provider's key goes only to that provider's configured origin.\n\n## 4. sc-agent-sqlite (driven adapter for SessionLog; the only crate naming rusqlite)\n```rust\n// LANDED, unchanged, exact text in Appendix A: Statement, Context<'a>, RegisterSchema<'a>, Db::{open, execute, query, execute_batch, register_schema}\n// S97\npub fn session_log(path: &Path /* <repo>/.sc/sc-agent/sessions.sqlite3 */) -> Result<Arc<dyn SessionLog>, Error>;   // ARCH-6\npub fn session_reader(path: &Path) -> Result<Arc<dyn SessionLogReader>, Error>;                                     // ADR-SAG-0023: separate read-only handle; authorizer denies writes, attach and write-capable commands; checks versions, never upgrades\n// ARCH-17: ordered forward upgrades for tool owners (ADR-SAG-0023; Rand 28 Nov 21:30). RegisterSchema gains one field.\npub struct UpgradeStep<'a> { pub from_version: &'a str, pub to_version: &'a str, pub statements: &'a [Statement] }\n// RegisterSchema<'a> { ...landed fields..., pub upgrades: &'a [UpgradeStep<'a>] }   core registration passes &[]\n```\nThe SessionLog implementation is private. It uses the landed executor and section 1's SQL constants; no SQL text in this crate for core tables.\n\n## 5. sc-agent-log (general log and repository discovery; depends on schema+types only)\n```rust\n// LANDED, unchanged, exact text in Appendix A: log, repository, repository_identity, report\npub fn default_logger(name: &str, root: &Path) -> Result<Logger, Error>;   // ARCH-18: legacy :381 called log_root itself; the root now passes config::log_root(name)\n// ARCH-7 withdrawn: no LogContext. The Logger is passed to the runtime constructors directly; session and cancel are in RuntimeParts.\n```\n\n## 6. sc-agent-http (one blocking send; ureq; no redirects)\n```rust\npub fn send_once(request: &Request, target: &Target, ctx: &SendContext<'_>) -> Result<Reply, Failure>;   // ARCH-1: was send_once(request: Request, ctx)\n```\n\n## 7. Shape crates: sc-decision-systemone, sc-openai, sc-anthropic (translate only)\n```rust\npub fn decision() -> Box<dyn Decision>;   // all three (S23)\npub fn llm() -> Box<dyn Llm>;             // sc-openai, sc-anthropic only\n```\nConcrete types private. One implementation per wire format; every provider of that format uses it. No HTTP dependency, no sibling edge. Rule data a shape owns (format strings) is in its constants.rs.\n\n## 8. Layer 5 and 6\n```rust\n// sc-decision-runner. Edges: types (RuntimeParts, Decision, resend, SessionLog, Cancel, Error), schema (rows, DecisionRequest/Result). No config, log, sqlite, http edge.\npub struct Run { /* private */ }\nimpl Run {\n    pub fn new(parts: RuntimeParts<dyn Decision>, logger: Arc<Logger>) -> Result<Self, Error>;   // ARCH-14; Logger is sc_observability::Logger, as legacy Run::new\n    pub fn send(&self, request: &Value) -> Result<Value, Error>;                                  // LANDED legacy :1252\n    pub fn send_batch(&self, requests: &[Value], on_result: &(dyn Fn(usize, &Value) + Sync)) -> Result<Value, Error>;   // LANDED legacy :1374, unchanged (S2's variant not taken)\n    pub fn close(&self) -> Result<(), Error>;                                                     // LANDED legacy :1239; writes run end on success\n}\n// sc-llm. Same edges with Llm in place of Decision.\npub struct LlmRun { /* private */ }\nimpl LlmRun {\n    pub fn new(parts: RuntimeParts<dyn Llm>, logger: Arc<Logger>, reader: Option<Arc<dyn SessionLogReader>>) -> Result<Self, Error>;   // ARCH-14; resume reads through the reader port with schema's session-by-id statement; None = call only, resume returns a typed error\n    pub fn call(&self, req: &LlmRequest) -> Result<Value, Error>;\n    pub fn resume(&self, session: &SessionId, message: &str) -> Result<Value, Error>;\n    pub fn close(&self) -> Result<(), Error>;\n}\n```\nComposition roots: decidr::main and the wheel's PyRun::new. Each calls config (load, select) once, picks the shape factory from Selected.wire, calls log::repository() and config::log_root, builds session_log / session_reader and SendEffects (send = sc_agent_http::send_once), and calls Run::new or LlmRun::new. The model is fixed per run (legacy Run::send :1272 resolves from options.model, never from the request), so one Selected per run and the key is looked up once. The two roots each make these few constructor calls; there is no third, adapter-aware builder (it would need a layer-6 sibling edge or a layer-3 peer edge). CLI and wheel otherwise only parse and marshal.\nNot carried on Rust Run (OPEN-4 closed from sai's caller list): from_options (no callers); sends_to, logger(), and the public fields options/cancel/wait/keyring. The wheel root keeps what it injected: its Arc<Logger>, its Arc<Cancel>, Selected.provider, and it builds wait and keyring before Run::new.\nWheel public Python API is unchanged (ADR-SAG-0019 decision 1 and 14): Run (send, send_batch, sends_to, cancel, run_id, context manager), session_rows, provider_keys, TYPESAFE, digest, logger, log, flush, sc_agent.sitr; plus per ADR-SAG-0023 the generic Database (open, register_schema with ordered upgrades, execute, query) and the separate reader object. sends_to(provider) is answered in the wheel from Selected.provider with the same argument errors the parked tests assert; session_rows reads through SessionLogReader; provider_keys reads config's provider rows. The parked public tests are the acceptance for these and are not edited.\n\n## 9. Items arch-ai supplied (Rand sees these in the one approval; sai and arch-hexide check each)\n- ARCH-1 Request loses its `target` field; send_once takes (&Request, &Target, &SendContext). Why: landed send_once consumes a Request that owns its Target, so a second attempt cannot resend it and a shape crate would have to hold a credential. S2/S23 keep request and target separate. Landed names kept (Request, Target, Reply), not HttpRequest/CallTarget/HttpReply.\n- ARCH-2 Decision and Llm change from landed decide/call (the legacy traits, moved as-is) to prepare/decode (S2, S23). Why: the design approved 28 Nov 11:52 (S108) says shape crates are translation-only with no HTTP dependency and one resend loop serves both callers; decide/call cannot meet that without each shape sending.\n- ARCH-3 ResendState is S2's resend-level SendContext under a new name, because the landed SendContext (one send: cancelled, timeout) keeps its name.\n- ARCH-4 classify() signature: S2 states the behaviour, gave no signature.\n- ARCH-5 record_run_end signature: Rand asked for the run-end record; signature follows the other four.\n- ARCH-5a usage_json is Option<Value> (nullable column) and ResponseRow's inner field is named `row`: S2 had `usage: Value` and S97 gave composition without a field name.\n- ARCH-6 session_log() factory name and parameter (S97 says only that the factory returns Arc<dyn SessionLog>).\n- ARCH-7 and ARCH-8 withdrawn (rev 3).\n- ARCH-9 Wire and Selected live in sc-agent-types; config's select() produces them. Why: S97 (approved) makes decidr::main and PyRun::new the composition roots that resolve configuration once and inject; a runtime then needs the resolved value's type without importing config.\n- ARCH-10 SendEffects.send returns Result<Reply, Failure> (landed typed transport outcome); S2/S23 had Error. resend maps Failure::Timeout/Other to ProviderErrorKind::Timeout/Network.\n- ARCH-12 Holdoff key is the provider name. Rand, 27 Nov: the holdoff key is the provider (S56 \"holdoff is per provider, not per host\"); S2's \"provider identity and origin\" is not taken. Selected carries provider; ResendState carries it to resend; Holdoffs is Default-constructed once per run by the root.\n- ARCH-13 One effects struct, owned (Arc), replacing S23's borrowed SendEffects<'a>, so a Run can hold it; no second \"owned\" copy.\n- ARCH-14 RuntimeParts<P> and RunIdentity (sai's OPEN-2 proposal, accepted with two changes: no LogContext, session and cancel are fields; Logger is a second constructor argument so sc-agent-types takes no sc-observability dependency).\n- ARCH-15 withdrawn (rev 4): resume reads through SessionLogReader; no separate load callback.\n- ARCH-16 ReadQuery / ReadRows fields. S97 gives `query(&ReadQuery, &Cancel) -> Result<ReadRows, Error>` and \"one SQL statement and bound values as data\"; the fields are supplied.\n- ARCH-17 UpgradeStep and RegisterSchema.upgrades. ADR-SAG-0023 states the behaviour (ordered chain, verify complete path first, each step atomic with its version update); the struct is supplied.\n- ARCH-18 load / model_catalog / doctor take the repository value; log_root moves to config; default_logger takes the root. Why: at 5f6c3d49 config::load calls log::repository and log::log_root calls config helpers, two layer-3 peer edges. Closes OPEN-3.\n- OPEN-4 closed in section 8.\n- Size, stated plainly: sai's estimates are reader port about 75 production lines and wheel Database with upgrades about 120, on top of the 1,200. With the retained 1,129 that is about 2,524 against Rand's \"2500 line\" figure. The rev 3 declarations alone measure 335 formatted code lines (sc-lint classifier, includes retained declarations). None of this is a fit claim; it goes to Rand with the approval request as measured numbers, and any cut is a change to ADR-SAG-0023 that only he makes.\n- OPEN-1 closed (rev 4) by the reader port.\n\nPreservation rule for every LANDED item: derives, serde attributes and trait impls stay exactly as in Appendix A (for example Answer's `#[serde(tag = \"type\", rename_all = \"lowercase\")]`, Error's serde/thiserror attributes, AuthTemplate Clone+Debug, Reply/Failure Debug). Sections 1-8 show fields; Appendix A shows the full declaration.\n\n## Appendix A. Landed public declarations, extracted mechanically from integrate/phase-m 5f6c3d49\n\nGenerated by /tmp/claude-review/extract.py (attributes kept, doc comments and bodies dropped). This is the exact text behind every \"LANDED\" line above; where a section above abbreviates a landed item, this appendix is the declaration.\n\n### sc-agent-schema\n```rust\n// crates/sc-agent-schema/src/lib.rs:6\n#[derive(Debug, Deserialize, Serialize)]\npub struct Bounds {\n    pub top: f64,\n    pub bottom: f64,\n    pub left: f64,\n    pub right: f64,\n}\n// crates/sc-agent-schema/src/lib.rs:15\n#[derive(Debug, Deserialize, Serialize)]\n#[serde(tag = \"type\", rename_all = \"lowercase\")]\npub enum Answer {\n    Choice {\n        choice: String,\n        confidence: f64,\n        probabilities: BTreeMap<String, f64>,\n    },\n    Score {\n        score: f64,\n        confidence: f64,\n        legend: BTreeMap<String, String>,\n        probabilities: BTreeMap<String, f64>,\n    },\n    Noul {\n        noul: f64,\n    },\n    Box {\n        r#box: Option<Bounds>,\n        confidence: Option<f64>,\n    },\n}\n// crates/sc-agent-schema/src/lib.rs:36\npub type DecisionRequest = Value;\n// crates/sc-agent-schema/src/lib.rs:37\npub type DecisionResult = Value;\n// crates/sc-agent-schema/src/lib.rs:40\n#[derive(Debug)]\npub struct LlmRequest {\n    pub system: Option<String>,\n    pub messages: Value,\n    pub schema: Option<Value>,\n}\n```\n\n### sc-agent-types\n```rust\n// crates/sc-agent-types/src/lib.rs:8\n#[derive(Debug, Serialize, thiserror::Error)]\n#[serde(untagged)]\n#[error(\"{id}: {message}\")]\npub enum Error {\n    Failure {\n        id: &'static str,\n        message: String,\n        action: &'static str,\n        category: &'static str,\n        #[serde(skip_serializing_if = \"Option::is_none\")]\n        attempts: Option<u32>,\n        #[serde(skip_serializing_if = \"Option::is_none\")]\n        session_id: Option<String>,\n    },\n}\n// crates/sc-agent-types/src/lib.rs:21\npub fn after_failure(\n    mut value: Value,\n    completion: Result<(), impl ToString>,\n    id: &'static str,\n) -> Value;\n// crates/sc-agent-types/src/lib.rs:40\npub fn error(id: &'static str, message: impl ToString) -> Error;\n// crates/sc-agent-types/src/lib.rs:77\npub fn result(value: Result<Value, Error>) -> Value;\n// crates/sc-agent-types/src/lib.rs:84\npub fn slug(value: &str) -> Result<(), Error>;\n// crates/sc-agent-types/src/lib.rs:100\npub fn digest(request: &Value, question: &str) -> Result<String, Error>;\n// crates/sc-agent-types/src/lib.rs:122\npub trait Decision {\n    fn decide(&self, req: &DecisionRequest) -> Result<DecisionResult, Error>;\n}\n// crates/sc-agent-types/src/lib.rs:129\npub trait Llm {\n    fn call(&self, req: &LlmRequest) -> Result<Value, Error>;\n}\n// crates/sc-agent-types/src/lib.rs:132\npub const DEFAULT_SYSTEM_PROMPT: &str = \"Answer every question in the decision request. Reply with one JSON object that matches the supplied schema, including probabilities and confidence.\";\n// crates/sc-agent-types/src/lib.rs:138\npub struct SendContext<'a> {\n    pub cancelled: &'a dyn Fn() -> bool,\n    pub timeout: std::time::Duration,\n}\n// crates/sc-agent-types/src/lib.rs:145\n#[derive(Clone, Debug)]\npub struct AuthTemplate {\n    pub header_name: String,\n    pub value_prefix: String,\n}\n// crates/sc-agent-types/src/lib.rs:151\npub struct Target {\n    endpoint: String,\n    key: Option<String>,\n}\n// crates/sc-agent-types/src/lib.rs:164\n    pub fn from_preflight(\n        endpoint: String,\n        lookup_key: impl FnOnce() -> Result<Option<String>, Error>,\n    ) -> Result<Self, Error>;\n// crates/sc-agent-types/src/lib.rs:180\n    pub fn with_send_parts<T, E>(\n        &self,\n        send: impl FnOnce(&str, Option<&str>) -> Result<T, E>,\n    ) -> Result<T, E>;\n// crates/sc-agent-types/src/lib.rs:189\npub struct Request {\n    pub target: Target,\n    pub path: String,\n    pub headers: Vec<(String, String)>,\n    pub body: Value,\n    pub auth: Option<AuthTemplate>,\n}\n// crates/sc-agent-types/src/lib.rs:198\n#[derive(Debug)]\npub struct Reply {\n    pub status: u16,\n    pub headers: Vec<(String, String)>,\n    pub body: String,\n}\n// crates/sc-agent-types/src/lib.rs:205\n#[derive(Debug)]\npub enum Failure {\n    Timeout(Error),\n    Other(Error),\n}\n```\n\n### sc-agent-config\n```rust\n// crates/sc-agent-config/src/lib.rs:11\n#[derive(Clone, Debug, Deserialize, Serialize)]\npub struct Runner {\n    pub host: String,\n    pub port: u16,\n}\n// crates/sc-agent-config/src/lib.rs:18\n#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]\n#[serde(deny_unknown_fields)]\npub struct ModelEntry {\n    pub provider: String,\n    pub id: String,\n    #[serde(\n        default,\n        deserialize_with = \"deserialize_model_release\",\n        skip_serializing_if = \"Option::is_none\"\n    )]\n    pub released: Option<String>,\n}\n// crates/sc-agent-config/src/lib.rs:39\n#[derive(Debug)]\npub enum KeyringError {\n    Read(String),\n    Timeout,\n}\n// crates/sc-agent-config/src/lib.rs:61\npub fn key(\n    variable: &str,\n    environment: &[(OsString, OsString)],\n    root: &Path,\n    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,\n) -> Result<String, Error>;\n// crates/sc-agent-config/src/lib.rs:193\n#[derive(Clone, Copy, Debug, Serialize)]\npub enum Wire {\n    #[serde(rename = \"systemone\")]\n    Jev,\n    #[serde(rename = \"chat/completions\")]\n    Chat,\n    #[serde(rename = \"messages\")]\n    Messages,\n}\n// crates/sc-agent-config/src/lib.rs:202\n#[derive(Debug, Serialize)]\npub struct Provider {\n    pub name: &'static str,\n    pub url: &'static str,\n    pub key: &'static str,\n    pub wire: Wire,\n    pub models: &'static [(&'static str, &'static str, &'static str)],\n    pub open: bool,\n}\n// crates/sc-agent-config/src/lib.rs:222\npub const TYPESAFE: &str = \"typesafe\";\n// crates/sc-agent-config/src/lib.rs:223\npub static PROVIDERS: &[Provider] = &[\n    Provider { /* table continues in source */\n// crates/sc-agent-config/src/lib.rs:319\npub fn workers(value: impl TryInto<usize>) -> Result<usize, Error>;\n// crates/sc-agent-config/src/lib.rs:326\n#[derive(Default)]\npub struct RunArgs {\n    pub tool: String,\n    pub agent_role: String,\n    pub model: Option<String>,\n    pub project: Option<String>,\n    pub config_dir: Option<PathBuf>,\n    pub timeout_secs: Option<f64>,\n    pub workers: Option<i64>,\n    pub base_url: Option<String>,\n}\n```\n\n### sc-agent-sqlite\n```rust\n// crates/sc-agent-sqlite/src/lib.rs:21\n#[derive(Debug)]\npub struct Statement {\n    pub sql: String,\n    pub params: Vec<Value>,\n}\n// crates/sc-agent-sqlite/src/lib.rs:28\npub struct Context<'a> {\n    pub cancelled: &'a dyn Fn() -> bool,\n    pub deadline: Instant,\n    pub interval: Duration,\n    pub now: &'a dyn Fn() -> Instant,\n    pub wait: &'a dyn Fn(Duration) -> Result<(), Error>,\n}\n// crates/sc-agent-sqlite/src/lib.rs:42\n#[derive(Debug)]\npub struct RegisterSchema<'a> {\n    pub owner: &'a str,\n    pub version: &'a str,\n    pub bootstrap: &'a [Statement],\n    pub read_version_sql: &'a str,\n    pub create: &'a [Statement],\n    pub write_version_sql: &'a str,\n}\n// crates/sc-agent-sqlite/src/lib.rs:59\n#[derive(Debug)]\npub struct Db {\n    conn: Connection,\n}\n// crates/sc-agent-sqlite/src/lib.rs:227\n    pub fn open(path: &Path, ctx: &Context<'_>) -> Result<Self, Error>;\n// crates/sc-agent-sqlite/src/lib.rs:270\n    pub fn execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error>;\n// crates/sc-agent-sqlite/src/lib.rs:280\n    pub fn query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error>;\n// crates/sc-agent-sqlite/src/lib.rs:310\n    pub fn execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error>;\n// crates/sc-agent-sqlite/src/lib.rs:326\n    pub fn register_schema(\n        &mut self,\n        spec: &RegisterSchema<'_>,\n        ctx: &Context<'_>,\n    ) -> Result<(), Error>;\n```\n\n### sc-agent-log\n```rust\n// crates/sc-agent-log/src/lib.rs:6\npub fn log(logger: &Logger, action: &str, fields: Value) -> Result<(), Error>;\n// crates/sc-agent-log/src/lib.rs:13\npub fn repository() -> Result<(PathBuf, String), Error>;\n// crates/sc-agent-log/src/lib.rs:46\npub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Result<String, Error>;\n// crates/sc-agent-log/src/lib.rs:80\npub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value;\n```\n\n### sc-agent-http\n```rust\n// crates/sc-agent-http/src/lib.rs:257\npub fn send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure>;\n```\n\n### legacy sc-agent (frozen; source for existing API only)\n```rust\n// crates/sc-agent/src/lib.rs:28\n#[derive(Default)]\npub struct Cancel {\n    state: Mutex<bool>,\n    changed: Condvar,\n}\n// crates/sc-agent/src/lib.rs:37\n    pub fn cancel(&self);\n// crates/sc-agent/src/lib.rs:44\n    pub fn is_cancelled(&self) -> bool;\n// crates/sc-agent/src/lib.rs:47\n    pub fn check(&self) -> Result<(), Error>;\n// crates/sc-agent/src/lib.rs:53\n    pub fn recv<T>(&self, receiver: &Receiver<T>, id: &'static str) -> Result<T, Error>;\n// crates/sc-agent/src/lib.rs:62\n    pub fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> Result<MutexGuard<'a, T>, Error>;\n// crates/sc-agent/src/lib.rs:74\n    pub fn wait(&self, delay: Duration) -> Result<(), Error>;\n// crates/sc-agent/src/lib.rs:98\n#[derive(Clone)]\npub struct Setting {\n    key: String,\n    default: Option<Value>,\n    validate: fn(&Value) -> Result<(), serde_json::Error>,\n}\n// crates/sc-agent/src/lib.rs:104\n    pub fn new<T: DeserializeOwned>(key: impl Into<String>, default: Option<Value>) -> Self;\n// crates/sc-agent/src/lib.rs:113\n#[derive(Clone, Debug, Serialize)]\npub struct Settings {\n    pub values: Value,\n    #[serde(skip)]\n    pub tool: String,\n}\n// crates/sc-agent/src/lib.rs:139\n    pub fn get<'a, T: Deserialize<'a>>(&'a self, path: &str) -> Result<T, Error>;\n// crates/sc-agent/src/lib.rs:143\n    pub fn project_required(&self) -> Result<&str, Error>;\n// crates/sc-agent/src/lib.rs:155\npub struct Configuration {\n    pub config: Settings,\n    pub rows: Vec<Value>,\n    pub files: Vec<Value>,\n}\n// crates/sc-agent/src/lib.rs:194\npub fn config(\n    tool: &str,\n    local: Option<&Path>,\n    global: Option<&Path>,\n    environment: &[(OsString, OsString)],\n    project: Option<&str>,\n    extra: &[Setting],\n) -> Result<Configuration, Error>;\n// crates/sc-agent/src/lib.rs:375\npub fn log_root(name: &str) -> Result<PathBuf, Error>;\n// crates/sc-agent/src/lib.rs:381\npub fn default_logger(name: &str) -> Result<Logger, Error>;\n// crates/sc-agent/src/lib.rs:411\npub fn os_keyring(variable: &str) -> Result<String, KeyringError>;\n// crates/sc-agent/src/lib.rs:637\npub fn candidates(\n    name: &str,\n    configured: &Models,\n) -> Result<Vec<(&'static Provider, String)>, Error>;\n// crates/sc-agent/src/lib.rs:705\npub fn schema(request: &Value, response: &Value) -> Result<(), Error>;\n// crates/sc-agent/src/lib.rs:777\n#[derive(Clone)]\npub struct Options {\n    pub environment: Vec<(OsString, OsString)>,\n    pub settings: Settings,\n    pub model: String,\n    pub agent_role: String,\n    pub timeout: Duration,\n    pub base_url: Option<String>,\n    pub root: PathBuf,\n    pub log_root: PathBuf,\n    pub repo: String,\n}\n// crates/sc-agent/src/lib.rs:838\npub struct Holdoffs {\n    started: Instant,\n    deadlines: Mutex<BTreeMap<String, Duration>>,\n}\n// crates/sc-agent/src/lib.rs:850\npub struct Route<'a> {\n    pub options: &'a Options,\n    pub provider: &'static Provider,\n    pub model: String,\n    pub base: String,\n    pub cancel: &'a Cancel,\n    pub wait: &'a (dyn Fn(Duration) -> Result<(), Error> + Sync),\n    pub keyring: &'a (dyn Fn(&str) -> Result<String, KeyringError> + Sync),\n    pub key: Option<&'a str>,\n    pub sends: &'a Cell<u32>,\n    pub holdoffs: &'a Holdoffs,\n}\n// crates/sc-agent/src/lib.rs:862\npub struct Jev<'a>(pub &'a Route<'a>);\n// crates/sc-agent/src/lib.rs:863\npub struct OpenAiCompat<'a>(pub &'a Route<'a>);\n// crates/sc-agent/src/lib.rs:864\npub struct AnthropicCompat<'a>(pub &'a Route<'a>);\n// crates/sc-agent/src/lib.rs:1162\npub struct Run {\n    pub options: Options,\n    pub cancel: Arc<Cancel>,\n    pub wait: Box<dyn Fn(Duration) -> Result<(), Error> + Send + Sync>,\n    pub keyring: Box<KeyringFn>,\n    holdoffs: Holdoffs,\n    found: Vec<(&'static Provider, String)>,\n    logger: Arc<Logger>,\n    owned: bool,\n}\n// crates/sc-agent/src/lib.rs:1173\n    pub fn new(\n        args: RunArgs,\n        logger: Option<Arc<Logger>>,\n        cancel: Arc<Cancel>,\n    ) -> Result<Self, Error>;\n// crates/sc-agent/src/lib.rs:1205\n    pub fn from_options(\n        options: Options,\n        logger: Option<Arc<Logger>>,\n        cancel: Arc<Cancel>,\n    ) -> Result<Self, Error>;\n// crates/sc-agent/src/lib.rs:1232\n    pub fn sends_to(&self, provider: &str) -> Result<bool, Error>;\n// crates/sc-agent/src/lib.rs:1236\n    pub fn logger(&self) -> &Logger;\n// crates/sc-agent/src/lib.rs:1239\n    pub fn close(&self) -> Result<(), Error>;\n// crates/sc-agent/src/lib.rs:1252\n    pub fn send(&self, request: &Value) -> Result<Value, Error>;\n// crates/sc-agent/src/lib.rs:1374\n    pub fn send_batch(\n        &self,\n        requests: &[Value],\n        on_result: &(dyn Fn(usize, &Value) + Sync),\n    ) -> Result<Value, Error>;\n// crates/sc-agent/src/lib.rs:1411\npub fn load(tool: &str, config_dir: Option<&Path>, project: Option<&str>) -> Result<Loaded, Error>;\n// crates/sc-agent/src/lib.rs:1423\npub fn model_catalog(\n    tool: &str,\n    config_dir: Option<&Path>,\n    project: Option<&str>,\n) -> Result<Value, Error>;\n// crates/sc-agent/src/lib.rs:1445\npub fn doctor(\n    tool: &str,\n    config_dir: Option<&Path>,\n    project: Option<&str>,\n) -> Result<Value, Error>;\n```\n\n\n## Authoritative baseline SQL (schema-spec seven statements unchanged; ADR-required reverse index added; sheet section1 governs rows)\n```sql\nCREATE TABLE schema_versions (\n  owner          TEXT NOT NULL PRIMARY KEY,\n  schema_version TEXT NOT NULL\n);\n\nCREATE TABLE messages (\n  request_sha256 TEXT NOT NULL PRIMARY KEY,\n  request_json   TEXT NOT NULL\n);\n\nCREATE TABLE responses (\n  insert_seq      INTEGER NOT NULL PRIMARY KEY,\n  session_id      TEXT NOT NULL UNIQUE,\n  request_sha256  TEXT NOT NULL REFERENCES messages(request_sha256),\n  model_requested TEXT NOT NULL,\n  model_answered  TEXT,\n  provider        TEXT NOT NULL,\n  repo            TEXT NOT NULL,\n  project         TEXT NOT NULL,\n  agent_role      TEXT NOT NULL,\n  tool            TEXT NOT NULL,\n  tool_version    TEXT NOT NULL,\n  usage_json      TEXT,\n  result_json     TEXT NOT NULL,\n  UNIQUE (session_id, request_sha256)\n);\n\nCREATE TABLE runs (\n  run_id TEXT NOT NULL PRIMARY KEY,\n  tool   TEXT NOT NULL,\n  mode   TEXT NOT NULL\n);\n\nCREATE TABLE run_ends (\n  run_id TEXT NOT NULL PRIMARY KEY REFERENCES runs(run_id)\n);\n\nCREATE TABLE run_entries (\n  run_id         TEXT NOT NULL REFERENCES runs(run_id),\n  entry_seq      INTEGER NOT NULL,\n  request_sha256 TEXT NOT NULL,\n  session_id     TEXT NOT NULL,\n  cached         INTEGER NOT NULL CHECK (cached IN (0, 1)),\n  PRIMARY KEY (run_id, entry_seq),\n  FOREIGN KEY (session_id, request_sha256) REFERENCES responses(session_id, request_sha256)\n);\n\nCREATE INDEX responses_cache_idx ON responses(request_sha256, model_requested, insert_seq DESC);\nCREATE INDEX run_entries_session_idx ON run_entries(session_id, request_sha256);\n```\n\n## Deterministic contract-double example (test-only; not live proof)\n```rust\n#[cfg(test)]\nmod contract_tests {\n    use super::*;\n    struct Shape;\n    impl Decision for Shape {\n        fn prepare(&self, req: &DecisionRequest, _: &PrepareContext) -> Result<Request, Error> {\n            Ok(Request { path: \"/fixture\".into(), headers: vec![], body: req.clone(), auth: None })\n        }\n        fn decode(&self, reply: &Reply) -> Result<DecisionResult, Error> {\n            serde_json::from_str(&reply.body).map_err(|e| error(\"decision.response_parse\", e))\n        }\n    }\n    #[test]\n    fn decision_port_keeps_the_prepared_body_and_decodes_a_fixed_reply() -> Result<(), Error> {\n        let shape: Box<dyn Decision> = Box::new(Shape);\n        let request = serde_json::json!({\"questions\": {\"q\": {\"type\": \"noul\"}}});\n        let prepared = shape.prepare(&request, &PrepareContext { model: \"fixture\".into(), system: None })?;\n        assert_eq!(prepared.body, request);\n        assert_eq!(shape.decode(&Reply { status: 200, headers: vec![], body: \"{\\\"noul\\\":0.5}\".into() })?, serde_json::json!({\"noul\":0.5}));\n        Ok(())\n    }\n}\n```\n\n\n## This Sprint Does Not Close\nThe configuration implementation, SQLite SessionLog adapter, wire format implementations and decision/LLM runtime behavior close in their wave-2 boundaries. Parser behavior closes independently in n-4; CLI/wheel/consumer behavior and full real composition close in n-7. No implementation dispatch is authorized by writing this bead. Doctor ownership and the retained Python surface follow sheet rev4 ARCH-18 and section8. Remaining signature/record discrepancies go to arch-ai; do not invent a second contract to bypass them.\n\n## Deliverables\n1. Put the contract sheet below into the owning Rust modules, preserving attributes and the explicit ARCH changes. Its Appendix A is source evidence; superseded legacy names are not a second production API. Schema contains data and literal SQL only. types owns Decision/Llm/SessionLog, error/classification/cancellation data, RuntimeParts and owned SendEffects; SessionLogReader is the single history/report read mechanism; it imports no concrete adapter. Methods with new bodies belong to the named implementation sprint unless needed for contract compilation; no production call is routed through a dummy implementation.\n2. Ship the eight schema/index SQL statements below in schema/src/constants.rs, with the row types in sheet section1. Preserve all six tables, column types/nullability/keys, cache key SHA+requested-model and newest insert_seq. Do not restore struck fields or define core SQL in Python/the SQLite adapter. Include the ADR-required reverse index, version-pinned read-only reader and ordered tool-upgrade contracts. The two fixed read statement literals/constant identifiers and Python Database/read signatures are being completed by arch-ai, not guessed. No second LoadSession callback or SQL-bearing Python schema is introduced.\n3. Provide controlled contract doubles for Decision/Llm/SessionLog/SessionLogReader and ordinary send/wait/now/delay/load effects in the allowed test-double paths. Contract tests compile the public trait objects and grouped parameters. Run the six SQL roundtrip/constraint cases from schema-spec tests1-6 in the SQLite test boundary with a real temporary-file database and fixed inputs: all tables/version/cache index, nullable and non-null rows, newest cache hit and different-model miss, mismatched composite FK, duplicate session id, empty-run end and unknown-run refusal. They claim schema constraints, not a completed production SessionLog adapter. No race, sleep or load/timing-dependent result is permitted.\n4. Own the public-declaration file edits, boundary manifests, reciprocal named-symbol grants and shared Cargo/registry changes before parallel work starts. Every new edge names its actual symbol. No service-peer or runtime->config/log/http/sqlite edge. The two real roots construct adapters and inject values; no third adapter-aware builder. Make the retained HTTP borrowed Request/Target signature change with its own tests and count its cost; do not copy HTTP into a shape or runtime.\n5. Park legacy sc-agent, decidr, sc-agent-py and sitr in the first workspace transaction, keeping the parked public tests intact and unbuilt. sc-treesitter and the six retained libraries remain buildable. No temporary logger bridge, dual-name adapter, CI workaround or edit to legacy production code. Final agent integration deletes legacy whole and restores the public agent surfaces/tests; parser n-4 restores its separate surface. Any incompatibility with an approved public assertion is sent to arch-ai by exact assertion.\n6. Keep the n-0 baseline new/replacement production share at180 within the original phase1200; sheet rev4 additionally restores the previously approved reader/Database/upgrades scope and records its unresolved budget arithmetic for Rand. Report production, retained code, data-only constants and tests separately. The former rev3 declaration sketches measure335 code lines after rustfmt (132 in compact sheet form), including retained declarations. New/changed and retained declarations are measured separately by crate for the current revision; no declaration count measures a finished implementation or proves the180 allocation fits: bodies, registry changes and tests are separate. Do not expand a budget, drop an approved obligation, or compress formatting to claim a pass. Send measured arithmetic and record conflicts to arch-ai for Rand; no cut or allocation is self-approved.\n",
+          "field": "description"
+        },
+        {
+          "after": "## Acceptance Criteria\n- boundary:shared-contracts: every target declaration in sheet sections1-8 has one owner and preserves its exact public fields/methods/traits and landed serde/trait contracts; no placeholder public declaration is treated as final. ARCH-18 and section8 govern doctor and public wheel preservation; remaining signature completions come from arch-ai before contract approval.\n- boundary:sc-agent-schema: the six fixed-input real-database SQL tests pass for the exact DDL and row contract. No application/upgrade logic is in schema, no inferred columns, and literals are data-only constants.\n- boundary:sc-agent-types: both pure shape ports, SessionLog/SessionLogReader and all effect callbacks compile against controlled doubles, with one cancellation model and owned effects. Roots can create the exact RuntimeParts without a concrete adapter name in core.\n- boundary:sc-agent-http: the retained one-send adapter accepts borrowed Request and Target and returns Failure; no redirect, retry table, config lookup or credential lookup is added inside a resend.\n- boundary:workspace: all active members build and configured boundary validation passes with exact symbol grants. Parked tests remain byte-for-byte intact, not presented as a test PASS. No runtime/CLI/wheel/consumer feature criterion is claimed at contract closure.\n- boundary:per-crate-size: use each owned crate limit stated above, constants.rs omitted; report measured counts separately from estimates. Existing over-limit reports are addressed after wave/phase; unplanned work/redesign is reported before proceeding. No aggregate cap or automatic cut is used.\n\n## Validation\nRun the configured workspace command `cargo test --workspace --all-features`, configured lint `cargo fmt --check --all && cargo clippy --workspace --all-targets --all-features -- -D warnings`, and the repository's sc-lint boundary validation. Do not change flags/environment to hide a failure. The independent verifier cites an exact revision. At planning time run the complete n-0 item through plan-anchoring with all locked anchors and recorded item-specific exclusions naming the actual owner; run exclusion lint and final eight-sprint coverage; rerun it at each wave boundary. Two plan-hardening rounds precede implementation; any scope expansion is escalated to arch-ai.\n",
+          "before": "## Acceptance Criteria\n- boundary:shared-contracts: every target declaration in sheet sections1-8 has one owner and preserves its exact public fields/methods/traits and landed serde/trait contracts; no placeholder public declaration is treated as final. ARCH-18 and section8 govern doctor and public wheel preservation; remaining signature completions come from arch-ai before contract approval.\n- boundary:sc-agent-schema: the six fixed-input real-database SQL tests pass for the exact DDL and row contract. No application/upgrade logic is in schema, no inferred columns, and literals are data-only constants.\n- boundary:sc-agent-types: both pure shape ports, SessionLog/SessionLogReader and all effect callbacks compile against controlled doubles, with one cancellation model and owned effects. Roots can create the exact RuntimeParts without a concrete adapter name in core.\n- boundary:sc-agent-http: the retained one-send adapter accepts borrowed Request and Target and returns Failure; no redirect, retry table, config lookup or credential lookup is added inside a resend.\n- boundary:workspace: all active members build and configured boundary validation passes with exact symbol grants. Parked tests remain byte-for-byte intact, not presented as a test PASS. No runtime/CLI/wheel/consumer feature criterion is claimed at contract closure.\n- boundary:budget: report actual production and test/data counters; report the180 baseline allocation and original phase1200 separately from the record-required restored scope; return the exact measured shortfall to arch-ai/Rand, with no unapproved cut or budget increase.\n\n## Validation\nRun the configured workspace command `cargo test --workspace --all-features`, configured lint `cargo fmt --check --all && cargo clippy --workspace --all-targets --all-features -- -D warnings`, and the repository's sc-lint boundary validation. Do not change flags/environment to hide a failure. The independent verifier cites an exact revision. At planning time run the complete n-0 item through plan-anchoring with all locked anchors, no exclusions; rerun it at each wave boundary. Two plan-hardening rounds precede implementation; any scope expansion is escalated to arch-ai.\n",
+          "field": "acceptance_criteria"
+        },
+        {
+          "after": "The authoritative public contract, important structs/enums, method signatures, SQL and controlled contract-double code are in this bead's Description under Public contract and schema code. There is one copy. The sheet is rev7 verbatim; Appendix A is pinned source evidence, not a second production API. Metadata owns the exact declaration-path fence and governing record IDs.",
+          "before": "The authoritative public contract, important structs/enums, method signatures, SQL and controlled contract-double code are in this bead's Description under Public contract and schema code. There is one copy. The sheet is rev4 verbatim; Appendix A is pinned source evidence, not a second production API. Metadata owns the exact declaration-path fence and governing record IDs.",
+          "field": "design"
+        }
+      ],
+      "exclusions": [],
+      "first": {
+        "created_at": "2026-11-29T21:53:52+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-001",
+          "ANC-005",
+          "ANC-006",
+          "ANC-008",
+          "ANC-010",
+          "ANC-011",
+          "ANC-012",
+          "ANC-013",
+          "ANC-015",
+          "ANC-024",
+          "ANC-027",
+          "ANC-029",
+          "ANC-031",
+          "ANC-032",
+          "ANC-033",
+          "ANC-034",
+          "ANC-035"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T215352Z-agt-n-0",
+        "score": "10/27",
+        "status": "fail"
+      },
+      "id": "agt-n-0",
+      "last": {
+        "created_at": "2026-11-29T22:22:23+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-001",
+          "ANC-006",
+          "ANC-009",
+          "ANC-011",
+          "ANC-012",
+          "ANC-015",
+          "ANC-016",
+          "ANC-020",
+          "ANC-021",
+          "ANC-024",
+          "ANC-032",
+          "ANC-035"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T222223Z-agt-n-0",
+        "score": "16/28",
+        "status": "fail"
+      },
+      "runs": 2,
+      "status": "fail",
+      "text_note": "",
+      "text_source": "bd",
+      "title": "n-0: contracts and schema data",
+      "trail": [
+        {
+          "created_at": "2026-11-29T21:53:52+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-001",
+            "ANC-005",
+            "ANC-006",
+            "ANC-008",
+            "ANC-010",
+            "ANC-011",
+            "ANC-012",
+            "ANC-013",
+            "ANC-015",
+            "ANC-024",
+            "ANC-027",
+            "ANC-029",
+            "ANC-031",
+            "ANC-032",
+            "ANC-033",
+            "ANC-034",
+            "ANC-035"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T215352Z-agt-n-0",
+          "score": "10/27",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T22:22:23+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-001",
+            "ANC-006",
+            "ANC-009",
+            "ANC-011",
+            "ANC-012",
+            "ANC-015",
+            "ANC-016",
+            "ANC-020",
+            "ANC-021",
+            "ANC-024",
+            "ANC-032",
+            "ANC-035"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T222223Z-agt-n-0",
+          "score": "16/28",
+          "status": "fail"
+        }
+      ],
+      "url": ""
+    }
+  ],
+  "plan": "phase-n",
+  "schema": "plan-anchoring/change-report/1",
+  "status": "FAIL",
+  "tracker": "bd",
+  "warnings": []
+}

@@ -1,0 +1,53 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-29",
+  "compared": "Planner comparison of fc9ce2ee anchors and exact rev6 gate item with rev7 bead, immutable owner quotes and gate-triage.txt; this is not independent final verification.",
+  "not_reviewed": "Future n1..n7 implementations, complete eight-bead coverage, final hardening and independent plan approval.",
+  "findings": [
+    {
+      "id": "N0-PARITY-1",
+      "severity": "material",
+      "location": "agt-n-0 sheet section8 Python API declarations",
+      "what_changed": "The sheet is being frozen for phase-n while CLI doctor still lacks a Python doctor callable in the public contract. This is an inherited contract omission, retained across revisions6/7, not cured by excluding the implementation anchor.",
+      "authority": {
+        "ref": "ANC-011",
+        "quote": "I expect the python api may allow more flexibility than cli, NOT less."
+      },
+      "suggested_fix": "Arch-ai supplies the Python doctor signature under the one authoritative sheet; n7 implements it with the shared Rust doctor operation.",
+      "status": "open",
+      "fix_note": ""
+    }
+  ],
+  "acceptable_choices": [
+    {
+      "location": "ANC-021.statement",
+      "note": "Only the current phase name changes from phase-m to phase-n; shared methods still belong in the lowest common layer. Quote, fixtures and questions unchanged; both fixtures retain expected outcomes."
+    },
+    {
+      "location": "agt-n-0 scoped exclusions",
+      "note": "Eight exclusions name actual agt-n-1/agt-n-7 owners. They do not retire a locked obligation; final eight-bead coverage must show each locked anchor satisfied somewhere. ANC011 is deliberately not excluded while its contract gap remains."
+    },
+    {
+      "location": "agt-n-0 ARCH24",
+      "note": "Rev7 supplies Rust-defined Python-visible read record types. The established Envelope container is retained under governing result-contract records and parked tests, per arch-ai; no second hand-maintained Python row shape is authorized."
+    }
+  ],
+  "confirmations": [
+    {
+      "area": "Owner provenance",
+      "note": "Every owner quote is byte-identical to fc9ce2ee; ANC036 stays proposed and is not reworded again."
+    },
+    {
+      "area": "Questions and fixtures",
+      "note": "No sealed question, live question bead or fixture text was edited. ANC021 fresh fixture check gives satisfied for pass and contradicted for fail."
+    },
+    {
+      "area": "Plan text clarifications",
+      "note": "ANC012/032 clauses replace existing text and tie existing traits/schema-version row/DDL arguments to the locked constraints. No new implementation subsystem or gate is introduced."
+    },
+    {
+      "area": "Scope and authority",
+      "note": "No phase-m bead or implementation is edited. Wave2 remains unstarted. Exclusions follow the skill after arch-ai withdrew its own conflicting blanket ban."
+    }
+  ]
+}
