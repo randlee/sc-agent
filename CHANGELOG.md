@@ -4,6 +4,8 @@
 
 ### Breaking
 
+- `sc-treesitter` public functions now return its own `Error` type instead of `sc-agent-types::Error`.
+
 - `RunArgs`, `Runner`, `ModelEntry`, `KeyringError`, `key`, `workers`,
   `PROVIDERS`, `Provider`, `Wire`, and `TYPESAFE` moved from `sc_agent` to
   `sc_agent_config` without re-exports. Add a direct `sc-agent-config`

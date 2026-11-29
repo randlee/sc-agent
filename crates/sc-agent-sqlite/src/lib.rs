@@ -1488,7 +1488,7 @@ mod tests {
     #[test]
     fn nested_expiry_after_retry_keeps_last_lock_detail() -> Result<(), Box<dyn std::error::Error>>
     {
-        for op in 0..3 {
+        for (threshold, op) in (3..=4).flat_map(|threshold| (0..3).map(move |op| (threshold, op))) {
             let name = format!(
                 "file:sc-expiry-{}-{}?mode=memory&cache=shared",
                 std::process::id(),
@@ -1516,7 +1516,7 @@ mod tests {
             let now = || {
                 if waited.get() {
                     after.set(after.get() + 1);
-                    if after.get() >= 3 {
+                    if after.get() >= threshold {
                         return start + Duration::from_secs(10);
                     }
                 }
