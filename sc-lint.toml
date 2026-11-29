@@ -6,3 +6,11 @@
 # we can add that to plan."). No lint or test steps, profiles or analyzer tables.
 [tool.sc-lint]
 minimum_version = "0.8.9"
+
+# Report-only per-crate budgets; remaining crate limits await owner selection.
+# sc-lint line-counts supplies the counts; its built-in limits are per file.
+[line_counts]
+
+[tool.sc-agent.crate-size-limits]
+sc-agent-sqlite = 166
+sc-agent-http = 200
