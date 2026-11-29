@@ -20,8 +20,9 @@ ureq = { version = "3.5", features = ["json"] }
 keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "vendored"] }
 dotenvy = "0.15"
 ulid = "1"
-thiserror = "2"
-sc-sha = "=1.9.0"
 sc-config = "0.3.0"
 [lints]
 workspace = true
+
+[dev-dependencies]
+sc-sha = "=1.9.0"

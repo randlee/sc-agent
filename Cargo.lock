@@ -1201,7 +1201,6 @@ dependencies = [
  "sc-sha",
  "serde",
  "serde_json",
- "thiserror",
  "ulid",
  "ureq",
 ]
@@ -1404,7 +1403,6 @@ dependencies = [
 name = "sc-treesitter"
 version = "0.4.1"
 dependencies = [
- "sc-agent",
  "sc-agent-types",
  "serde_json",
  "tree-sitter",
