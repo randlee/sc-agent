@@ -1,0 +1,112 @@
+{
+  "consumer": "ai-lead m18 dispatch gate",
+  "feature": "Single-send HTTP boundary",
+  "observed_defect": "Repeated uncertain ANC021 gate on explicitly named crate/tier ownership",
+  "retention": "Retain until m18 implementation/phase review no longer needs planning gate audit",
+  "authority": "ai-lead ATM01M8K047AXEKZTXTV4M5MDZJ8Z relays owner option b; exclusion only if all changes named and lowest-common layer verified",
+  "confirmed_against": "851c22ab m18-authorized-placement snapshot and current live bead",
+  "placement": [
+    {
+      "changes": "SendContext/AuthTemplate/Target/Request/Reply/Failure values and Target method bodies",
+      "crate": "sc-agent-types",
+      "layer": 2,
+      "why_lowest": "Client-free contract shared by HTTP sender and later retry callers; no concrete HTTP library implementation in shared values."
+    },
+    {
+      "changes": "send_once, Agent builder, worker-start/wait helpers, tests and their helpers",
+      "crate": "sc-agent-http",
+      "layer": 3,
+      "why_lowest": "One HTTP implementation serves higher decision and LLM callers; ureq-specific helpers remain private to HTTP."
+    },
+    {
+      "changes": "crate dependency and boundary labels",
+      "crate": "sc-agent-http",
+      "layer": 3,
+      "why_lowest": "Manifest and boundary describe that same HTTP service; no runtime code owned elsewhere."
+    }
+  ],
+  "bead": {
+    "id": "agt-m-18",
+    "description": "Build one layer-3 blocking HTTP send_once; existing production callers remain unchanged.\n\n## Deliverables\n1. Put the shared Request/Reply/Failure/SendContext and credential/template values in sc-agent-types, used by both the sender and later shared retry code (ADR-SAG-0004, ANC-008/021/030).\n2. Implement one no-redirect, whole-send-timeout sender with caller-preflight credentials, path refusal before worker start, attached-key redaction, typed timeout/cancellation/failure and status-preserving replies (REQ-SAG-0002, ANC-034).\n3. Prove the boundary with controlled private worker/Agent seams and a tokio-free default dependency graph (ANC-017/0010).\n\n## Does Not Close\nm-22 owns URL/provider/origin/plain-HTTP validation before key resolution. m-21 owns shared retry/holdoff and uses this same SendContext. m-25 alone splits legacy Route::post and installs this sender with caller preflight/adapters; this bead claims no production integration.",
+    "design": "sc-agent-http is the layer-3 core-service HTTP implementation shared by decision and LLM callers. Shared client-free value contracts live once in layer-2 sc-agent-types; m-18 owns only additive declarations in its src/lib.rs after m-14. This narrow cross-crate contract precedes both sender and retry consumers; m-15/m-16 do not edit that file. No dependency on legacy sc-agent, Cancel or m-21, no new trait or second SendContext.\n\nPublic signature contract (Value is serde_json::Value; all strings owned unless noted):\n```rust\n// sc-agent-types, tier 2: all shared value types in this block.\nSendContext<'a> { cancelled: &'a dyn Fn() -> bool, timeout: Duration }\nAuthTemplate { header_name: String, value_prefix: String }\nTarget { /* private endpoint: String, key: Option<String> */ }\n// sc-agent-types, tier 2: bodies of both Target methods below.\nTarget::from_preflight(endpoint: String,\n    lookup_key: impl FnOnce() -> Result<Option<String>, Error>) -> Result<Target, Error>\nTarget::with_send_parts<T, E>(&self,\n    send: impl FnOnce(&str, Option<&str>) -> Result<T, E>) -> Result<T, E>\nRequest { target: Target, path: String, headers: Vec<(String, String)>,\n    body: Value, auth: Option<AuthTemplate> }\nReply { status: u16, headers: Vec<(String, String)>, body: String }\nFailure { Timeout(Error), Other(Error) }\n// sc-agent-http, tier 3: send_once body, private Agent/worker-start/wait\n// helpers and their in-crate test helpers and tests.\nsc_agent_http::send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure>\n```\nTarget has no Debug/serialization. from_preflight invokes the caller's fallible key lookup exactly once, retaining its original error; with_send_parts lends endpoint/key to the HTTP sender's real fallible operation, not a public key getter. These functions do not certify provider policy: m-22 checks URL/provider/bound origin/plain HTTP before calling the constructor, and the transport trusts that caller precondition. No duplicate preflight validator or key lookup is added to the sender. AuthTemplate comes from the adapter; the sender attaches header_name with value_prefix plus the attached key (omits it for a keyless target).\n\nBefore spawning a worker, reject malformed, absolute/scheme-bearing or authority-overriding paths (including //); joining the origin-relative adapter path cannot replace the checked endpoint's authority. A refused path starts no worker. Use one private Agent builder with max_redirects(0), http_status_as_error(false) and timeout_global(Some(ctx.timeout)); it covers the whole send/body read. Move owned request/key/body into the blocking worker. Check cancellation before dispatch and before accepting a ready result; observed cancellation returns without claiming that the abandoned worker stopped. No retry loop, provider/status table, config/keyring lookup or redirects.\n\nEvery received status, including401/429, returns Reply for m-21 classification. Timeout -> Failure::Timeout(error(\"http.network\", detail)); other transport/path failures -> Other(error(\"http.network\", detail)), category network/action 'Retry later.'. Cancellation -> Other(error(\"decision.cancelled\", \"request cancelled\")), category cancelled/action 'Fix the named input or provider response.'. Preserve baseline IDs and full lower text except attached-key redaction in body, headers and errors before return/classification/logging. Credential/plain-HTTP refusals remain m-22 preflight errors, not a competing sender mapping (REQ-SAG-0002/0016/0017).\n\nUse existing ureq/json and serde_json; keep ureq transport types private. Public JSON body/values use serde_json::Value. m-18 follows m-14. m-19 owns shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure. Before guard runs, the execution stack includes the approved gate-policy changes; this bead edits no gates. Per-crate limit:200, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-http/Cargo.toml for this crate\u2019s dependencies. HTTP uses existing ureq/json, serde_json and its types edge. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six core crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.\n\nThese are architectural tiers from ADR-SAG-0004; metadata.layer is stack position. This new single-send boundary delegates network I/O to the existing ureq library and copies no legacy Route helper, parser, provider/key policy or retry loop. The existing Route::post remains a higher-level production caller; m-25 owns its later sender handoff and removal of the legacy network block. Verify the new implementation contains no copied custom Route block; this does not claim that the production handoff has occurred.\n\nOwn only the HTTP boundary comment/name alignment to tier3, core services; this adds no dependency edge or transport behavior.",
+    "acceptance_criteria": "boundary:sc-agent-http \u2014 No-network in-crate tests inspect the private Agent builder's config: supplied timeout equals timeouts().global, max_redirects is0, and statuses are not converted to transport errors. A private wait function consumes a controlled poll/channel result plus scripted cancellation; tests drive ready/cancel/abandon outcomes without a real sender or scheduling race. A private worker-start seam proves malformed/absolute/authority-overriding paths never start a worker. Inject timeout and other transport failures to assert distinct Failure variants with the baseline IDs/category/actions; controlled replies include401/429 unchanged. Capture an adapter auth template/key to verify attachment, and echo the attached key in body/headers/error to verify redaction without dropping other text. A failed injected lookup returns its original error before any worker starts. No elapsed-time timeout or provider-success claim, sleep or public testing seam.\n\nRun crate tests, cargo fmt/clippy, workspace build and boundary/architecture guards. `cargo tree -p sc-agent-http -e normal,build` with default features lists no tokio. No production cutover is claimed. At sprint end, report the per-crate count and overage; list unresolved overage at wave/phase close. It never blocks this sprint.",
+    "metadata": {
+      "adrs": [
+        "ADR-SAG-0004"
+      ],
+      "branch": "sprint/m-18-http",
+      "closure_type": "boundary",
+      "difficulty": "hard",
+      "layer": 7,
+      "model_class": "",
+      "owned_paths": [
+        "crates/sc-agent-http/",
+        "crates/sc-agent-types/src/lib.rs",
+        "boundaries/sc-agent-http/sc-agent-http.toml"
+      ],
+      "phase": "m",
+      "pr_target": "sprint/m-14-types",
+      "relation": "must_follow",
+      "release_train": "",
+      "requirements": [
+        "REQ-SAG-0002",
+        "REQ-SAG-0010",
+        "REQ-SAG-0016",
+        "REQ-SAG-0017"
+      ],
+      "sprint": "m-18",
+      "stack": "phase-m",
+      "target_boundary": "sc-agent-http",
+      "vertical_rationale": "Shared client-free transport values must exist in sc-agent-types before the HTTP sender and later retry loop can use the same definitions; m-18 adds only those declarations plus the one sender, after m-14, without colliding with m-15/config or m-16/sqlite.",
+      "worktree": "../sc-agent-worktrees/sprint/m-18-http"
+    }
+  },
+  "exclusion_reason": "The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176).",
+  "gate": {
+    "run": "plan-20261129T063501Z-agt-m-18",
+    "summary": {
+      "counts": {
+        "satisfied": 2,
+        "not_applicable": 26,
+        "excluded": 6
+      },
+      "failing": [],
+      "leaning_counts": {
+        "not_applicable": 26,
+        "satisfied": 2
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [
+        {
+          "anchor_id": "ANC-010",
+          "reason": "m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block."
+        },
+        {
+          "anchor_id": "ANC-013",
+          "reason": "m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls."
+        },
+        {
+          "anchor_id": "ANC-015",
+          "reason": "m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools."
+        },
+        {
+          "anchor_id": "ANC-021",
+          "reason": "The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176)."
+        },
+        {
+          "anchor_id": "ANC-030",
+          "reason": "m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff."
+        },
+        {
+          "anchor_id": "ANC-034",
+          "reason": "m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls."
+        }
+      ],
+      "pass": true
+    },
+    "cells": 34,
+    "status": "zero failing"
+  },
+  "not_claimed": "No implementation acceptance or full phase gate pass"
+}
