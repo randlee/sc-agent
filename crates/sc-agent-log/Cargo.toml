@@ -7,9 +7,13 @@ rust-version.workspace = true
 repository.workspace = true
 authors.workspace = true
 homepage.workspace = true
-publish = false
+publish = true
+description = "Shared log support for sc-agent."
+readme.workspace = true
 
 [dependencies]
+serde_json.workspace = true
+sc-observability.workspace = true
 sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
 sc-agent-config = { path = "../sc-agent-config", version = "0.4.1" }
 sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.4.1" }

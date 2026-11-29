@@ -10,6 +10,9 @@ publish = false
 name = "_native"
 crate-type = ["cdylib"]
 [dependencies]
+sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
+sc-agent-config = { path = "../sc-agent-config", version = "0.4.1" }
+sc-agent-log = { path = "../sc-agent-log", version = "0.4.1" }
 sc-agent.workspace = true
 sc-treesitter.workspace = true
 sc-observability.workspace = true
