@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: tokio is the Rust async runtime. The low-level crates are `sc-agent` and `sc-treesitter`.
+Definitions: tokio is the Rust async runtime. The low-level crates are the layer-1 crates (ADR-SAG-0004) and `sc-treesitter`.
 
 **MUST statements:**
 

@@ -1,6 +1,6 @@
 ---
 name: jev-fix-proposer
-version: 0.8.0
+version: 0.10.0
 description: Writes one candidate edit for one weak statement of a REQ, NFR or ADR record, using the one strategy it is given and keeping the record's obligations. Read-only; never calls Jev. Launch one per statement and strategy, in parallel, with no shared context.
 model: sol
 color: green
@@ -31,7 +31,7 @@ One fenced JSON object:
 | `strategy` | The one edit |
 | --- | --- |
 | `name-referent` | Replace the back-reference ("that type", "as follows", "it", "the same") with the full noun phrase or the named table. |
-| `define-term` | One sentence in the record's `Definitions:` paragraph (first paragraph under `### Requirement Statement`; add it if absent) for the term Jev blames, from facts already in the record or `sources`. Reuse an existing definition's wording. |
+| `define-term` | Define the term Jev blames as [definitions.md](../skills/judge-jev/references/definitions.md) says, from facts already in the record or `sources`; reuse existing wording. If that places it outside this record's text, return `"candidate": null` and `unfixable.needs` as one line: the term, its text and its source. |
 | `plain-words` | Replace the jargon or qualifier with plain words that say the same thing. A vague qualifier takes the number the code or tests use. |
 | `observable` | State what can be observed in place of an internal property. |
 | `inspect-target` | Name the file or command to inspect and what it shows. Do not recast the statement as behaviour. |
