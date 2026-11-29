@@ -401,11 +401,12 @@ impl Db {
             for s in spec.create {
                 run(c, s, ctx, end)?;
             }
-            let version_stmt = Statement {
-                sql: spec.write_version_sql.to_owned(),
-                params: vec![spec.owner.into(), spec.version.into()],
-            };
-            if run(c, &version_stmt, ctx, end)? != 1 {
+            check(ctx, end)?;
+            if c.execute(
+                spec.write_version_sql,
+                rusqlite::params![spec.owner, spec.version],
+            )? != 1
+            {
                 return Err(fail(
                     "log.sqlite_schema",
                     format!(
@@ -899,6 +900,7 @@ mod tests {
             .err()
             .ok_or("expected mismatch")?;
         assert_eq!(id(&mismatch), "log.sqlite_schema");
+        assert!(message(&mismatch).contains("tool"));
         assert_eq!(
             scalar(db.query(
                 &stmt(
