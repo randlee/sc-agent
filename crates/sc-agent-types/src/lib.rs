@@ -115,9 +115,17 @@ pub fn digest(request: &Value, question: &str) -> Result<String, Error> {
     .map_err(|e| error("decision.encode", e))
 }
 
+/// An open extension point for adding a decision API shape.
+///
+/// Implement this trait in an API-specific crate to connect the shape to the
+/// shared decision runner.
 pub trait Decision {
     fn decide(&self, req: &DecisionRequest) -> Result<DecisionResult, Error>;
 }
+/// An open extension point for adding an LLM API shape.
+///
+/// Implement this trait in an API-specific crate to connect the shape to the
+/// shared LLM runtime.
 pub trait Llm {
     fn call(&self, req: &LlmRequest) -> Result<Value, Error>;
 }
