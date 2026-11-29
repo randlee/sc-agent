@@ -40,7 +40,7 @@ def run(name, command):
 def mask_rust(text):
     """Blank Rust comments and string/char literals, keeping newlines so line numbers hold."""
     masked = list(text)
-    tokens = re.compile(r'''//[^\n]*|/\*|(?:b|c)?r(?P<hash>\#{0,255})".*?"(?P=hash)|"(?:\\.|[^"\\])*"|b?'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F]{1,6}\}|.)|[^'\\\n])' ''', re.S | re.X)
+    tokens = re.compile(r'''//[^\n]*|/\*|(?:b|c)?r(?P<hash>\#{0,255})".*?"(?P=hash)|"(?:\\.|[^"\\])*"|b?'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F_]{1,12}\}|.)|[^'\\\n])' ''', re.S | re.X)
     offset = 0
     while match := tokens.search(text, offset):
         start, end = match.span()
