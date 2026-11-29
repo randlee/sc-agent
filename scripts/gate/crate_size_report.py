@@ -29,7 +29,8 @@ def main():
     limits = config["tool"]["sc-agent"]["crate-size-limits"]
     try:
         result = subprocess.run(
-            ["sc-lint", "--root", str(ROOT), "lint", "line-counts", "--json"],
+            [sys.executable, str(ROOT / ".sc-lint" / "bootstrap.py"), "exec", "--config", str(ROOT / "sc-lint.toml"),
+             "--", "sc-lint", "--root", str(ROOT), "lint", "line-counts", "--json"],
             stdout=subprocess.PIPE, text=True, check=False,
         )
     except OSError as error:
