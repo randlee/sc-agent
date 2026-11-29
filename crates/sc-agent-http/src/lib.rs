@@ -56,13 +56,13 @@ fn valid_path(path: &str) -> Result<(), Failure> {
     }
 }
 fn redact(text: &str, key: Option<&str>) -> String {
-    match key.filter(|key| !key.is_empty()) {
+    match key {
         Some(key) => text.replace(key, "[redacted]"),
         None => text.to_owned(),
     }
 }
 fn redact_header_name(name: &str, key: Option<&str>) -> String {
-    let Some(key) = key.filter(|key| !key.is_empty()) else {
+    let Some(key) = key else {
         return name.to_owned();
     };
     let mut redacted = String::with_capacity(name.len());
@@ -106,6 +106,7 @@ fn perform_with(
     send: impl FnOnce(String, Vec<(String, String)>, serde_json::Value) -> Result<Reply, Failure>,
 ) -> Result<Reply, Failure> {
     request.target.with_send_parts(|endpoint, key| {
+        let key = key.filter(|key| !key.is_empty());
         let url = format!(
             "{}/{}",
             endpoint.trim_end_matches('/'),
@@ -200,6 +201,7 @@ fn dispatch(
     start: impl FnOnce(Request, Duration) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure>,
 ) -> Result<Reply, Failure> {
     request.target.with_send_parts(|_, key| {
+        let key = key.filter(|key| !key.is_empty());
         let escaped_path = format!("{:?}", redact(&request.path, key));
         valid_path(&request.path).map_err(|failure| {
             let failure = with_context(
@@ -662,15 +664,23 @@ mod tests {
         };
         assert_eq!(failure_fields(&failure).0, "decision.cancelled");
         assert!(!started.get());
-        let reply = perform_with(request("/v1", None)?, |_, headers, _| {
+        let reply = perform_with(request("/v1", Some(""))?, |_, headers, _| {
             assert!(headers.is_empty());
             Ok(Reply {
                 status: 204,
-                headers: vec![],
-                body: String::new(),
+                headers: vec![("X-Empty-Key".into(), "unchanged".into())],
+                body: "unchanged".into(),
             })
         });
-        assert_eq!(reply.ok().map(|r| r.status), Some(204));
+        let reply = reply.map_err(|failure| match failure {
+            Failure::Timeout(error) | Failure::Other(error) => error,
+        })?;
+        assert_eq!(reply.status, 204);
+        assert_eq!(reply.body, "unchanged");
+        assert_eq!(
+            reply.headers,
+            vec![("X-Empty-Key".into(), "unchanged".into())]
+        );
         Ok(())
     }
 }
