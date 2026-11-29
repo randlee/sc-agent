@@ -314,33 +314,12 @@ impl Db {
     ///
     /// Returns a typed error on cancellation, expiry, or SQLite failure.
     pub fn execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error> {
-        if !self.conn.is_autocommit() {
-            return Err(fail(
-                "log.sqlite",
-                "connection already has an active transaction",
-            ));
-        }
-        let guard = TransactionGuard {
-            conn: &mut self.conn,
-            active: false,
-        };
-        guard.conn.authorizer(Some(authorize)).map_err(sqlite)?;
-        let end = deadline(ctx);
-        let mut last = None;
-        loop {
-            check_last(ctx, end, last.as_ref())?;
-            match run(guard.conn, stmt, ctx, end) {
-                Ok(n) => return Ok(n),
-                Err(OperationError::Sql(e)) if locked(&e) => {
-                    wait(ctx, end, &e)?;
-                    last = Some(e);
-                }
-                Err(e) => {
-                    let e = e.into_error();
-                    return Err(with_last(e, last.as_ref()));
-                }
-            }
-        }
+        let count = std::cell::Cell::new(0);
+        self.atomic(ctx, |conn, ctx, end| {
+            count.set(transaction_statement(conn, || run(conn, stmt, ctx, end))?);
+            Ok(())
+        })?;
+        Ok(count.get())
     }
     /// Query rows with a read-only statement.
     ///
@@ -1785,6 +1764,28 @@ mod tests {
         assert!(!called.get());
         assert_eq!(
             scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &context)?),
+            Ok(0.into())
+        );
+        Ok(())
+    }
+    #[test]
+    fn execute_failure_rolls_back_partial_insert() -> Result<(), Box<dyn std::error::Error>> {
+        let file = path();
+        let start = Instant::now();
+        let never = || false;
+        let now = || start;
+        let wait = |_| Err(fail("decision.cancelled", "unexpected wait"));
+        let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let mut db = Db::open(&file, &ctx)?;
+        db.execute(&stmt("CREATE TABLE u(v UNIQUE)", vec![]), &ctx)?;
+        let failure = db
+            .execute(&stmt("INSERT OR FAIL INTO u VALUES(1),(1)", vec![]), &ctx)
+            .err()
+            .ok_or("duplicate accepted")?;
+        assert_eq!(id(&failure), "log.sqlite");
+        assert!(message(&failure).contains("UNIQUE"));
+        assert_eq!(
+            scalar(db.query(&stmt("SELECT count(*) FROM u", vec![]), &ctx)?),
             Ok(0.into())
         );
         Ok(())
