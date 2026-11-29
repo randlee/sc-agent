@@ -80,7 +80,7 @@ check("data-only constants", (
     f"{p.relative_to(ROOT)}:{i}: {match.group()}"
     for p in sorted(SOURCE.glob("crates/*/src/constants.rs"))
     for i, line in enumerate(mask_rust(p.read_text()).splitlines(), 1)
-    for match in re.finditer(r"\bfn\b|\bimpl\b|\bmod\b|macro_rules!|include!", line)
+    for match in re.finditer(r"\b(?:fn|impl|mod|macro)\b|\b[A-Za-z_]\w*!", line)
 ))
 # The only permitted builder use is in the default_logger function.
 check("logger builder", (
