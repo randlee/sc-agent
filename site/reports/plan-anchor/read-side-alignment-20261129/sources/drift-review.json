@@ -1,0 +1,35 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-29T06:12:54.694005+00:00",
+  "compared": "Read/align/upgrade approvals against exact Raptor record delta and all26 phase-m sprint containers plus root, before/after snapshots and active graph",
+  "not_reviewed": "Implementation and future behavior-plan acceptance; selected native failures are retained. In-flight m16 generic executor public contract is unchanged.",
+  "findings": [],
+  "acceptable_choices": [
+    {
+      "location": "m24 connection strategy",
+      "note": "Operation-local connections avoid a shared mutex; cost is unmeasured, sized for about100 typical/1000 huge rather than10000."
+    },
+    {
+      "location": "m24 tool-only upgrade execution",
+      "note": "Reuse existing private transaction/version machinery; no core upgrade chain before1.0 and no old-version reader or implicit destructive fallback."
+    },
+    {
+      "location": "m11/ANC026",
+      "note": "Native underspecified result carries contradicted yes at .31 for caller read SQL versus locked SQL-owner wording; exact text/numbers routed to arch-ai; no anchor edit or silent waiver."
+    }
+  ],
+  "confirmations": [
+    {
+      "area": "Approved storage changes",
+      "note": "One run_ends row holding only run_id; one reverse-lookup index; four writer methods plus existing cache lookup; separate read-only SQL reader; all app records linkrun_id and single replies session_id."
+    },
+    {
+      "area": "Upgrade boundary",
+      "note": "Tool Python owns forward data; adapter executes each step atomically with version update. Schema has no execution/upgrade code and core readers remain current-only. ANC002 has no contradicted answer in the selected checks."
+    },
+    {
+      "area": "Phase sweep",
+      "note": "Six-tier flat peers and concrete-adapter construction only at roots; obsolete folded plan text is nonoperative with original retained in Beads history and snapshots. Active producer references point to live owners. Current graph and dispatch authority unchanged."
+    }
+  ]
+}
