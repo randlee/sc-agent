@@ -312,6 +312,57 @@ mod tests {
         assert_eq!(reply.map(|r| r.status).ok(), Some(429));
     }
     #[test]
+    fn scripted_wait_cancels_after_pending_poll() {
+        let polls = Cell::new(0);
+        let cancelled = || polls.get() > 0;
+        let ctx = SendContext {
+            cancelled: &cancelled,
+            timeout: Duration::from_secs(1),
+        };
+        let result = wait_with(&ctx, || {
+            let call = polls.get() + 1;
+            polls.set(call);
+            if call == 1 {
+                Ok(None)
+            } else {
+                Err("poll repeated after cancellation".into())
+            }
+        });
+        let Err(failure) = result else {
+            panic!("accepted a reply after cancellation")
+        };
+        assert_eq!(failure_fields(&failure).0, "decision.cancelled");
+        assert_eq!(polls.get(), 1);
+    }
+    #[test]
+    fn scripted_wait_returns_poll_errors_as_network_failures() {
+        let never = || false;
+        let ctx = SendContext {
+            cancelled: &never,
+            timeout: Duration::from_secs(1),
+        };
+        let mut polls = 0;
+        let result = wait_with(&ctx, || {
+            polls += 1;
+            if polls == 1 {
+                Err("worker disconnected".into())
+            } else {
+                Ok(Some(Ok(Reply {
+                    status: 200,
+                    headers: vec![],
+                    body: "unexpected".into(),
+                })))
+            }
+        });
+        let Err(Failure::Other(error)) = result else {
+            panic!("poll error was not returned as Failure::Other")
+        };
+        let failure = Failure::Other(error);
+        assert_eq!(failure_fields(&failure).0, "http.network");
+        assert_eq!(failure_fields(&failure).1, "network");
+        assert_eq!(polls, 1);
+    }
+    #[test]
     fn replies_auth_and_failures_are_redacted_without_reclassification() -> Result<(), Error> {
         for status in [401, 429] {
             let reply = perform_with(request("/v1", Some("topsecret"))?, |url, headers, _| {
