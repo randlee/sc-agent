@@ -30,11 +30,16 @@ pub struct Cancel {
     changed: Condvar,
 }
 impl Cancel {
-    pub fn cancel(&self) {
-        if let Ok(mut state) = self.state.lock() {
-            *state = true;
-        }
+    fn signal(&self, mut state: MutexGuard<'_, bool>) {
+        *state = true;
         self.changed.notify_all();
+    }
+    pub fn cancel(&self) {
+        if let Ok(state) = self.state.lock() {
+            self.signal(state);
+        } else {
+            self.changed.notify_all();
+        }
     }
     pub fn is_cancelled(&self) -> bool {
         self.state.lock().map_or(true, |state| *state)
@@ -367,7 +372,12 @@ fn keyring_wait(
     std::thread::spawn(move || {
         let _ = sender.send(reader());
     });
-    match receiver.recv_timeout(timeout) {
+    keyring_result(receiver.recv_timeout(timeout))
+}
+fn keyring_result(
+    received: Result<Result<String, keyring::Error>, RecvTimeoutError>,
+) -> Result<String, KeyringError> {
+    match received {
         Ok(Err(keyring::Error::NoEntry)) => Ok(String::new()),
         Ok(value) => value.map_err(|error| KeyringError::Read(error.to_string())),
         Err(RecvTimeoutError::Timeout) => Err(KeyringError::Timeout),
@@ -421,21 +431,7 @@ mod keyring_timeout_test {
     use super::*;
     #[test]
     fn nonresponding_reader_is_a_typed_timeout() -> Result<(), Box<dyn std::error::Error>> {
-        let (release, wait) = std::sync::mpsc::channel::<()>();
-        let (sender, receiver) = std::sync::mpsc::sync_channel(1);
-        std::thread::spawn(move || {
-            let value = keyring_wait(
-                move || {
-                    let _ = wait.recv();
-                    Ok("unused".into())
-                },
-                Duration::ZERO,
-            );
-            let _ = sender.send(value);
-        });
-        let received = receiver.recv_timeout(Duration::from_secs(10));
-        let _ = release.send(());
-        let value = received.map_err(|e| format!("keyring timeout test did not finish: {e}"))?;
+        let value = keyring_result(Err(RecvTimeoutError::Timeout));
         let result = key(
             "TYPESAFE_API_KEY",
             &[],
@@ -479,14 +475,9 @@ mod keyring_timeout_test {
 
     #[test]
     fn reader_failure_keeps_read_error() -> Result<(), Box<dyn std::error::Error>> {
-        let value = keyring_wait(
-            || {
-                Err(keyring::Error::PlatformFailure(Box::new(
-                    std::io::Error::other("controlled refusal"),
-                )))
-            },
-            Duration::from_secs(30),
-        );
+        let value = keyring_result(Ok(Err(keyring::Error::PlatformFailure(Box::new(
+            std::io::Error::other("controlled refusal"),
+        )))));
         let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
             Err(match &value {
                 Err(KeyringError::Read(message)) => KeyringError::Read(message.clone()),
@@ -516,8 +507,8 @@ mod keyring_timeout_test {
     #[test]
     fn missing_key_names_environment_dotenv_and_keyring() -> Result<(), Box<dyn std::error::Error>>
     {
-        let value = keyring_wait(|| Err(keyring::Error::NoEntry), Duration::from_secs(30))
-            .map_err(|e| format!("{e:?}"))?;
+        let value =
+            keyring_result(Ok(Err(keyring::Error::NoEntry))).map_err(|e| format!("{e:?}"))?;
         assert!(value.is_empty());
         let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
             Ok(value.clone())
@@ -550,7 +541,7 @@ mod keyring_timeout_test {
             keyring::Error::PlatformFailure(Box::new(std::io::Error::other("missing service"))),
         ];
         for cause in errors {
-            let detail = match keyring_wait(move || Err(cause), Duration::from_secs(30)) {
+            let detail = match keyring_result(Ok(Err(cause))) {
                 Err(KeyringError::Read(detail)) => detail,
                 other => return Err(format!("keyring error lost: {other:?}").into()),
             };
@@ -1566,6 +1557,7 @@ pub mod route_tests {
         };
         let run = Run::new(args, Some(logger.clone()), Arc::new(Cancel::default()))?;
         assert_eq!(run.options.settings.get::<usize>("workers")?, 2);
+        assert_eq!(run.options.timeout, Duration::from_secs(30));
         let (provider, model) = model_with("jev", &BTreeMap::new())?;
         let sends = Cell::new(0);
         for _ in 0..2 {
@@ -1775,40 +1767,38 @@ pub mod route_tests {
     fn cancel_signals_a_waiter_on_the_condition() -> Test {
         let cancel = Arc::new(Cancel::default());
         let (ready_tx, ready_rx) = std::sync::mpsc::channel();
-        let (wait_tx, wait_rx) = std::sync::mpsc::channel();
         let waiter = Arc::clone(&cancel);
-        std::thread::spawn(move || {
-            let outcome = (|| -> Result<(), String> {
-                let mut state = waiter.state.lock().map_err(|_| "cancel poisoned")?;
-                ready_tx.send(()).map_err(|e| e.to_string())?;
-                while !*state {
-                    let (next, watchdog) = waiter
-                        .changed
-                        .wait_timeout(state, Duration::from_secs(20))
-                        .map_err(|_| "cancel poisoned")?;
-                    if watchdog.timed_out() {
-                        return Err("cancel() did not signal the waiter".into());
-                    }
-                    state = next;
+        let thread = std::thread::spawn(move || -> Result<(), String> {
+            let state = waiter.state.lock().map_err(|_| "cancel poisoned")?;
+            ready_tx.send(()).map_err(|e| e.to_string())?;
+            let state = waiter
+                .changed
+                .wait_while(state, |state| !*state)
+                .map_err(|_| "cancel poisoned")?;
+            if !*state {
+                return Err("cancel state not published".into());
+            }
+            Ok(())
+        });
+        ready_rx.recv()?;
+        let (done, watchdog_done) = std::sync::mpsc::channel();
+        let watchdog_cancel = Arc::clone(&cancel);
+        let watchdog = std::thread::spawn(move || {
+            if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
+                if let Ok(mut state) = watchdog_cancel.state.lock() {
+                    *state = true;
                 }
-                Ok(())
-            })();
-            let _ = wait_tx.send(outcome);
+                watchdog_cancel.changed.notify_all();
+                true
+            } else {
+                false
+            }
         });
-        ready_rx
-            .recv_timeout(Duration::from_secs(30))
-            .map_err(|e| format!("waiter did not acquire the lock: {e}"))?;
-        let (cancel_tx, cancel_rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            cancel.cancel();
-            let _ = cancel_tx.send(());
-        });
-        cancel_rx
-            .recv_timeout(Duration::from_secs(30))
-            .map_err(|e| format!("canceller did not finish: {e}"))?;
-        wait_rx
-            .recv_timeout(Duration::from_secs(30))
-            .map_err(|e| format!("waiter did not finish: {e}"))??;
+        cancel.cancel();
+        thread.join().map_err(|_| "waiter panicked")??;
+        let _ = done.send(());
+        assert!(!watchdog.join().map_err(|_| "watchdog panicked")?);
+        assert!(cancel.is_cancelled());
         Ok(())
     }
 

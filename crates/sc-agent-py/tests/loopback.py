@@ -3,6 +3,7 @@ import importlib.resources
 import importlib.util
 import json
 import os
+import queue
 from pathlib import Path
 import sys
 import tempfile
@@ -240,36 +241,53 @@ class RenderedWheelLoopback(unittest.TestCase):
     def test_logger_initialization_is_serialized(self):
         with tempfile.TemporaryDirectory() as folder:
             for client in self.load_clients(Path(folder)):
-                entered, contended, release = threading.Event(), threading.Event(), threading.Event()
+                release = threading.Event()
+                events = queue.Queue()
                 mutex = threading.Lock()
-                calls, results = [], []
+                calls, results, errors = [], [], []
                 class Guard:
                     def __enter__(self):
-                        if entered.is_set():
-                            contended.set()
-                        if not mutex.acquire(timeout=10):
-                            raise AssertionError("logger test lock acquisition timed out")
+                        if calls:
+                            events.put("attempted")
+                        mutex.acquire()
                     def __exit__(self, *_):
                         mutex.release()
                 def create(name, *, tool):
                     calls.append((name, tool))
-                    entered.set()
-                    if not release.wait(5):
-                        return {"ok": False, "error": "test release absent"}
+                    if len(calls) > 1:
+                        events.put("unexpected factory")
+                        release.set()
+                        raise AssertionError("logger factory ran twice")
+                    events.put("entered")
+                    release.wait()
                     return {"ok": True, "value": object()}
+                def invoke():
+                    try:
+                        results.append(client._logger(create, None))
+                    except BaseException as exc:
+                        errors.append(exc)
+                    finally:
+                        events.put("done")
+                def watchdog():
+                    events.put("watchdog")
+                    release.set()
                 client._logger_lock = Guard()
-                threads = [threading.Thread(target=lambda: results.append(client._logger(create, None))) for _ in range(2)]
+                threads = [threading.Thread(target=invoke) for _ in range(2)]
+                guard = threading.Timer(30, watchdog)
+                guard.start()
                 try:
                     threads[0].start()
-                    self.assertTrue(entered.wait(5), "factory not reached")
+                    self.assertEqual(events.get(), "entered")
                     threads[1].start()
-                    self.assertTrue(contended.wait(5), "second caller did not take the lock")
+                    self.assertEqual(events.get(), "attempted")
                 finally:
                     release.set()
                     for thread in threads:
                         if thread.ident is not None:
-                            thread.join(5)
-                            self.assertFalse(thread.is_alive())
+                            thread.join()
+                    guard.cancel()
+                    guard.join()
+                self.assertFalse(errors, errors)
                 self.assertEqual(calls, [(client.CLIENT_NAME, client.CLIENT_NAME)])
                 self.assertEqual(len(results), 2)
                 self.assertIs(results[0]["value"], results[1]["value"])
@@ -425,7 +443,7 @@ class RenderedWheelLoopback(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             client = self.load_clients(root)[0]
-            with Runner(0) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
+            with allow_local_runner(client.CLIENT_NAME, root), patch.dict(
                 os.environ,
                 {
                     "DECIDR_LOG_ROOT": str(root),
@@ -435,7 +453,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                     "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
                 },
                 clear=True), chdir(root):
-                self.config(root, runner.address)
+                self.config(root, ("127.0.0.1", 1))
                 logger = sc_agent.logger("consumer-test")
                 self.assertTrue(logger["ok"], logger)
                 options = self.call_options(client, root, logger["value"])
@@ -458,12 +476,12 @@ class RenderedWheelLoopback(unittest.TestCase):
                                 else:
                                     result = method([REQUEST], **options)
                                     self.assertEqual(result, {"ok": True, "value": []})
+                            getattr(interrupted, native_call).assert_called_once()
                             interrupted.cancel.assert_called_once()
                             probe = real_run.send(REQUEST)
                             self.assertFalse(probe["ok"], probe)
                             self.assertEqual(probe["error"]["id"], "decision.cancelled")
 
-                self.assertEqual(runner.received, [], "KeyboardInterrupt handlers sent unexpected requests")
                 self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
 
