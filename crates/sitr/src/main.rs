@@ -3,6 +3,9 @@ use cli::{Cli, Command};
 use serde_json::{Value, json};
 use std::io::Write;
 mod cli;
+fn parser_error(e: sc_treesitter::Error) -> sc_agent_types::Error {
+    sc_agent_types::error(e.id, e.message)
+}
 fn main() {
     let parsed = Cli::try_parse();
     if let Err(error) = &parsed
@@ -23,7 +26,9 @@ fn main() {
                 let cli = parsed.map_err(|e| sc_agent_types::error("treesitter.usage", e))?;
                 let value = match cli.command {
                     Command::Languages => sc_treesitter::languages(),
-                    Command::Queries { language } => sc_treesitter::queries(&language)?,
+                    Command::Queries { language } => {
+                        sc_treesitter::queries(&language).map_err(parser_error)?
+                    }
                     Command::Query {
                         language,
                         query,
@@ -35,7 +40,8 @@ fn main() {
                                 format!("{}: {e}", file.display()),
                             )
                         })?;
-                        sc_treesitter::predefined(&language, &query, &source)?
+                        sc_treesitter::predefined(&language, &query, &source)
+                            .map_err(parser_error)?
                     }
                 };
                 sc_agent_log::log(&logger, "sitr.result", json!({"result":value}))?;
@@ -63,6 +69,28 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn parser_errors_keep_the_original_tagged_output() -> Result<(), Box<dyn std::error::Error>> {
+        for id in [
+            "treesitter.unknown_language",
+            "treesitter.unknown_query",
+            "treesitter.query_compile",
+            "treesitter.parse",
+            "treesitter.capture",
+        ] {
+            let message = "parser detail";
+            let converted = parser_error(sc_treesitter::Error {
+                id,
+                message: message.into(),
+            });
+            let original = sc_agent_types::error(id, message);
+            assert_eq!(
+                serde_json::to_vec(&sc_agent_types::result(Err(converted)))?,
+                serde_json::to_vec(&sc_agent_types::result(Err(original)))?
+            );
+        }
+        Ok(())
+    }
     #[test]
     fn closed_logger_flush_returns_the_original_failure() -> Result<(), Box<dyn std::error::Error>>
     {

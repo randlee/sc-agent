@@ -13,7 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Five-second cap on each operation deadline (ADR-SAG-0023).
+/// Five-second cap on accumulated lock waiting (ADR-SAG-0023).
 const SQLITE_LOCK_WAIT_LIMIT: Duration = Duration::from_secs(5);
 
 /// SQL and scalar JSON parameters to bind in order.
@@ -80,17 +80,17 @@ fn detail(mut failure: Error, text: impl std::fmt::Display) -> Error {
     failure
 }
 fn deadline(ctx: &Context<'_>) -> Instant {
-    (ctx.now)()
-        .checked_add(SQLITE_LOCK_WAIT_LIMIT)
-        .unwrap_or(ctx.deadline)
-        .min(ctx.deadline)
+    ctx.deadline
 }
 fn check(ctx: &Context<'_>, end: Instant) -> Result<(), Error> {
     if (ctx.cancelled)() {
         return Err(error("decision.cancelled", "database operation cancelled"));
     }
     if (ctx.now)() >= end {
-        return Err(lock_error("SQLite operation deadline reached"));
+        return Err(error(
+            "log.sqlite_lock",
+            "SQLite operation deadline reached",
+        ));
     }
     Ok(())
 }
@@ -110,15 +110,28 @@ fn check_last(
 fn locked(e: &rusqlite::Error) -> bool {
     matches!(e, rusqlite::Error::SqliteFailure(x, _) if matches!(x.code, ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked))
 }
-fn wait(ctx: &Context<'_>, end: Instant, last: &rusqlite::Error) -> Result<(), Error> {
+fn wait(
+    ctx: &Context<'_>,
+    end: Instant,
+    last: &rusqlite::Error,
+    spent: &mut Duration,
+) -> Result<(), Error> {
     check_last(ctx, end, Some(last))?;
-    let remaining = end.saturating_duration_since((ctx.now)());
+    let start = (ctx.now)();
+    let remaining = end
+        .saturating_duration_since(start)
+        .min(SQLITE_LOCK_WAIT_LIMIT.saturating_sub(*spent));
     if remaining.is_zero() {
         return Err(lock_error(last));
     }
     let left = remaining.min(ctx.interval);
     (ctx.wait)(left).map_err(|e| detail(e, last))?;
-    check_last(ctx, end, Some(last))
+    *spent = spent.saturating_add((ctx.now)().saturating_duration_since(start));
+    check_last(ctx, end, Some(last))?;
+    if *spent >= SQLITE_LOCK_WAIT_LIMIT {
+        return Err(lock_error(last));
+    }
+    Ok(())
 }
 fn sqlite(e: rusqlite::Error) -> Error {
     error("log.sqlite", e)
@@ -226,12 +239,13 @@ fn retry<T>(
     mut attempt: impl FnMut(Option<&rusqlite::Error>) -> Result<T, OperationError>,
 ) -> Result<T, Error> {
     let mut last = None;
+    let mut spent = Duration::ZERO;
     loop {
         check_last(ctx, end, last.as_ref())?;
         match attempt(last.as_ref()) {
             Ok(value) => return Ok(value),
             Err(OperationError::Sql(e)) if locked(&e) => {
-                wait(ctx, end, &e)?;
+                wait(ctx, end, &e, &mut spent)?;
                 last = Some(e);
             }
             Err(OperationError::Sql(e)) => {
@@ -295,7 +309,7 @@ impl Db {
     /// Returns a typed error on cancellation, deadline expiry, a wait-callback
     /// error, invalid parameter values (`log.sqlite_value`), SQLite failure,
     /// a row-returning statement, a statement that ends the transaction, or one SQLite disallows
-    /// or ignores within a transaction.
+    /// within a transaction.
     pub fn execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error> {
         let count = std::cell::Cell::new(0);
         self.atomic(ctx, |conn, ctx, end| {
@@ -489,6 +503,37 @@ mod tests {
     };
 
     static NEXT: AtomicU64 = AtomicU64::new(0);
+    #[test]
+    fn uncontended_work_does_not_consume_lock_budget() -> Result<(), Box<dyn std::error::Error>> {
+        let file = path();
+        let start = Instant::now();
+        let never = || false;
+        let fixed = || start;
+        let wait = |_| Err(error("decision.cancelled", "unexpected lock wait"));
+        let setup = ctx(&never, start + Duration::from_secs(600), &fixed, &wait);
+        let mut db = Db::open(&file, &setup)?;
+        db.execute(&stmt("CREATE TABLE t(v)", vec![]), &setup)?;
+        let reads = Cell::new(0);
+        let now = || {
+            let n = reads.get();
+            reads.set(n + 1);
+            start + Duration::from_secs(n * 3)
+        };
+        let context = ctx(&never, start + Duration::from_secs(600), &now, &wait);
+        db.execute_batch(
+            &[
+                stmt("INSERT INTO t VALUES(1)", vec![]),
+                stmt("INSERT INTO t VALUES(2)", vec![]),
+            ],
+            &context,
+        )?;
+        assert!(reads.get() * 3 > 5);
+        assert_eq!(
+            scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &setup)?),
+            Ok(2.into())
+        );
+        Ok(())
+    }
     struct TempDb {
         dir: std::path::PathBuf,
         file: std::path::PathBuf,
@@ -800,7 +845,7 @@ mod tests {
         let now = || {
             let n = reads.get() + 1;
             reads.set(n);
-            if n >= 4 {
+            if n >= 3 {
                 base + Duration::from_secs(20)
             } else {
                 base
@@ -1415,7 +1460,7 @@ mod tests {
             let after = Cell::new(0);
             let now = || {
                 calls.set(calls.get() + 1);
-                if crossing_before_wait && calls.get() >= 5 {
+                if crossing_before_wait && calls.get() >= 4 {
                     return start + Duration::from_secs(10);
                 }
                 if waited.get() {
