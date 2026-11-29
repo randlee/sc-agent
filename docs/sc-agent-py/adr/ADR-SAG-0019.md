@@ -62,7 +62,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
    **The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
 
-2. **Typed fields: `attempts` and `category`.** An error value carries at least `id`, `message` and `action`, plus `attempts` (sends made, the first included) and `category` (decision 6) when they apply; unset fields are not written (REQ-SAG-0016).
+2. **Typed error fields.** REQ-SAG-0016 defines the error value fields.
 
 5. **Python errors.** (REQ-SAG-0002, REQ-SAG-0016).
 

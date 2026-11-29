@@ -23,7 +23,6 @@
 
 **Architecture Decisions:**
 
-- ADR-SAG-0002
 - ADR-SAG-0019
 - ADR-SAG-0021
 
@@ -38,7 +37,7 @@
 
 ### Context
 
-Session logging, cache lookup and tool results share a repository database. A successful reply must point to its request without duplicating it, and a tool's schema version must remain independent of the core. Concurrent local processes must be able to write to the same store.
+Session logging, cache lookup and tool results share a repository database. Session rows are kept indefinitely. A successful reply must point to its request without duplicating it, and a tool's schema version must remain independent of the core. Concurrent local processes must be able to write to the same store.
 
 Rand Lee, 2026-11-28 at 16:13 PST, on journal mode and which answer columns to restore: “1 - WAL, 2 - keep provider, model_answered, usage”.
 

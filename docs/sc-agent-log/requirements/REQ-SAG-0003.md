@@ -41,6 +41,5 @@ Fixed default log paths let any tool find a CLI's general log without configurat
 
 **Related:**
 
-- ADR-SAG-0002
 - ADR-SAG-0021
 - REQ-SAG-0005

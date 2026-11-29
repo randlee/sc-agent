@@ -46,6 +46,5 @@ Every successfully answered query from every tool lands in the session log, whil
 - REQ-SAG-0004
 - REQ-SAG-0102
 - REQ-SAG-0601
-- ADR-SAG-0002
 - ADR-SAG-0019
 - ADR-SAG-0021

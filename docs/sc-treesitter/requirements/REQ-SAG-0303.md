@@ -14,13 +14,13 @@
 
 ### Requirement Statement
 
-Definitions: CLI means command-line interface. A loaded grammar is a tree-sitter grammar loaded by `sc-treesitter`. The PyO3 bindings expose the Python query interface to `sc-treesitter`.
+Definitions: CLI means command-line interface. A loaded grammar is a tree-sitter grammar loaded by `sc-treesitter`. The sitr Python API `sc_agent.sitr` exposes the Python query interface to `sc-treesitter`.
 
 The `sitr` CLI can expose a subset of the PyO3 query surface.
 
 **MUST statements:**
 
-- The `sc-treesitter` Python bindings MUST accept any tree-sitter query for any loaded tree-sitter grammar.
+- The sitr Python API `sc_agent.sitr` MUST accept any tree-sitter query for any loaded tree-sitter grammar.
 - The `sitr` CLI MUST provide the `languages` subcommand.
 - The `sitr` CLI MUST provide the `queries` subcommand.
 - The `sitr` CLI MUST provide a `--version` flag.
