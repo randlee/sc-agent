@@ -1,6 +1,6 @@
 ---
 name: fix-strategy
-version: 0.8.0
+version: 0.10.0
 description: How to fix a REQ, NFR or ADR record that fails Jev or passes below the confidence gate - ask Jev why with the diagnostic tree, pick strategies from the table, run one proposer per strategy in parallel, measure, accept and freeze. Rules, stop conditions, commit and report format.
 ---
 
@@ -61,7 +61,7 @@ For each weak statement, take every row whose trigger matches, three at most.
 | Strategy | Trigger: gate answer weak or failing, with these `d_*` answers | The one edit |
 | --- | --- | --- |
 | `name-referent` | `term`; `d_term_where` or `d_ambiguous` = `reference`, or `d_term_fix` = `replace reference` | Replace the back-reference ("that type", "as follows", "it", "the same") with the full noun phrase or the named table. |
-| `define-term` | `term` = `no`; `d_term_kind` = `project term defined nowhere` or `undefined acronym`, or `d_term_fix` = `define in record` | One sentence in the record's `Definitions:` paragraph (first paragraph under `### Requirement Statement`; create it if absent), built from facts already in the record or the repository. Only the term Jev blames. Jev sees only this record. |
+| `define-term` | `term` = `no`; `d_term_kind` = `project term defined nowhere` or `undefined acronym`, or `d_term_fix` = `define in record` | Only the term Jev blames, as [definitions.md](definitions.md) says. When the proposer returns it as a need, add it as that page says, then run step 1 (verify, three runs) again: accepting needs `pass=true`, not a compare result. |
 | `plain-words` | `term`; `d_term_fix` = `plain words`, or `d_term_where` = `qualifier` | Replace the jargon or qualifier with plain words that say the same thing. A vague qualifier takes the number the code or tests use; no number in the repository means unresolved. |
 | `observable` | `checkable` weak or not `yes`; `d_check_method` = `needs a measure` or `none`, or `d_check_kind` = `runtime` or `unclear`; `d_check_why` = `observable` or `trigger` | State what can be observed in place of an internal property: "use the base URL" becomes "each request goes to the URL ...". |
 | `inspect-target` | `checkable` weak or not `yes`; `d_check_kind` = `static`; `d_check_why` = `location` or `test kind` | Name the file or command to inspect and what it shows. Do not recast the statement as behaviour: that adds a condition and reads as two obligations. Never write "checked by ...". |

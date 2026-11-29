@@ -8,7 +8,7 @@
 #   "pyshacl>=0.30,<1",
 #   "sc-observability==1.5.0",
 #   # sc-decidr includes both the decidr and sitr APIs.
-#   "sc-decidr==0.4.0",
+#   "sc-decidr==0.4.1",
 # ]
 # ///
 """jev_judge.py
@@ -80,6 +80,7 @@ import datetime as _dt
 import difflib
 import hashlib
 import json
+import math
 import os
 import pathlib
 import re
@@ -113,7 +114,7 @@ except ImportError as _exc:  # before any model exists: print the typed error by
     sys.exit(2)
 
 
-DEFAULT_MODEL = "jev"
+DEFAULT_MODEL = "jev-latest"
 DEFAULT_THRESHOLD = 0.6
 DEFAULT_MAX_REQUEST_BYTES = 24000  # plan gate: what Jev reads reliably (a planted contradiction 28k deep scored 0.46 vs 0.79 near the top)
 DEFAULT_MAX_REQUEST_BYTES_DEV = 64000  # dev gate: evidence is long; Jev accepted 107k bytes in one attempt, halving never fired in 245 requests
@@ -309,6 +310,27 @@ class ChoiceQuestion(Closed):
     type: Literal["choice"]
     instructions: NonBlank
     criteria: Annotated[dict[NonBlank, NonBlank], Field(min_length=2, max_length=255)]  # option name -> description
+
+
+CROSSCHECK_RELATIONS = ("unrelated", "compatible", "A restricts B", "B restricts A", "both")
+
+
+class CrosscheckQuestions(Closed):
+    schema_: Literal["judge-jev/crosscheck-questions/1"] = Field(alias="schema")
+    version: Literal[1]
+    questions: dict[str, ChoiceQuestion]
+
+    @model_validator(mode="after")
+    def _templates(self):
+        if set(self.questions) != {"restates", "relation"}:
+            raise ValueError("questions must contain exactly restates and relation")
+        for name, choices in (("restates", ("yes", "no")), ("relation", CROSSCHECK_RELATIONS)):
+            question = self.questions[name]
+            if set(question.criteria) != set(choices):
+                raise ValueError(f"{name} criteria must be {', '.join(choices)}")
+            if not all(slot in question.instructions for slot in ("{id}", "{text}")):
+                raise ValueError(name + " instructions need both {id} and {text} placeholders")
+        return self
 
 
 class NextRule(Closed):
@@ -954,8 +976,17 @@ def log_result_line(log, line: dict, fields: dict) -> None:
     sc_agent.flush(log)
 
 
+def missing_project_error(error: ClientError) -> Optional[ClientError]:
+    """Give the upstream project refusal the consumer's actionable CLI recovery."""
+    if isinstance(error.data, dict) and error.data.get("id") == "config.missing_project":
+        return ClientError("DECIDR.CONFIG", "A live run needs a project: pass --project <name> or set SC_PROJECT=<name>.",
+                           action="Pass --project <name> to this command or export SC_PROJECT=<name> and rerun.",
+                           data=error.data, attempts=error.attempts)
+    return None
+
+
 def _live_batch_results(lines: list, settings: BatchSettings, log: Any, echo: bool,
-                        fields=None, *, repository_root=".") -> Result[list, ClientError]:
+                        fields=None, *, repository_root=".", project: Optional[str] = None) -> Result[list, ClientError]:
     """Send validated jobs through sc-agent's batch API and persist each result as it arrives."""
     base = load_question_set(settings.gate)
     if isinstance(base, Err):
@@ -967,8 +998,17 @@ def _live_batch_results(lines: list, settings: BatchSettings, log: Any, echo: bo
             return built
         jobs.extend(built.value)
     result_lines = {}
+    project_refusal = []
+    import sc_agent
+    cancel = sc_agent.Cancel()
 
     def persist(record):
+        if not record["ok"] and (error := missing_project_error(record["error"])) is not None:
+            if not project_refusal:
+                project_refusal.append(error)
+                cancel.cancel()
+        if project_refusal:
+            return
         position = record["position"]
         job = jobs[position]
         result_line = _batch_result_line(job, settings, record)
@@ -979,19 +1019,21 @@ def _live_batch_results(lines: list, settings: BatchSettings, log: Any, echo: bo
 
     batch = decidr_client.call_batch_results(
         [job.body for job in jobs],
-        model=settings.model,
-        abort_on=frozenset({"auth"}), general_log=log, timeout_secs=settings.timeout,
+        model=settings.model, project=project,
+        abort_on=frozenset({"auth"}), cancel=cancel, general_log=log, timeout_secs=settings.timeout,
         workers=settings.max_workers, on_result=persist, repository_root=repository_root,
     )
+    if project_refusal:
+        return Err(project_refusal[0])
     if not batch["ok"]:
-        return Err(batch["error"])
+        return Err(missing_project_error(batch["error"]) or batch["error"])
     return Ok([result_lines[position] for position in range(len(jobs))])
 
 
-def judge_batch(lines, settings, fixture, log, echo, fields=None, *, repository_root="."):
+def judge_batch(lines, settings, fixture, log, echo, fields=None, *, repository_root=".", project: Optional[str] = None):
     """Compose consumer job authoring with the shared stream and durable result pump."""
     if fixture is None and not settings.dry_run:
-        return _live_batch_results(lines, settings, log, echo, fields, repository_root=repository_root)
+        return _live_batch_results(lines, settings, log, echo, fields, repository_root=repository_root, project=project)
     base = load_question_set(settings.gate)
     if isinstance(base, Err):
         return base
@@ -1055,7 +1097,7 @@ def run_low_layer(args, lines: list) -> Result[Any, ClientError]:
         return log
     import sc_agent
     try:
-        pumped = judge_batch(lines, settings, fixture, log.value, echo=True, fields={"run": run_name}, repository_root=args.repository_root)
+        pumped = judge_batch(lines, settings, fixture, log.value, echo=True, fields={"run": run_name}, repository_root=args.repository_root, project=args.project)
     except KeyboardInterrupt:
         sc_agent.flush(log.value)
         raise
@@ -1538,7 +1580,7 @@ def cmd_quality(args) -> Result[Any, ClientError]:
         try:
             walked = walk_tree(tree, record, settings, fixture, log.value,
                                { "run": run_name, **quality_fields(tree, record["id"], refs["record"]["kind"], carried,
-                                             index_record_iri(args.index, record["id"]))}, carried, repository_root=args.repository_root)
+                                             index_record_iri(args.index, record["id"]))}, carried, repository_root=args.repository_root, project=args.project)
         except KeyboardInterrupt:
             sc_agent.flush(log.value)
             raise
@@ -1596,7 +1638,7 @@ def _position(rules: list, rule) -> int:
 
 
 def walk_tree(tree: QualityTree, record: dict, settings: BatchSettings, fixture, log: Any,
-              fields: dict, definitions=(), location=None, *, repository_root=".") -> Result[tuple, ClientError]:
+              fields: dict, definitions=(), location=None, *, repository_root=".", project: Optional[str] = None) -> Result[tuple, ClientError]:
     """Send one wave per node from the start until a leaf or a wave with verdict_rules; answers pick each next node.
     Every wave reports its reason (each question with Jev's choice and confidence) and is logged with its composed
     request, answers and selected branch or verdict; the verdict is logged with the path."""
@@ -1625,7 +1667,7 @@ def walk_tree(tree: QualityTree, record: dict, settings: BatchSettings, fixture,
                 return Err(_checked["error"])
         except ClientError as exc:
             return Err(exc)
-        pumped = judge_batch(lines, settings, fixture, log, echo=False, fields={**fields, "node": node_id}, repository_root=repository_root)
+        pumped = judge_batch(lines, settings, fixture, log, echo=False, fields={**fields, "node": node_id}, repository_root=repository_root, project=project)
         if isinstance(pumped, Err):
             return pumped
         for result, statement in zip(pumped.value, statements):
@@ -1878,7 +1920,7 @@ def cmd_compare_definition(args) -> Result[Any, ClientError]:
         tree, record, _refs, _jobs, arm_carried = prepared[arm]
         try:
             walked = walk_tree(tree, record, settings, arm_fixture(fixture, arm), log.value,
-                               {"run": runs[arm], **quality_fields(tree, rid, kind, arm_carried, index_record_iri(args.index, rid)), "arm": arm}, arm_carried, location, repository_root=args.repository_root)
+                               {"run": runs[arm], **quality_fields(tree, rid, kind, arm_carried, index_record_iri(args.index, rid)), "arm": arm}, arm_carried, location, repository_root=args.repository_root, project=args.project)
         except KeyboardInterrupt:
             sc_agent.flush(log.value)
             raise
@@ -2229,7 +2271,7 @@ def cmd_drift(args) -> Result[Any, ClientError]:
     try:
         pumped = judge_batch(lines, settings, fixture, log.value, echo=False,
                              fields={"run": run_name, "old_index": args.old_index, "new_index": args.new_index},
-                             repository_root=args.repository_root) if lines else Ok([])
+                             repository_root=args.repository_root, project=args.project) if lines else Ok([])
     except KeyboardInterrupt:
         sc_agent.flush(log.value)
         raise
@@ -2264,6 +2306,240 @@ def cmd_drift(args) -> Result[Any, ClientError]:
     return Ok({"success": True, "error": None, "data": {"dry_run": False, **summary, "records": records,
                                                          "controls": control_results, "failed_requests": failed,
                                                          "log": {"run": run_name}}})
+
+
+# --------------------------------------------------------------------------- #
+# crosscheck (ADR-JEV-0010, REQ-JEV-0218/0219/0220)
+# --------------------------------------------------------------------------- #
+class CrosscheckPartner(NamedTuple):
+    id: str
+    text: str
+    statement_index: Optional[int] = None
+    definitions: str = ""
+
+
+def crosscheck_questions(data, where: str) -> Result[CrosscheckQuestions, ClientError]:
+    parsed = validate_model(CrosscheckQuestions, data)
+    if isinstance(parsed, Err):
+        return fail("INPUT.MALFORMED", f"{where}: {parsed.error.text}",
+                    action="Use assets/questions/crosscheck.json's template shape and {id}/{text} placeholders.")
+    return parsed
+
+
+def crosscheck_text(table: str, record: dict) -> Result[tuple, ClientError]:
+    """Keep definitions and every statement for whole REQ/NFR text; retain original statement indices."""
+    rid = record["id"]
+    if table == "decisions":
+        text = (record.get("decision") or {}).get("text")
+        if isinstance(text, str) and text.strip():
+            return Ok((text, []))
+        return fail("RECORD.TEXT", f"{rid}: decision.text is missing or empty")
+    section = record.get("requirement_statement") or {}
+    statements = section.get("statements")
+    if not isinstance(statements, list) or not statements:
+        return fail("RECORD.STATEMENTS", f"{rid}: requirement_statement.statements must be a non-empty list")
+    parts, split = [], []
+    context = section.get("text", "")
+    if not isinstance(context, str):
+        return fail("RECORD.TEXT", f"{rid}: requirement_statement.text must be text")
+    if context.strip():
+        parts.append(context)
+    for index, statement in enumerate(statements, 1):
+        text = statement.get("text") if isinstance(statement, dict) else None
+        if not isinstance(text, str) or not text.strip():
+            return fail("RECORD.STATEMENTS", f"{rid}: statement {index} has no text")
+        parts.append("- " + text)
+        split.append(CrosscheckPartner(rid, text, index, context))
+    return Ok(("\n".join(parts), split))
+
+
+def crosscheck_selection(args, records: dict) -> Result[tuple, ClientError]:
+    wanted = [(kind, rid) for kind in ("req", "adr", "nfr") for rid in getattr(args, kind)]
+    if len(wanted) != 1 or not wanted[0][1]:
+        return fail("VALIDATION.INPUT", "crosscheck needs exactly one non-empty --req, --adr or --nfr id for A")
+    kind, aid = wanted[0]
+    if not aid.startswith(kind.upper() + "-"):
+        return fail("VALIDATION.INPUT", f"{aid}: the A id must match --{kind}")
+    selectors = [rid for rid in records if rid != aid] if args.against_all else args.against
+    partners, seen, cache, skipped = [], set(), {}, []
+
+    def record_text(rid):
+        if rid not in records:
+            return fail("RECORD.NOT_FOUND", f"{rid} is not in {args.index}")
+        table, record, blocked = records[rid]
+        if blocked:
+            return fail("RECORD.DIAGNOSTICS", f"{rid} has Raptor import diagnostics; rebuild a clean index before crosscheck")
+        if rid not in cache:
+            cache[rid] = crosscheck_text(table, record)
+        return cache[rid]
+
+    a = record_text(aid)
+    if isinstance(a, Err):
+        return a
+    for selector in selectors:
+        match = re.fullmatch(r"(.+)\.s([1-9][0-9]*)", selector)
+        rid, index = (match[1], int(match[2])) if match else (selector, None)
+        if args.against_all and args.split and records[rid][0] == "requirements":
+            section = records[rid][1].get("requirement_statement") or {}
+            if section.get("statements") in (None, []):
+                skipped.append(rid)
+                continue
+        got = record_text(rid)
+        if isinstance(got, Err):
+            return got
+        text, statements = got.value
+        if index is not None:
+            selected = [s for s in statements if s.statement_index == index]
+            if not selected:
+                return fail("RECORD.STATEMENTS", f"{selector}: no statement at index {index}")
+        elif args.split and records[rid][0] == "requirements":
+            selected = statements
+            if not selected:
+                return fail("RECORD.STATEMENTS", f"{rid}: no statements to split")
+        else:
+            selected = [CrosscheckPartner(rid, text)]
+        for partner in selected:
+            key = (partner.id, partner.statement_index)
+            if key not in seen:
+                partners.append(partner)
+                seen.add(key)
+    return Ok(({"id": aid, "text": a.value[0]}, partners, skipped))
+
+
+def crosscheck_request(a: dict, partners: list, template: CrosscheckQuestions) -> dict:
+    questions = {}
+    for i, partner in enumerate(partners, 1):
+        label = partner.id + (f".s{partner.statement_index}" if partner.statement_index is not None else "")
+        text = partner.text
+        if partner.statement_index is not None and partner.definitions.strip():
+            text += ". Its record defines: " + partner.definitions
+        for name, question in template.questions.items():
+            # Replace in the template only: record text may itself contain braces.
+            instructions = re.sub(r"\{(id|text)\}",
+                                  lambda match: label if match[1] == "id" else text, question.instructions)
+            questions[f"b{i}_{name}"] = {"type": "choice", "instructions": instructions,
+                                        "criteria": dict(question.criteria)}
+    return {"model": DEFAULT_MODEL, "state": {"a": a}, "questions": questions}
+
+
+def crosscheck_packs(a: dict, partners: list, template: CrosscheckQuestions, per_request: int, cap: int) -> Result[list, ClientError]:
+    packs, current = [], []
+    for partner in partners:
+        candidate = [*current, partner]
+        size = len(json.dumps(crosscheck_request(a, candidate, template)).encode("utf-8"))
+        if current and (len(candidate) > per_request or size > cap):
+            packs.append(current)
+            current = []
+            size = len(json.dumps(crosscheck_request(a, [partner], template)).encode("utf-8"))
+        if size > cap:
+            label = partner.id + (f".s{partner.statement_index}" if partner.statement_index is not None else "")
+            return fail("JEV.CONTEXT_EXCEEDED", f"A with {label} needs {size} bytes, over --max-request-bytes {cap}; nothing was sent",
+                        action="Select a statement B with ID.s<index> or reduce the input; text is never truncated.")
+        current.append(partner)
+    if current:
+        packs.append(current)
+    return Ok(packs)
+
+
+def crosscheck_entries(aid: str, partners: list, answers: dict) -> Result[list, ClientError]:
+    expected = {f"b{i}_{name}" for i in range(1, len(partners) + 1) for name in ("restates", "relation")}
+    if set(answers) != expected:
+        return fail("DECIDR.RESPONSE_INVALID", "crosscheck answer ids do not match the packed questions")
+    entries = []
+    for i, partner in enumerate(partners, 1):
+        probabilities = {}
+        for name, choices in (("restates", ("yes", "no")), ("relation", CROSSCHECK_RELATIONS)):
+            answer = answers[f"b{i}_{name}"]
+            if (not isinstance(answer, decidr_client.ChoiceAnswer) or set(answer.probabilities) != set(choices)
+                    or any(type(p) not in (int, float) or not math.isfinite(p) or not 0 <= p <= 1 for p in answer.probabilities.values())):
+                return fail("DECIDR.RESPONSE_INVALID", f"b{i}_{name}: expected the probability of every choice")
+            probabilities[name] = dict(answer.probabilities)
+        entries.append({"item": aid, "partner": partner.id, "statement_index": partner.statement_index,
+                        "statement": partner.text if partner.statement_index is not None else None,
+                        "overlap_p": probabilities["restates"]["yes"], "relation": probabilities["relation"]})
+    return Ok(entries)
+
+
+def cmd_crosscheck(args) -> Result[Any, ClientError]:
+    path_error = trusted_install_error(args)
+    if path_error is not None:
+        return Err(path_error)
+    if args.per_request < 1 or args.max_request_bytes < 1:
+        return fail("VALIDATION.INPUT", "--per-request and --max-request-bytes must be positive")
+    records = _index_tables(args.index)
+    if isinstance(records, Err):
+        return records
+    selected = crosscheck_selection(args, records.value)
+    if isinstance(selected, Err):
+        return selected
+    a, partners, skipped = selected.value
+    path = args.questions or str(QUESTIONS_DIR / "crosscheck.json")
+    loaded = load_json(path, "crosscheck question template")
+    template = crosscheck_questions(loaded.value, path) if isinstance(loaded, Ok) else loaded
+    if isinstance(template, Err):
+        return template
+    packed = crosscheck_packs(a, partners, template.value, args.per_request, args.max_request_bytes)
+    if isinstance(packed, Err):
+        return packed
+    packs = packed.value
+    jobs = []
+    for i, group in enumerate(packs, 1):
+        body = crosscheck_request(a, group, template.value)
+        candidate = f"pack-{i}"
+        rid = batch_request_id("crosscheck", a["id"], None, candidate, 1)
+        jobs.append(BatchJob(a["id"], None, candidate, 1, rid, body, body["questions"], {}, "directive"))
+    data = {"dry_run": args.dry_run, "pairs": len(partners), "requests": len(jobs), "skipped": skipped}
+    if args.dry_run:
+        return Ok({"success": True, "error": None, "data": {**data, "request_bodies": [job.body for job in jobs]}})
+    fixture = decidr_client.load_answers_fixture(args.answers_file, "'<A>/pack-<n>', 'pack-<n>' or '*'", load_json,
+                                                 validate_envelope=answers_envelope_error)
+    if not fixture["ok"]:
+        return Err(fixture["error"])
+    run_name = args.run_name or stamp()
+    checked = decidr_client.safe_id(run_name, "--run-name")
+    if not checked["ok"]:
+        return Err(checked["error"])
+    if fixture["value"] is None and jobs:
+        checked = decidr_client.remote_preflight(args.repository_root, "The records selected for crosscheck")
+        if not checked["ok"]:
+            return Err(checked["error"])
+    if not jobs:
+        return Ok({"success": True, "error": None, "data": {**data, "entries": [], "model": None, "models": []}})
+    log = open_run_log()
+    if isinstance(log, Err):
+        return log
+    entries, models = [], set()
+    settings = quality_settings(False)
+    import sc_agent
+    try:
+        for job, group in zip(jobs, packs):
+            if fixture["value"] is not None:
+                receipt = decidr_client.fixture_attempt(job, fixture["value"], 1)
+                raw = receipt.get("value")
+            else:
+                receipt = decidr_client.call_result(job.body, model=DEFAULT_MODEL, project=args.project,
+                    general_log=log.value, abort_on=frozenset({"auth"}), timeout_secs=30., repository_root=args.repository_root)
+                raw = {"answers": receipt["value"], "model": receipt.get("model_answered")} if receipt["ok"] else None
+            error = None if receipt["ok"] else missing_project_error(receipt["error"]) or receipt["error"]
+            logged = raw if fixture["value"] is not None else receipt if receipt["ok"] else None
+            line = decidr_client.result_line(job, settings, logged, [], error, False)
+            log_result_line(log.value, line, {"run": run_name, "command": "crosscheck"})
+            if error is not None:
+                if error.code == "CANCELED":
+                    raise KeyboardInterrupt
+                return Err(error)
+            if raw is None:
+                return fail("DECIDR.RESPONSE_INVALID", "crosscheck received no answer object")
+            got = crosscheck_entries(a["id"], group, raw["answers"])
+            if isinstance(got, Err):
+                return got
+            entries.extend(got.value)
+            if isinstance(raw.get("model"), str):
+                models.add(raw["model"])
+    finally:
+        sc_agent.flush(log.value)
+    return Ok({"success": True, "error": None, "data": {**data, "entries": entries,
+                "model": next(iter(models)) if len(models) == 1 else None, "models": sorted(models)}})
 
 
 # --------------------------------------------------------------------------- #
@@ -2351,6 +2627,11 @@ def _doctor_tree_json(scope: DoctorScope, path: str, raw: str, data) -> None:
     if isinstance(data, dict) and "nodes" in data:
         scope.checked.append({"kind": "quality tree", "path": path})
         parsed = parse_quality_tree(raw, path)
+        if isinstance(parsed, Err):
+            scope.issues.append(_error_issue(path, parsed.error))
+    elif isinstance(data, dict) and data.get("schema") == "judge-jev/crosscheck-questions/1":
+        scope.checked.append({"kind": "crosscheck questions", "path": path})
+        parsed = crosscheck_questions(data, path)
         if isinstance(parsed, Err):
             scope.issues.append(_error_issue(path, parsed.error))
     elif isinstance(data, dict) and "questions" in data:
@@ -2576,11 +2857,30 @@ def build_parser() -> argparse.ArgumentParser:
     df.add_argument("--run-name", default="", help="run name carried by every log event; default a UTC timestamp")
     df.add_argument("--repository-root", default=".", help=REPO_ROOT_HELP)
     df.set_defaults(func=cmd_drift)
+    cc = sub.add_parser("crosscheck", help="compare one record against whole records or statements; report overlap and relation probabilities without a class")
+    for kind in ("req", "adr", "nfr"):
+        cc.add_argument(f"--{kind}", metavar="ID", action="append", default=[], help="record A (exactly one id across the three flags)")
+    against = cc.add_mutually_exclusive_group(required=True)
+    against.add_argument("--against", action="append", default=[], metavar="ID|ID.s<index>", help="a whole record B or any one of its statements; repeat for more Bs")
+    against.add_argument("--against-all", action="store_true", help="every record in the index except A")
+    cc.add_argument("--split", action="store_true", help="expand whole REQ/NFR Bs into all statements; ADR Bs stay whole; --against-all skips empty statement lists")
+    cc.add_argument("--index", required=True, help="Raptor import index")
+    cc.add_argument("--questions", default="", help="replace assets/questions/crosscheck.json with this question template")
+    cc.add_argument("--per-request", type=int, default=8, help="maximum Bs per request (default 8)")
+    cc.add_argument("--max-request-bytes", type=int, default=DEFAULT_MAX_REQUEST_BYTES, help="UTF-8 byte cap on each serialized request (default 24000); never truncates text")
+    cc.add_argument("--dry-run", action="store_true", help="print pair/request counts and composed requests; send nothing")
+    cc.add_argument("--answers-file", default="", help="fixture answers keyed '<A>/pack-<n>/r1', '<A>/pack-<n>', 'pack-<n>' or '*'; no network")
+    cc.add_argument("--run-name", default="", help="run name carried by log events; default a UTC timestamp")
+    cc.add_argument("--repository-root", default=".", help=REPO_ROOT_HELP)
+    cc.set_defaults(func=cmd_crosscheck)
     dr = sub.add_parser("doctor", help="check every tree, question set and definitions file of the repository scope; calls nothing, needs no key, writes no log")
     dr.add_argument("paths", nargs="*", metavar="PATH", help="more trees, question sets or definitions files, or folders of them, to check besides the shipped ones and those under .sc/judge-jev/")
     dr.add_argument("--index", default="", help="a Raptor import index: attachments to records it does not hold are warnings; without it that check is skipped and doctor says so")
     dr.add_argument("--repository-root", default=".", help="the repository: its .sc/judge-jev/ holds the trees and definitions, and attachment locations and source paths are relative to it (default .)")
     dr.set_defaults(func=cmd_doctor)
+    for command in (bt, q, cd, df, cc):
+        command.add_argument("--project", default=None, type=lambda value: value or None,
+                             help="project/phase for live calls; otherwise sc-agent resolves SC_PROJECT or its configuration; no default")
     return p
 
 
