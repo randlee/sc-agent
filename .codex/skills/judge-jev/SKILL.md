@@ -2,7 +2,7 @@
 name: judge-jev
 description: Judge whether REQ, NFR and ADR records are well written with TypeSafe's Jev, reading them through Raptor, and fix failing records until they pass without changing what they require. Use when the user asks to check, judge, score, tune or fix requirements, NFRs or ADRs, asks whether a record is testable, vague or well written, or asks to add or test a definition for a record's term. Also use when asked whether a prompt, skill, agent, task template or code meets its REQ, NFR or ADR; that mode is not in this release, and the skill says so. Not for parsing records (Raptor does that) and not for general code review.
 metadata:
-  version: "0.8.0"
+  version: "0.10.0"
 ---
 
 # judge-jev
@@ -29,6 +29,13 @@ uv run -q --no-project --with pyyaml python "<this skill's directory>/scripts/ju
 ```
 
 Run `jev_judge.py` only with `uv run --script "$J"`: its inline metadata supplies its dependencies, and plain `python3` fails with `DEPENDENCY.*`. Shell variables do not persist between tool calls; set `J` (and `RAPTOR`, below) in every shell.
+
+Every live command (`quality`, `batch`, `drift`, [compare-definition](references/definitions.md))
+needs a project. Pass `--project <name>` on the command or export `SC_PROJECT=<name>`.
+Without a flag, sc-agent resolves the project from its environment and configuration;
+judge-jev supplies no default and does not read that configuration. If sc-agent
+refuses with `config.missing_project`, stop: the command exits 2 with `DECIDR.CONFIG`
+and names both ways to set it. `--dry-run` and `--answers-file` need no project.
 
 `allow_remote_judge` in the committed `.sc/judge-jev/settings.yaml` is the user's answer to whether record text may be sent to TypeSafe (Jev). `true`: continue. `false`: live calls are refused with `POLICY.REMOTE_JUDGE_DISABLED`; tell the user and work offline only (`--dry-run`, `validate`, `doctor`). `null`: ask the user once, record the answer with the same command and `set allow_remote_judge true|false`, and commit the file. Never infer consent from run files or other repositories.
 
@@ -61,11 +68,20 @@ Exit 0 with `"issues": 0` means every record imported. Otherwise fix each diagno
 | drift | Does a rewritten REQ, NFR or ADR still require exactly what the original did? | `jev_judge.py drift --old-index <a> --new-index <b> --changed`; `jev_judge.py drift --help`. It points a reviewer at likely drift; it never accepts or rejects a record. Read every record yourself; treat verdicts as leads, and as measurements only when `valid` is true. |
 | compliance | Does a prompt, skill, agent, task template or code meet its REQ, NFR or ADR? | Not in this release: judge-jev has no `check` command yet. Tell the user so and stop. Do not judge it another way. |
 
-## Agent
+## Crosscheck a record against others
+
+Use `crosscheck` to compare one record against whole records or individual
+statements. It reports overlap and directional relation probabilities without
+classifying or editing records. Start with `--dry-run`; per-statement mode is
+more sensitive to restrictions. Read [crosscheck](references/crosscheck.md)
+for selection, packing, fixtures, and the calibration guidance on thresholds.
+
+## Agents
 
 | Agent | Role | Returns |
 | --- | --- | --- |
 | `jev-fix-proposer` | Writes one candidate edit for one weak statement with one named strategy. Launch one per statement and strategy, in parallel, with no shared context. | Fenced JSON: one candidate, or what it needs |
+| `req-author` | Writes one REQ, NFR or ADR record from a PRD clause, or repairs one, with `assets/templates/raptor-<kind>-record.md.j2`; judges it and edits only the part Jev names. Calls Jev itself. One record per agent. | Fenced JSON: `pass` with the document and deciding runs, or `blocked` with one question |
 
 You apply and measure every candidate; a proposer never edits a file or calls Jev. Agents load when a session starts: if `jev-fix-proposer` is not available by name, launch a general-purpose agent whose prompt is the body of `.<harness>/agents/jev-fix-proposer.md` (at the install root) followed by the input object. If no agent can be launched, say so and write the candidates yourself, one per strategy.
 
