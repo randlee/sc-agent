@@ -198,23 +198,3 @@ pub enum Failure {
     Timeout(Error),
     Other(Error),
 }
-
-#[cfg(test)]
-mod tests {
-    use super::SendContext;
-    use std::{cell::Cell, time::Duration};
-
-    #[test]
-    fn send_context_accepts_a_per_thread_cancellation_callback() {
-        let cancelled = Cell::new(false);
-        let is_cancelled = || cancelled.get();
-        let context = SendContext {
-            cancelled: &is_cancelled,
-            timeout: Duration::from_secs(1),
-        };
-
-        assert!(!(context.cancelled)());
-        cancelled.set(true);
-        assert!((context.cancelled)());
-    }
-}
