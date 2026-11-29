@@ -30,11 +30,16 @@ pub struct Cancel {
     changed: Condvar,
 }
 impl Cancel {
-    pub fn cancel(&self) {
-        if let Ok(mut state) = self.state.lock() {
-            *state = true;
-        }
+    fn signal(&self, mut state: MutexGuard<'_, bool>) {
+        *state = true;
         self.changed.notify_all();
+    }
+    pub fn cancel(&self) {
+        if let Ok(state) = self.state.lock() {
+            self.signal(state);
+        } else {
+            self.changed.notify_all();
+        }
     }
     pub fn is_cancelled(&self) -> bool {
         self.state.lock().map_or(true, |state| *state)
@@ -155,6 +160,18 @@ pub struct Configuration {
 fn config_error(failure: ConfigError) -> Error {
     error("config.invalid", failure)
 }
+fn has_environment_source(resolved: &Resolved, path: &str) -> bool {
+    let path = path.split('.').collect::<Vec<_>>();
+    resolved.rows().iter().any(|row| {
+        row.source.kind == SourceKind::Env
+            && row.path.len() >= path.len()
+            && row
+                .path
+                .iter()
+                .zip(&path)
+                .all(|(segment, expected)| segment == expected)
+    })
+}
 fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> Error {
     let rows = resolved
         .rows()
@@ -164,18 +181,15 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
             key == path || key.starts_with(&format!("{path}."))
         })
         .collect::<Vec<_>>();
-    let environment_source = rows.iter().any(|row| row.source.kind == SourceKind::Env);
     let sources = rows
         .into_iter()
         .map(|row| row.source.name)
         .collect::<Vec<_>>()
         .join(", ");
-    let detail = if environment_source {
-        "invalid value".to_owned()
-    } else {
-        failure.to_string()
-    };
-    error("config.invalid", format!("{path} from {sources}: {detail}"))
+    error(
+        "config.invalid",
+        format!("{path} from {sources}: {}", failure.to_string()),
+    )
 }
 pub fn config(
     tool: &str,
@@ -259,7 +273,14 @@ pub fn config(
     for declaration in &schema {
         let path = &declaration.key;
         if let Some(value) = at(&resolved.value, path) {
-            (declaration.validate)(value).map_err(|e| invalid_setting(&resolved, path, e))?;
+            (declaration.validate)(value).map_err(|e| {
+                let detail = if has_environment_source(&resolved, path) {
+                    "invalid value".to_owned()
+                } else {
+                    e.to_string()
+                };
+                invalid_setting(&resolved, path, detail)
+            })?;
         } else if let Some((parent, _)) = path.rsplit_once('.')
             && at(&resolved.value, parent).is_some()
             && provider_named(parent).is_ok_and(|p| p.url.is_empty())
@@ -306,11 +327,18 @@ pub fn config(
         .collect::<BTreeMap<_, _>>();
     let declared = schema
         .iter()
-        .map(|declaration| declaration.key.clone())
-        .collect::<std::collections::BTreeSet<_>>();
+        .map(|declaration| {
+            declaration
+                .key
+                .split('.')
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect::<std::collections::BTreeSet<Vec<String>>>();
     for row in resolved.rows() {
         let path = row.path.join(".");
-        let value = if declared.contains(&path) || path.starts_with("models.") {
+        let model_row = row.path.len() > 1 && row.path.first().is_some_and(|part| part == "models");
+        let value = if declared.contains(&row.path) || model_row {
             row.value
         } else {
             Value::String("redacted".into())
@@ -367,7 +395,12 @@ fn keyring_wait(
     std::thread::spawn(move || {
         let _ = sender.send(reader());
     });
-    match receiver.recv_timeout(timeout) {
+    keyring_result(receiver.recv_timeout(timeout))
+}
+fn keyring_result(
+    received: Result<Result<String, keyring::Error>, RecvTimeoutError>,
+) -> Result<String, KeyringError> {
+    match received {
         Ok(Err(keyring::Error::NoEntry)) => Ok(String::new()),
         Ok(value) => value.map_err(|error| KeyringError::Read(error.to_string())),
         Err(RecvTimeoutError::Timeout) => Err(KeyringError::Timeout),
@@ -421,21 +454,7 @@ mod keyring_timeout_test {
     use super::*;
     #[test]
     fn nonresponding_reader_is_a_typed_timeout() -> Result<(), Box<dyn std::error::Error>> {
-        let (release, wait) = std::sync::mpsc::channel::<()>();
-        let (sender, receiver) = std::sync::mpsc::sync_channel(1);
-        std::thread::spawn(move || {
-            let value = keyring_wait(
-                move || {
-                    let _ = wait.recv();
-                    Ok("unused".into())
-                },
-                Duration::ZERO,
-            );
-            let _ = sender.send(value);
-        });
-        let received = receiver.recv_timeout(Duration::from_secs(10));
-        let _ = release.send(());
-        let value = received.map_err(|e| format!("keyring timeout test did not finish: {e}"))?;
+        let value = keyring_result(Err(RecvTimeoutError::Timeout));
         let result = key(
             "TYPESAFE_API_KEY",
             &[],
@@ -478,15 +497,39 @@ mod keyring_timeout_test {
     }
 
     #[test]
-    fn reader_failure_keeps_read_error() -> Result<(), Box<dyn std::error::Error>> {
+    fn keyring_wait_zero_timeout_does_not_wait_for_reader() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let (release, reader_gate) = std::sync::mpsc::channel();
+        let watchdog_release = release.clone();
+        let (done, watchdog_done) = std::sync::mpsc::channel();
+        let watchdog = std::thread::spawn(move || {
+            if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
+                let _ = watchdog_release.send(());
+                true
+            } else {
+                false
+            }
+        });
         let value = keyring_wait(
-            || {
-                Err(keyring::Error::PlatformFailure(Box::new(
-                    std::io::Error::other("controlled refusal"),
-                )))
+            move || {
+                let _ = reader_gate.recv();
+                Ok("released".into())
             },
-            Duration::from_secs(30),
+            Duration::ZERO,
         );
+        let _ = release.send(());
+        let _ = done.send(());
+        let fired = watchdog.join().map_err(|_| "keyring watchdog panicked")?;
+        assert!(!fired, "keyring watchdog fired");
+        assert!(matches!(value, Err(KeyringError::Timeout)), "{value:?}");
+        Ok(())
+    }
+
+    #[test]
+    fn reader_failure_keeps_read_error() -> Result<(), Box<dyn std::error::Error>> {
+        let value = keyring_result(Ok(Err(keyring::Error::PlatformFailure(Box::new(
+            std::io::Error::other("controlled refusal"),
+        )))));
         let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
             Err(match &value {
                 Err(KeyringError::Read(message)) => KeyringError::Read(message.clone()),
@@ -516,8 +559,8 @@ mod keyring_timeout_test {
     #[test]
     fn missing_key_names_environment_dotenv_and_keyring() -> Result<(), Box<dyn std::error::Error>>
     {
-        let value = keyring_wait(|| Err(keyring::Error::NoEntry), Duration::from_secs(30))
-            .map_err(|e| format!("{e:?}"))?;
+        let value =
+            keyring_result(Ok(Err(keyring::Error::NoEntry))).map_err(|e| format!("{e:?}"))?;
         assert!(value.is_empty());
         let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
             Ok(value.clone())
@@ -550,7 +593,7 @@ mod keyring_timeout_test {
             keyring::Error::PlatformFailure(Box::new(std::io::Error::other("missing service"))),
         ];
         for cause in errors {
-            let detail = match keyring_wait(move || Err(cause), Duration::from_secs(30)) {
+            let detail = match keyring_result(Ok(Err(cause))) {
                 Err(KeyringError::Read(detail)) => detail,
                 other => return Err(format!("keyring error lost: {other:?}").into()),
             };
@@ -1229,14 +1272,17 @@ impl Run {
                 model,
                 key,
             } = self.resolve()?;
-            let base = match options.settings.get::<Option<Runner>>(provider.name)? {
-                _ if !provider.url.is_empty() => provider.url.into(),
-                Some(runner) => format!("http://{}:{}/v1", runner.host, runner.port),
-                None => {
-                    return Err(missing_setting(
-                        &options.settings.tool,
-                        &format!("{}.host", provider.name),
-                    ));
+            let base = if !provider.url.is_empty() {
+                provider.url.into()
+            } else {
+                match options.settings.get::<Option<Runner>>(provider.name)? {
+                    Some(runner) => format!("http://{}:{}/v1", runner.host, runner.port),
+                    None => {
+                        return Err(missing_setting(
+                            &options.settings.tool,
+                            &format!("{}.host", provider.name),
+                        ));
+                    }
                 }
             };
             let route = Route {
@@ -1530,6 +1576,39 @@ pub mod route_tests {
         assert_eq!(selected.provider.name, "openrouter");
         assert_eq!(selected.model, "anthropic/claude-haiku-5.5");
         assert_eq!(selected.key.as_deref(), Some("test-secret"));
+
+        let marker = "R3_3_FAKE_TYPESAFE_VALUE";
+        let environment = vec![
+            ("TYPESAFE_API_KEY".into(), "test-secret".into()),
+            ("DECIDR_TYPESAFE".into(), marker.into()),
+        ];
+        let configured = super::config(
+            "decidr",
+            None,
+            Some(&root.0),
+            &environment,
+            Some("phase-b"),
+            &[],
+        )?;
+        assert_eq!(configured.config.values["typesafe"], marker);
+        let mut options = test_support::options(&root, "http://api.example.test/v1");
+        options.model = "jev".into();
+        options.environment = environment;
+        options.settings = configured.config;
+        let run = test_support::run(options, &logger)?;
+        assert_eq!(run.resolve()?.provider.name, "typesafe");
+        let returned = serde_json::to_string(&super::report(&logger, run.send(&request())))?;
+        assert!(
+            returned.contains("http.key_on_plain_http"),
+            "unexpected response: {returned}"
+        );
+        assert!(
+            !returned.contains(marker),
+            "send result leaked value: {returned}"
+        );
+        logger.flush()?;
+        let log = std::fs::read_to_string(root.0.join("logs/rust-test.log.jsonl"))?;
+        assert!(!log.contains(marker), "send log leaked value: {log}");
         logger.shutdown()?;
         Ok(())
     }
@@ -1566,6 +1645,7 @@ pub mod route_tests {
         };
         let run = Run::new(args, Some(logger.clone()), Arc::new(Cancel::default()))?;
         assert_eq!(run.options.settings.get::<usize>("workers")?, 2);
+        assert_eq!(run.options.timeout, Duration::from_secs(30));
         let (provider, model) = model_with("jev", &BTreeMap::new())?;
         let sends = Cell::new(0);
         for _ in 0..2 {
@@ -1586,6 +1666,26 @@ pub mod route_tests {
                 Some(Duration::from_secs(30))
             );
         }
+        let tool = format!("m26-config-test-{}", std::process::id());
+        std::fs::write(
+            root.0.join(format!("{tool}.json")),
+            r#"{"model":"haiku","timeout_secs":37.0}"#,
+        )?;
+        let configured_run = Run::new(
+            RunArgs {
+                tool,
+                project: Some("test".into()),
+                agent_role: "test".into(),
+                config_dir: Some(root.0.clone()),
+                model: None,
+                timeout_secs: None,
+                ..Default::default()
+            },
+            Some(logger.clone()),
+            Arc::new(Cancel::default()),
+        )?;
+        assert_eq!(configured_run.options.model, "haiku");
+        assert_eq!(configured_run.options.timeout, Duration::from_secs(37));
         let defaults = options(&root, "http://127.0.0.1:1/v1");
         let configured = defaults.settings.get::<usize>("workers")?;
         let next = self::super::Run::from_options(
@@ -1774,41 +1874,45 @@ pub mod route_tests {
     #[test]
     fn cancel_signals_a_waiter_on_the_condition() -> Test {
         let cancel = Arc::new(Cancel::default());
+        let (done, watchdog_done) = std::sync::mpsc::channel();
+        let phase = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+        let watchdog_phase = Arc::clone(&phase);
+        let watchdog = std::thread::spawn(move || {
+            if matches!(
+                watchdog_done.recv_timeout(Duration::from_secs(30)),
+                Err(std::sync::mpsc::RecvTimeoutError::Timeout)
+            ) {
+                use std::io::Write;
+                let _ = writeln!(
+                    std::io::stderr(),
+                    "cancel_signals_a_waiter_on_the_condition watchdog fired; phase={}",
+                    watchdog_phase.load(std::sync::atomic::Ordering::SeqCst)
+                );
+                std::process::abort();
+            }
+        });
         let (ready_tx, ready_rx) = std::sync::mpsc::channel();
-        let (wait_tx, wait_rx) = std::sync::mpsc::channel();
         let waiter = Arc::clone(&cancel);
-        std::thread::spawn(move || {
-            let outcome = (|| -> Result<(), String> {
-                let mut state = waiter.state.lock().map_err(|_| "cancel poisoned")?;
-                ready_tx.send(()).map_err(|e| e.to_string())?;
-                while !*state {
-                    let (next, watchdog) = waiter
-                        .changed
-                        .wait_timeout(state, Duration::from_secs(20))
-                        .map_err(|_| "cancel poisoned")?;
-                    if watchdog.timed_out() {
-                        return Err("cancel() did not signal the waiter".into());
-                    }
-                    state = next;
-                }
-                Ok(())
-            })();
-            let _ = wait_tx.send(outcome);
+        let thread = std::thread::spawn(move || -> Result<(), String> {
+            let state = waiter.state.lock().map_err(|_| "cancel poisoned")?;
+            ready_tx.send(()).map_err(|e| e.to_string())?;
+            let state = waiter
+                .changed
+                .wait_while(state, |state| !*state)
+                .map_err(|_| "cancel poisoned")?;
+            if !*state {
+                return Err("cancel state not published".into());
+            }
+            Ok(())
         });
-        ready_rx
-            .recv_timeout(Duration::from_secs(30))
-            .map_err(|e| format!("waiter did not acquire the lock: {e}"))?;
-        let (cancel_tx, cancel_rx) = std::sync::mpsc::channel();
-        std::thread::spawn(move || {
-            cancel.cancel();
-            let _ = cancel_tx.send(());
-        });
-        cancel_rx
-            .recv_timeout(Duration::from_secs(30))
-            .map_err(|e| format!("canceller did not finish: {e}"))?;
-        wait_rx
-            .recv_timeout(Duration::from_secs(30))
-            .map_err(|e| format!("waiter did not finish: {e}"))??;
+        ready_rx.recv()?;
+        phase.store(1, std::sync::atomic::Ordering::SeqCst);
+        cancel.cancel();
+        phase.store(2, std::sync::atomic::Ordering::SeqCst);
+        thread.join().map_err(|_| "waiter panicked")??;
+        let _ = done.send(());
+        watchdog.join().map_err(|_| "watchdog panicked")?;
+        assert!(cancel.is_cancelled());
         Ok(())
     }
 

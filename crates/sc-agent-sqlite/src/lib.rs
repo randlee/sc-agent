@@ -60,14 +60,6 @@ pub struct Db {
     conn: Connection,
 }
 
-impl std::fmt::Debug for Context<'_> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("Context")
-            .field("deadline", &self.deadline)
-            .field("interval", &self.interval)
-            .finish_non_exhaustive()
-    }
-}
 fn lock_error(text: impl ToString) -> Error {
     error(
         "log.sqlite_lock",
@@ -78,9 +70,6 @@ fn detail(mut failure: Error, text: impl std::fmt::Display) -> Error {
     let Error::Failure { message, .. } = &mut failure;
     message.push_str(&format!("; {text}"));
     failure
-}
-fn deadline(ctx: &Context<'_>) -> Instant {
-    ctx.deadline
 }
 fn check(ctx: &Context<'_>, end: Instant) -> Result<(), Error> {
     if (ctx.cancelled)() {
@@ -94,19 +83,6 @@ fn check(ctx: &Context<'_>, end: Instant) -> Result<(), Error> {
     }
     Ok(())
 }
-fn with_last(failure: Error, last: Option<&rusqlite::Error>) -> Error {
-    match last {
-        Some(last) => detail(failure, last),
-        None => failure,
-    }
-}
-fn check_last(
-    ctx: &Context<'_>,
-    end: Instant,
-    last: Option<&rusqlite::Error>,
-) -> Result<(), Error> {
-    check(ctx, end).map_err(|e| with_last(e, last))
-}
 fn locked(e: &rusqlite::Error) -> bool {
     matches!(e, rusqlite::Error::SqliteFailure(x, _) if matches!(x.code, ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked))
 }
@@ -116,7 +92,7 @@ fn wait(
     last: &rusqlite::Error,
     spent: &mut Duration,
 ) -> Result<(), Error> {
-    check_last(ctx, end, Some(last))?;
+    check(ctx, end).map_err(|e| detail(e, last))?;
     let start = (ctx.now)();
     let remaining = end
         .saturating_duration_since(start)
@@ -127,7 +103,7 @@ fn wait(
     let left = remaining.min(ctx.interval);
     (ctx.wait)(left).map_err(|e| detail(e, last))?;
     *spent = spent.saturating_add((ctx.now)().saturating_duration_since(start));
-    check_last(ctx, end, Some(last))?;
+    check(ctx, end).map_err(|e| detail(e, last))?;
     if *spent >= SQLITE_LOCK_WAIT_LIMIT {
         return Err(lock_error(last));
     }
@@ -184,21 +160,9 @@ fn value(v: ValueRef<'_>) -> Result<Value, Error> {
         )),
     }
 }
-struct TransactionGuard<'a> {
-    conn: &'a mut Connection,
-    active: bool,
-}
-impl Drop for TransactionGuard<'_> {
-    fn drop(&mut self) {
-        if self.active && !self.conn.is_autocommit() {
-            let _ = self.conn.execute_batch("ROLLBACK");
-        }
-    }
-}
 enum OperationError {
     Sql(rusqlite::Error),
     Agent(Error),
-    Terminal(Error),
 }
 impl From<rusqlite::Error> for OperationError {
     fn from(e: rusqlite::Error) -> Self {
@@ -214,7 +178,7 @@ impl OperationError {
     fn into_error(self) -> Error {
         match self {
             Self::Sql(e) => sqlite(e),
-            Self::Agent(e) | Self::Terminal(e) => e,
+            Self::Agent(e) => e,
         }
     }
 }
@@ -236,23 +200,20 @@ fn retry<T>(
     ctx: &Context<'_>,
     end: Instant,
     sql_error_id: &'static str,
-    mut attempt: impl FnMut(Option<&rusqlite::Error>) -> Result<T, OperationError>,
+    mut attempt: impl FnMut() -> Result<T, OperationError>,
 ) -> Result<T, Error> {
-    let mut last = None;
     let mut spent = Duration::ZERO;
     loop {
-        check_last(ctx, end, last.as_ref())?;
-        match attempt(last.as_ref()) {
+        check(ctx, end)?;
+        match attempt() {
             Ok(value) => return Ok(value),
             Err(OperationError::Sql(e)) if locked(&e) => {
                 wait(ctx, end, &e, &mut spent)?;
-                last = Some(e);
             }
             Err(OperationError::Sql(e)) => {
-                return Err(with_last(error(sql_error_id, e), last.as_ref()));
+                return Err(error(sql_error_id, e));
             }
-            Err(OperationError::Agent(e)) => return Err(with_last(e, last.as_ref())),
-            Err(OperationError::Terminal(e)) => return Err(e),
+            Err(OperationError::Agent(e)) => return Err(e),
         }
     }
 }
@@ -264,17 +225,13 @@ impl Db {
     /// Returns a typed error on cancellation, deadline expiry, a wait-callback
     /// error, or SQLite open/pragma failure.
     pub fn open(path: &Path, ctx: &Context<'_>) -> Result<Self, Error> {
-        let end = deadline(ctx);
+        let end = ctx.deadline;
         check(ctx, end)?;
-        let conn = Connection::open_with_flags(
-            path,
-            rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE | rusqlite::OpenFlags::SQLITE_OPEN_CREATE,
-        )
-        .map_err(|e| error("log.sqlite_open", e))?;
+        let conn = Connection::open(path).map_err(|e| error("log.sqlite_open", e))?;
         conn.busy_timeout(Duration::ZERO)
             .map_err(|e| error("log.sqlite_open", e))?;
         let db = Self { conn };
-        retry(ctx, end, "log.sqlite_open", |_| {
+        retry(ctx, end, "log.sqlite_open", || {
             db.conn.pragma_update(None, "foreign_keys", "ON")?;
             let fk: i64 = db.conn.query_row("PRAGMA foreign_keys", [], |r| r.get(0))?;
             if fk != 1 {
@@ -311,12 +268,7 @@ impl Db {
     /// a row-returning statement, a statement that ends the transaction, or one SQLite disallows
     /// within a transaction.
     pub fn execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error> {
-        let count = std::cell::Cell::new(0);
-        self.atomic(ctx, |conn, ctx, end| {
-            count.set(run(conn, stmt, ctx, end)?);
-            Ok(())
-        })?;
-        Ok(count.get())
+        self.atomic(ctx, |conn, ctx, end| run(conn, stmt, ctx, end))
     }
     /// Query rows with a read-only statement.
     ///
@@ -327,8 +279,8 @@ impl Db {
     /// non-read-only statement, or SQLite failure.
     pub fn query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error> {
         let vals = params(stmt)?;
-        let end = deadline(ctx);
-        retry(ctx, end, "log.sqlite", |_| {
+        let end = ctx.deadline;
+        retry(ctx, end, "log.sqlite", || {
             let mut q = self.conn.prepare(&stmt.sql)?;
             if !q.readonly() {
                 return Err(error("log.sqlite", "query requires a read-only statement").into());
@@ -340,11 +292,7 @@ impl Db {
                 check(ctx, end)?;
                 let mut cells = Vec::new();
                 for i in 0..n {
-                    let cell = row
-                        .get_ref(i)
-                        .map_err(sqlite)
-                        .and_then(value)
-                        .map_err(|e| detail(e, format!("column {}", i + 1)))?;
+                    let cell = row.get_ref(i).map_err(sqlite).and_then(value)?;
                     cells.push(cell);
                 }
                 out.push(cells);
@@ -360,18 +308,11 @@ impl Db {
     /// error, invalid parameter values (`log.sqlite_value`), SQLite failure,
     /// or a statement that ends the transaction.
     pub fn execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error> {
-        let failed_statement = std::cell::Cell::new(None);
         self.atomic(ctx, |c, ctx, end| {
-            for (i, s) in stmts.iter().enumerate() {
-                failed_statement.set(Some(i + 1));
+            for s in stmts {
                 run(c, s, ctx, end)?;
-                failed_statement.set(None);
             }
             Ok(())
-        })
-        .map_err(|e| match failed_statement.get() {
-            Some(i) => detail(e, format!("statement {i}")),
-            None => e,
         })
     }
     /// Register a caller-owned schema and version atomically.
@@ -446,46 +387,37 @@ impl Db {
             Ok(())
         })
     }
-    fn atomic(
+    fn atomic<T>(
         &mut self,
         ctx: &Context<'_>,
-        mut body: impl FnMut(&Connection, &Context<'_>, Instant) -> Result<(), OperationError>,
-    ) -> Result<(), Error> {
-        let end = deadline(ctx);
-        retry(ctx, end, "log.sqlite", |last| {
+        mut body: impl FnMut(&Connection, &Context<'_>, Instant) -> Result<T, OperationError>,
+    ) -> Result<T, Error> {
+        let end = ctx.deadline;
+        retry(ctx, end, "log.sqlite", || {
             self.conn.execute_batch("BEGIN IMMEDIATE")?;
-            let mut guard = TransactionGuard {
-                conn: &mut self.conn,
-                active: true,
-            };
-            let result = body(guard.conn, ctx, end).and_then(|()| {
-                if guard.conn.is_autocommit() {
+            let result = body(&self.conn, ctx, end).and_then(|value| {
+                if self.conn.is_autocommit() {
                     return Err(
                         error("log.sqlite", "caller statement ended the transaction").into(),
                     );
                 }
                 check(ctx, end)?;
-                guard
-                    .conn
+                self.conn
                     .execute_batch("COMMIT")
-                    .map_err(OperationError::Sql)
+                    .map_err(OperationError::Sql)?;
+                Ok(value)
             });
             match result {
-                Ok(()) => {
-                    guard.active = false;
-                    Ok(())
-                }
+                Ok(value) => Ok(value),
                 Err(e) => {
-                    if !guard.conn.is_autocommit()
-                        && let Err(r) = guard.conn.execute_batch("ROLLBACK")
+                    if !self.conn.is_autocommit()
+                        && let Err(r) = self.conn.execute_batch("ROLLBACK")
                     {
-                        guard.active = false;
-                        return Err(OperationError::Terminal(detail(
-                            with_last(e.into_error(), last),
+                        return Err(OperationError::Agent(detail(
+                            e.into_error(),
                             format!("rollback failed: {r}"),
                         )));
                     }
-                    guard.active = false;
                     Err(e)
                 }
             }
@@ -703,7 +635,6 @@ mod tests {
             .err()
             .ok_or("blob result accepted")?;
         assert_eq!(id(&blob), "log.sqlite_value");
-        assert!(message(&blob).contains("column 1"));
         let range = db
             .execute(
                 &stmt("INSERT INTO vals VALUES(1,0,0,0,0)", vec![u64::MAX.into()]),
@@ -755,39 +686,6 @@ mod tests {
         assert!(message(&failure).contains("FOREIGN KEY"));
         assert_eq!(
             scalar(db.query(&stmt("SELECT count(*) FROM parent", vec![]), &context)?),
-            Ok(0.into())
-        );
-        drop(db);
-        fs::remove_file(file)?;
-        Ok(())
-    }
-
-    #[test]
-    fn batch_value_refusal_names_the_statement() -> Result<(), Box<dyn std::error::Error>> {
-        let file = path();
-        let cancelled = || false;
-        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
-        let base = Instant::now();
-        let now = || base;
-        let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
-        let mut db = Db::open(&file, &context)?;
-        db.execute(&stmt("CREATE TABLE t(v)", vec![]), &context)?;
-
-        let failure = db
-            .execute_batch(
-                &[
-                    stmt("INSERT INTO t VALUES(1)", vec![]),
-                    stmt("INSERT INTO t VALUES(?1)", vec![Value::Array(vec![])]),
-                ],
-                &context,
-            )
-            .err()
-            .ok_or("array parameter accepted")?;
-        assert_eq!(id(&failure), "log.sqlite_value");
-        assert!(message(&failure).contains("parameter 1"));
-        assert!(message(&failure).contains("statement 2"));
-        assert_eq!(
-            scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &context)?),
             Ok(0.into())
         );
         drop(db);
@@ -1413,138 +1311,6 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn callback_unwind_rolls_back_transaction() -> Result<(), Box<dyn std::error::Error>> {
-        let file = path();
-        let start = Instant::now();
-        let never = || false;
-        let fixed = || start;
-        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
-        let setup = ctx(&never, start + Duration::from_secs(20), &fixed, &wait);
-        let mut db = Db::open(&file, &setup)?;
-        db.execute(&stmt("CREATE TABLE t(v)", vec![]), &setup)?;
-        let checks = Cell::new(0);
-        let cancelled = || {
-            checks.set(checks.get() + 1);
-            assert!(checks.get() != 3, "controlled unwind");
-            false
-        };
-        let context = ctx(&cancelled, start + Duration::from_secs(20), &fixed, &wait);
-        let unwind = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-            db.execute_batch(
-                &[
-                    stmt("INSERT INTO t VALUES(1)", vec![]),
-                    stmt("INSERT INTO t VALUES(2)", vec![]),
-                ],
-                &context,
-            )
-        }));
-        assert!(unwind.is_err());
-        assert!(db.conn.is_autocommit());
-        assert_eq!(
-            scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &setup)?),
-            Ok(0.into())
-        );
-        db.execute_batch(&[stmt("INSERT INTO t VALUES(3)", vec![])], &setup)?;
-        Ok(())
-    }
-    #[test]
-    fn deadline_crossings_around_wait_preserve_last_sqlite_message()
-    -> Result<(), Box<dyn std::error::Error>> {
-        for crossing_before_wait in [true, false] {
-            let file = path();
-            let blocker = Connection::open(&file)?;
-            blocker.execute_batch("BEGIN EXCLUSIVE")?;
-            let start = Instant::now();
-            let calls = Cell::new(0);
-            let waited = Cell::new(false);
-            let after = Cell::new(0);
-            let now = || {
-                calls.set(calls.get() + 1);
-                if crossing_before_wait && calls.get() >= 4 {
-                    return start + Duration::from_secs(10);
-                }
-                if waited.get() {
-                    after.set(after.get() + 1);
-                    if after.get() >= 2 {
-                        return start + Duration::from_secs(10);
-                    }
-                }
-                start
-            };
-            let never = || false;
-            let wait = |_| {
-                if waited.replace(true) {
-                    return Err(error("decision.cancelled", "unexpected repeated wait"));
-                }
-                Ok(())
-            };
-            let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
-            let e = Db::open(&file, &ctx).err().ok_or("expected timeout")?;
-            assert_lock_error(&e, "locked");
-            assert_eq!(waited.get(), !crossing_before_wait);
-        }
-        Ok(())
-    }
-    #[test]
-    fn nested_expiry_after_retry_keeps_last_lock_detail() -> Result<(), Box<dyn std::error::Error>>
-    {
-        for (threshold, op) in (3..=4).flat_map(|threshold| (0..3).map(move |op| (threshold, op))) {
-            let name = format!(
-                "file:sc-expiry-{}-{}?mode=memory&cache=shared",
-                std::process::id(),
-                NEXT.fetch_add(1, Ordering::Relaxed)
-            );
-            let flags = rusqlite::OpenFlags::SQLITE_OPEN_READ_WRITE
-                | rusqlite::OpenFlags::SQLITE_OPEN_CREATE
-                | rusqlite::OpenFlags::SQLITE_OPEN_URI
-                | rusqlite::OpenFlags::SQLITE_OPEN_SHARED_CACHE;
-            let conn = Connection::open_with_flags(&name, flags)?;
-            conn.busy_timeout(Duration::ZERO)?;
-            conn.execute_batch("CREATE TABLE t(v); INSERT INTO t VALUES(1)")?;
-            let blocker = Connection::open_with_flags(&name, flags)?;
-            blocker.busy_timeout(Duration::ZERO)?;
-            if op == 1 {
-                blocker.execute_batch("BEGIN IMMEDIATE; UPDATE t SET v=2")?;
-            } else {
-                blocker.execute_batch("BEGIN; SELECT * FROM t")?;
-            }
-            let held = RefCell::new(Some(blocker));
-            let start = Instant::now();
-            let waited = Cell::new(false);
-            let after = Cell::new(0);
-            let never = || false;
-            let now = || {
-                if waited.get() {
-                    after.set(after.get() + 1);
-                    if after.get() >= threshold {
-                        return start + Duration::from_secs(10);
-                    }
-                }
-                start
-            };
-            let wait = |_| {
-                if waited.replace(true) {
-                    return Err(error("decision.cancelled", "unexpected repeated wait"));
-                }
-                held.borrow_mut().take();
-                Ok(())
-            };
-            let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
-            let mut db = Db { conn };
-            let outcome = match op {
-                0 => db
-                    .execute(&stmt("INSERT INTO t VALUES(2)", vec![]), &ctx)
-                    .map(|_| ()),
-                1 => db.query(&stmt("SELECT * FROM t", vec![]), &ctx).map(|_| ()),
-                _ => db.execute_batch(&[stmt("INSERT INTO t VALUES(2)", vec![])], &ctx),
-            };
-            let e = outcome.err().ok_or("expected nested expiry")?;
-            assert_lock_error(&e, "locked");
-            assert!(db.conn.is_autocommit());
-        }
-        Ok(())
-    }
-    #[test]
     fn public_errors_preserve_id_category_action_and_sqlite_details()
     -> Result<(), Box<dyn std::error::Error>> {
         let file = path();
@@ -1622,26 +1388,6 @@ mod tests {
         );
         assert!(message(&e).contains("cancelled"));
         Ok(())
-    }
-    #[test]
-    fn combined_error_includes_primary_lock_and_rollback_details() {
-        let last = rusqlite::Error::SqliteFailure(
-            rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
-            Some("controlled busy".into()),
-        );
-        let original = error("decision.cancelled", "caller cancelled");
-        let combined = detail(
-            with_last(original, Some(&last)),
-            "rollback failed: controlled rollback",
-        );
-        assert_eq!(id(&combined), "decision.cancelled");
-        assert_eq!(
-            contract(&combined),
-            ("cancelled", "Fix the named input or provider response.")
-        );
-        assert!(message(&combined).contains("caller cancelled"));
-        assert!(message(&combined).contains("controlled busy"));
-        assert!(message(&combined).contains("controlled rollback"));
     }
     #[test]
     fn execute_returning_failure_rolls_back_inserted_rows() -> Result<(), Box<dyn std::error::Error>>

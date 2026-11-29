@@ -491,14 +491,36 @@ fn req_sag_0702_two_workers_reach_controlled_keyring_before_either_is_released()
     let mut opts = options(&root, &stub.url);
     opts.environment.clear();
     opts.settings.values["workers"] = json!(2);
+    enum Event {
+        Arrived(std::thread::ThreadId),
+        Done,
+    }
     let (arrivals, arrived) = mpsc::channel();
+    let completion = arrivals.clone();
+    let (finished, watchdog_done) = mpsc::channel();
+    let phase = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let watchdog_phase = phase.clone();
+    let watchdog = std::thread::spawn(move || {
+        if matches!(
+            watchdog_done.recv_timeout(Duration::from_secs(30)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ) {
+            use std::io::Write;
+            let _ = writeln!(
+                std::io::stderr(),
+                "two_workers_reach_controlled_keyring watchdog fired; phase={}",
+                watchdog_phase.load(std::sync::atomic::Ordering::SeqCst)
+            );
+            std::process::abort();
+        }
+    });
     let (release, permits) = mpsc::channel();
     let permits = Mutex::new(permits);
     let permit_error = std::sync::Arc::new(Mutex::new(None));
     let recorded_error = permit_error.clone();
     let keys = move |_: &str| {
         arrivals
-            .send(std::thread::current().id())
+            .send(Event::Arrived(std::thread::current().id()))
             .map_err(|e| e.to_string())?;
         if let Err(error) = permits.lock().map_err(|e| e.to_string())?.recv() {
             *recorded_error.lock().map_err(|e| e.to_string())? =
@@ -509,15 +531,29 @@ fn req_sag_0702_two_workers_reach_controlled_keyring_before_either_is_released()
     };
     let (result, workers) = std::thread::scope(
         |scope| -> Result<_, Box<dyn std::error::Error + Send + Sync>> {
-            let work = scope.spawn(|| {
-                let mut run = run(opts.clone(), &logger)?;
-
-                run.keyring = Box::new(keys);
-                run.send_batch(&vec![request(); 2], &|_, _| {})
+            let logger = &logger;
+            let work = scope.spawn(move || {
+                let result = (|| {
+                    let mut run = run(opts.clone(), logger)?;
+                    run.keyring = Box::new(keys);
+                    run.send_batch(&vec![request(); 2], &|_, _| {})
+                })();
+                let _ = completion.send(Event::Done);
+                result
             });
-            let workers = (0..2)
-                .map(|_| arrived.recv_timeout(Duration::from_secs(5)))
-                .collect::<Result<Vec<_>, _>>();
+            let workers = (|| -> Result<Vec<_>, Box<dyn std::error::Error + Send + Sync>> {
+                let mut workers = Vec::new();
+                for _ in 0..2 {
+                    match arrived.recv()? {
+                        Event::Arrived(id) => workers.push(id),
+                        Event::Done => {
+                            return Err("batch finished before both workers arrived".into());
+                        }
+                    }
+                }
+                Ok(workers)
+            })();
+            phase.store(1, std::sync::atomic::Ordering::SeqCst);
             if workers.is_ok() {
                 for _ in 0..2 {
                     release.send(())?;
@@ -525,6 +561,8 @@ fn req_sag_0702_two_workers_reach_controlled_keyring_before_either_is_released()
             }
             drop(release);
             let result = work.join().map_err(|_| "batch panicked")??;
+            let _ = finished.send(());
+            watchdog.join().map_err(|_| "watchdog panicked")?;
             Ok((result, workers))
         },
     )?;
@@ -532,11 +570,7 @@ fn req_sag_0702_two_workers_reach_controlled_keyring_before_either_is_released()
         .lock()
         .map(|value| value.clone())
         .map_err(|_| "keyring permit error recorder poisoned")?;
-    let workers = workers.map_err(|error| {
-        std::io::Error::other(format!(
-            "worker arrival deadline expired: {error}; permit_error={permit_error:?}; batch={result:?}"
-        ))
-    })?;
+    let workers = workers?;
     assert_eq!(permit_error, None, "keyring permit failed");
     assert_ne!(workers.first(), workers.last());
     assert_eq!(result.as_array().ok_or("missing batch results")?.len(), 2);

@@ -142,45 +142,76 @@ fn simultaneous_followers_wait_for_one_deadline_without_serializing() -> Test {
     opts.settings.values["max_sends"] = json!(1);
     let mut client = run(opts, &logger)?;
     assert!(client.send(&request()).is_err());
+    let (finished, watchdog_done) = mpsc::channel();
+    let phase = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let watchdog_phase = phase.clone();
+    let watchdog = std::thread::spawn(move || {
+        if matches!(
+            watchdog_done.recv_timeout(Duration::from_secs(30)),
+            Err(mpsc::RecvTimeoutError::Timeout)
+        ) {
+            use std::io::Write;
+            let _ = writeln!(
+                std::io::stderr(),
+                "simultaneous_followers_wait_for_one_deadline_without_serializing watchdog fired; phase={}",
+                watchdog_phase.load(std::sync::atomic::Ordering::SeqCst)
+            );
+            std::process::abort();
+        }
+    });
     let released = Arc::new((Mutex::new(false), Condvar::new()));
     let release = released.clone();
-    let (entered, observed) = mpsc::channel();
-    client.wait = Box::new(move |delay| {
+    enum Event {
+        Entered,
+        Done,
+    }
+    let (events, observed) = mpsc::channel();
+    let entered = events.clone();
+    client.wait = Box::new(move |_| {
         entered
-            .send(delay)
+            .send(Event::Entered)
             .map_err(|e| sc_agent_types::error("http.network", e))?;
         let (lock, ready) = &*release;
         let guard = lock
             .lock()
             .map_err(|e| sc_agent_types::error("http.network", e))?;
-        let (guard, _) = ready
-            .wait_timeout_while(guard, Duration::from_secs(10), |released| !*released)
+        let _guard = ready
+            .wait_while(guard, |released| !*released)
             .map_err(|e| sc_agent_types::error("http.network", e))?;
-        if !*guard {
-            return Err(sc_agent_types::error(
-                "http.network",
-                "test holdoff was not released",
-            ));
-        }
         Ok(())
     });
     let client = Arc::new(client);
     let workers = (0..2)
         .map(|_| {
             let client = client.clone();
-            std::thread::spawn(move || client.send(&request()))
+            let events = events.clone();
+            std::thread::spawn(move || {
+                let result = client.send(&request());
+                let _ = events.send(Event::Done);
+                result
+            })
         })
         .collect::<Vec<_>>();
-    let entered = [
-        observed.recv_timeout(Duration::from_secs(10)),
-        observed.recv_timeout(Duration::from_secs(10)),
-    ];
+    drop(client);
+    drop(events);
+    let arrivals = (|| -> Result<(), Box<dyn std::error::Error + Send + Sync>> {
+        for _ in 0..2 {
+            match observed.recv()? {
+                Event::Entered => {}
+                Event::Done => return Err("worker finished before both entered".into()),
+            }
+        }
+        Ok(())
+    })();
     *released.0.lock().map_err(|_| "release flag poisoned")? = true;
     released.1.notify_all();
+    phase.store(1, std::sync::atomic::Ordering::SeqCst);
     for worker in workers {
         worker.join().map_err(|_| "send worker panicked")??;
     }
-    assert_eq!(entered.into_iter().collect::<Result<Vec<_>, _>>()?.len(), 2);
+    let _ = finished.send(());
+    watchdog.join().map_err(|_| "watchdog panicked")?;
+    arrivals?;
     assert_eq!(stub.finish()?.len(), 3);
     logger.shutdown()?;
     Ok(())

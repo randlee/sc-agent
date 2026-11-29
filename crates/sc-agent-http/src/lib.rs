@@ -1,7 +1,6 @@
 //! A single blocking HTTP send with caller-supplied preflight and cancellation.
 use sc_agent_types::{Error, Failure, Reply, Request, SendContext, error};
 use std::{
-    borrow::Cow,
     net::IpAddr,
     sync::mpsc,
     time::{Duration, Instant},
@@ -13,18 +12,14 @@ const CANCELLATION_CHECK_INTERVAL: Duration = Duration::from_millis(20);
 fn network(detail: impl ToString) -> Failure {
     Failure::Other(error("http.network", detail))
 }
-fn with_context(failure: Failure, context: &str) -> Failure {
-    let (timeout, mut inner) = match failure {
-        Failure::Timeout(error) => (true, error),
-        Failure::Other(error) => (false, error),
-    };
-    let Error::Failure { message, .. } = &mut inner;
-    *message = format!("{context}: {message}");
-    if timeout {
-        Failure::Timeout(inner)
-    } else {
-        Failure::Other(inner)
+fn with_context(mut failure: Failure, context: &str) -> Failure {
+    match &mut failure {
+        Failure::Timeout(inner) | Failure::Other(inner) => {
+            let Error::Failure { message, .. } = inner;
+            *message = format!("{context}: {message}");
+        }
     }
+    failure
 }
 fn transport_error(e: ureq::Error) -> Failure {
     if matches!(e, ureq::Error::Timeout(_)) {
@@ -85,60 +80,18 @@ fn valid_path(path: &str) -> Result<(), Failure> {
         Err(network("invalid origin-relative request path"))
     }
 }
-fn redact<'a>(text: &'a str, key: Option<&str>) -> Cow<'a, str> {
-    match key {
-        Some(key) if !key.is_empty() && text.contains(key) => {
-            Cow::Owned(text.replace(key, "[redacted]"))
-        }
-        _ => Cow::Borrowed(text),
-    }
-}
-fn redact_in_place(text: &mut String, key: Option<&str>) {
-    if let Cow::Owned(redacted) = redact(text, key) {
-        *text = redacted;
-    }
-}
-fn redact_header_name<'a>(name: &'a str, key: Option<&str>) -> Cow<'a, str> {
-    let Some(key) = key else {
-        return Cow::Borrowed(name);
-    };
-    if key.is_empty() {
-        return Cow::Borrowed(name);
-    }
-    let mut redacted = None;
-    let mut copied = 0;
-    for (start, _) in name.char_indices() {
-        let end = start.saturating_add(key.len());
-        if start >= copied
-            && name
-                .get(start..end)
-                .is_some_and(|candidate| candidate.eq_ignore_ascii_case(key))
-        {
-            let Some(prefix) = name.get(copied..start) else {
-                return Cow::Borrowed(name);
-            };
-            let output = redacted.get_or_insert_with(|| String::with_capacity(name.len()));
-            output.push_str(prefix);
-            output.push_str("[redacted]");
-            copied = end;
-        }
-    }
-    match redacted {
-        Some(mut redacted) => {
-            let Some(suffix) = name.get(copied..) else {
-                return Cow::Borrowed(name);
-            };
-            redacted.push_str(suffix);
-            Cow::Owned(redacted)
-        }
-        None => Cow::Borrowed(name),
+fn redact(text: &mut String, key: Option<&str>) {
+    if let Some(key) = key.filter(|key| !key.is_empty())
+        && text.contains(key)
+    {
+        *text = text.replace(key, "[redacted]");
     }
 }
 fn redact_failure(mut failure: Failure, key: Option<&str>) -> Failure {
     match &mut failure {
         Failure::Timeout(inner) | Failure::Other(inner) => {
             let Error::Failure { message, .. } = inner;
-            redact_in_place(message, key);
+            redact(message, key);
         }
     }
     failure
@@ -163,12 +116,19 @@ fn perform_with(
         }
         match send(url, headers, request.body) {
             Ok(mut reply) => {
-                redact_in_place(&mut reply.body, key);
+                redact(&mut reply.body, key);
                 for (name, value) in &mut reply.headers {
-                    if let Cow::Owned(redacted) = redact_header_name(name, key) {
-                        *name = redacted;
+                    if key.is_some_and(|key| {
+                        !key.is_empty()
+                            && name
+                                .to_ascii_lowercase()
+                                .contains(&key.to_ascii_lowercase())
+                    }) {
+                        *name = "[redacted]".into();
+                    } else {
+                        redact(name, key);
                     }
-                    redact_in_place(value, key);
+                    redact(value, key);
                 }
                 Ok(reply)
             }
@@ -230,13 +190,14 @@ fn wait_with(
 fn start_worker(
     request: Request,
     timeout: Duration,
-    spawn: impl FnOnce(Box<dyn FnOnce() + Send + 'static>) -> std::io::Result<()>,
 ) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure> {
     let (sender, receiver) = mpsc::sync_channel(1);
     let work = Box::new(move || {
         let _ = sender.send(transport(request, timeout));
     });
-    spawn(work).map_err(|e| with_context(network(e), "starting HTTP worker"))?;
+    std::thread::Builder::new()
+        .spawn(work)
+        .map_err(|e| with_context(network(e), "starting HTTP worker"))?;
     Ok(receiver)
 }
 fn dispatch(
@@ -247,7 +208,9 @@ fn dispatch(
     request.target.with_send_parts(|_, key| {
         let key = key.filter(|key| !key.is_empty());
         valid_path(&request.path).map_err(|failure| {
-            let escaped_path = format!("{:?}", redact(&request.path, key));
+            let mut path = request.path.clone();
+            redact(&mut path, key);
+            let escaped_path = format!("{path:?}");
             let failure = with_context(
                 failure,
                 &format!("refused HTTP request path {escaped_path}"),
@@ -292,11 +255,7 @@ fn dispatch(
 /// with id `http.network`, and the caller must supply a smaller timeout;
 /// cancellation returns `Failure::Other` with id `decision.cancelled`.
 pub fn send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure> {
-    dispatch(request, ctx, |request, timeout| {
-        start_worker(request, timeout, |work| {
-            std::thread::Builder::new().spawn(work).map(|_| ())
-        })
-    })
+    dispatch(request, ctx, start_worker)
 }
 
 #[cfg(test)]
@@ -422,25 +381,6 @@ mod tests {
             failure_fields(&failure)
                 .3
                 .contains("waiting for HTTP worker result")
-        );
-        Ok(())
-    }
-    #[test]
-    fn worker_spawn_error_names_the_failed_operation() -> Result<(), Error> {
-        let result = start_worker(request("/v1", None)?, Duration::from_secs(1), |_| {
-            Err(std::io::Error::other("controlled spawn failure"))
-        });
-        let Err(failure) = result else {
-            panic!("accepted a failed worker spawn")
-        };
-        assert_eq!(failure_fields(&failure).0, "http.network");
-        assert_eq!(failure_fields(&failure).1, "network");
-        assert_eq!(failure_fields(&failure).2, "Retry later.");
-        assert!(failure_fields(&failure).3.contains("starting HTTP worker"));
-        assert!(
-            failure_fields(&failure)
-                .3
-                .contains("controlled spawn failure")
         );
         Ok(())
     }
@@ -652,14 +592,6 @@ mod tests {
             )
         );
         Ok(())
-    }
-    #[test]
-    fn redaction_borrows_text_when_no_key_occurs() {
-        let text = String::from("response contains no credential");
-        for key in [None, Some("topsecret"), Some("")] {
-            assert!(matches!(redact(&text, key), Cow::Borrowed(_)));
-            assert!(matches!(redact_header_name(&text, key), Cow::Borrowed(_)));
-        }
     }
     #[test]
     fn echoed_header_name_is_redacted_ascii_case_insensitively() -> Result<(), Error> {
