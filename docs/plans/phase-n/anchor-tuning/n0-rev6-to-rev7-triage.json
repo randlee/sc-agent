@@ -331,5 +331,14 @@
     "why": "Coverage/change-report tools scan anchor-runs as authoritative verdicts; these executions lacked required overrides or Jev answers",
     "destination": "anchor-tuning/execution-invalid",
     "bytes_unchanged": true
+  },
+  "doctor_fix": {
+    "anchor_id": "ANC-011",
+    "before_run": "plan-20261129T222223Z-agt-n-0",
+    "action": "add",
+    "sentence": "Section8 is missing a Python doctor callable despite its Rust/CLI doctor operation.",
+    "replacement": "Use supplied rev8 doctor signature and ARCH25 parity table verbatim.",
+    "why": "addressed yes .40 / contradicted yes .50; source confirms CLI Doctor but no Python doctor; non-gating parity_scope=declaration .97.",
+    "authority": "ANC-011, ADR-SAG-0019, REQ-SAG-0016; arch-ai rev8.txt accepts this contract omission."
   }
 }

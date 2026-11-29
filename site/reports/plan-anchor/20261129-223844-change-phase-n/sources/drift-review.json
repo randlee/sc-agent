@@ -1,7 +1,7 @@
 {
   "schema": "plan-anchoring/drift-review/1",
   "reviewed_at": "2026-11-29",
-  "compared": "Planner comparison of fc9ce2ee anchors and exact rev6 gate item with rev7 bead, immutable owner quotes and gate-triage.txt; this is not independent final verification.",
+  "compared": "Planner comparison of fc9ce2ee anchors/exact rev6 gate item with rev8 contract and third full gate225055Z, immutable quotes and gate-triage/rev8 directions; not independent final verification.",
   "not_reviewed": "Future n1..n7 implementations, complete eight-bead coverage, final hardening and independent plan approval.",
   "findings": [
     {
@@ -14,8 +14,21 @@
         "quote": "I expect the python api may allow more flexibility than cli, NOT less."
       },
       "suggested_fix": "Arch-ai supplies the Python doctor signature under the one authoritative sheet; n7 implements it with the shared Rust doctor operation.",
-      "status": "open",
-      "fix_note": ""
+      "status": "fixed",
+      "fix_note": "Rev8 ARCH25 adds Python doctor() and exact models/doctor/send/send_batch parity table. The sheet is present verbatim in n0; the remaining ANC011 native conflict judgment is no .56, not a demonstrated missing doctor signature."
+    },
+    {
+      "id": "N-RESUME-OPEN5",
+      "severity": "material",
+      "location": "future agt-n-7 CLI/Python resume exposure",
+      "what_changed": "No supplied public CLI/Python resume signature exists. Raptor import of41 governing records found none specifies either invocation; ANC029/033 require shared resume behavior. This remains an explicit approval gap rather than invented API.",
+      "authority": {
+        "ref": "ANC-029, ANC-033",
+        "quote": "Refers to sc-llm behavior. \u2014resume on decision session would convert it to llm-session"
+      },
+      "suggested_fix": "Rand settles CLI/Python forms at approval; arch-ai supplies both sides together in the authoritative sheet. Until then plan only the supplied Rust LlmRun::resume and list the exposure gap.",
+      "status": "owner_decision",
+      "fix_note": "Exact related record text and zero-resume search across the Raptor-served record objects sent arch-ai. Per rev8.txt this does not hold n0 or wave2; neither side is invented."
     }
   ],
   "acceptable_choices": [
@@ -48,6 +61,10 @@
     {
       "area": "Scope and authority",
       "note": "No phase-m bead or implementation is edited. Wave2 remains unstarted. Exclusions follow the skill after arch-ai withdrew its own conflicting blanket ban."
+    },
+    {
+      "area": "Third full gate and stop",
+      "note": "225055Z is the third consecutive valid failed full gate:6 underspecified,14 satisfied,6 not_applicable,8 recorded exclusions. Execution/envelope/native equality validate; no passing gate is claimed. Non-gating diagnosis225255Z was gathered before further plan edits; it identifies declaration/implementation scope uncertainty without a firm remaining defect. No more n0 edits are made to force scores."
     }
   ]
 }

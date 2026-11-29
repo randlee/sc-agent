@@ -1,0 +1,56 @@
+{
+  "source": {
+    "raptor_revision": "8ce2be8363318be2f7c2e2b79d1f646399cab2fd",
+    "record_snapshot": "plan/phase-n e311d374",
+    "metadata": {
+      "repository": "urn:raptor:repo:sc-agent",
+      "generated": "2026-11-29T22:50:10.830000+00:00",
+      "files": 41,
+      "records": 41
+    },
+    "import_result": "41 files/41 records/0 issues",
+    "matching_resume_records": []
+  },
+  "finding": "No governing REQ/ADR record fixes how resume is invoked from either CLI or Python. None of the41 Raptor-served records contains resume. ANC029/033 fix the desired ownership/behavior but not a concrete invocation signature. OPEN5 remains for Rand at approval; do not invent either form.",
+  "related_exact_record_text": [
+    {
+      "id": "REQ-SAG-0501",
+      "version": "0.1.0",
+      "exact_sentences": [
+        {
+          "modal": "Must",
+          "text": "`decidr` MUST expose the TypeSafe API as CLI subcommands."
+        },
+        {
+          "modal": "Must",
+          "text": "`decidr` MUST be able to send any request the TypeSafe API accepts."
+        }
+      ]
+    },
+    {
+      "id": "REQ-SAG-0018",
+      "version": "1.8.0",
+      "exact_definition": "Definitions (how the template is built: ADR-SAG-0019 decision 1):\n\n- A consumer is a Python tool that makes Jev decision calls through the sc-decidr wheel; plan-anchor and judge-jev are the first two.\n- The consumer template is `sc_agent/templates/consumer.py.j2`. A consumer module is the Python file a consumer renders from it.\n- The sc-decidr wheel is the Python wheel that ships the `sc_agent` package.\n- Prompt authoring is building the text sent to the model. Result processing is handling the returned results and decision trees. Consumer logic is prompt authoring together with result processing.\n- A decision call is a Run's `send` or `send_batch`.",
+      "why_it_does_not_fix_resume": "Defines decision calls as Run.send/send_batch; no resume CLI or Python invocation."
+    },
+    {
+      "id": "ADR-SAG-0019",
+      "version": "2.0.0",
+      "exact_sentences": "**The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.",
+      "why_it_does_not_fix_resume": "Names public Run.send/send_batch and lower-level operations; no resume method or CLI form."
+    }
+  ],
+  "resume_anchors": [
+    {
+      "id": "ANC-029",
+      "statement": "`--resume` is implemented in `sc-llm`.",
+      "quote": "Refers to sc-llm behavior. \u2014resume on decision session would convert it to llm-session"
+    },
+    {
+      "id": "ANC-033",
+      "statement": "Resuming a decision session with `--resume` continues that session as an LLM session.",
+      "quote": "\u2014resume on decision session would convert it to llm-session"
+    }
+  ],
+  "scope_effect": "n7 carries the supplied LlmRun::resume Rust API only, explicitly reporting the CLI/Python exposure gap, per arch-ai rev8.txt; no extra API or implementation is added by the planner."
+}
