@@ -4,7 +4,9 @@ use sc_agent_config::{
 use sc_agent_log::{log, report, repository};
 use sc_agent_schema::{Answer, DecisionRequest, DecisionResult, LlmRequest};
 use sc_agent_types::{DEFAULT_SYSTEM_PROMPT, Decision, Error, Llm, digest, error, slug};
-use sc_config::{ConfigError, EnvSource, FileSource, Layers, Resolved, Source, ValueSource};
+use sc_config::{
+    ConfigError, EnvSource, FileSource, Layers, Resolved, Source, SourceKind, ValueSource,
+};
 use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use serde_json::{Value, json};
@@ -154,20 +156,26 @@ fn config_error(failure: ConfigError) -> Error {
     error("config.invalid", failure)
 }
 fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> Error {
-    let sources = resolved
+    let rows = resolved
         .rows()
         .into_iter()
         .filter(|row| {
             let key = row.path.join(".");
             key == path || key.starts_with(&format!("{path}."))
         })
+        .collect::<Vec<_>>();
+    let environment_source = rows.iter().any(|row| row.source.kind == SourceKind::Env);
+    let sources = rows
+        .into_iter()
         .map(|row| row.source.name)
         .collect::<Vec<_>>()
         .join(", ");
-    error(
-        "config.invalid",
-        format!("{path} from {sources}: {}", failure.to_string()),
-    )
+    let detail = if environment_source {
+        "invalid value".to_owned()
+    } else {
+        failure.to_string()
+    };
+    error("config.invalid", format!("{path} from {sources}: {detail}"))
 }
 pub fn config(
     tool: &str,

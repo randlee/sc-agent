@@ -545,6 +545,17 @@ fn req_sag_0019_0020_invalid_values_name_their_key_and_source() -> Test {
         assert!(failure.contains("workers"), "{failure}");
         fs::remove_file(file)?;
     }
+    let marker = "R2_5_FAKE_API_KEY_MARKER";
+    let env = vec![("DECIDR_WORKERS".into(), marker.into())];
+    let failure = config("decidr", None, Some(&root.0), &env, None, &[])
+        .err()
+        .ok_or("accepted marker key as workers")?
+        .to_string();
+    assert!(failure.contains("DECIDR_WORKERS"), "{failure}");
+    assert!(
+        !failure.contains(marker),
+        "environment value leaked: {failure}"
+    );
     let file = root.0.join("decidr.json");
     fs::write(&file, json!({"laya":{"host":"localhost"}}).to_string())?;
     let failure = config("decidr", None, Some(&root.0), &[], None, &[])
