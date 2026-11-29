@@ -269,6 +269,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-10`: This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.
 - `agt-m-19`: m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations.
 - `agt-m-16`: m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.
+- `agt-m-18`: m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.
 
 Beads: anchor `agt-43sg`, plan questions `agt-43sg.1`, dev questions `agt-43sg.2`
 
@@ -634,6 +635,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-6`: This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.
 - `agt-m-14`: m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content.
 - `agt-m-17`: m-17 moves general logging and discovery and removes reciprocal grants in boundaries/sc-agent-schema/sc-agent-schema.toml; it changes no file under crates/sc-agent-schema, whose structs, SQL and dependency restrictions belong to m-13/m-20.
+- `agt-m-16`: m-16 implements the SQLite executor and edits only its crate and reciprocal boundary manifests; it changes no file under crates/sc-agent-schema, whose content and dependency restrictions are owned by m-13/m-20.
 
 Beads: anchor `agt-3fwl`, plan questions `agt-3fwl.1`, dev questions `agt-3fwl.2`
 
@@ -844,6 +846,7 @@ Scope: adds or changes which API key is sent with a request to a provider, how a
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-15`: m-15 moves the injected key resolver without changing key lookup or provider selection; m-22 owns changed provider/credential binding and m-25 its send-path integration.
+- `agt-m-18`: m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls.
 
 Beads: anchor `agt-r144`, plan questions `agt-r144.1`, dev questions `None`
 
