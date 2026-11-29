@@ -60,7 +60,7 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
                 Some(_) => return None,
                 None => authority,
             };
-            (!host.is_empty()).then(|| format!("{host}/{path}"))
+            (!host.is_empty() && !path.contains('@')).then(|| format!("{host}/{path}"))
         });
     let name = remote.unwrap_or_else(|| {
         format!(

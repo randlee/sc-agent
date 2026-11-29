@@ -467,14 +467,16 @@ fn req_sag_0004_repository_identity_normalizes_origins_and_local_fallback() -> T
         sc_agent_log::repository_identity(None, "m5", std::path::Path::new("work"))?,
         "local/m5/work"
     );
-    assert_eq!(
-        sc_agent_log::repository_identity(
-            Some("https://alice:pa/ss@github.com/org/repo.git"),
-            "m5",
-            std::path::Path::new("work")
-        )?,
-        "local/m5/work"
-    );
+    for origin in [
+        "https://alice:pa/ss@github.com/org/repo.git",
+        "https://alice:12/ss@github.com/org/repo.git",
+        "https://tokA/tokB@github.com/org/repo.git",
+    ] {
+        assert_eq!(
+            sc_agent_log::repository_identity(Some(origin), "m5", std::path::Path::new("work"))?,
+            "local/m5/work"
+        );
+    }
     assert!(
         sc_agent_log::repository_identity(
             Some("https://host/../escape"),
