@@ -1110,12 +1110,15 @@ mod tests {
             .ok_or("object accepted")?;
         assert_eq!(id(&err), "log.sqlite_value");
         assert!(message(&err).contains("parameter 1"));
+        let nonfinite = value(ValueRef::Real(f64::INFINITY))
+            .err()
+            .ok_or("infinity accepted")?;
+        assert_eq!(id(&nonfinite), "log.sqlite_value");
         assert_eq!(
-            id(&value(ValueRef::Real(f64::INFINITY))
-                .err()
-                .ok_or("infinity accepted")?),
-            "log.sqlite_value"
+            contract(&nonfinite),
+            ("log", "Fix the named input or provider response.")
         );
+        assert_eq!(message(&nonfinite), "non-finite SQLite result");
         Ok(())
     }
     #[test]
