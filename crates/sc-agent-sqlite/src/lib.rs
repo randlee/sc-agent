@@ -328,7 +328,12 @@ impl Db {
                 check(ctx, end)?;
                 let mut cells = Vec::new();
                 for i in 0..n {
-                    cells.push(value(row.get_ref(i)?)?);
+                    let cell = row
+                        .get_ref(i)
+                        .map_err(sqlite)
+                        .and_then(value)
+                        .map_err(|e| detail(e, format!("column {}", i + 1)))?;
+                    cells.push(cell);
                 }
                 out.push(cells);
             }
@@ -343,11 +348,18 @@ impl Db {
     /// error, invalid parameter values (`log.sqlite_value`), SQLite failure,
     /// or a statement that ends the transaction.
     pub fn execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error> {
+        let failed_statement = std::cell::Cell::new(None);
         self.atomic(ctx, |c, ctx, end| {
-            for s in stmts {
+            for (i, s) in stmts.iter().enumerate() {
+                failed_statement.set(Some(i + 1));
                 run(c, s, ctx, end)?;
+                failed_statement.set(None);
             }
             Ok(())
+        })
+        .map_err(|e| match failed_statement.get() {
+            Some(i) => detail(e, format!("statement {i}")),
+            None => e,
         })
     }
     /// Register a caller-owned schema and version atomically.
@@ -628,11 +640,12 @@ mod tests {
             .map_err(|e| id(&e)),
             Err("log.sqlite_value")
         );
-        assert_eq!(
-            db.query(&stmt("SELECT x'01'", vec![]), &context)
-                .map_err(|e| id(&e)),
-            Err("log.sqlite_value")
-        );
+        let blob = db
+            .query(&stmt("SELECT x'01'", vec![]), &context)
+            .err()
+            .ok_or("blob result accepted")?;
+        assert_eq!(id(&blob), "log.sqlite_value");
+        assert!(message(&blob).contains("column 1"));
         let range = db
             .execute(
                 &stmt("INSERT INTO vals VALUES(1,0,0,0,0)", vec![u64::MAX.into()]),
@@ -684,6 +697,39 @@ mod tests {
         assert!(message(&failure).contains("FOREIGN KEY"));
         assert_eq!(
             scalar(db.query(&stmt("SELECT count(*) FROM parent", vec![]), &context)?),
+            Ok(0.into())
+        );
+        drop(db);
+        fs::remove_file(file)?;
+        Ok(())
+    }
+
+    #[test]
+    fn batch_value_refusal_names_the_statement() -> Result<(), Box<dyn std::error::Error>> {
+        let file = path();
+        let cancelled = || false;
+        let wait = |_| Err(fail("decision.cancelled", "unexpected contention"));
+        let base = Instant::now();
+        let now = || base;
+        let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
+        let mut db = Db::open(&file, &context)?;
+        db.execute(&stmt("CREATE TABLE t(v)", vec![]), &context)?;
+
+        let failure = db
+            .execute_batch(
+                &[
+                    stmt("INSERT INTO t VALUES(1)", vec![]),
+                    stmt("INSERT INTO t VALUES(?1)", vec![Value::Array(vec![])]),
+                ],
+                &context,
+            )
+            .err()
+            .ok_or("array parameter accepted")?;
+        assert_eq!(id(&failure), "log.sqlite_value");
+        assert!(message(&failure).contains("parameter 1"));
+        assert!(message(&failure).contains("statement 2"));
+        assert_eq!(
+            scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &context)?),
             Ok(0.into())
         );
         drop(db);
