@@ -2796,6 +2796,13 @@
           "item": "agt-m-16",
           "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T02:12:03+00:00",
+          "event": "excluded",
+          "item": "agt-m-19",
+          "reason": "m-19 changes Cargo manifests, lockfile, boundary and release registration only, with no table/index/migration SQL or table-creating storage code; m-20 owns core SQL in sc-agent-schema and m-16 executes caller-supplied SQL.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2830,6 +2837,10 @@
         {
           "item": "agt-m-16",
           "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+        },
+        {
+          "item": "agt-m-19",
+          "reason": "m-19 changes Cargo manifests, lockfile, boundary and release registration only, with no table/index/migration SQL or table-creating storage code; m-20 owns core SQL in sc-agent-schema and m-16 executes caller-supplied SQL."
         }
       ]
     },
