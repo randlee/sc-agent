@@ -13,6 +13,7 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Five-second cap on each operation deadline (ADR-SAG-0023).
 const SQLITE_LOCK_WAIT_LIMIT: Duration = Duration::from_secs(5);
 
 /// SQL and scalar JSON parameters to bind in order.
