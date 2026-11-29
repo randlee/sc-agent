@@ -1,0 +1,2440 @@
+{
+  "consumer": "ai-lead plan/phase-m PR batch and plan review",
+  "feature": "approved parallel wave-one execution",
+  "observed_defect": "shared manifest ownership and m19->m13 edge serialized independent crate work; log prerequisite lacked SQLite",
+  "retention": "Keep with this plan revision as exact snapshot and gate provenance; supersede on later recut",
+  "base": "e8f66bc8",
+  "includes_pending_owner_commit": "109066f4",
+  "graph": {
+    "sprints": 8,
+    "depth_nodes": 5,
+    "width": 4,
+    "critical_path": [
+      "m-0",
+      "m-13",
+      "m-14",
+      "m-16",
+      "m-17"
+    ]
+  },
+  "changes": [
+    {
+      "id": "agt-m-13",
+      "fields": {
+        "design": "Implementation source: 69ebb1dd. This is a behavior-preserving extraction from the monolithic crates/sc-agent/src/lib.rs, not a split into preparatory modules.\n\nLayer-1 sc-agent-schema is the lowest owner because the baseline answer types and JSON request values are shared by shape validation, adapters and their tests and require no other internal crate.\n\nDelete the moved definitions from legacy lib.rs and use direct sc-agent-schema imports there for schema(), the Decision/Llm traits and the wire implementations. Retarget Answer in config_and_values.rs and LlmRequest in wires.rs. Spell Answer::Score.legend with the existing Prompts alias\u2019s exact underlying BTreeMap<String, String> type in schema; keep the private legacy alias for ask/config without exposing another public API. Keep existing serde attributes, Value aliases and message fields. No new schema or DDL.\n\n## This Sprint Does Not Close\nm-20 owns full Jev types and core SQL. m-14 moves the existing question digest and traits after this extraction; schema() and answer_schema stay together in legacy for m-21\u2019s closed-boundary move and contract changes.\n\nExact baseline source partition:\n- crates/sc-agent/src/lib.rs:950-978 \u2014 Bounds and Answer\n- crates/sc-agent/src/lib.rs:1132-1139 \u2014 DecisionRequest, DecisionResult, LlmRequest\n\nOwn crates/sc-agent-schema/Cargo.toml for this crate\u2019s dependencies. Schema uses only serde/serde_json, with no SQLite dependency or upgrade code (ANC-025). Reuse existing manifest versions/features and locked resolutions.",
+        "metadata": {
+          "adrs": [
+            "ADR-SAG-0004"
+          ],
+          "branch": "sprint/m-13-schema",
+          "closure_type": "boundary",
+          "difficulty": "hard",
+          "layer": 3,
+          "model_class": "",
+          "owned_paths": [
+            "crates/sc-agent-schema/src/lib.rs",
+            "crates/sc-agent/src/lib.rs",
+            "crates/sc-agent/tests/config_and_values.rs",
+            "crates/sc-agent/tests/wires.rs",
+            "crates/sc-agent-schema/Cargo.toml"
+          ],
+          "phase": "m",
+          "pr_target": "sprint/m-0-skeleton",
+          "relation": "must_follow",
+          "release_train": "",
+          "requirements": [
+            "REQ-SAG-0007",
+            "REQ-SAG-0009",
+            "REQ-SAG-0201"
+          ],
+          "sprint": "m-13",
+          "stack": "phase-m",
+          "target_boundary": "sc-agent-schema",
+          "worktree": "../sc-agent-worktrees/sprint/m-13-schema"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-13.group-dev",
+      "fields": {
+        "metadata": {
+          "base": "sprint/m-0-skeleton",
+          "branch": "sprint/m-13-schema",
+          "checked_bead": "agt-m-13.group-dev",
+          "checked_title": "m-13: schema",
+          "difficulty": "hard",
+          "layer": 3,
+          "lint_command": "cargo fmt --check --all && cargo clippy --workspace --all-targets --all-features -- -D warnings",
+          "max_sanity_rounds": 5,
+          "phase": "m",
+          "phase_feature": "phase-m: layered crates and SQLite session log (replaces the rest of j, and k, l)",
+          "policy_path": ".claude/project/quality-policy.md",
+          "pr_target": "sprint/m-0-skeleton",
+          "qa_bead": "agt-m-13.group-qa",
+          "role": "dev",
+          "sanity_bead": "agt-m-13.group-sanity",
+          "sc_compose_graph": {
+            "formula": "sprint-group",
+            "inputs": "sha256:41770b13a7a37e17b665c6b440dff6ab1fe4cbc0649f8e3b8abb51c73433a9b1",
+            "mode": "attach",
+            "node_definition": "sha256:d07758b8370e6dbd2e68930fd47bcc0a8058b19398a15accbbd62fd2be190fea",
+            "parent": "agt-m-13",
+            "ref": "group",
+            "revision": "sha256:fa5ec199c7439bdee8eef5d3cf37c4747619d7eaebbf957aaf5a96fa9a5523e0",
+            "step": "dev",
+            "v": 2
+          },
+          "sprint": "m-13",
+          "sprint_bead": "agt-m-13",
+          "stack": "phase-m",
+          "stack_bead": "agt-phase-m.stack",
+          "worktree": "../sc-agent-worktrees/sprint/m-13-schema"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-m-0.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-m-13",
+          "parent-child"
+        ],
+        [
+          "agt-m-19.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-m-0.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-m-13",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-13.group-qa",
+      "fields": {
+        "metadata": {
+          "base": "sprint/m-0-skeleton",
+          "branch": "sprint/m-13-schema",
+          "checked_bead": "agt-m-13.group-dev",
+          "checked_title": "m-13: schema",
+          "difficulty": "hard",
+          "lint_command": "cargo fmt --check --all && cargo clippy --workspace --all-targets --all-features -- -D warnings",
+          "max_sanity_rounds": 5,
+          "phase": "m",
+          "phase_feature": "phase-m: layered crates and SQLite session log (replaces the rest of j, and k, l)",
+          "policy_path": ".claude/project/quality-policy.md",
+          "pr_target": "sprint/m-0-skeleton",
+          "qa_bead": "agt-m-13.group-qa",
+          "reviewers_round1": [
+            "req-qa",
+            "arch-qa",
+            "extensibility-qa",
+            "ruthless-boundary-qa",
+            "rust-qa-agent",
+            "rust-best-practices-agent",
+            "rust-service-hardening-agent"
+          ],
+          "role": "qa",
+          "round": 1,
+          "sanity_bead": "agt-m-13.group-sanity",
+          "sc_compose_graph": {
+            "formula": "sprint-group",
+            "inputs": "sha256:41770b13a7a37e17b665c6b440dff6ab1fe4cbc0649f8e3b8abb51c73433a9b1",
+            "mode": "attach",
+            "node_definition": "sha256:3eca6c9e1df51df9bc9301e997f8066cea902d7eaaf059675294d2ba2266c99d",
+            "parent": "agt-m-13",
+            "ref": "group",
+            "revision": "sha256:fa5ec199c7439bdee8eef5d3cf37c4747619d7eaebbf957aaf5a96fa9a5523e0",
+            "step": "qa",
+            "v": 2
+          },
+          "sprint": "m-13",
+          "sprint_bead": "agt-m-13",
+          "stack": "phase-m",
+          "stack_bead": "agt-phase-m.stack",
+          "worktree": "../sc-agent-worktrees/sprint/m-13-schema"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-m-13",
+          "parent-child"
+        ],
+        [
+          "agt-m-13.group-dev",
+          "validates"
+        ],
+        [
+          "agt-m-13.group-sanity",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-m-13",
+          "parent-child"
+        ],
+        [
+          "agt-m-13.group-dev",
+          "validates"
+        ],
+        [
+          "agt-m-13.group-sanity",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-13.group-sanity",
+      "fields": {
+        "metadata": {
+          "base": "sprint/m-0-skeleton",
+          "branch": "sprint/m-13-schema",
+          "checked_bead": "agt-m-13.group-dev",
+          "checked_title": "m-13: schema",
+          "dev_bead": "agt-m-13.group-dev",
+          "difficulty": "hard",
+          "lint_command": "cargo fmt --check --all && cargo clippy --workspace --all-targets --all-features -- -D warnings",
+          "max_sanity_rounds": 5,
+          "phase": "m",
+          "phase_feature": "phase-m: layered crates and SQLite session log (replaces the rest of j, and k, l)",
+          "policy_path": ".claude/project/quality-policy.md",
+          "pr_target": "sprint/m-0-skeleton",
+          "qa_bead": "agt-m-13.group-qa",
+          "role": "sanity",
+          "sanity_bead": "agt-m-13.group-sanity",
+          "sc_compose_graph": {
+            "formula": "sprint-group",
+            "inputs": "sha256:41770b13a7a37e17b665c6b440dff6ab1fe4cbc0649f8e3b8abb51c73433a9b1",
+            "mode": "attach",
+            "node_definition": "sha256:e9ec78c597521766b7d70c0a4ff49b568b9e148a1b12255c4c12867f26141e26",
+            "parent": "agt-m-13",
+            "ref": "group",
+            "revision": "sha256:fa5ec199c7439bdee8eef5d3cf37c4747619d7eaebbf957aaf5a96fa9a5523e0",
+            "step": "sanity",
+            "v": 2
+          },
+          "sprint": "m-13",
+          "sprint_bead": "agt-m-13",
+          "stack": "phase-m",
+          "stack_bead": "agt-phase-m.stack",
+          "worktree": "../sc-agent-worktrees/sprint/m-13-schema"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-m-13",
+          "parent-child"
+        ],
+        [
+          "agt-m-13.group-dev",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-m-13",
+          "parent-child"
+        ],
+        [
+          "agt-m-13.group-dev",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-14",
+      "fields": {
+        "design": "Implementation source: 69ebb1dd. This is a behavior-preserving extraction from the monolithic crates/sc-agent/src/lib.rs, not a split into preparatory modules.\n\nLayer-1 sc-agent-types is the lowest owner because existing callers share errors, slug validation, question digest and the wire contracts, with only sc-agent-schema below them.\n\nUse direct imports in legacy lib.rs, named integration-test modules, decidr, the Python wheel, sitr and sc-treesitter. Keep Cancel and its private-state test together in legacy. The existing audit identifies cancel_signals_a_waiter_on_the_condition as timing-dependent. m-21 owns its controlled redesign and the later Cancel move. Keep schema() with its private callee answer_schema, plus contextual, after_cancel, Route, Holdoffs and every Route method, in legacy with their current callers; m-21 owns the later closed schema()/answer_schema move. No API visibility widening.\n\n## This Sprint Does Not Close\nm-21 owns retry, checked targets, reply metadata, digest redesign and existing legacy helpers that need changed APIs; m-25 splits the mixed transport body.\n\nExact baseline source partition:\n- crates/sc-agent/src/lib.rs:74-144 \u2014 Error, after_failure and error\n- crates/sc-agent/src/lib.rs:155-160 \u2014 result\n- crates/sc-agent/src/lib.rs:426-440 \u2014 slug\n- crates/sc-agent/src/lib.rs:1050-1066 \u2014 digest only; schema() (979-1049) stays in legacy\n- crates/sc-agent/src/lib.rs:1140-1146 \u2014 Decision, Llm and DEFAULT_SYSTEM_PROMPT\n\nOwn crates/sc-agent-types/Cargo.toml for this crate\u2019s dependencies. Types uses schema, serde/serde_json, thiserror and sc-sha. Reuse existing manifest versions/features and locked resolutions.",
+        "metadata": {
+          "adrs": [
+            "ADR-SAG-0001",
+            "ADR-SAG-0004"
+          ],
+          "branch": "sprint/m-14-types",
+          "closure_type": "boundary",
+          "difficulty": "hard",
+          "layer": 4,
+          "model_class": "",
+          "owned_paths": [
+            "crates/sc-agent-types/src/lib.rs",
+            "crates/sc-agent/src/lib.rs",
+            "crates/decidr/src/main.rs",
+            "crates/sc-agent-py/src/lib.rs",
+            "crates/sitr/src/main.rs",
+            "crates/sc-treesitter/src/lib.rs",
+            "crates/sc-agent/tests/config_and_values.rs",
+            "crates/sc-agent/tests/holdoff.rs",
+            "crates/sc-agent/tests/records.rs",
+            "crates/sc-agent/tests/sending.rs",
+            "crates/sc-agent/tests/support/mod.rs",
+            "crates/sc-agent/tests/wires.rs",
+            "crates/sc-agent-types/Cargo.toml"
+          ],
+          "phase": "m",
+          "pr_target": "sprint/m-13-schema",
+          "relation": "must_follow",
+          "release_train": "",
+          "requirements": [
+            "REQ-SAG-0002",
+            "REQ-SAG-0009",
+            "REQ-SAG-0010",
+            "REQ-SAG-0016",
+            "REQ-SAG-0017",
+            "REQ-SAG-0901"
+          ],
+          "sprint": "m-14",
+          "stack": "phase-m",
+          "target_boundary": "sc-agent-types",
+          "worktree": "../sc-agent-worktrees/sprint/m-14-types"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-15",
+      "fields": {
+        "design": "Implementation source: 69ebb1dd. This is a behavior-preserving extraction from the monolithic crates/sc-agent/src/lib.rs, not a split into preparatory modules.\n\nLayer-1 sc-agent-config is the lowest owner because the legacy runner, wire dispatch and wheel share the existing provider and credential data and callback-based key lookup without depending on transport.\n\nMove Runner, ModelEntry with its private release parser, KeyringError with its From<String> implementation, key, Wire, Provider, the existing provider data and constants, workers, and RunArgs unchanged. key takes an injected callback and neither calls nor names keyring_wait or os_keyring; it uses dotenvy plus the existing types error helper. The two legacy keyring functions retain their bodies and take the moved KeyringError through a direct import. RunArgs and workers have no private dependencies outside the moved cluster.\n\nKeep Setting, Options, Settings, Configuration, Models, Prompts, config, prefix, home_root, load, provider_named, candidates, SelectedModel, resolve, KeyringFn, model_catalog and doctor in the legacy crate. Their private coupling, discovery or call composition belongs to the later behavior work. Keep the whole keyring_timeout_test module at lib.rs:581\u2013747 with keyring_wait and os_keyring. Retarget only its references to moved key and KeyringError. The source assertion production_timeout_is_fifteen_seconds still reads the legacy lib.rs unchanged. m-22 owns the mandatory controlled redesign of nonresponding_reader_is_a_typed_timeout, reader_failure_keeps_read_error, missing_key_names_environment_dotenv_and_keyring, and unavailable_platform_keyring_has_env_and_dotenv_fallbacks. This move does not relocate or certify those timing-dependent tests.\n\nReplace broken imports in the declared CLI, wheel and existing test paths. Current model order, laya inputs, settings values and external signatures remain in use.\n\n## This Sprint Does Not Close\nm-22 owns typed settings and selection, credential binding and controlled keyring tests. m-25 owns the Route::post production split and consumes the future standalone sender from m-18.\n\nExact baseline source partition:\n- crates/sc-agent/src/lib.rs:162-188 \u2014 Runner and ModelEntry with private release deserializer\n- crates/sc-agent/src/lib.rs:461-523 \u2014 KeyringError and From<String> impl; key with injected keyring callback\n- crates/sc-agent/src/lib.rs:749-874 \u2014 Wire, Provider, CLAUDE, GPT, TYPESAFE and PROVIDERS\n- crates/sc-agent/src/lib.rs:1446-1451 \u2014 workers\n- crates/sc-agent/src/lib.rs:1466-1476 \u2014 RunArgs\n\nOwn crates/sc-agent-config/Cargo.toml for this crate\u2019s dependencies. Config uses types, serde/serde_json, sc-observability and dotenvy; OS keyring stays legacy for m-22. Reuse existing manifest versions/features and locked resolutions.",
+        "metadata": {
+          "adrs": [
+            "ADR-SAG-0004",
+            "ADR-SAG-0020"
+          ],
+          "branch": "sprint/m-15-config",
+          "closure_type": "boundary",
+          "difficulty": "hard",
+          "layer": 5,
+          "model_class": "",
+          "owned_paths": [
+            "crates/sc-agent-config/src/lib.rs",
+            "crates/sc-agent/src/lib.rs",
+            "crates/decidr/src/main.rs",
+            "crates/decidr/tests/cli.rs",
+            "crates/sc-agent-py/src/lib.rs",
+            "crates/sc-agent/tests/config_and_values.rs",
+            "crates/sc-agent/tests/sending.rs",
+            "crates/sc-agent/tests/support/mod.rs",
+            "crates/sc-agent/tests/wires.rs",
+            "crates/sc-agent-config/Cargo.toml"
+          ],
+          "phase": "m",
+          "pr_target": "sprint/m-14-types",
+          "relation": "must_follow",
+          "release_train": "",
+          "requirements": [
+            "REQ-SAG-0002",
+            "REQ-SAG-0009",
+            "REQ-SAG-0013",
+            "REQ-SAG-0016",
+            "REQ-SAG-0019",
+            "REQ-SAG-0020",
+            "REQ-SAG-0021",
+            "REQ-SAG-0102",
+            "REQ-SAG-0103",
+            "REQ-SAG-0401",
+            "REQ-SAG-0702",
+            "REQ-SAG-0801"
+          ],
+          "sprint": "m-15",
+          "stack": "phase-m",
+          "target_boundary": "sc-agent-config",
+          "worktree": "../sc-agent-worktrees/sprint/m-15-config"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-16",
+      "fields": {
+        "design": "Layer-1 sc-agent-sqlite is the lowest shared executor; it consumes only m-14 Error. Db owns one private rusqlite Connection, is Send and not Sync, and operations serialize through &mut self. No reverse legacy dependency, core table literal or public rusqlite type.\n\nPublic signature contract (Value is serde_json::Value):\n```rust\nStatement { sql: String, params: Vec<Value> }\nContext<'a> { cancelled: &'a dyn Fn() -> bool, deadline: Instant,\n    interval: Duration, now: &'a dyn Fn() -> Instant,\n    wait: &'a dyn Fn(Duration) -> Result<(), Error> }\nRegisterSchema<'a> { owner: &'a str, version: &'a str,\n    bootstrap: &'a [Statement], read_version_sql: &'a str,\n    create: &'a [Statement], write_version_sql: &'a str }\nDb::open(path: &Path, ctx: &Context<'_>) -> Result<Db, Error>\nDb::execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error>\nDb::query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error>\nDb::execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error>\nDb::register_schema(&mut self, spec: &RegisterSchema<'_>, ctx: &Context<'_>) -> Result<(), Error>\n```\nEach operation, including open, uses one deadline: min(ctx.deadline, start + SQLITE_LOCK_WAIT_LIMIT), with the sole five-second constant in this crate (ADR-SAG-0023). The injected wait receives only the remaining budget, bounded by ctx.interval; check cancellation and expiry before another attempt. No sleep function or Clock trait. Immediately after connection creation set the built-in busy timeout to zero, before any SQL/PRAGMA. Apply/read back foreign_keys=ON and journal_mode=WAL; contended open/PRAGMAs and every busy result use the same controlled wait, never rusqlite's default timed wait.\n\nBatch and registration share one private BEGIN IMMEDIATE transaction helper and one operation deadline for begin/statements/commit. Check cancel before commit. A retryable lock result after begin requires a successful rollback before waiting and restarting the whole transaction; never replay a partial transaction, failed rollback or unknown commit outcome. Failure, cancel or expiry leaves no partial rows.\n\nRegistration receives every SQL literal from the caller, including version-catalog bootstrap (core/catalog SQL in m-20; tool DDL in its tool). Bind spec.owner to read_version_sql ?1 and spec.owner/spec.version to write_version_sql ?1/?2. Under BEGIN IMMEDIATE, bootstrap then require zero rows or one TEXT version. Match: commit without owner DDL/version rewrite. Mismatch or invalid version result: rollback/refuse before owner use. Absent: execute create and insert that same owner/version atomically. Callers register before using owner tables. No compatibility reader or migration.\n\nMap null/bool/signed integer/finite real/string to SQLite scalars; reject arrays/objects/out-of-range parameters and blob/nonfinite results. Bool writes INTEGER; INTEGER queries return JSON numbers. Preserve complete SQLite failure text. Use unchanged error(): cancellation decision.cancelled -> cancelled / 'Fix the named input or provider response.'; expiry log.sqlite_lock, open log.sqlite_open, SQL log.sqlite, rejected values log.sqlite_value, version/cardinality failure log.sqlite_schema -> log / the same action. A lock failure carries its last SQLite detail and expiry context. Until m-21 supplies a lock-specific action, these database failures remain log-category and do not advise retry (Q3-03 fix-smaller).\n\nm-16 follows m-14; m-17 follows both m-15 and m-16. m-19 owns the shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure.\n\nBefore the guard run, the execution stack must contain the approved per-crate reporting/rusqlite-allowance changes, preserving m-0's package/trait/data-only checks. This bead edits no gates. Per-crate limit:166, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-sqlite/Cargo.toml for this crate\u2019s dependencies. SQLite uses rusqlite =0.43.0 with bundled, serde_json and its initial schema/types edges. Reuse existing manifest versions/features and locked resolutions."
+      },
+      "dependencies_before": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ],
+        [
+          "agt-phase-m-plan-qa-3",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ],
+        [
+          "agt-phase-m-plan-qa-3",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-17",
+      "fields": {
+        "design": "Implementation source:69ebb1dd. Layer1 sc-agent-log is the lowest shared owner of general logging and repository discovery used by command, wheel and runner callers (ANC-021).\n\nMove log (1080\u20131086), repository/hostname/repository_identity (1712\u20131772) and report (1817\u20131823) from legacy lib.rs. Keep their signatures and representations. log continues to submit the same event through sc-observability Logger.log; rotation and deletion remain solely sc-observability policy (ANC-024).\n\nMove hostname_command_failure_is_a_typed_config_error with hostname. It supplies Err(std::io::Error::other(\"controlled hostname failure\")) directly and checks config.repo plus the original failure text. The unchanged test starts no command, thread, timer or sleep (ANC-017). The new crate\u2019s test module defines its own private `type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;`; it does not import legacy test-support wiring. Only the module path and local alias wiring change; the test body and assertions stay intact.\n\nUse direct imports in the owned CLI, wheel, sitr and integration-test files. Run, the JSONL writer, default_logger and log_root remain legacy because their private configuration/lifecycle data is coupled. m-24 owns the later setup/SQL-sink behavior, coordinating config roots with m-22. after_failure/result stay in types. No facade or visibility widening.\n\nOwn crates/sc-agent-log/Cargo.toml for this crate\u2019s dependencies. Log uses its approved initial lower edges, serde_json and sc-observability. Reuse existing manifest versions/features and locked resolutions.",
+        "metadata": {
+          "adrs": [
+            "ADR-SAG-0004",
+            "ADR-SAG-0021"
+          ],
+          "branch": "sprint/m-17-log",
+          "closure_type": "boundary",
+          "difficulty": "hard",
+          "layer": 8,
+          "model_class": "",
+          "owned_paths": [
+            "crates/sc-agent-log/src/lib.rs",
+            "crates/sc-agent/src/lib.rs",
+            "crates/decidr/src/main.rs",
+            "crates/sc-agent-py/src/lib.rs",
+            "crates/sitr/src/main.rs",
+            "crates/sc-agent/tests/config_and_values.rs",
+            "crates/sc-agent/tests/records.rs",
+            "crates/sc-agent/tests/sending.rs",
+            "crates/sc-agent-log/Cargo.toml"
+          ],
+          "phase": "m",
+          "pr_target": "sprint/m-16-sqlite",
+          "relation": "must_follow",
+          "release_train": "",
+          "requirements": [
+            "REQ-SAG-0002",
+            "REQ-SAG-0003",
+            "REQ-SAG-0004",
+            "REQ-SAG-0008",
+            "REQ-SAG-0009"
+          ],
+          "sprint": "m-17",
+          "stack": "phase-m",
+          "target_boundary": "sc-agent-log",
+          "worktree": "../sc-agent-worktrees/sprint/m-17-log"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-17.group-dev",
+      "fields": {
+        "metadata": {
+          "base": "sprint/m-16-sqlite",
+          "branch": "sprint/m-17-log",
+          "checked_bead": "agt-m-17.group-dev",
+          "checked_title": "m-17: log",
+          "difficulty": "hard",
+          "layer": 8,
+          "lint_command": "cargo fmt --check --all && cargo clippy --workspace --all-targets --all-features -- -D warnings",
+          "max_sanity_rounds": 5,
+          "phase": "m",
+          "phase_feature": "phase-m: layered crates and SQLite session log (replaces the rest of j, and k, l)",
+          "policy_path": ".claude/project/quality-policy.md",
+          "pr_target": "sprint/m-16-sqlite",
+          "qa_bead": "agt-m-17.group-qa",
+          "role": "dev",
+          "sanity_bead": "agt-m-17.group-sanity",
+          "sc_compose_graph": {
+            "formula": "sprint-group",
+            "inputs": "sha256:6ed5d131bf97c7fe15f4c8f79a84ddbc9455d61adc89161f7cf41a57d35fff4f",
+            "mode": "attach",
+            "node_definition": "sha256:898d0824fa877a5fc886227a66181cd114ea12fd1441a14583c005e654ef7abf",
+            "parent": "agt-m-17",
+            "ref": "group",
+            "revision": "sha256:d5323de3892d80699a73fa8c513f076af7e2912c99bd3d60b6a3cbffe9a20744",
+            "step": "dev",
+            "v": 2
+          },
+          "sprint": "m-17",
+          "sprint_bead": "agt-m-17",
+          "stack": "phase-m",
+          "stack_bead": "agt-phase-m.stack",
+          "worktree": "../sc-agent-worktrees/sprint/m-17-log"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-m-13.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-m-14.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-m-15.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-m-17",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-m-13.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-m-14.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-m-15.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-m-16.group-sanity",
+          "blocks"
+        ],
+        [
+          "agt-m-17",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-17.group-qa",
+      "fields": {
+        "metadata": {
+          "base": "sprint/m-16-sqlite",
+          "branch": "sprint/m-17-log",
+          "checked_bead": "agt-m-17.group-dev",
+          "checked_title": "m-17: log",
+          "difficulty": "hard",
+          "lint_command": "cargo fmt --check --all && cargo clippy --workspace --all-targets --all-features -- -D warnings",
+          "max_sanity_rounds": 5,
+          "phase": "m",
+          "phase_feature": "phase-m: layered crates and SQLite session log (replaces the rest of j, and k, l)",
+          "policy_path": ".claude/project/quality-policy.md",
+          "pr_target": "sprint/m-16-sqlite",
+          "qa_bead": "agt-m-17.group-qa",
+          "reviewers_round1": [
+            "req-qa",
+            "arch-qa",
+            "extensibility-qa",
+            "ruthless-boundary-qa",
+            "rust-qa-agent",
+            "rust-best-practices-agent",
+            "rust-service-hardening-agent"
+          ],
+          "role": "qa",
+          "round": 1,
+          "sanity_bead": "agt-m-17.group-sanity",
+          "sc_compose_graph": {
+            "formula": "sprint-group",
+            "inputs": "sha256:6ed5d131bf97c7fe15f4c8f79a84ddbc9455d61adc89161f7cf41a57d35fff4f",
+            "mode": "attach",
+            "node_definition": "sha256:044fc1b760613d8344ed579014df8c7ad13310fe379dfb779c79c7af9fdf6635",
+            "parent": "agt-m-17",
+            "ref": "group",
+            "revision": "sha256:d5323de3892d80699a73fa8c513f076af7e2912c99bd3d60b6a3cbffe9a20744",
+            "step": "qa",
+            "v": 2
+          },
+          "sprint": "m-17",
+          "sprint_bead": "agt-m-17",
+          "stack": "phase-m",
+          "stack_bead": "agt-phase-m.stack",
+          "worktree": "../sc-agent-worktrees/sprint/m-17-log"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-m-17",
+          "parent-child"
+        ],
+        [
+          "agt-m-17.group-dev",
+          "validates"
+        ],
+        [
+          "agt-m-17.group-sanity",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-m-17",
+          "parent-child"
+        ],
+        [
+          "agt-m-17.group-dev",
+          "validates"
+        ],
+        [
+          "agt-m-17.group-sanity",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-17.group-sanity",
+      "fields": {
+        "metadata": {
+          "base": "sprint/m-16-sqlite",
+          "branch": "sprint/m-17-log",
+          "checked_bead": "agt-m-17.group-dev",
+          "checked_title": "m-17: log",
+          "dev_bead": "agt-m-17.group-dev",
+          "difficulty": "hard",
+          "lint_command": "cargo fmt --check --all && cargo clippy --workspace --all-targets --all-features -- -D warnings",
+          "max_sanity_rounds": 5,
+          "phase": "m",
+          "phase_feature": "phase-m: layered crates and SQLite session log (replaces the rest of j, and k, l)",
+          "policy_path": ".claude/project/quality-policy.md",
+          "pr_target": "sprint/m-16-sqlite",
+          "qa_bead": "agt-m-17.group-qa",
+          "role": "sanity",
+          "sanity_bead": "agt-m-17.group-sanity",
+          "sc_compose_graph": {
+            "formula": "sprint-group",
+            "inputs": "sha256:6ed5d131bf97c7fe15f4c8f79a84ddbc9455d61adc89161f7cf41a57d35fff4f",
+            "mode": "attach",
+            "node_definition": "sha256:cdb8ddd239934373f98440af9f5a5275433a2cdc53ebac9d4a125e7d942e9b48",
+            "parent": "agt-m-17",
+            "ref": "group",
+            "revision": "sha256:d5323de3892d80699a73fa8c513f076af7e2912c99bd3d60b6a3cbffe9a20744",
+            "step": "sanity",
+            "v": 2
+          },
+          "sprint": "m-17",
+          "sprint_bead": "agt-m-17",
+          "stack": "phase-m",
+          "stack_bead": "agt-phase-m.stack",
+          "worktree": "../sc-agent-worktrees/sprint/m-17-log"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-m-17",
+          "parent-child"
+        ],
+        [
+          "agt-m-17.group-dev",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-m-17",
+          "parent-child"
+        ],
+        [
+          "agt-m-17.group-dev",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-18",
+      "fields": {
+        "design": "sc-agent-http is layer1, the lowest common HTTP implementation for decision and LLM callers. Shared client-free value contracts live once in layer1 sc-agent-types; m-18 owns only additive declarations in its src/lib.rs after m-14. This narrow cross-crate contract precedes both sender and retry consumers; m-15/m-16 do not edit that file. No dependency on legacy sc-agent, Cancel or m-21, no new trait or second SendContext.\n\nPublic signature contract (Value is serde_json::Value; all strings owned unless noted):\n```rust\nSendContext<'a> { cancelled: &'a dyn Fn() -> bool, timeout: Duration }\nAuthTemplate { header_name: String, value_prefix: String }\nTarget { /* private endpoint: String, key: Option<String> */ }\nTarget::from_preflight(endpoint: String,\n    lookup_key: impl FnOnce() -> Result<Option<String>, Error>) -> Result<Target, Error>\nTarget::with_send_parts<T, E>(&self,\n    send: impl FnOnce(&str, Option<&str>) -> Result<T, E>) -> Result<T, E>\nRequest { target: Target, path: String, headers: Vec<(String, String)>,\n    body: Value, auth: Option<AuthTemplate> }\nReply { status: u16, headers: Vec<(String, String)>, body: String }\nFailure { Timeout(Error), Other(Error) }\nsc_agent_http::send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure>\n```\nTarget has no Debug/serialization. from_preflight invokes the caller's fallible key lookup exactly once, retaining its original error; with_send_parts lends endpoint/key to the HTTP sender's real fallible operation, not a public key getter. These functions do not certify provider policy: m-22 checks URL/provider/bound origin/plain HTTP before calling the constructor, and the transport trusts that caller precondition. No duplicate preflight validator or key lookup is added to the sender. AuthTemplate comes from the adapter; the sender attaches header_name with value_prefix plus the attached key (omits it for a keyless target).\n\nBefore spawning a worker, reject malformed, absolute/scheme-bearing or authority-overriding paths (including //); joining the origin-relative adapter path cannot replace the checked endpoint's authority. A refused path starts no worker. Use one private Agent builder with max_redirects(0), http_status_as_error(false) and timeout_global(Some(ctx.timeout)); it covers the whole send/body read. Move owned request/key/body into the blocking worker. Check cancellation before dispatch and before accepting a ready result; observed cancellation returns without claiming that the abandoned worker stopped. No retry loop, provider/status table, config/keyring lookup or redirects.\n\nEvery received status, including401/429, returns Reply for m-21 classification. Timeout -> Failure::Timeout(error(\"http.network\", detail)); other transport/path failures -> Other(error(\"http.network\", detail)), category network/action 'Retry later.'. Cancellation -> Other(error(\"decision.cancelled\", \"request cancelled\")), category cancelled/action 'Fix the named input or provider response.'. Preserve baseline IDs and full lower text except attached-key redaction in body, headers and errors before return/classification/logging. Credential/plain-HTTP refusals remain m-22 preflight errors, not a competing sender mapping (REQ-SAG-0002/0016/0017).\n\nUse existing ureq/json and serde_json; keep ureq transport types private. Public JSON body/values use serde_json::Value. m-18 follows m-14. m-19 owns shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure. Before guard runs, the execution stack includes the approved gate-policy changes; this bead edits no gates. Per-crate limit:200, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-http/Cargo.toml for this crate\u2019s dependencies. HTTP uses existing ureq/json, serde_json and its types edge. Reuse existing manifest versions/features and locked resolutions."
+      },
+      "dependencies_before": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ],
+        [
+          "agt-phase-m-plan-qa-3",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ],
+        [
+          "agt-phase-m-plan-qa-3",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-m-19",
+      "fields": {
+        "description": "Register the build and release dependencies for the layer-1 extractions and standalone SQLite/HTTP implementations.\n\n## Deliverables\n1. Register the shared workspace Cargo.toml/Cargo.lock, approved boundary edges and old-crate manifests; each new crate sprint owns its own crate Cargo.toml.\n2. Make the real published dependency closure publishable and render release outputs through the pinned kit. Runtime source is unchanged.",
+        "design": "Use implementation baseline69ebb1dd. This is one workspace registry transaction, not a module split or Rust source move.\n\nManifest targets: sc-agent-schema/types/config/sqlite/log/http are layer1; decidr and sc-agent-py are layer4. The build-only macOS Python-symbol linkage in crates/sc-agent-py/build.rs stays in sc-agent-py (layer 4), its only consumer; no lower crate uses it. sitr/sc-treesitter remain the separate stack in ADR-SAG-0004; legacy sc-agent is a temporary migration package. Shared implementation lands in layer1, the lowest layer used by shape, runner and surface callers. Workspace, lock, boundary and release files contain build metadata, not a new application layer (ANC-021).\n\nKeep m-0\u2019s initial permitted boundary edges. Register the next wave-one imports in the shared workspace Cargo.toml/Cargo.lock and old-crate manifests: legacy sc-agent ->schema/types/config/log, decidr and wheel ->types/config/log, sitr ->types/log, sc-treesitter ->types. Each new crate\u2019s sprint owns its own crate Cargo.toml: m-13 schema, m-14 types, m-15 config, m-16 sqlite, m-17 log and m-18 http.\n\nBefore the registry guard runs, its execution stack must contain the approved per-crate-reporting and rusqlite-allowance changes carried from plan/phase-m; preserve m-0\u2019s package inventory, existing-trait exemptions and data-only guards. This registry step edits no gate code. m-19 and m-13 follow m-0 independently; m-14 follows m-13; m-15/m-16/m-18 follow m-14; m-17 follows both m-15 and m-16 and consumes no new SQLite API.\n\nUse release/sc-publish-consumer-input.json and the kit pin to register publishable path dependencies in dependency order, including sqlite pulled into the log closure by the initial edge. Render only the corresponding kit-owned release outputs; no kit edits or pin advance. Registry requirements remain [\"NONE\"] under the authorized no-runtime-change exception; ADR-SAG-0004/0017/0018 govern build/release ownership. No split module, facade, re-export or public visibility widening.",
+        "metadata": {
+          "adrs": [
+            "ADR-SAG-0004",
+            "ADR-SAG-0017",
+            "ADR-SAG-0018"
+          ],
+          "branch": "sprint/m-19-registry",
+          "closure_type": "boundary",
+          "difficulty": "normal",
+          "layer": 2,
+          "model_class": "",
+          "must_follow": [
+            "agt-m-0"
+          ],
+          "owned_paths": [
+            "Cargo.toml",
+            "Cargo.lock",
+            "boundaries/",
+            "crates/sc-agent/Cargo.toml",
+            "crates/decidr/Cargo.toml",
+            "crates/sc-agent-py/Cargo.toml",
+            "crates/sitr/Cargo.toml",
+            "crates/sc-treesitter/Cargo.toml",
+            "release/sc-publish-consumer-input.json",
+            "release/",
+            ".github/workflows/",
+            "crates/sc-agent-py/build.rs"
+          ],
+          "phase": "m",
+          "pr_target": "sprint/m-0-skeleton",
+          "relation": "must_follow",
+          "release_train": "",
+          "requirements": [
+            "NONE"
+          ],
+          "sprint": "m-19",
+          "stack": "phase-m",
+          "target_boundary": "sc-agent",
+          "vertical_rationale": "One shared build/release transaction owns workspace Cargo.toml/Cargo.lock, boundary registry, old-crate manifests, the Python-extension build script and pinned publish closure. Each layer-1 crate sprint owns its own Cargo.toml. No runtime code is extracted.",
+          "worktree": "../sc-agent-worktrees/sprint/m-19-registry"
+        }
+      },
+      "dependencies_before": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ],
+      "dependencies_after": [
+        [
+          "agt-phase-m",
+          "parent-child"
+        ],
+        [
+          "agt-phase-m-plan-qa-2",
+          "blocks"
+        ]
+      ]
+    },
+    {
+      "id": "agt-phase-m",
+      "fields": {
+        "design": "Implementation baseline: 69ebb1dd (parent9ff35a76). ADR-SAG-0004's current layer/dependency tables are the boundary map; crate placement follows ANC-021. The skeleton registers initial permitted boundary edges. m-19 owns shared workspace Cargo.toml/Cargo.lock, boundaries, publish closure, release/workflows, old-crate manifests and sc-agent-py/build.rs; each crate sprint owns its own crate Cargo.toml.\n\nGoverning lists contain only records whose statements constrain code created, changed or moved under the frozen contract. The source is monolithic lib.rs; there is no preparatory module split, pub use facade, visibility widening, new trait or temporary size allowance. Definitions are deleted from their old owner and direct imports change in the same extraction. Existing signatures, representations and behavior remain intact.\n\n| Order/wave | Sprint | Exact closure |\n| --- | --- | --- |\n| 1 | m-0 | eleven empty crates and approved boundaries |\n| 2, parallel | m-19 | shared workspace/lock/boundary/pinned-kit registry transaction |\n| 2, parallel | m-13 | existing answer/request value types to schema |\n| 3 | m-14 | existing errors, slug/question-digest helpers and traits to types; schema()/answer_schema stay legacy for m-21 |\n| 4, parallel | m-15 | independent config data and injected key resolver move |\n| 4, parallel | m-16 | new generic SQLite executor and deterministic tests |\n| 4, parallel | m-18 | new single HTTP sender and deterministic tests |\n| 5 | m-17 | existing general log/report/discovery move, after m-15 and m-16 |\n\nWave-one counts: eight sprints, critical depth5, graph width4. m-19 and m-13 depend on m-0; m-14 depends on m-13; m-15/m-16/m-18 depend on m-14; m-17 depends on both m-15 and m-16 and uses no new SQLite API. Later behavior/higher-layer beads remain stage:plan for their own cuts and reviews.\n\nRand16:15 replaced the workspace-total rule with per-crate reporting; his17:04 limits and the physical-estimate/sc-lint count distinction are recorded once in docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt (SQLite166, HTTP200). Report count/overage at sprint end and address it after the wave/phase; it never blocks a sprint. The execution stack carries the approved per-crate-reporting/rusqlite-allowance changes before its first guard run, preserving m-0\u2019s package/trait/data-only checks. ANC-007 retirement is owned by tai; no replacement is locked.\n\nThe standalone crates consume m-14 Error and injected cancellation, not Cancel/m-21: m-16 executes supplied SQL and m-18 sends once; m-24 switches the real session sink, m-25 performs the one Route split and caller handoff. No m-23 duplicate exists. The approved added dependency is rusqlite0.43.0/bundled; HTTP reuses existing ureq/json.\n\nApproved ADR-SAG-0023 governs schema SQL, per-owner versions, WAL, success-only responses, restored provider/model_answered/usage, run identity and ordered entries. m-20 owns its literal SQL/typed rows; m-16 owns execution; m-24 owns the live sink. Tool results stay tool-owned and join by run_id. m-21 preserves typed reply value/model_answered/usage for the storage handoff. Future m-20/m-21/m-22/m-24/m-25 still require their behavior review; approving the storage schema is not delivery of those changes.\n\nm-26 owns deterministic redesign of exactly route_tests::cancel_signals_a_waiter_on_the_condition and the four named keyring_timeout_test cases, in legacy with no behavior change. m-21 keeps Cancel behavior/move ownership; m-22 keeps configuration/keyring worker behavior and later moves. Coupled workers/private-field tests stay legacy during unchanged source moves. They are not moved-and-certified, suppressed or claimed complete. A wave-one sprint that encounters a timing-dependent legacy test reports it by test name; it leaves that test to its named deterministic-redesign owner rather than treating it as a new defect in the move.\n\n\nThe remainder is preserved by actual source item, with a future owner:\n\n| Baseline items left in legacy | Future owner |\n| --- | --- |\n| Legacy imports, test crate alias and test-support module wiring that still serve residual code | Each actual extraction removes its now-unused imports; future m-6 removes the legacy crate and remaining shared test wiring. |\n| Cancel and cancel_signals_a_waiter_on_the_condition, which accesses its private state and is on the existing timing audit | m-26 redesigns this test in legacy; m-21 later moves Cancel with its controlled helper/test, without exposing state. m-14 moves neither. |\n| schema() (979\u20131049) with private answer_schema, plus contextual, Holdoffs/default and after_cancel | m-21 owns the consolidated error/schema/cancellation/retry contract; m-25 retires residual Route callers of the old holdoff logic. |\n| Models, Prompts, Setting, Settings, Configuration, prefix, layers, missing_setting, at, config_error, invalid_setting, config, home_root, resolve_test, provider_named, candidates, SelectedModel, resolve, Options, KeyringFn, Loaded, load and model_catalog | m-22 owns typed/configurable registry and selection, common config roots and catalog data; m-24 owns the repository-discovery/setup calls into config. Production doctor/catalog dispatch remains in later m-6 composition. |\n| keyring_wait and os_keyring plus all five keyring_timeout_test tests | m-26 owns the four-case deterministic redesign in legacy; m-22 owns configuration/keyring worker behavior and later moves. production_timeout_is_fifteen_seconds remains an unchanged plain source assertion. m-15 moves only the directly callable injected key resolver and error type. |\n| log_root, default_logger, SESSION_APPEND, Run::send session JSONL closure, successful general log event and flush/error handling | m-24 replaces the legacy writer/setup after m-16 and m-25. m-16 owns only the generic Db operations and m-20 owns all new SQL; neither claims old JSONL code. |\n| Auth alias/templates and Route data, defer, holdoff, agent, text and post, including key lookup, authority checks, retry, worker and echoed-secret redaction | m-25 owns the single Route split and production send handoff, consuming m-21 retry and m-22 preflight. It preserves format-only text/auth/request details until the corresponding higher-layer shape owners take them. m-18 supplies the standalone sender without rewriting this legacy code. |\n| Jev, OpenAiCompat, AnthropicCompat, ask and their Decision/Llm implementations; Anthropic max tokens at 1151 is shape-owned | Future dedicated sc-decision-systemone/sc-openai/sc-anthropic behavior sprints own the format implementations and data; m-6 composes them with actual callers. m-21 owns shared contracts/helpers, and m-10 owns LLM call/history, not its adapters. |\n| Run, constructors, resolved decision lifecycle, sends_to, send, send_batch, close and existing doctor output | m-22, m-24 and m-25 replace only their behavior seams. Future decision-runner owner moves remaining Run orchestration, m-10 finishes LlmRun/history, m-6 wires public dispatch and removes legacy crate, m-11 owns downstream consumer result migration. |\n| Existing mixed route tests: candidate/error resolution, new Run, borrowed logger lifecycle, timeout/workers, invalid settings, sends_to, host deadlines, cancelled lock/wait, timeout transport, cancel/error ordering and shutdown failure preservation | m-22 owns config-selection assertions, m-21 retry/cancel/error cases, m-25 transport and integrated Route cases, m-24 logger/storage cases and the future runner owner retains integration-level Run behavior. Existing external tests stay in place with only real imports changed in wave 1. The hostname test moves with hostname (2234\u20132247). |\n\nDev dispatch requires Rand\u2019s go and the applicable plan gate. Feature closure remains with the production-composition and consumer-integration owners; a boundary move or structural validator closes neither. Follow the single stack writer and append-only frozen-layer policy.\n"
+      },
+      "dependencies_before": [],
+      "dependencies_after": []
+    }
+  ],
+  "gate_denominator": "34 active anchors x 7 changed sprint beads = 238 latest cells, including not_applicable and excluded; exclusions counted separately",
+  "gate_summary": {
+    "agt-m-13": {
+      "unresolved": [],
+      "excluded": 3
+    },
+    "agt-m-14": {
+      "unresolved": [],
+      "excluded": 2
+    },
+    "agt-m-15": {
+      "unresolved": [],
+      "excluded": 5
+    },
+    "agt-m-16": {
+      "unresolved": [
+        "ANC-008"
+      ],
+      "excluded": 7
+    },
+    "agt-m-17": {
+      "unresolved": [],
+      "excluded": 5
+    },
+    "agt-m-18": {
+      "unresolved": [
+        "ANC-010",
+        "ANC-034"
+      ],
+      "excluded": 3
+    },
+    "agt-m-19": {
+      "unresolved": [],
+      "excluded": 5
+    }
+  },
+  "latest_cells": {
+    "agt-m-13": {
+      "ANC-010": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034442Z-agt-m-13.json",
+        "min_confidence": 0.64,
+        "exclusion": null
+      },
+      "ANC-021": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.83,
+        "exclusion": null
+      },
+      "ANC-025": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.91,
+        "exclusion": null
+      },
+      "ANC-001": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-002": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-003": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.89,
+        "exclusion": null
+      },
+      "ANC-004": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-005": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-006": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-009": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.74,
+        "exclusion": null
+      },
+      "ANC-011": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.76,
+        "exclusion": null
+      },
+      "ANC-012": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-013": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.86,
+        "exclusion": null
+      },
+      "ANC-014": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-015": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.86,
+        "exclusion": null
+      },
+      "ANC-016": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-017": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.77,
+        "exclusion": null
+      },
+      "ANC-018": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.86,
+        "exclusion": null
+      },
+      "ANC-019": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-020": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-022": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.85,
+        "exclusion": null
+      },
+      "ANC-023": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-024": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-027": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.77,
+        "exclusion": null
+      },
+      "ANC-028": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-029": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-030": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-032": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-033": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-034": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-035": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-008": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-13",
+          "reason": "m-13 relocates existing data definitions without adding or changing function signatures; m-21 owns the shared parameter-group contract changes."
+        }
+      },
+      "ANC-026": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-13",
+          "reason": "m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023."
+        }
+      },
+      "ANC-031": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-13",
+          "reason": "m-13 relocates existing value types and changes no tool result writer; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+        }
+      }
+    },
+    "agt-m-14": {
+      "ANC-010": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.74,
+        "exclusion": null
+      },
+      "ANC-021": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.82,
+        "exclusion": null
+      },
+      "ANC-001": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-002": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-003": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.88,
+        "exclusion": null
+      },
+      "ANC-004": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-005": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-006": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-009": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.92,
+        "exclusion": null
+      },
+      "ANC-011": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.62,
+        "exclusion": null
+      },
+      "ANC-012": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-013": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.79,
+        "exclusion": null
+      },
+      "ANC-014": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.82,
+        "exclusion": null
+      },
+      "ANC-015": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.72,
+        "exclusion": null
+      },
+      "ANC-016": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-017": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.83,
+        "exclusion": null
+      },
+      "ANC-018": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.56,
+        "exclusion": null
+      },
+      "ANC-019": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-020": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-022": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-023": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-024": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-026": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-027": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.89,
+        "exclusion": null
+      },
+      "ANC-028": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-029": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-030": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.72,
+        "exclusion": null
+      },
+      "ANC-031": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-032": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-033": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-034": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-035": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-008": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-14",
+          "reason": "m-14 relocates existing helpers and traits with the same signatures; m-21 owns changed shared signatures and grouped call context."
+        }
+      },
+      "ANC-025": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-14",
+          "reason": "m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content."
+        }
+      }
+    },
+    "agt-m-15": {
+      "ANC-011": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034828Z-agt-m-15.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-15",
+          "reason": "m-15 relocates existing configuration values and injected key resolution, preserving external signatures and only repairing caller imports; it adds, changes or removes no CLI operation or Python binding function. m-6 owns public CLI/Python parity."
+        }
+      },
+      "ANC-010": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.72,
+        "exclusion": null
+      },
+      "ANC-021": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.79,
+        "exclusion": null
+      },
+      "ANC-001": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-002": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-003": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.72,
+        "exclusion": null
+      },
+      "ANC-004": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-005": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-006": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-012": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.88,
+        "exclusion": null
+      },
+      "ANC-013": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-014": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-015": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.82,
+        "exclusion": null
+      },
+      "ANC-016": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-017": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.83,
+        "exclusion": null
+      },
+      "ANC-018": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.83,
+        "exclusion": null
+      },
+      "ANC-019": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-020": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-023": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-024": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-025": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-026": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-027": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-028": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-029": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-030": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-031": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-032": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-033": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-035": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": 0.44,
+        "exclusion": null
+      },
+      "ANC-008": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-15",
+          "reason": "m-15 relocates the existing config values and injected key resolver without changing signatures; m-22 owns changed configuration call contracts."
+        }
+      },
+      "ANC-009": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-15",
+          "reason": "m-15 preserves every model row and resolution rule while relocating them; m-22 owns adding configured rows to the model table."
+        }
+      },
+      "ANC-022": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-15",
+          "reason": "m-15 moves the seeded rows unchanged, which the anchor scope excludes; m-22 owns configurable provider/model additions and overrides."
+        }
+      },
+      "ANC-034": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-15",
+          "reason": "m-15 moves the injected key resolver without changing key lookup or provider selection; m-22 owns changed provider/credential binding and m-25 its send-path integration."
+        }
+      }
+    },
+    "agt-m-16": {
+      "ANC-002": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034751Z-agt-m-16.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-16",
+          "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+        }
+      },
+      "ANC-004": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034751Z-agt-m-16.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-16",
+          "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+        }
+      },
+      "ANC-008": {
+        "verdict": "underspecified",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034108Z-agt-m-16.json",
+        "min_confidence": 0.49,
+        "exclusion": null
+      },
+      "ANC-009": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034108Z-agt-m-16.json",
+        "min_confidence": 0.66,
+        "exclusion": null
+      },
+      "ANC-015": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034751Z-agt-m-16.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-16",
+          "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+        }
+      },
+      "ANC-030": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034108Z-agt-m-16.json",
+        "min_confidence": 0.64,
+        "exclusion": null
+      },
+      "ANC-032": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034751Z-agt-m-16.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-16",
+          "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+        }
+      },
+      "ANC-017": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.89,
+        "exclusion": null
+      },
+      "ANC-021": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.79,
+        "exclusion": null
+      },
+      "ANC-001": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-003": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-005": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-006": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.89,
+        "exclusion": null
+      },
+      "ANC-011": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.67,
+        "exclusion": null
+      },
+      "ANC-012": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-013": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-014": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-016": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-018": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.74,
+        "exclusion": null
+      },
+      "ANC-019": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-020": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-022": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-023": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-024": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.83,
+        "exclusion": null
+      },
+      "ANC-025": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.56,
+        "exclusion": null
+      },
+      "ANC-027": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.62,
+        "exclusion": null
+      },
+      "ANC-028": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-029": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.88,
+        "exclusion": null
+      },
+      "ANC-033": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-034": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-035": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-010": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-16",
+          "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+        }
+      },
+      "ANC-026": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-16",
+          "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+        }
+      },
+      "ANC-031": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-16",
+          "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+        }
+      }
+    },
+    "agt-m-17": {
+      "ANC-010": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.61,
+        "exclusion": null
+      },
+      "ANC-017": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.92,
+        "exclusion": null
+      },
+      "ANC-021": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.89,
+        "exclusion": null
+      },
+      "ANC-024": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-001": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-002": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-003": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-004": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-006": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.91,
+        "exclusion": null
+      },
+      "ANC-009": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-012": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-013": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-014": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-016": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.92,
+        "exclusion": null
+      },
+      "ANC-018": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.73,
+        "exclusion": null
+      },
+      "ANC-019": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-020": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-022": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-023": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-025": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-026": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-027": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-028": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-029": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-030": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-032": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-033": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-034": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-035": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-005": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-17",
+          "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+        }
+      },
+      "ANC-008": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-17",
+          "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+        }
+      },
+      "ANC-011": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-17",
+          "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+        }
+      },
+      "ANC-015": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-17",
+          "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+        }
+      },
+      "ANC-031": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-17",
+          "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+        }
+      }
+    },
+    "agt-m-18": {
+      "ANC-010": {
+        "verdict": "underspecified",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034510Z-agt-m-18.json",
+        "min_confidence": 0.46,
+        "exclusion": null
+      },
+      "ANC-013": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034833Z-agt-m-18.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-18",
+          "reason": "m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls."
+        }
+      },
+      "ANC-015": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034833Z-agt-m-18.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-18",
+          "reason": "m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools."
+        }
+      },
+      "ANC-021": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034510Z-agt-m-18.json",
+        "min_confidence": 0.72,
+        "exclusion": null
+      },
+      "ANC-030": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034833Z-agt-m-18.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-18",
+          "reason": "m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff."
+        }
+      },
+      "ANC-034": {
+        "verdict": "underspecified",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034510Z-agt-m-18.json",
+        "min_confidence": 0.48,
+        "exclusion": null
+      },
+      "ANC-008": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.92,
+        "exclusion": null
+      },
+      "ANC-017": {
+        "verdict": "satisfied",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.86,
+        "exclusion": null
+      },
+      "ANC-001": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-002": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-003": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-004": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.79,
+        "exclusion": null
+      },
+      "ANC-005": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-006": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-009": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-011": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.72,
+        "exclusion": null
+      },
+      "ANC-012": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-014": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-016": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-018": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.62,
+        "exclusion": null
+      },
+      "ANC-019": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-020": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-022": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-023": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-024": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.92,
+        "exclusion": null
+      },
+      "ANC-025": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-026": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-027": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-028": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-029": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-031": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-032": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-033": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-035": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      }
+    },
+    "agt-m-19": {
+      "ANC-025": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T034714Z-agt-m-19.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-19",
+          "reason": "m-19 edits shared workspace/lock/boundary/release files, old-crate manifests and sc-agent-py/build.rs; it edits no file under crates/sc-agent-schema, whose source and Cargo.toml belong to m-13."
+        }
+      },
+      "ANC-001": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-002": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-003": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-004": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-005": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.86,
+        "exclusion": null
+      },
+      "ANC-006": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-008": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-009": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.96,
+        "exclusion": null
+      },
+      "ANC-011": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-012": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-013": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-014": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-015": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-016": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-017": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-018": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-019": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-020": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-022": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-023": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-024": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.91,
+        "exclusion": null
+      },
+      "ANC-027": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-028": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-029": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-030": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 1.0,
+        "exclusion": null
+      },
+      "ANC-032": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.98,
+        "exclusion": null
+      },
+      "ANC-033": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.97,
+        "exclusion": null
+      },
+      "ANC-034": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.94,
+        "exclusion": null
+      },
+      "ANC-035": {
+        "verdict": "not_applicable",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": 0.92,
+        "exclusion": null
+      },
+      "ANC-010": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-19",
+          "reason": "m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations."
+        }
+      },
+      "ANC-021": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-19",
+          "reason": "Owner 2026-11-28: \"Keep necessary file\"; m-19 adds only crates/sc-agent-py/build.rs, build-time macOS link args for the extension module, no runtime code."
+        }
+      },
+      "ANC-026": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-19",
+          "reason": "m-19 changes Cargo manifests, lockfile, boundary and release registration only, with no table/index/migration SQL or table-creating storage code; m-20 owns core SQL in sc-agent-schema and m-16 executes caller-supplied SQL."
+        }
+      },
+      "ANC-031": {
+        "verdict": "excluded",
+        "run": "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+        "min_confidence": null,
+        "exclusion": {
+          "item": "agt-m-19",
+          "reason": "m-19 changes build/release metadata, not tool result persistence; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+        }
+      }
+    }
+  },
+  "native_runs": [
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034232Z-agt-m-13.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034442Z-agt-m-13.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034331Z-agt-m-14.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034457Z-agt-m-15.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034618Z-agt-m-15.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034828Z-agt-m-15.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T033826Z-agt-m-16.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034108Z-agt-m-16.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034751Z-agt-m-16.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034557Z-agt-m-17.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T033934Z-agt-m-18.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034510Z-agt-m-18.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034833Z-agt-m-18.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T033816Z-agt-m-19.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034045Z-agt-m-19.json",
+    "docs/plans/phase-m/anchor-runs/plan-20261129T034714Z-agt-m-19.json"
+  ],
+  "unresolved_disposition": {
+    "agt-m-16/ANC-008": "Retain in scope. Statement/Context/RegisterSchema already group SQL/params, operation controls and registration inputs. Diagnostic ambiguous; no concrete ungroupped repeated parameter set identified. No prose added to chase confidence.",
+    "agt-m-18/ANC-010": "Retain in scope. Generic new sender and temporary legacy Route coexist until planned m25 handoff; diagnosis does not establish copied logic or a minimal move-compatible remedy. No invented redesign or exclusion.",
+    "agt-m-18/ANC-034": "Retain in scope because sender attaches supplied key. Target carries endpoint/key pair and m22 owns provider association/preflight; diagnostic favors other owner but has inconclusive evidence. Do not waive credential binding or invent new contract."
+  },
+  "limitations": "This is plan metadata and gate evidence, not implementation acceptance. Native uncertainties remain failures; no full PASS claimed for m16 or m18."
+}
