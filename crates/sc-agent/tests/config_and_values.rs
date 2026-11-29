@@ -1127,6 +1127,11 @@ fn doctor_keeps_unset_declarations_and_model_prompts() -> Test {
 fn doctor_redacts_undeclared_environment_values() -> Test {
     let root = Temp::new()?;
     let marker = "sk-fake-PM11-marker";
+    fs::write(
+        root.0.join("decidr.json"),
+        json!({"models":{"custom":{"provider":"openai","id":"custom-wire-id","released":"2026-11-20"}}})
+            .to_string(),
+    )?;
     let environment = [
         ("DECIDR_API_KEY".into(), marker.into()),
         ("DECIDR_WORKERS".into(), "4".into()),
@@ -1146,6 +1151,18 @@ fn doctor_redacts_undeclared_environment_values() -> Test {
         .ok_or("declared environment setting missing")?;
     assert_eq!(workers["value"], "4");
     assert_eq!(workers["source"], "DECIDR_WORKERS");
+    for (path, expected) in [
+        ("models.custom.provider", "openai"),
+        ("models.custom.id", "custom-wire-id"),
+        ("models.custom.released", "2026-11-20"),
+    ] {
+        let model_value = loaded
+            .rows
+            .iter()
+            .find(|row| row["path"] == path)
+            .ok_or_else(|| format!("configured model value missing from doctor rows: {path}"))?;
+        assert_eq!(model_value["value"], expected, "{path}");
+    }
     Ok(())
 }
 

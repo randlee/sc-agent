@@ -302,7 +302,7 @@ pub fn config(
         .collect::<std::collections::BTreeSet<_>>();
     for row in resolved.rows() {
         let path = row.path.join(".");
-        let value = if declared.contains(&path) {
+        let value = if declared.contains(&path) || path.starts_with("models.") {
             row.value
         } else {
             Value::String("redacted".into())
