@@ -252,6 +252,8 @@ jobs:
 
       - name: Install Rust toolchain
         uses: ./.github/actions/setup-rust-toolchain
+        with:
+          components: rustfmt, clippy
 
       # Generated Just integration (sc-lint docs installation). The runner has no
       # `just`, so this runs the `just setup` recipe's command, then the boundary
