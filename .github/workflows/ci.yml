@@ -213,8 +213,11 @@ jobs:
       - name: Install the consumer template renderer
         run: cargo install sc-compose --version 1.9.0 --locked
 
+      - name: Install sc-lint for the crate size report
+        run: python .sc-lint/bootstrap.py setup --config sc-lint.toml
+
       - name: Build, install and verify the shipped workspace
-        run: python scripts/gate/rewrite.py
+        run: python .sc-lint/bootstrap.py exec --config sc-lint.toml -- "$(which python)" scripts/gate/rewrite.py
 
       - name: Type-check both installed-wheel consumer renders
         run: python scripts/check_consumer_template.py
