@@ -453,6 +453,7 @@ fn req_sag_0101_configured_model_with_unknown_provider_is_rejected() -> Test {
 fn req_sag_0004_repository_identity_normalizes_origins_and_local_fallback() -> Test {
     for origin in [
         "https://github.com/randlee/sc-agent.git",
+        "https://alice:pa@ss@github.com/randlee/sc-agent.git",
         "git@github.com:randlee/sc-agent.git",
         "ssh://git@github.com:2222/randlee/sc-agent.git",
         "https://github.com:8443/randlee/sc-agent.git/",
