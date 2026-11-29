@@ -10,7 +10,7 @@ license = "MIT"
 readme_dependency_crate = "decidr"
 renderer_archive_path = "bin/decidr"
 workspace_toml = "Cargo.toml"
-rust_toolchain = "1.99.0"
+rust_toolchain = "1.100.1"
 
 [prerelease]
 tag_prefix = "prerelease/v"
