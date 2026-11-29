@@ -215,10 +215,17 @@ fn req_sag_0007_0201_distinct_answer_types_and_schema_failures() -> Test {
         json!({"type":"noul","noul":0.123456789}),
         json!({"type":"choice","choice":"yes","confidence":0.73123456789,"probabilities":{"yes":0.73123456789}}),
         json!({"type":"score","score":0.123456789,"confidence":0.8,"legend":{"0":"low"},"probabilities":{"0":0.123456789}}),
-        json!({"type":"box","box":{"top":0.123456789,"bottom":0.9,"left":0.2,"right":0.8},"confidence":null}),
+        json!({"type":"box","box":{"top":0.123456789,"bottom":0.9,"left":0.2,"right":0.8},"confidence":0.875}),
         json!({"type":"box","box":null,"confidence":null}),
     ] {
         let typed: Answer = serde_json::from_value(answer.clone())?;
+        if let Answer::Box {
+            confidence: Some(value),
+            ..
+        } = &typed
+        {
+            assert_eq!(*value, 0.875);
+        }
         assert_eq!(serde_json::to_value(typed)?, answer);
         let mut question = json!({"type":answer["type"]});
         match answer["type"].as_str() {
