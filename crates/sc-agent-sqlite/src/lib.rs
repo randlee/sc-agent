@@ -221,13 +221,6 @@ fn run(
     check(ctx, end)?;
     let mut statement = conn.prepare(&s.sql)?;
     let values = params(s)?;
-    if statement.column_count() != 0 {
-        return Err(fail(
-            "log.sqlite",
-            "execute does not accept statements that return rows",
-        )
-        .into());
-    }
     statement
         .execute(rusqlite::params_from_iter(values))
         .map_err(OperationError::Sql)
