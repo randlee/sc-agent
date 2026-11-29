@@ -182,6 +182,19 @@
           "at": "2026-11-29T01:54:34+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-16"
+        },
+        {
+          "at": "2026-11-29T03:43:51+00:00",
+          "event": "excluded",
+          "item": "agt-m-16",
+          "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.",
+          "replaced": false
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-m-16",
+          "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
         }
       ]
     },
@@ -312,12 +325,23 @@
           "item": "agt-m-11",
           "reason": "This integration sprint does not change request input-size limits.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T03:43:51+00:00",
+          "event": "excluded",
+          "item": "agt-m-16",
+          "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.",
+          "replaced": false
         }
       ],
       "exclude": [
         {
           "item": "agt-m-11",
           "reason": "This integration sprint does not change request input-size limits."
+        },
+        {
+          "item": "agt-m-16",
+          "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
         }
       ]
     },
@@ -1094,6 +1118,13 @@
           "item": "agt-m-17",
           "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T03:47:18+00:00",
+          "event": "excluded",
+          "item": "agt-m-15",
+          "reason": "m-15 relocates existing configuration values and injected key resolution, preserving external signatures and only repairing caller imports; it adds, changes or removes no CLI operation or Python binding function. m-6 owns public CLI/Python parity.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -1112,6 +1143,10 @@
         {
           "item": "agt-m-17",
           "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+        },
+        {
+          "item": "agt-m-15",
+          "reason": "m-15 relocates existing configuration values and injected key resolution, preserving external signatures and only repairing caller imports; it adds, changes or removes no CLI operation or Python binding function. m-6 owns public CLI/Python parity."
         }
       ]
     },
@@ -1338,6 +1373,13 @@
           "item": "agt-m-6",
           "reason": "This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T03:48:02+00:00",
+          "event": "excluded",
+          "item": "agt-m-18",
+          "reason": "m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -1352,6 +1394,10 @@
         {
           "item": "agt-m-6",
           "reason": "This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope."
+        },
+        {
+          "item": "agt-m-18",
+          "reason": "m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls."
         }
       ]
     },
@@ -1642,6 +1688,20 @@
           "item": "agt-m-0",
           "reason": "m-0 creates empty crates and build/boundary wiring without editing REQ/NFR/ADR records; m-11 owns judge-jev/plan-anchor integration, whose tool-specific records must refer to the shared sc-agent rules.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T03:43:51+00:00",
+          "event": "excluded",
+          "item": "agt-m-16",
+          "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-29T03:48:02+00:00",
+          "event": "excluded",
+          "item": "agt-m-18",
+          "reason": "m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -1684,6 +1744,14 @@
         {
           "item": "agt-m-0",
           "reason": "m-0 creates empty crates and build/boundary wiring without editing REQ/NFR/ADR records; m-11 owns judge-jev/plan-anchor integration, whose tool-specific records must refer to the shared sc-agent rules."
+        },
+        {
+          "item": "agt-m-16",
+          "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+        },
+        {
+          "item": "agt-m-18",
+          "reason": "m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools."
         }
       ]
     },
@@ -2201,12 +2269,23 @@
           "at": "2026-11-29T03:08:18+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-19"
+        },
+        {
+          "at": "2026-11-29T03:22:17+00:00",
+          "event": "excluded",
+          "item": "agt-m-19",
+          "reason": "Owner 2026-11-28: \"Keep necessary file\"; m-19 adds only crates/sc-agent-py/build.rs, build-time macOS link args for the extension module, no runtime code.",
+          "replaced": false
         }
       ],
       "exclude": [
         {
           "item": "agt-m-11",
           "reason": "The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes."
+        },
+        {
+          "item": "agt-m-19",
+          "reason": "Owner 2026-11-28: \"Keep necessary file\"; m-19 adds only crates/sc-agent-py/build.rs, build-time macOS link args for the extension module, no runtime code."
         }
       ]
     },
@@ -2618,6 +2697,13 @@
           "item": "agt-m-14",
           "reason": "m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T03:42:16+00:00",
+          "event": "excluded",
+          "item": "agt-m-19",
+          "reason": "m-19 edits shared workspace/lock/boundary/release files, old-crate manifests and sc-agent-py/build.rs; it edits no file under crates/sc-agent-schema, whose source and Cargo.toml belong to m-13.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2636,6 +2722,10 @@
         {
           "item": "agt-m-14",
           "reason": "m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content."
+        },
+        {
+          "item": "agt-m-19",
+          "reason": "m-19 edits shared workspace/lock/boundary/release files, old-crate manifests and sc-agent-py/build.rs; it edits no file under crates/sc-agent-schema, whose source and Cargo.toml belong to m-13."
         }
       ]
     },
@@ -3206,12 +3296,23 @@
           "at": "2026-11-28T21:53:41+00:00",
           "event": "exclusion_removed",
           "item": "agt-m-11"
+        },
+        {
+          "at": "2026-11-29T03:48:02+00:00",
+          "event": "excluded",
+          "item": "agt-m-18",
+          "reason": "m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.",
+          "replaced": false
         }
       ],
       "exclude": [
         {
           "item": "agt-m-4",
           "reason": "agt-m-4 moves the existing resend and holdoff behavior unchanged; agt-m-9 owns parameterized waits, limits, and busy/quota rules."
+        },
+        {
+          "item": "agt-m-18",
+          "reason": "m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff."
         }
       ]
     },
@@ -3583,6 +3684,13 @@
           "item": "agt-m-10",
           "reason": "This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding.",
           "replaced": true
+        },
+        {
+          "at": "2026-11-29T03:43:51+00:00",
+          "event": "excluded",
+          "item": "agt-m-16",
+          "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -3601,6 +3709,10 @@
         {
           "item": "agt-m-10",
           "reason": "This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding."
+        },
+        {
+          "item": "agt-m-16",
+          "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
         }
       ]
     },
