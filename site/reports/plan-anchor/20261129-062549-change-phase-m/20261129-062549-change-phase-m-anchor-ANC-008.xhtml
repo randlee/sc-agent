@@ -1,0 +1,123 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-anchor" id="anchor-ANC-008">
+  <div class="section-head">
+    <h2>ANC-008 <span class="status status-locked">locked</span> <span class="small">bead agt-jorx</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy anchor data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;bead&quot;: &quot;agt-jorx&quot;,
+  &quot;bead_url&quot;: &quot;&quot;,
+  &quot;changes&quot;: [],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-5&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-5 moves existing Run/RunArgs and their signatures unchanged rather than introducing repeated parameters; typed settings and parameter restructuring are carried by agt-m-7 and agt-m-9.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-8&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-10&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-11&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-13&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-13 relocates existing data definitions without adding or changing function signatures; m-21 owns the shared parameter-group contract changes.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-14&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-14 relocates existing helpers and traits with the same signatures; m-21 owns changed shared signatures and grouped call context.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-15&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-15 relocates the existing config values and injected key resolver without changing signatures; m-22 owns changed configuration call contracts.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-17&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.&quot;
+    }
+  ],
+  &quot;fixtures_after&quot;: &quot;-&quot;,
+  &quot;fixtures_before&quot;: &quot;-&quot;,
+  &quot;history&quot;: [],
+  &quot;id&quot;: &quot;ANC-008&quot;,
+  &quot;questions_default&quot;: &quot;-&quot;,
+  &quot;questions_tuned&quot;: &quot;-&quot;,
+  &quot;quote&quot;: &quot;Related values are strategically grouped in one struct to remove repeated method parameters, for efficient encapsulation and to minimize repeated code as the architecture scales.&quot;,
+  &quot;removed_exclusions&quot;: [],
+  &quot;statement&quot;: &quot;In sc-agent code, related values passed to several methods must be grouped in one struct that replaces those repeated parameters, so encapsulation is efficient and repeated code stays minimal as the architecture scales.&quot;,
+  &quot;status&quot;: &quot;locked&quot;,
+  &quot;status_before&quot;: &quot;locked&quot;,
+  &quot;tuning&quot;: [],
+  &quot;version_before&quot;: &quot;3&quot;,
+  &quot;version_now&quot;: &quot;3&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Anchor ANC-008 (locked v3 -&gt; locked v3)
+Statement: In sc-agent code, related values passed to several methods must be grouped in one struct that replaces those repeated parameters, so encapsulation is efficient and repeated code stays minimal as the architecture scales.
+Quote: Related values are strategically grouped in one struct to remove repeated method parameters, for efficient encapsulation and to minimize repeated code as the architecture scales.
+Fixture checks: - -&gt; -.
+Questions: default - -&gt; tuned - oracle cases.
+Excluded for agt-m-5: m-5 moves existing Run/RunArgs and their signatures unchanged rather than introducing repeated parameters; typed settings and parameter restructuring are carried by agt-m-7 and agt-m-9.
+Excluded for agt-m-8: This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.
+Excluded for agt-m-10: m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.
+Excluded for agt-m-11: This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.
+Excluded for agt-m-13: m-13 relocates existing data definitions without adding or changing function signatures; m-21 owns the shared parameter-group contract changes.
+Excluded for agt-m-14: m-14 relocates existing helpers and traits with the same signatures; m-21 owns changed shared signatures and grouped call context.
+Excluded for agt-m-15: m-15 relocates the existing config values and injected key resolver without changing signatures; m-22 owns changed configuration call contracts.
+Excluded for agt-m-17: m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.">&#x2398;</button>
+    </div>
+  </div>
+  <p class="statement">In sc-agent code, related values passed to several methods must be grouped in one struct that replaces those repeated parameters, so encapsulation is efficient and repeated code stays minimal as the architecture scales.</p>
+  <p class="quote">&#x201C;Related values are strategically grouped in one struct to remove repeated method parameters, for efficient encapsulation and to minimize repeated code as the architecture scales.&#x201D;</p>
+
+  <table class="scores">
+    <thead><tr><th scope="col"></th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Status</th><td>locked</td><td>locked</td></tr>
+      <tr><th scope="row">Version</th><td>3</td><td>3</td></tr>
+      <tr><th scope="row">Fixture checks (expected verdicts)</th><td>-</td><td>-</td></tr>
+      <tr><th scope="row">Questions: oracle cases matched (default, tuned)</th><td>-</td><td>-</td></tr>
+    </tbody>
+  </table>
+
+
+  <h3>Record changes</h3>
+  <p class="small">Text unchanged.</p>
+
+
+  <details open="open">
+    <summary>Exclusions (8)</summary>
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Reason</th><th scope="col">Change</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">agt-m-5</th><td>m-5 moves existing Run/RunArgs and their signatures unchanged rather than introducing repeated parameters; typed settings and parameter restructuring are carried by agt-m-7 and agt-m-9.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-8</th><td>This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-10</th><td>m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-11</th><td>This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-13</th><td>m-13 relocates existing data definitions without adding or changing function signatures; m-21 owns the shared parameter-group contract changes.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-14</th><td>m-14 relocates existing helpers and traits with the same signatures; m-21 owns changed shared signatures and grouped call context.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-15</th><td>m-15 relocates the existing config values and injected key resolver without changing signatures; m-22 owns changed configuration call contracts.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-17</th><td>m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context.</td><td>kept</td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>

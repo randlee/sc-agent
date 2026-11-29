@@ -1,0 +1,18 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-29T06:23:52.618956+00:00",
+  "compared": "Arch-ai prescribed m11 clarification against exact before/after Beads fields and locked ANC026; no product scope or code change",
+  "not_reviewed": "Runtime implementation and other behavior-bead gate cells",
+  "findings": [],
+  "acceptable_choices": [],
+  "confirmations": [
+    {
+      "area": "Core SQL definition ownership",
+      "note": "Core CREATE TABLE/ALTER TABLE/CREATE INDEX remain schema-owned; caller report SQL is read-only SELECT data. This is arch-ai ruling01M8JZF62WD39SP4JTRAAK1PDG, not an anchor exception."
+    },
+    {
+      "area": "No anchor drift",
+      "note": "No ANC/REQ/NFR/ADR, question or exclusion changes. m6 has no same failing cell and is unchanged."
+    }
+  ]
+}
