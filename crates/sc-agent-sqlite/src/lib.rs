@@ -44,7 +44,7 @@ pub struct RegisterSchema<'a> {
     pub owner: &'a str,
     /// Required schema version.
     pub version: &'a str,
-    /// Catalog setup statements.
+    /// Schema setup statements.
     pub bootstrap: &'a [Statement],
     /// Version lookup SQL.
     pub read_version_sql: &'a str,
