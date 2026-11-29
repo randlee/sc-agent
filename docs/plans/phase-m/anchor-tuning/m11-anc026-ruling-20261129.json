@@ -1,0 +1,101 @@
+{
+  "consumer": "arch-ai and ai-lead, m11 behavior plan review",
+  "feature": "Read-only core report queries without duplicated core DDL",
+  "observed_defect": "ANC026 uncertainty conflated core definitions with caller SELECT data",
+  "retention": "Delete after m11 implementation review no longer needs this planning decision or native scores remain in canonical audit store",
+  "authority": "arch-ai ATM01M8JZF62WD39SP4JTRAAK1PDG; anchors unchanged; core-DDL scope confirmed",
+  "changes": {
+    "description": {
+      "before": "Migrate the two real consumers to the installed runtime and land the phase. Their result readers and writers change atomically in each tool; this is consumer integration, not deferred runtime wiring.\n\n## Deliverables\n1. M11-1 Move judge-jev and plan-anchor authoritative derived results to their own independently versioned SQLite schemas using m-6 Database; reference core session IDs and never duplicate query/reply content.\n2. M11-2 Update source templates/installers, readers/reports, skills/references/prompts pointing at old result files, and existing consumer tests together; delete every backward-compatible result-file reader together with its tests/fixtures; make no generated-copy edits.\n3. M11-3 Run both consumer suites against the same installed wheel, and manually run the same sc-agent unit tests with live sends restricted to jev/haiku/luna.\n4. M11-4 Keep the required existing data-only/dependency/error/signature guards under the approved per-crate policy until an equivalent existing check replaces them. Preserve still-required wheel/error/dependency/signature CI checks; no new workflow or job.\n5. M11-5 Land only after actual consumer/public gates pass and close replaced j/k/l work through the existing workflow.",
+      "after": "Migrate the two real consumers to the installed runtime and land the phase. Their result readers and writers change atomically in each tool; this is consumer integration, not deferred runtime wiring.\n\n## Deliverables\n1. M11-1 Move judge-jev and plan-anchor authoritative derived results to their own independently versioned SQLite schemas using m-6 Database; reference core session IDs and never duplicate query/reply content. Core table definitions stay in sc-agent-schema: this sprint adds no CREATE TABLE, ALTER TABLE or CREATE INDEX for a core table. Its report queries are read-only SELECT statements passed as data.\n2. M11-2 Update source templates/installers, readers/reports, skills/references/prompts pointing at old result files, and existing consumer tests together; delete every backward-compatible result-file reader together with its tests/fixtures; make no generated-copy edits.\n3. M11-3 Run both consumer suites against the same installed wheel, and manually run the same sc-agent unit tests with live sends restricted to jev/haiku/luna.\n4. M11-4 Keep the required existing data-only/dependency/error/signature guards under the approved per-crate policy until an equivalent existing check replaces them. Preserve still-required wheel/error/dependency/signature CI checks; no new workflow or job.\n5. M11-5 Land only after actual consumer/public gates pass and close replaced j/k/l work through the existing workflow."
+    },
+    "design": {
+      "before": "Consume the already installed m-6 Database binding; do not reimplement it or reopen runtime composition. Judge-jev's writer is plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_judge.py.j2; plan-anchor's is plugins/sc-plan-anchor/install/templates/skills/plan-anchoring/scripts/jev_judge.py.j2. Their owning tool modules hold only their own derived-result table SQL/version and result serialization; shipped core SQL has one owner in sc-agent-schema; tool callers may supply read-only core/join SQL as data through the separate reader, pinned to the expected core and tool versions. The SQLite adapter supplies transactions and owner-version/forward-step execution. Migrate their readers in the same unit; authoritative run references become database result IDs, with no backwards result-file reader. Existing query/response contents remain solely in core message/response rows.\n\nUse the approved per-crate reporting/limit policy. Keep remaining dependency/data/error/signature guards until an equivalent existing check replaces them; do not raise a limit to measured output. Boundary manifests replace only the old architecture/package checks they actually cover; keep dependency, data-only, error and installed-wheel signature checks until the existing lint/CI path proves equivalence. CLI documentation/version fixtures change only when the public contract changes, not to force green. Delete unassigned scripts/integration.py/docs/integration edits from the fence.\n\n\n\nBoth consumer source templates call the same installed sc-agent APIs for shared behavior; delete copied provider/configuration/logging/retry logic instead of copying or implementing it in either tool. Delete copied retry logic, including judge-jev\u2019s fixture retry simulation, use the shared sc-agent retry policy for live calls, and retain only plan-anchor\u2019s context-overflow resubmission when shortening is permitted because it sends a changed prompt to fit the model\u2019s context. Only each tool's own prompt/result processing and derived-table SQL stay local.\n\nConsumer production calls use sc-agent defaults and do not pass an injected logger; only consumer tests may inject their own logger, which sc-agent leaves unchanged without creating a second logger.\n\nConsumer test changes use controlled inputs and deterministic event outcomes; redesign any test relying on races, timing, sleeps, event-loop ordering or load.\n\nBoth tools own their Python schema declarations and ordered forward steps. Use m-6 Database open/register_schema/execute/query, with no per-tool Rust crate. Each app result row carries run_id and session_id when it refers to one reply; crosscheck includes run/entry and packed-question associations. Tool-derived judgments/report metadata never copy core request or response bodies. Migrate every affected skill, reference, agent prompt and report reader in this same unit.\n\nRead reports through the separate SessionLogReader and version-pinned relational SQL, then the existing sc-compose renderer without model calls. Preserve run/entry order, empty runs and success/incomplete state from optional run end; ULID time means creation time. Use the existing cache index, entry primary key and the one reverse-lookup index; add no speculative filter index. Every tool schema reader understands only its written current version. Registration upgrades the store forward before any tool-row read; a missing path changes nothing, a failed step preserves that step's previous version, and no compatibility reader/test is added. No implicit pre-1.0 drop/recreate fallback. The tool's Python package supplies steps; schema contains no upgrade code and core mismatch still refuses before 1.0.\n\nCommit derived tool records before declaring successful command completion, so run_ends is written only on success; errors remain in the general log. Authoritative JSON/JSONL result files are removed rather than dual-written. Authored input documents/configuration remain sources, not duplicate query-result stores.",
+      "after": "Consume the already installed m-6 Database binding; do not reimplement it or reopen runtime composition. Judge-jev's writer is plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_judge.py.j2; plan-anchor's is plugins/sc-plan-anchor/install/templates/skills/plan-anchoring/scripts/jev_judge.py.j2. Their owning tool modules hold only their own derived-result table SQL/version and result serialization; Core table definitions stay in sc-agent-schema. This sprint adds no CREATE TABLE, ALTER TABLE or CREATE INDEX for a core table; its report queries are read-only SELECT statements passed as data through the separate reader, pinned to the expected core and tool versions. The SQLite adapter supplies transactions and owner-version/forward-step execution. Migrate their readers in the same unit; authoritative run references become database result IDs, with no backwards result-file reader. Existing query/response contents remain solely in core message/response rows.\n\nUse the approved per-crate reporting/limit policy. Keep remaining dependency/data/error/signature guards until an equivalent existing check replaces them; do not raise a limit to measured output. Boundary manifests replace only the old architecture/package checks they actually cover; keep dependency, data-only, error and installed-wheel signature checks until the existing lint/CI path proves equivalence. CLI documentation/version fixtures change only when the public contract changes, not to force green. Delete unassigned scripts/integration.py/docs/integration edits from the fence.\n\n\n\nBoth consumer source templates call the same installed sc-agent APIs for shared behavior; delete copied provider/configuration/logging/retry logic instead of copying or implementing it in either tool. Delete copied retry logic, including judge-jev\u2019s fixture retry simulation, use the shared sc-agent retry policy for live calls, and retain only plan-anchor\u2019s context-overflow resubmission when shortening is permitted because it sends a changed prompt to fit the model\u2019s context. Only each tool's own prompt/result processing and derived-table SQL stay local.\n\nConsumer production calls use sc-agent defaults and do not pass an injected logger; only consumer tests may inject their own logger, which sc-agent leaves unchanged without creating a second logger.\n\nConsumer test changes use controlled inputs and deterministic event outcomes; redesign any test relying on races, timing, sleeps, event-loop ordering or load.\n\nBoth tools own their Python schema declarations and ordered forward steps. Use m-6 Database open/register_schema/execute/query, with no per-tool Rust crate. Each app result row carries run_id and session_id when it refers to one reply; crosscheck includes run/entry and packed-question associations. Tool-derived judgments/report metadata never copy core request or response bodies. Migrate every affected skill, reference, agent prompt and report reader in this same unit.\n\nRead reports through the separate SessionLogReader and version-pinned relational SQL, then the existing sc-compose renderer without model calls. Preserve run/entry order, empty runs and success/incomplete state from optional run end; ULID time means creation time. Use the existing cache index, entry primary key and the one reverse-lookup index; add no speculative filter index. Every tool schema reader understands only its written current version. Registration upgrades the store forward before any tool-row read; a missing path changes nothing, a failed step preserves that step's previous version, and no compatibility reader/test is added. No implicit pre-1.0 drop/recreate fallback. The tool's Python package supplies steps; schema contains no upgrade code and core mismatch still refuses before 1.0.\n\nCommit derived tool records before declaring successful command completion, so run_ends is written only on success; errors remain in the general log. Authoritative JSON/JSONL result files are removed rather than dual-written. Authored input documents/configuration remain sources, not duplicate query-result stores."
+    }
+  },
+  "m6": "No same failing cell: existing native excluded result retained, no m6 edit or new exclusion",
+  "gate": {
+    "path": "docs/plans/phase-m/anchor-runs/plan-20261129T062439Z-agt-m-11.json",
+    "summary": {
+      "counts": {
+        "satisfied": 1
+      },
+      "failing": [],
+      "leaning_counts": {
+        "satisfied": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": true
+    },
+    "results": [
+      {
+        "anchor_id": "ANC-026",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "Every core table's SQL is defined in `sc-agent-schema` and nowhere else.",
+        "quote": "SQLite schema is in sc-agent-schema.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-27",
+        "context": "phase-m planning session, 2026-11-27",
+        "anchor_version": 3,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "satisfied",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+        "extra_questions_sha256": "2c336ccce283f2c51d6ae8000e7531cc7f44a06907bc0a28a13ead14170d7fb6",
+        "verdict": "satisfied",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.01,
+              "unclear": 0.0,
+              "yes": 0.99
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.77,
+            "probabilities": {
+              "no": 0.85,
+              "unclear": 0.01,
+              "yes": 0.14
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.91,
+            "probabilities": {
+              "no": 0.06,
+              "unclear": 0.0,
+              "yes": 0.94
+            }
+          }
+        },
+        "min_confidence": 0.77,
+        "explanation": "The directive is carried forward.",
+        "usage": {
+          "input_tokens": 1608,
+          "output_tokens": 117
+        },
+        "attempts": 1,
+        "item_chars_sent": 2745
+      }
+    ],
+    "scope": "One affected cell on complete composed item; not a full phase pass",
+    "runner_failure": "Initial unsupported CLI flag failed before any Jev call; one corrected invocation produced this run."
+  },
+  "drift": "Only explicitly prescribed DDL versus read-only SELECT distinction; no SQL or code change, no anchor/question edit."
+}
