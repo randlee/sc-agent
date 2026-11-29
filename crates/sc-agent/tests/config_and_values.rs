@@ -578,6 +578,24 @@ fn req_sag_0019_0020_invalid_values_name_their_key_and_source() -> Test {
         .to_string();
     assert!(failure.contains("DECIDR_LAYA__PORT"), "{failure}");
     assert!(failure.contains("laya.port"), "{failure}");
+    fs::remove_file(&file)?;
+
+    let env = vec![("DECIDR_LAYA__HOST".into(), "localhost".into())];
+    let failure = config("decidr", None, Some(&root.0), &env, None, &[])
+        .err()
+        .ok_or("accepted environment-sourced partial runner")?
+        .to_string();
+    assert!(failure.contains("config.missing_setting"), "{failure}");
+    assert!(failure.contains("laya.port"), "{failure}");
+    assert!(failure.contains("DECIDR_LAYA__HOST"), "{failure}");
+
+    let env = vec![("DECIDR_DECIDR__BOGUS".into(), "unknown-value".into())];
+    let failure = config("decidr", None, Some(&root.0), &env, None, &[])
+        .err()
+        .ok_or("accepted unknown environment prompt")?
+        .to_string();
+    assert!(failure.contains("decidr.bogus"), "{failure}");
+    assert!(failure.contains("unknown setting"), "{failure}");
     Ok(())
 }
 
@@ -1146,6 +1164,8 @@ fn doctor_keeps_unset_declarations_and_model_prompts() -> Test {
 fn doctor_redacts_undeclared_environment_values() -> Test {
     let root = Temp::new()?;
     let marker = "sk-fake-PM11-marker";
+    let model_marker = "R3_1_FAKE_MODELS_API_KEY";
+    let runner_marker = "R3_1_FAKE_LAYA_HOST";
     fs::write(
         root.0.join("decidr.json"),
         json!({"models":{"custom":{"provider":"openai","id":"custom-wire-id","released":"2026-11-20"}}})
@@ -1154,6 +1174,8 @@ fn doctor_redacts_undeclared_environment_values() -> Test {
     let environment = [
         ("DECIDR_API_KEY".into(), marker.into()),
         ("DECIDR_WORKERS".into(), "4".into()),
+        ("DECIDR_MODELS.API_KEY".into(), model_marker.into()),
+        ("DECIDR_LAYA.HOST".into(), runner_marker.into()),
     ];
     let loaded = config("decidr", None, Some(&root.0), &environment, None, &[])?;
     let api_key = loaded
@@ -1162,7 +1184,10 @@ fn doctor_redacts_undeclared_environment_values() -> Test {
         .find(|row| row["path"] == "api_key")
         .ok_or("undeclared environment setting missing")?;
     assert_eq!(api_key["value"], "redacted");
-    assert!(!serde_json::to_string(&loaded.rows)?.contains(marker));
+    let rendered_rows = serde_json::to_string(&loaded.rows)?;
+    assert!(!rendered_rows.contains(marker));
+    assert!(!rendered_rows.contains(model_marker));
+    assert!(!rendered_rows.contains(runner_marker));
     let workers = loaded
         .rows
         .iter()

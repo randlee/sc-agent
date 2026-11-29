@@ -160,6 +160,18 @@ pub struct Configuration {
 fn config_error(failure: ConfigError) -> Error {
     error("config.invalid", failure)
 }
+fn has_environment_source(resolved: &Resolved, path: &str) -> bool {
+    let path = path.split('.').collect::<Vec<_>>();
+    resolved.rows().iter().any(|row| {
+        row.source.kind == SourceKind::Env
+            && row.path.len() >= path.len()
+            && row
+                .path
+                .iter()
+                .zip(&path)
+                .all(|(segment, expected)| segment == expected)
+    })
+}
 fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> Error {
     let rows = resolved
         .rows()
@@ -169,18 +181,15 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
             key == path || key.starts_with(&format!("{path}."))
         })
         .collect::<Vec<_>>();
-    let environment_source = rows.iter().any(|row| row.source.kind == SourceKind::Env);
     let sources = rows
         .into_iter()
         .map(|row| row.source.name)
         .collect::<Vec<_>>()
         .join(", ");
-    let detail = if environment_source {
-        "invalid value".to_owned()
-    } else {
-        failure.to_string()
-    };
-    error("config.invalid", format!("{path} from {sources}: {detail}"))
+    error(
+        "config.invalid",
+        format!("{path} from {sources}: {}", failure.to_string()),
+    )
 }
 pub fn config(
     tool: &str,
@@ -264,7 +273,14 @@ pub fn config(
     for declaration in &schema {
         let path = &declaration.key;
         if let Some(value) = at(&resolved.value, path) {
-            (declaration.validate)(value).map_err(|e| invalid_setting(&resolved, path, e))?;
+            (declaration.validate)(value).map_err(|e| {
+                let detail = if has_environment_source(&resolved, path) {
+                    "invalid value".to_owned()
+                } else {
+                    e.to_string()
+                };
+                invalid_setting(&resolved, path, detail)
+            })?;
         } else if let Some((parent, _)) = path.rsplit_once('.')
             && at(&resolved.value, parent).is_some()
             && provider_named(parent).is_ok_and(|p| p.url.is_empty())
@@ -311,11 +327,18 @@ pub fn config(
         .collect::<BTreeMap<_, _>>();
     let declared = schema
         .iter()
-        .map(|declaration| declaration.key.clone())
-        .collect::<std::collections::BTreeSet<_>>();
+        .map(|declaration| {
+            declaration
+                .key
+                .split('.')
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect::<std::collections::BTreeSet<Vec<String>>>();
     for row in resolved.rows() {
         let path = row.path.join(".");
-        let value = if declared.contains(&path) || path.starts_with("models.") {
+        let model_row = row.path.len() > 1 && row.path.first().is_some_and(|part| part == "models");
+        let value = if declared.contains(&row.path) || model_row {
             row.value
         } else {
             Value::String("redacted".into())
@@ -1249,14 +1272,17 @@ impl Run {
                 model,
                 key,
             } = self.resolve()?;
-            let base = match options.settings.get::<Option<Runner>>(provider.name)? {
-                _ if !provider.url.is_empty() => provider.url.into(),
-                Some(runner) => format!("http://{}:{}/v1", runner.host, runner.port),
-                None => {
-                    return Err(missing_setting(
-                        &options.settings.tool,
-                        &format!("{}.host", provider.name),
-                    ));
+            let base = if !provider.url.is_empty() {
+                provider.url.into()
+            } else {
+                match options.settings.get::<Option<Runner>>(provider.name)? {
+                    Some(runner) => format!("http://{}:{}/v1", runner.host, runner.port),
+                    None => {
+                        return Err(missing_setting(
+                            &options.settings.tool,
+                            &format!("{}.host", provider.name),
+                        ));
+                    }
                 }
             };
             let route = Route {
@@ -1550,6 +1576,39 @@ pub mod route_tests {
         assert_eq!(selected.provider.name, "openrouter");
         assert_eq!(selected.model, "anthropic/claude-haiku-5.5");
         assert_eq!(selected.key.as_deref(), Some("test-secret"));
+
+        let marker = "R3_3_FAKE_TYPESAFE_VALUE";
+        let environment = vec![
+            ("TYPESAFE_API_KEY".into(), "test-secret".into()),
+            ("DECIDR_TYPESAFE".into(), marker.into()),
+        ];
+        let configured = super::config(
+            "decidr",
+            None,
+            Some(&root.0),
+            &environment,
+            Some("phase-b"),
+            &[],
+        )?;
+        assert_eq!(configured.config.values["typesafe"], marker);
+        let mut options = test_support::options(&root, "http://api.example.test/v1");
+        options.model = "jev".into();
+        options.environment = environment;
+        options.settings = configured.config;
+        let run = test_support::run(options, &logger)?;
+        assert_eq!(run.resolve()?.provider.name, "typesafe");
+        let returned = serde_json::to_string(&super::report(&logger, run.send(&request())))?;
+        assert!(
+            returned.contains("http.key_on_plain_http"),
+            "unexpected response: {returned}"
+        );
+        assert!(
+            !returned.contains(marker),
+            "send result leaked value: {returned}"
+        );
+        logger.flush()?;
+        let log = std::fs::read_to_string(root.0.join("logs/rust-test.log.jsonl"))?;
+        assert!(!log.contains(marker), "send log leaked value: {log}");
         logger.shutdown()?;
         Ok(())
     }
