@@ -66,7 +66,7 @@
       "ADR-SAG-0021 context changes later loading to direct write and cites ADR-SAG-0023",
       "Removed ADR-SAG-0002 references in ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0003, REQ-SAG-0004 and REQ-SAG-0005"
     ],
-    "evidence": "record.diff; independent review pending",
+    "evidence": "record-diff.json (exact diff); independent review pending",
     "anchor_check": "ANC-023 and owner quote require direct SQLite writes; no locked anchor or attributed quote found requiring separate load. ANC-005 supports a configured root but no exact CLIENT/CLI variable name quote or anchor found."
   }
 }
