@@ -145,6 +145,14 @@ pub struct Target {
     key: Option<String>,
 }
 impl Target {
+    /// Build a target after the caller validates its endpoint and provider policy.
+    ///
+    /// The caller owns URL, provider, bound-origin, and plain-HTTP preflight.
+    /// `lookup_key` runs exactly once after that preflight; a keyless target is
+    /// represented by `Ok(None)`. The endpoint and resolved key stay private.
+    ///
+    /// # Errors
+    /// Returns the original error from `lookup_key` without changing it.
     pub fn from_preflight(
         endpoint: String,
         lookup_key: impl FnOnce() -> Result<Option<String>, Error>,
@@ -154,6 +162,13 @@ impl Target {
             key: lookup_key()?,
         })
     }
+    /// Lend the checked endpoint and optional key to one operation.
+    ///
+    /// This is the only access to the target's private endpoint and credential.
+    /// The operation runs once, and its result is returned unchanged.
+    ///
+    /// # Errors
+    /// Returns the error produced by `send` unchanged.
     pub fn with_send_parts<T, E>(
         &self,
         send: impl FnOnce(&str, Option<&str>) -> Result<T, E>,

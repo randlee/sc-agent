@@ -224,7 +224,21 @@ fn dispatch(
         }
     })
 }
-/// Send one request; cancellation abandons a worker that may still be in flight.
+/// Send one blocking HTTP request using a preflight-validated target.
+///
+/// The caller must validate the endpoint, provider, bound origin, and plain-HTTP
+/// policy before constructing the target. This function validates that the
+/// request path is origin-relative before starting a worker, performs one send,
+/// applies `ctx.timeout` to the whole send and body read, and does not follow
+/// redirects. Every received status, including non-success statuses, is
+/// returned in `Reply` for the caller to classify. Cancellation abandons a
+/// worker that may still be in flight. Attached keys are redacted from returned
+/// bodies, headers, and errors.
+///
+/// # Errors
+/// Returns `Failure::Timeout` for a send timeout. Invalid paths, worker failures,
+/// and other transport errors return `Failure::Other` with id `http.network`;
+/// cancellation returns `Failure::Other` with id `decision.cancelled`.
 pub fn send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure> {
     dispatch(request, ctx, |request, timeout| {
         start_worker(request, timeout, |work| {
