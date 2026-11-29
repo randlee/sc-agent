@@ -1,0 +1,22 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-29T03:13:39.971857+00:00",
+  "compared": "Local m-0 M0-3 and m-19 owned_paths/design versus saved before snapshots, locked ANC-021, Raptor ADR0004/0023 and pinned build.rs 9b8d2b72",
+  "not_reviewed": "Product implementation, other anchor cells, phase completion; planner check not independent verification",
+  "findings": [],
+  "acceptable_choices": [],
+  "confirmations": [
+    {
+      "area": "m-0",
+      "note": "Prescribed rusqlite confinement citation added; ADR text unchanged; earlier ADR0023 metadata retained."
+    },
+    {
+      "area": "m-19",
+      "note": "Owned build.rs and one placement rationale describe existing pinned layer-4 build-only code; no runtime scope, dependency edge or lifecycle changes."
+    },
+    {
+      "area": "ANC-021",
+      "note": "Only stale item exclusion removed; statement, scope, questions, fixtures and other exclusions unchanged."
+    }
+  ]
+}

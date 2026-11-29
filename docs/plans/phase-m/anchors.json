@@ -2196,16 +2196,17 @@
           "item": "agt-m-19",
           "reason": "m-19 changes workspace manifests, the lockfile, boundary and release files only; it adds or changes no Rust code, so the anchor's scope (adds or changes code in a crate) does not apply. Crate-and-layer placement for the code is owned by m-13, m-14, m-15, m-16, m-17 and m-18.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T03:08:18+00:00",
+          "event": "exclusion_removed",
+          "item": "agt-m-19"
         }
       ],
       "exclude": [
         {
           "item": "agt-m-11",
           "reason": "The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes."
-        },
-        {
-          "item": "agt-m-19",
-          "reason": "m-19 changes workspace manifests, the lockfile, boundary and release files only; it adds or changes no Rust code, so the anchor's scope (adds or changes code in a crate) does not apply. Crate-and-layer placement for the code is owned by m-13, m-14, m-15, m-16, m-17 and m-18."
         }
       ]
     },
