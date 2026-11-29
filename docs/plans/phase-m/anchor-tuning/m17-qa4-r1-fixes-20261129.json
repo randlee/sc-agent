@@ -151,5 +151,73 @@
     }
   ],
   "validation": "validate-plan: 8 sprints valid; regenerated DAG; Raptor41 records0issues; no record source or runtime source changed",
-  "anchor_gate": "One complete changed m17 item running; no full phase planning PASS claimed."
+  "anchor_gate": {
+    "runs": [
+      {
+        "path": "docs/plans/phase-m/anchor-runs/plan-20261129T052613Z-agt-m-17.json",
+        "summary": {
+          "counts": {
+            "underspecified": 1,
+            "satisfied": 4,
+            "not_applicable": 24,
+            "excluded": 5
+          },
+          "failing": [
+            "ANC-025"
+          ],
+          "leaning_counts": {
+            "not_addressed": 1,
+            "not_applicable": 24,
+            "satisfied": 4
+          },
+          "unstable": [],
+          "errors": [],
+          "excluded": [
+            {
+              "anchor_id": "ANC-005",
+              "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+            },
+            {
+              "anchor_id": "ANC-008",
+              "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+            },
+            {
+              "anchor_id": "ANC-011",
+              "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+            }
+          ],
+          "pass": false
+        }
+      },
+      {
+        "path": "docs/plans/phase-m/anchor-runs/plan-20261129T052821Z-agt-m-17.json",
+        "summary": {
+          "counts": {
+            "excluded": 1
+          },
+          "failing": [],
+          "leaning_counts": {},
+          "unstable": [],
+          "errors": [],
+          "excluded": [
+            {
+              "anchor_id": "ANC-025",
+              "reason": "m-17 moves general logging and discovery and removes reciprocal grants in boundaries/sc-agent-schema/sc-agent-schema.toml; it changes no file under crates/sc-agent-schema, whose structs, SQL and dependency restrictions belong to m-13/m-20."
+            }
+          ],
+          "pass": true
+        }
+      }
+    ],
+    "coverage": "Full34-cell run followed by only the affected ANC025 excluded-cell recheck: all34 covered; the unchanged33 were not rerun. Native first-run failure retained, no claim that the one-cell run is a full34-cell run.",
+    "scope_diagnosis": "Jev scope_why no/1.0 at plan-20261129T051017Z-agt-m-17: boundary manifest only, outside crates/sc-agent-schema. Item-specific exclusion leaves statement, scope, fixtures and questions unchanged."
+  }
 }
