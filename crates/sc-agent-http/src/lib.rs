@@ -5,6 +5,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// Maximum wait between worker-result polls, bounding cancellation-check delay.
+const CANCELLATION_CHECK_INTERVAL: Duration = Duration::from_millis(20);
+
 fn network(detail: impl ToString) -> Failure {
     Failure::Other(error("http.network", detail))
 }
@@ -217,7 +220,7 @@ fn dispatch(
     }
     let receiver = start(request, ctx.timeout)?;
     wait_with(ctx, || {
-        match receiver.recv_timeout(Duration::from_millis(20)) {
+        match receiver.recv_timeout(CANCELLATION_CHECK_INTERVAL) {
             Ok(value) => Ok(Some(value)),
             Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
             Err(e) => Err(e.to_string()),
