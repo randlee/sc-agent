@@ -1,0 +1,1 @@
+Move the seeded provider and model table, unchanged, from sc-agent-core to the new sc-agent-models crate.

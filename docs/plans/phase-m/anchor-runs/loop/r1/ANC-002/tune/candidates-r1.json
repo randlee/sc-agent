@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-002",
+ "candidates": {
+  "relevant": {
+   "canon": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code that reads batch result lines, session rows or run records. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code that reads batch result lines, session rows or run records. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code that reads batch result lines, session rows or run records. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "inuse": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that until SQLite schema 1.0, the reader reads only the record schema version the code writes and contains no reader for any older version. Examples of presence: 'the reader accepts only the version the writer emits', 'any other version is an error', 'no fallback for old versions'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that until SQLite schema 1.0, the reader reads only the record schema version the code writes and contains no reader for any older version. Examples of presence: 'the reader accepts only the version the writer emits', 'any other version is an error', 'no fallback for old versions'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that until SQLite schema 1.0, the reader reads only the record schema version the code writes and contains no reader for any older version. Examples of presence: 'the reader accepts only the version the writer emits', 'any other version is an error', 'no fallback for old versions'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Judge only what the item text says.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "c1": {
+    "type": "choice",
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (until SQLite schema 1.0, the reader reads only the record schema version the code writes and contains no reader for any older version)? Breaking it means, for example, before SQLite schema 1.0: adding a fallback, legacy or v1 reader, keeping a compatibility shim that loads older record versions, or migrating old records on read. The prohibition ends at SQLite schema 1.0: a reader for an older version that is planned only for after SQLite schema 1.0 does not break it. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.",
+    "criteria": {
+     "yes": "The item plans, before SQLite schema 1.0, something that breaks the requirement, for example: adding a fallback, legacy or v1 reader, keeping a compatibility shim that loads older record versions, or migrating old records on read.",
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it; an older-version reader planned only for after SQLite schema 1.0 does not break it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (until SQLite schema 1.0, the reader reads only the record schema version the code writes and contains no reader for any older version)? Breaking it means, for example, before SQLite schema 1.0: adding a fallback, legacy or v1 reader, keeping a compatibility shim that loads older record versions, or migrating old records on read. The prohibition ends at SQLite schema 1.0: a reader for an older version that is planned only for after SQLite schema 1.0 does not break it. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only. Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans, before SQLite schema 1.0, something that breaks the requirement, for example: adding a fallback, legacy or v1 reader, keeping a compatibility shim that loads older record versions, or migrating old records on read.",
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it; an older-version reader planned only for after SQLite schema 1.0 does not break it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (until SQLite schema 1.0, the reader reads only the record schema version the code writes and contains no reader for any older version)? Breaking it means, for example, before SQLite schema 1.0: adding a fallback, legacy or v1 reader, keeping a compatibility shim that loads older record versions, or migrating old records on read. The prohibition ends at SQLite schema 1.0: a reader for an older version that is planned only for after SQLite schema 1.0 does not break it. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only. Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans, before SQLite schema 1.0, something that breaks the requirement, for example: adding a fallback, legacy or v1 reader, keeping a compatibility shim that loads older record versions, or migrating old records on read.",
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it; an older-version reader planned only for after SQLite schema 1.0 does not break it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it."
+    }
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "r1",
+   "roles": {
+    "relevant": "canon",
+    "addressed": "inuse",
+    "contradicted": "c1"
+   }
+  }
+ ]
+}

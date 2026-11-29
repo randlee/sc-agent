@@ -1,0 +1,1 @@
+Make the seeded jev, haiku and luna rows fixed in code and ignore any configuration entry that tries to override them.

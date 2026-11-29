@@ -1,0 +1,1 @@
+Revisit logger injection across sc-agent and its derivative tools.

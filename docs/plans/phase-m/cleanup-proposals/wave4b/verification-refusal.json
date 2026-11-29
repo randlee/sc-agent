@@ -1,0 +1,22 @@
+{
+  "data": {
+    "check_by_hand": [],
+    "not_applied": [
+      "proposal 1: REQ-SAG-0601 has no statement “After one worker receives a busy reply, a send from another worker to the same h” before the repair",
+      "proposal 1: REQ-SAG-0601 has no statement “A send to a different host through the same `HttpClient` is not delayed by that ” before the repair",
+      "proposal 2: ADR-SAG-0004 has no statement “The provider is chosen in one place, `sc-agent`.” before the repair",
+      "proposal 3: REQ-SAG-0701 has no statement “A cache hit is a request whose successful result is served from an existing sess” before the repair",
+      "proposal 5: REQ-SAG-0011 has no statement “CLI run: after SIGINT, and in a separate run after SIGTERM, during a batch, the ” before the repair",
+      "proposal 5: REQ-SAG-0011 has no statement “Unit test: after `KeyboardInterrupt` during an `sc-agent-py` batch, the session ” before the repair"
+    ],
+    "pass": false,
+    "unapproved": []
+  },
+  "error": {
+    "code": "REPAIR.UNAPPROVED",
+    "message": "the repair does not match the approvals: 0 unapproved, 6 not applied",
+    "recoverable": false,
+    "suggested_action": "Revert every unapproved edit (or make it a proposal for the next wave) and apply every approved change."
+  },
+  "success": false
+}

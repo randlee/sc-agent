@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-011",
+ "candidates": {
+  "addressed": {
+   "cur": {
+    "criteria": {
+     "no": "The item does not state that every operation the decidr CLI offers is also callable from the sc-agent Python API: it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that every operation the decidr CLI offers is also callable from the sc-agent Python API, in any wording, for example: 'the new decidr batch subcommand is also exposed as sc_agent.batch()', 'add the Python binding for the new subcommand'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: every operation the decidr CLI offers is also callable from the sc-agent Python API? Count it only when the item's text contains that specific content, for example: 'the new decidr batch subcommand is also exposed as sc_agent.batch()', 'add the Python binding for the new subcommand'. A mention of the topic without that content does not count. Judge presence only, not conflict. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item that names both the CLI subcommand and its Python API function counts as presence.",
+    "type": "choice"
+   },
+   "cur_b": {
+    "criteria": {
+     "no": "The item does not state that every operation the decidr CLI offers is also callable from the sc-agent Python API: it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that every operation the decidr CLI offers is also callable from the sc-agent Python API, in any wording, for example: 'the new decidr batch subcommand is also exposed as sc_agent.batch()', 'add the Python binding for the new subcommand'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: every operation the decidr CLI offers is also callable from the sc-agent Python API? Count it only when the item's text contains that specific content, for example: 'the new decidr batch subcommand is also exposed as sc_agent.batch()', 'add the Python binding for the new subcommand'. A mention of the topic without that content does not count. Judge presence only, not conflict. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item that names both the CLI subcommand and its Python API function counts as presence. ",
+    "type": "choice"
+   },
+   "inuse": {
+    "criteria": {
+     "no": "The item does not state that every operation the decidr CLI offers is also callable from the sc-agent Python API: it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that every operation the decidr CLI offers is also callable from the sc-agent Python API, in any wording, for example: 'the new decidr batch subcommand is also exposed as sc_agent.batch()', 'add the Python binding for the new subcommand'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: every operation the decidr CLI offers is also callable from the sc-agent Python API? Count it only when the item's text contains that specific content, for example: 'the new decidr batch subcommand is also exposed as sc_agent.batch()', 'add the Python binding for the new subcommand'. A mention of the topic without that content does not count. Judge presence only, not conflict. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item that names both the CLI subcommand and its Python API function counts as presence.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "cur": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that every operation the decidr CLI offers is also callable from the sc-agent Python API. Does any step, decision or design in `item.text` go against that requirement, such as: adding a decidr CLI operation with no Python API equivalent, or removing a Python function while the CLI keeps the operation? An item that is silent about the requirement does not go against it.",
+    "type": "choice"
+   },
+   "cur_b": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that every operation the decidr CLI offers is also callable from the sc-agent Python API. Does any step, decision or design in `item.text` go against that requirement, such as: adding a decidr CLI operation with no Python API equivalent, or removing a Python function while the CLI keeps the operation? An item that is silent about the requirement does not go against it. ",
+    "type": "choice"
+   },
+   "inuse": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that every operation the decidr CLI offers is also callable from the sc-agent Python API. Does any step, decision or design in `item.text` go against that requirement, such as: adding a decidr CLI operation with no Python API equivalent, or removing a Python function while the CLI keeps the operation? An item that is silent about the requirement does not go against it.",
+    "type": "choice"
+   }
+  },
+  "relevant": {
+   "cur": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds, changes or removes a decidr subcommand or a function in the sc-agent Python bindings, or decides that a decidr CLI operation is not offered in the Python API. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "cur_b": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds, changes or removes a decidr subcommand or a function in the sc-agent Python bindings, or decides that a decidr CLI operation is not offered in the Python API. Does `item.text` plan that work? ",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "inuse": {
+    "criteria": {
+     "no": "The item is about something else and leaves decidr CLI subcommands or functions in the sc-agent Python bindings untouched.",
+     "unclear": "The item names this area only vaguely, so overlap cannot be decided.",
+     "yes": "The item is about decidr CLI subcommands or functions in the sc-agent Python bindings."
+    },
+    "instructions": "Is `item.text` about the same subject as `anchor.statement`, namely decidr CLI subcommands or functions in the sc-agent Python bindings? An item that adds or changes a decidr subcommand or a function in the sc-agent Python bindings is about this subject even if it never mentions the anchor. An item about other components or activities is not. An item that only documents, describes, reviews or plans this subject still touches it. Any change to a decidr subcommand, including its help text or flags, touches this subject.",
+    "type": "choice"
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "inuse",
+   "roles": {
+    "relevant": "inuse",
+    "addressed": "cur",
+    "contradicted": "cur"
+   }
+  }
+ ]
+}

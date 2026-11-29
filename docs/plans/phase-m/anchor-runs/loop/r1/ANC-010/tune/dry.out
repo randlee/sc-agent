@@ -1,0 +1,15 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": true,
+    "requests": 44,
+    "results": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-010/tune/dry/requests.dry-run.jsonl",
+    "oracle_sha256": "213a24adc3e589f271e57677364c5f4906ae472fb47901725380ddb62ddc3756",
+    "bundles": [
+      "baseline",
+      "inuse"
+    ],
+    "cases": 11
+  }
+}

@@ -1,9 +1,9 @@
 # Decision: Crate layering and error values
 
 **Status:** Approved
-**Version:** 0.4.0
+**Version:** 0.6.0
 **Created:** 2026-11-09
-**Last Updated:** 2026-11-21
+**Last Updated:** 2026-11-28
 **Owner:** Rand Lee
 **Decision Date:** 2026-11-09
 
@@ -67,6 +67,8 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 Owner ruling (2026-11-21), Rand Lee: "Errors are discriminated unions Result<t,e> I don't care about per crate"; "Extra fields are fine, make sure adr doesn't limit too much. I don't want findings for returning more."
 
 Owner ruling (2026-11-21), Rand Lee: "always return descriminated unions w/ error info"
+
+Owner approval 2026-11-27 23:27, Rand Lee: "ADR-SAG-0004 change approved" (version 0.5.0 on develop, 31c8ee33); the Decision text above is the later layer-table version from the phase-m record waves of 2026-11-28.
 
 ### Consequences
 

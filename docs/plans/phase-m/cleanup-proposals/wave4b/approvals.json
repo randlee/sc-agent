@@ -1,0 +1,214 @@
+{
+  "schema": "plan-anchoring/record-cleanup-proposals/1",
+  "level": "aggressive",
+  "baseline_commit": "f13025de (record contents from move branch 5e4e93f5)",
+  "proposals": [
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "Use provider endpoints in holdoff criteria",
+      "records": [
+        "REQ-SAG-0601"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0601",
+          "before": "After one worker receives a busy reply, a send from another worker to the same host through the same `HttpClient` does not start before the not-before time.",
+          "after": "After one worker receives a busy reply, a send from another worker to the same provider endpoint does not start before the not-before time.",
+          "reword_justification": "The approved holdoff scope is the provider endpoint rather than the host and HttpClient."
+        },
+        {
+          "record": "REQ-SAG-0601",
+          "before": "A send to a different host through the same `HttpClient` is not delayed by that not-before time.",
+          "after": "A send to a different provider endpoint is not delayed by that not-before time.",
+          "reword_justification": "The approved holdoff scope is the provider endpoint rather than the host and HttpClient."
+        }
+      ],
+      "source": {
+        "ref": "REQ-SAG-0601"
+      },
+      "justification": "Arch-ai decisions-1438.txt part 2; see individual change for details.",
+      "improvement": "Use provider endpoints in holdoff criteria."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "Name phase-m crate for provider choice",
+      "records": [
+        "ADR-SAG-0004"
+      ],
+      "changes": [
+        {
+          "record": "ADR-SAG-0004",
+          "before": "The provider is chosen in one place, `sc-agent`.",
+          "after": "The provider is chosen in one place, `sc-agent-config`.",
+          "reword_justification": "The phase-m crate table replaces the removed sc-agent crate; the table assigns configuration to sc-agent-config. The choosing location needs architect confirmation."
+        }
+      ],
+      "source": {
+        "ref": "ADR-SAG-0004"
+      },
+      "justification": "Arch-ai decisions-1438.txt part 2; see individual change for details.",
+      "improvement": "Name phase-m crate for provider choice."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "Remove deleted record reference",
+      "records": [
+        "REQ-SAG-0701"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0701",
+          "before": "A cache hit is a request whose successful result is served from an existing session row (REQ-SAG-0703).",
+          "after": "A cache hit is a request whose successful result is served from an existing session row.",
+          "reword_justification": "Remove only the reference to deleted REQ-SAG-0703."
+        }
+      ],
+      "source": {
+        "ref": "REQ-SAG-0701"
+      },
+      "justification": "Arch-ai decisions-1438.txt part 2; see individual change for details.",
+      "improvement": "Remove deleted record reference."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "Remove release-date ordering",
+      "records": [
+        "REQ-SAG-0102"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0102",
+          "before": "Each row has a short name, a fixed model id, a release date and a provider.",
+          "after": "Each row has a short name, a fixed model id and a provider.",
+          "reword_justification": "Remove release-date wording."
+        },
+        {
+          "record": "REQ-SAG-0102",
+          "before": "A short name MUST resolve to its newest row in the model table, unless a configured model entry for that name overrides it (REQ-SAG-0019).",
+          "after": "A configured model entry for a short name MUST override the built-in row for that name (REQ-SAG-0019).",
+          "reword_justification": "Remove the newest-row requirement while keeping configured-row precedence."
+        },
+        {
+          "record": "REQ-SAG-0102",
+          "before": "A unit test verifies that, with a configuration row added, the built-in rows are sorted by release date, newest first, and the configuration row is selected for its short name.",
+          "after": "A unit test verifies that a configuration row is selected for its short name.",
+          "reword_justification": "Remove release-date sorting while keeping configured-row precedence."
+        },
+        {
+          "record": "REQ-SAG-0102",
+          "before": "A unit test verifies that, of two rows sharing a short name, the short name resolves to the row with the later release date."
+        }
+      ],
+      "source": {
+        "ref": "REQ-SAG-0102"
+      },
+      "justification": "Arch-ai decisions-1438.txt part 2; see individual change for details.",
+      "improvement": "Remove release-date ordering."
+    },
+    {
+      "kind": "resolve_conflict",
+      "title": "Apply approved successful-call interrupt rule",
+      "records": [
+        "REQ-SAG-0011"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0011",
+          "before": "Session storage MUST hold the row of every request that finished before the interrupt when `decidr` exits or the Python call returns.",
+          "after": "Session storage MUST hold the row of every request that succeeded before the interrupt when `decidr` exits or the Python call returns."
+        },
+        {
+          "record": "REQ-SAG-0011",
+          "before": "CLI run: after SIGINT, and in a separate run after SIGTERM, during a batch, the session log holds a row for every request that finished before the signal.",
+          "after": "CLI run: after SIGINT, and in a separate run after SIGTERM, during a batch, the session log holds a row for every request that succeeded before the signal."
+        },
+        {
+          "record": "REQ-SAG-0011",
+          "before": "Unit test: after `KeyboardInterrupt` during an `sc-agent-py` batch, the session log holds a row for every request that finished before the interrupt.",
+          "after": "Unit test: after `KeyboardInterrupt` during an `sc-agent-py` batch, the session log holds a row for every request that succeeded before the interrupt."
+        }
+      ]
+    }
+  ],
+  "not_proposed": [
+    {
+      "slice": "outside-wave4b-screen",
+      "reason": "Not adjudicated by this targeted plan-driven wave; arch-ai deferred remaining whole-set trace findings to per-crate architect passes. No resolution is claimed.",
+      "items": [
+        "REQ-SAG-0003/ANC-005",
+        "REQ-SAG-0005/ANC-023",
+        "REQ-SAG-0005/ANC-027",
+        "REQ-SAG-0005/ANC-031",
+        "REQ-SAG-0008/ANC-016",
+        "REQ-SAG-0013/ANC-034",
+        "REQ-SAG-0019/ANC-009",
+        "REQ-SAG-0019/ANC-022",
+        "REQ-SAG-0102/ANC-001",
+        "REQ-SAG-0102/ANC-009",
+        "REQ-SAG-0102/ANC-022",
+        "REQ-SAG-0401/ANC-034",
+        "REQ-SAG-0601/ANC-030",
+        "REQ-SAG-0018/ANC-010",
+        "REQ-SAG-0001/ANC-023",
+        "REQ-SAG-0103/ANC-009",
+        "REQ-SAG-0801/ANC-001",
+        "REQ-SAG-0801/ANC-009",
+        "REQ-SAG-0801/ANC-035",
+        "REQ-SAG-0301/ANC-021",
+        "ADR-SAG-0002/ANC-023",
+        "ADR-SAG-0004/ANC-012",
+        "ADR-SAG-0004/ANC-021",
+        "ADR-SAG-0019/ANC-023",
+        "ADR-SAG-0021/ANC-005",
+        "ADR-SAG-0021/ANC-006",
+        "ADR-SAG-0021/ANC-015",
+        "ADR-SAG-0021/ANC-016",
+        "ADR-SAG-0021/ANC-020",
+        "ADR-SAG-0021/ANC-023",
+        "ADR-SAG-0001/ANC-012",
+        "ADR-SAG-0021/REQ-SAG-0003/0",
+        "REQ-SAG-0011/REQ-SAG-0701/7",
+        "REQ-SAG-0501",
+        "REQ-SAG-0503",
+        "REQ-SAG-0009",
+        "REQ-SAG-0016",
+        "NFR-SAG-0003",
+        "REQ-SAG-0017",
+        "REQ-SAG-0303",
+        "ADR-SAG-0017",
+        "ADR-SAG-0018",
+        "ADR-SAG-0020"
+      ]
+    }
+  ],
+  "dropped": [],
+  "approvals": {
+    "reply": "approve 1, 2, 3. reject 4.\nREQ-SAG-0011 statement 4 -> Session storage MUST hold the row of every request that succeeded before the interrupt when `decidr` exits or the Python call returns.; in its two criteria, finished -> succeeded.",
+    "decisions": [
+      {
+        "panel": 1,
+        "status": "approved"
+      },
+      {
+        "panel": 2,
+        "status": "approved"
+      },
+      {
+        "panel": 3,
+        "status": "approved"
+      },
+      {
+        "panel": 4,
+        "status": "rejected"
+      },
+      {
+        "panel": 5,
+        "status": "approved"
+      }
+    ]
+  }
+}

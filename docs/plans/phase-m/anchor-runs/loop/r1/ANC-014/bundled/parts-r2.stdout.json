@@ -1,0 +1,132 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T200343Z-parts",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:03:43+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-014/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "parts",
+      "title": "",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/bundled-item.md",
+      "chars": 83
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-014/bundled/parts.jsonl",
+        "sha256": "518de90640df643079cff23c8df65d9b8c85a95ada2acb6623c42d5c78a9acb0",
+        "ids": [
+          "bundled_parts"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-014",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "When an LLM answers a decision request in place of Jev, sc-agent must send a built-in default system prompt, and the config settings decidr.luna-system-prompt and decidr.haiku-system-prompt must each override that prompt for their model, so prompts can be tested without code changes.",
+        "quote": "make sure config allows settings for decidr.luna-system-prompt and decidr.haiku-system-prompt as alternatives that can be overridden from config when we do more extensive testing w/out code changes.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-26",
+        "context": "planning session; session, 2026-11-26",
+        "anchor_version": 2,
+        "deterministic_check": "test: request to luna/haiku carries a system message equal to the default; with decidr.luna-system-prompt / decidr.haiku-system-prompt set in config it equals the configured text",
+        "kind": "directive",
+        "leaning": "underspecified",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+        "extra_questions_sha256": "d36d95fd38b319e41bda806f4bbf087f24c51310b9220655a7febc32fdd0a124",
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.94,
+            "probabilities": {
+              "no": 0.96,
+              "unclear": 0.04,
+              "yes": 0.0
+            }
+          },
+          "bundled_parts": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "unclear",
+            "confidence": 0.7,
+            "probabilities": {
+              "no": 0.17,
+              "unclear": 0.8,
+              "yes": 0.03
+            }
+          }
+        },
+        "min_confidence": 0.7,
+        "explanation": "Jev was not confident (min confidence 0.70); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1296,
+          "output_tokens": 157
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "unclear",
+            "confidence": 0.7
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 83
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-014"
+      ],
+      "leaning_counts": {
+        "underspecified": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-014/bundled/parts-r2.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-014/bundled/parts-r2.json"
+  },
+  "error": null
+}

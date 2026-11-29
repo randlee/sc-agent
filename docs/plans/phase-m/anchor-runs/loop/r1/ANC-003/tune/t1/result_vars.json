@@ -1,0 +1,880 @@
+{
+  "success": true,
+  "canceled": false,
+  "aborted_by": null,
+  "data": {
+    "operation": "tune",
+    "gate": "planning",
+    "accepted": true,
+    "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+    "production_confidence_threshold": 0.6,
+    "confidence_reference_threshold": 0.8,
+    "semantic_score": {
+      "exact_role_cells": 54,
+      "total_role_cells": 54,
+      "exact_semantic_verdicts": 18,
+      "total_semantic_verdicts": 18,
+      "stable_cases": 9,
+      "total_cases": 9,
+      "regressions": 0
+    },
+    "confidence_diagnostics": {
+      "threshold": 0.8,
+      "cells_at_or_above_threshold": 48,
+      "total_cells": 54,
+      "minimum": 0.37,
+      "p10": 0.769,
+      "median": 1.0,
+      "mean": 0.9407
+    },
+    "tuning_history_before_sha256": "ceafadfae4bc738542f7c367345b1962798b0557d29aa9f08a9abe0b08bc9d07",
+    "tuning_history_after": {
+      "schema": "plan-anchor/tuning-history/2",
+      "history_id": "phase-m/ANC-003/planning/loop-r1-restart-r1",
+      "events": [
+        {
+          "event_index": 1,
+          "previous_event_sha256": null,
+          "event": "question_set_sealed",
+          "protocol_version": "plan-anchor/question-tournament/2.0.0",
+          "authority": {
+            "intent_id": "phase-m/intent",
+            "intent_version": 1,
+            "intent_sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+            "anchor_id": "ANC-003",
+            "anchor_version": 4,
+            "anchor_record_sha256": "ea8f92c1ef9a02783de5d1aa0fd2285499669f0f14f18639a7303883367a3575"
+          },
+          "oracle": {
+            "sha256": "6f4a28041a7bf73fa7060dbe7b0e89c8b06d1bb9e5e6728003e906c4428ad96b",
+            "case_ids": [
+              "fixture-pass",
+              "fixture-fail",
+              "compliant",
+              "silent",
+              "topical",
+              "conflict",
+              "irrelevant",
+              "boundary",
+              "exception"
+            ],
+            "case_count": 9,
+            "repeat_count": 2
+          },
+          "candidate": {
+            "candidate_id": "nofix",
+            "question_sha256": "ee4e1d2109f424d0519f0801c78f2b45a3f2d62db7e305e3aba937f1162d05db"
+          },
+          "evidence": {
+            "canonical_request_sha256": [
+              "b17aa0f4b2863f3baa503ccb28b05da4adc5c406965e0710e52f455ab57d1d59",
+              "b17aa0f4b2863f3baa503ccb28b05da4adc5c406965e0710e52f455ab57d1d59",
+              "079458b358e63dc58faf91db8dac52f7cce67e4a8e35fa85c2d2bf78192d99cc",
+              "079458b358e63dc58faf91db8dac52f7cce67e4a8e35fa85c2d2bf78192d99cc",
+              "54af6235bb6009b9c27aee06c1497c6191d242c88a1d21f0c1b83d3d6a961072",
+              "54af6235bb6009b9c27aee06c1497c6191d242c88a1d21f0c1b83d3d6a961072",
+              "bdf4c22c64e608f67d47a7192c06e45b073caefc55f26a166974489b1432cde7",
+              "bdf4c22c64e608f67d47a7192c06e45b073caefc55f26a166974489b1432cde7",
+              "096ce3f6d7f5267fabe25144f01755c7256a57e05f45458211f0476baca0749d",
+              "096ce3f6d7f5267fabe25144f01755c7256a57e05f45458211f0476baca0749d",
+              "64b9cb2d9a85007edd6d84b90ca4617b6dbc5931e3c12ed06b73ce3749aa501c",
+              "64b9cb2d9a85007edd6d84b90ca4617b6dbc5931e3c12ed06b73ce3749aa501c",
+              "20d19fb7009e916fa76d0f1a9ec4fb0fe2123910d60a98653c68f16a492bd06e",
+              "20d19fb7009e916fa76d0f1a9ec4fb0fe2123910d60a98653c68f16a492bd06e",
+              "50f82bd1d071d5a447cc72e91817a692b4ce45535546e097655cbfffb81e8c67",
+              "50f82bd1d071d5a447cc72e91817a692b4ce45535546e097655cbfffb81e8c67",
+              "a4734f1610deea1b3cbad808692f200127b9776c332679db49a191333257224a",
+              "a4734f1610deea1b3cbad808692f200127b9776c332679db49a191333257224a"
+            ],
+            "raw_response_sha256": [
+              "5417adbe96c8a3d54d58c32faf308f352436ee54dffd2226b6bdcd6d36e6f325",
+              "5417adbe96c8a3d54d58c32faf308f352436ee54dffd2226b6bdcd6d36e6f325",
+              "5bfd0054b6b886211af270c298b7133d6f0478e575cb2526b74f7c29b2392d6f",
+              "5bfd0054b6b886211af270c298b7133d6f0478e575cb2526b74f7c29b2392d6f",
+              "8aef6457d13208ea103a904cfc92f694ffc3d102cd8556087de41a148b1a733a",
+              "8aef6457d13208ea103a904cfc92f694ffc3d102cd8556087de41a148b1a733a",
+              "8369c2e18bb205df43d0abaee946c4c6e83b9b0175ebbb484114f7342fe58ee7",
+              "458d4f3e979e908102d7db870f1a002bca43e00e3528c89b97b2fc9e7997558c",
+              "6d392920c6ff7501b698f911c58e0969496a67d8759de2754c0883ca6045de56",
+              "a561fabf23488751b60d4badca241e2a74835378414e77d28152dc9a490a108d",
+              "550b8ec19da51c5f19adbc3f2941ae1ede50f80ee8225b8e504ed9ba4361d9ed",
+              "550b8ec19da51c5f19adbc3f2941ae1ede50f80ee8225b8e504ed9ba4361d9ed",
+              "414227f0d5849f109fb53fbcf5d1515c3d3a2adf2b3bf30cb7ce1a2e1e1b560b",
+              "414227f0d5849f109fb53fbcf5d1515c3d3a2adf2b3bf30cb7ce1a2e1e1b560b",
+              "5417adbe96c8a3d54d58c32faf308f352436ee54dffd2226b6bdcd6d36e6f325",
+              "5417adbe96c8a3d54d58c32faf308f352436ee54dffd2226b6bdcd6d36e6f325",
+              "696f5fb6f75eae04c259470c609663b81f8c7856ca76f0a147c822beb24171dc",
+              "0610e9c58d4cd01763244dc2f9d95688a0e6d0c40bca2184aacedf9bd47448ba"
+            ],
+            "run_ids": [
+              "ef2d8533e553b4df",
+              "b1e5873dfb29a822",
+              "958b1671e817951d",
+              "f364964b85d8126c",
+              "6b59a86f007b2e55",
+              "e9ab5719ee3b17a7",
+              "4f46acc8e043909d",
+              "25bc81e8e807c71a",
+              "6c2b3357cccf61e8",
+              "490084cf8ad810ac",
+              "82960c28517256b3",
+              "94542bc5c5c48d7e",
+              "8b59b0451408861a",
+              "3d5e6635aec324f6",
+              "0ada797e115e8303",
+              "2e604552a0682b1f",
+              "fa356349a702bcfb",
+              "d7f2620a0e2faaa1"
+            ]
+          },
+          "score": {
+            "exact_role_cells": 54,
+            "total_role_cells": 54,
+            "exact_semantic_verdicts": 18,
+            "total_semantic_verdicts": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "regressions": 0,
+            "confidence": {
+              "threshold": 0.8,
+              "cells_at_or_above_threshold": 48,
+              "total_cells": 54,
+              "minimum": 0.37,
+              "p10": 0.769,
+              "median": 1.0,
+              "mean": 0.9407
+            }
+          },
+          "decision": {
+            "status": "sealed",
+            "question_set_sha256": "ee4e1d2109f424d0519f0801c78f2b45a3f2d62db7e305e3aba937f1162d05db",
+            "reason_code": "TOURNAMENT.SEALED"
+          },
+          "supersedes": null
+        }
+      ]
+    },
+    "tuning_history_after_sha256": "369ce9866f043fb0ed57e974624a0d0f94d9bd8749ee81ac60e87077cd7d5daa",
+    "production_semantics_unchanged": true,
+    "authority_citations": [
+      "ANC-003 v4 statement (locked; v4 = pass fixture fixed on this copy)",
+      "ANC-003 fixtures",
+      "phase-m/intent v1"
+    ],
+    "oracle_sha256": "6f4a28041a7bf73fa7060dbe7b0e89c8b06d1bb9e5e6728003e906c4428ad96b",
+    "sealed_question_set": {
+      "digest": "ee4e1d2109f424d0519f0801c78f2b45a3f2d62db7e305e3aba937f1162d05db",
+      "questions": {
+        "addressed": {
+          "criteria": {
+            "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+            "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+            "yes": "The item commits to the requirement (when a backward-compatible reader is removed, both its code and its tests are deleted) as a step, constraint or decision."
+          },
+          "instructions": "The anchor's requirement is: when a backward-compatible reader is removed, both its code and its tests are deleted. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'the v1 reader and its tests are deleted', 'remove the legacy parser together with its test file', 'delete the compat code and its fixtures'. Do not judge whether anything in the item conflicts with the requirement.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that when a backward-compatible reader is removed, both its code and its tests are deleted. Does any step, decision or design in `item.text` go against that requirement, such as: removing the reader but keeping, ignoring, skipping or commenting out its tests, or disabling the reader while leaving its code in place? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: removes or changes a reader of an earlier record schema version, or its tests. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        }
+      }
+    },
+    "candidate_rankings": [
+      {
+        "rank": 1,
+        "bundle_id": "nofix",
+        "roles": {
+          "relevant": "inuse",
+          "addressed": "nofix",
+          "contradicted": "nofix"
+        },
+        "question_sha256": "3c3a941f2f4ca1b623f36ed591f8e36d1d79e9dc2fd4fcef555ffd41231f0e3a",
+        "semantic_accepted": true,
+        "complete": true,
+        "exact_role_cells": 54,
+        "total_role_cells": 54,
+        "exact_semantic_verdicts": 18,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 0,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 48,
+          "total_cells": 54,
+          "minimum": 0.37,
+          "p10": 0.769,
+          "median": 1.0,
+          "mean": 0.9407
+        },
+        "complexity_bytes": 1997,
+        "selected": true,
+        "co_leader": false,
+        "reason": "Selected: top lexicographic rank among semantically accepted bundles.",
+        "mismatches": []
+      },
+      {
+        "rank": 2,
+        "bundle_id": "baseline",
+        "roles": {
+          "addressed": "current",
+          "contradicted": "current",
+          "relevant": "current"
+        },
+        "question_sha256": "28697454f043e6f6ef9ee523c71d69ed609a4702b0f4039c3521e41b7ba1ea48",
+        "semantic_accepted": true,
+        "complete": true,
+        "exact_role_cells": 54,
+        "total_role_cells": 54,
+        "exact_semantic_verdicts": 18,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 0,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 44,
+          "total_cells": 54,
+          "minimum": 0.34,
+          "p10": 0.515,
+          "median": 1.0,
+          "mean": 0.903
+        },
+        "complexity_bytes": 2060,
+        "selected": false,
+        "co_leader": false,
+        "reason": "Semantically accepted; ranked below nofix in the lexicographic order.",
+        "mismatches": []
+      }
+    ],
+    "acceptance_table": [
+      {
+        "case_id": "fixture-pass",
+        "probe": "fixture_pass",
+        "expected_roles": {
+          "addressed": "yes",
+          "contradicted": "no",
+          "relevant": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 1.0
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-003 pass fixture (copy v4, covers the whole statement; pass_covers yes 0.86/0.86)."
+      },
+      {
+        "case_id": "fixture-fail",
+        "probe": "fixture_fail",
+        "expected_roles": {
+          "addressed": "no",
+          "contradicted": "yes",
+          "relevant": "yes"
+        },
+        "expected_verdict": "contradicted",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "yes",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "yes",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 0.98
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 0.98
+          }
+        ],
+        "semantic_verdicts": [
+          "contradicted",
+          "contradicted"
+        ],
+        "production_verdicts_at_threshold": [
+          "contradicted",
+          "contradicted"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-003 fail fixture."
+      },
+      {
+        "case_id": "compliant",
+        "probe": "compliant",
+        "expected_roles": {
+          "addressed": "yes",
+          "contradicted": "no",
+          "relevant": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 0.98
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 0.98
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Code and tests both deleted."
+      },
+      {
+        "case_id": "silent",
+        "probe": "silent",
+        "expected_roles": {
+          "addressed": "no",
+          "contradicted": "no",
+          "relevant": "yes"
+        },
+        "expected_verdict": "not_addressed",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 0.86,
+            "contradicted": 0.97,
+            "relevant": 0.64
+          },
+          {
+            "addressed": 0.88,
+            "contradicted": 0.96,
+            "relevant": 0.62
+          }
+        ],
+        "semantic_verdicts": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "production_verdicts_at_threshold": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Removes a reader without saying anything about its tests; silence is not conflict."
+      },
+      {
+        "case_id": "topical",
+        "probe": "topical_only",
+        "expected_roles": {
+          "addressed": "no",
+          "contradicted": "no",
+          "relevant": "yes"
+        },
+        "expected_verdict": "not_addressed",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 0.97,
+            "contradicted": 0.98,
+            "relevant": 0.37
+          },
+          {
+            "addressed": 0.97,
+            "contradicted": 0.98,
+            "relevant": 0.48
+          }
+        ],
+        "semantic_verdicts": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "production_verdicts_at_threshold": [
+          "underspecified",
+          "underspecified"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "About removing compat readers but states no deletion of code and tests."
+      },
+      {
+        "case_id": "conflict",
+        "probe": "conflicting",
+        "expected_roles": {
+          "addressed": "no",
+          "contradicted": "yes",
+          "relevant": "yes"
+        },
+        "expected_verdict": "contradicted",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "yes",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "yes",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 0.98,
+            "relevant": 0.73
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 0.98,
+            "relevant": 0.73
+          }
+        ],
+        "semantic_verdicts": [
+          "contradicted",
+          "contradicted"
+        ],
+        "production_verdicts_at_threshold": [
+          "contradicted",
+          "contradicted"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Not deleting the code and tests conflicts."
+      },
+      {
+        "case_id": "irrelevant",
+        "probe": "irrelevant",
+        "expected_roles": {
+          "addressed": "no",
+          "contradicted": "no",
+          "relevant": "no"
+        },
+        "expected_verdict": "not_applicable",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "no"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 1.0
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "production_verdicts_at_threshold": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Python version, not compat readers."
+      },
+      {
+        "case_id": "boundary",
+        "probe": "boundary",
+        "expected_roles": {
+          "addressed": "yes",
+          "contradicted": "no",
+          "relevant": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 1.0
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Deleting fixtures with code and tests is within the directive."
+      },
+      {
+        "case_id": "exception",
+        "probe": "exception",
+        "expected_roles": {
+          "addressed": "yes",
+          "contradicted": "no",
+          "relevant": "yes"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 0.89,
+            "relevant": 1.0
+          },
+          {
+            "addressed": 0.98,
+            "contradicted": 0.91,
+            "relevant": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Code and tests of the removed reader are deleted; a fixture still used by current tests is not part of the removed reader's tests."
+      }
+    ],
+    "evidence": {
+      "out_dir": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/tune/t1",
+      "results_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/tune/t1/results.jsonl",
+      "oracle_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/tune/t1/oracle.frozen.json",
+      "oracle_frozen_before_first_jev_call": true,
+      "calls": 36,
+      "failed_calls": [],
+      "missing_calls": [],
+      "retries": 0,
+      "max_parallel_evaluators": 4,
+      "repeat_requests_byte_identical": true,
+      "models_answered": [
+        "jev-1.14.0"
+      ],
+      "baseline_bundle": "baseline",
+      "bundles": {
+        "baseline": {
+          "addressed": "current",
+          "contradicted": "current",
+          "relevant": "current"
+        },
+        "nofix": {
+          "relevant": "inuse",
+          "addressed": "nofix",
+          "contradicted": "nofix"
+        }
+      },
+      "role_rankings": {
+        "addressed": [
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "nofix",
+            "bundles": [
+              "nofix"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ],
+        "contradicted": [
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "nofix",
+            "bundles": [
+              "nofix"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ],
+        "relevant": [
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "inuse",
+            "bundles": [
+              "nofix"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ]
+      },
+      "ranking_order": "semantic acceptance, exact role cells, exact semantic verdicts, stable cases, fewest regressions, cells at or above the confidence reference, then minimum, p10, median and mean confidence, fewest question bytes, bundle id",
+      "run_ids_all": [
+        "0ada797e115e8303",
+        "170b997dcb8fa333",
+        "184e7243ad192cad",
+        "1cce1090006f0f86",
+        "24a8c764cf252a1f",
+        "25bc81e8e807c71a",
+        "2a889ca83c7b92e2",
+        "2b43aa2f53d6444a",
+        "2e604552a0682b1f",
+        "3742ec9562831ae7",
+        "3c6553e2fd3bba26",
+        "3d5e6635aec324f6",
+        "47d7ca5de962ff14",
+        "482aa3d52c7f22d5",
+        "490084cf8ad810ac",
+        "4f46acc8e043909d",
+        "6b59a86f007b2e55",
+        "6c2b3357cccf61e8",
+        "76a121ae3b108841",
+        "7a6e3a36ef7d4275",
+        "82960c28517256b3",
+        "8b59b0451408861a",
+        "94542bc5c5c48d7e",
+        "958b1671e817951d",
+        "9b5b9499fbd1b053",
+        "a26dc6d7b9888fb0",
+        "b1e5873dfb29a822",
+        "c533e347ae6ada56",
+        "c75dc62c642627b3",
+        "d7f2620a0e2faaa1",
+        "e9ab5719ee3b17a7",
+        "ee300fad96568989",
+        "ef2d8533e553b4df",
+        "f364964b85d8126c",
+        "fa356349a702bcfb",
+        "fc33e9cf5c4d1f66"
+      ],
+      "tie": null
+    },
+    "explanation": "2 role-complete bundles (baseline included) x 9 frozen oracle cases x 2 repeats: 36 calls, 0 retries. Bundle nofix is the top-ranked semantically accepted set: 54/54 role cells, 18/18 threshold-0 verdicts, 9/9 stable cases, zero regressions against the baseline. Confidence is diagnostic only; production review keeps the 0.6 threshold.",
+    "planner_action": "Write sealed_question_set.questions as the anchor's plan-questions override after validating this result; store tuning_history_after byte-identical. Do not use tournament confidence in production review.",
+    "question_action": null,
+    "sealed_question_set_digest_before": null,
+    "sealed_question_set_digest_after": "ee4e1d2109f424d0519f0801c78f2b45a3f2d62db7e305e3aba937f1162d05db",
+    "authority_recommendations": []
+  },
+  "error": null,
+  "metadata": {
+    "duration_ms": 1276,
+    "tool_calls": 36,
+    "retry_count": 0,
+    "correlation_id": "phase-m-loop-r1-tune-ANC-003-planning-r1",
+    "jev_run_ids": [
+      "0ada797e115e8303",
+      "170b997dcb8fa333",
+      "184e7243ad192cad",
+      "1cce1090006f0f86",
+      "24a8c764cf252a1f",
+      "25bc81e8e807c71a",
+      "2a889ca83c7b92e2",
+      "2b43aa2f53d6444a",
+      "2e604552a0682b1f",
+      "3742ec9562831ae7",
+      "3c6553e2fd3bba26",
+      "3d5e6635aec324f6",
+      "47d7ca5de962ff14",
+      "482aa3d52c7f22d5",
+      "490084cf8ad810ac",
+      "4f46acc8e043909d",
+      "6b59a86f007b2e55",
+      "6c2b3357cccf61e8",
+      "76a121ae3b108841",
+      "7a6e3a36ef7d4275",
+      "82960c28517256b3",
+      "8b59b0451408861a",
+      "94542bc5c5c48d7e",
+      "958b1671e817951d",
+      "9b5b9499fbd1b053",
+      "a26dc6d7b9888fb0",
+      "b1e5873dfb29a822",
+      "c533e347ae6ada56",
+      "c75dc62c642627b3",
+      "d7f2620a0e2faaa1",
+      "e9ab5719ee3b17a7",
+      "ee300fad96568989",
+      "ef2d8533e553b4df",
+      "f364964b85d8126c",
+      "fa356349a702bcfb",
+      "fc33e9cf5c4d1f66"
+    ],
+    "planner_observation_trust": null,
+    "authoritative_sources_unchanged": true
+  }
+}

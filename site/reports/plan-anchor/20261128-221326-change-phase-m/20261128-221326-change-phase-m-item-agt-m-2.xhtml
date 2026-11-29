@@ -1,0 +1,304 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-item" id="item-agt-m-2">
+  <div class="section-head">
+    <h2>agt-m-2 <span class="unit-title">m-2: `sc-agent-config`</span> <span class="status status-fail">FAIL</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy item data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;changes&quot;: [
+    {
+      &quot;after_chars&quot;: 4421,
+      &quot;before_chars&quot;: 3357,
+      &quot;field&quot;: &quot;design&quot;
+    }
+  ],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+      &quot;reason&quot;: &quot;This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+      &quot;reason&quot;: &quot;This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+      &quot;reason&quot;: &quot;This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+      &quot;reason&quot;: &quot;This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+      &quot;reason&quot;: &quot;This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+      &quot;reason&quot;: &quot;This sprint changes only configuration resolution and no table definition, schema version or wheel code.&quot;
+    }
+  ],
+  &quot;first&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T21:02:52+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-001&quot;,
+        &quot;reason&quot;: &quot;This sprint relocates sc-agent-config without changing model resolution; agt-m-7 owns the Jev model selection behavior.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-009&quot;,
+        &quot;reason&quot;: &quot;This sprint relocates the existing model table unchanged; configuration-supplied model rows are added by agt-m-7.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-017&quot;,
+        &quot;reason&quot;: &quot;This sprint relocates the existing tests unchanged; deterministic test changes for the model configuration work are owned by agt-m-7.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-022&quot;,
+        &quot;reason&quot;: &quot;This sprint relocates configuration code without changing local-model resolution; agt-m-7 owns the local-model configuration behavior.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+        &quot;reason&quot;: &quot;This sprint adds or changes no SQL table definitions; the table-definition work is owned by agt-m-8.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+        &quot;reason&quot;: &quot;This sprint adds or changes no table definitions, schema versions, or wheel code; those changes are owned by agt-m-8.&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-021&quot;,
+      &quot;ANC-010&quot;,
+      &quot;ANC-011&quot;,
+      &quot;ANC-012&quot;,
+      &quot;ANC-014&quot;,
+      &quot;ANC-015&quot;,
+      &quot;ANC-025&quot;,
+      &quot;ANC-028&quot;,
+      &quot;ANC-030&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T210252Z-agt-m-2&quot;,
+    &quot;score&quot;: &quot;3/13&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;id&quot;: &quot;agt-m-2&quot;,
+  &quot;last&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T21:58:53+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+        &quot;reason&quot;: &quot;This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+        &quot;reason&quot;: &quot;This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+        &quot;reason&quot;: &quot;This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+        &quot;reason&quot;: &quot;This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+        &quot;reason&quot;: &quot;This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+        &quot;reason&quot;: &quot;This sprint changes only configuration resolution and no table definition, schema version or wheel code.&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-012&quot;,
+      &quot;ANC-017&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T215853Z-agt-m-2&quot;,
+    &quot;score&quot;: &quot;10/13&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;runs&quot;: 3,
+  &quot;status&quot;: &quot;fail&quot;,
+  &quot;text_note&quot;: &quot;&quot;,
+  &quot;text_source&quot;: &quot;bd&quot;,
+  &quot;title&quot;: &quot;m-2: `sc-agent-config`&quot;,
+  &quot;trail&quot;: [
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:02:52+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-001&quot;,
+          &quot;reason&quot;: &quot;This sprint relocates sc-agent-config without changing model resolution; agt-m-7 owns the Jev model selection behavior.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-009&quot;,
+          &quot;reason&quot;: &quot;This sprint relocates the existing model table unchanged; configuration-supplied model rows are added by agt-m-7.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-017&quot;,
+          &quot;reason&quot;: &quot;This sprint relocates the existing tests unchanged; deterministic test changes for the model configuration work are owned by agt-m-7.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-022&quot;,
+          &quot;reason&quot;: &quot;This sprint relocates configuration code without changing local-model resolution; agt-m-7 owns the local-model configuration behavior.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint adds or changes no SQL table definitions; the table-definition work is owned by agt-m-8.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This sprint adds or changes no table definitions, schema versions, or wheel code; those changes are owned by agt-m-8.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-012&quot;,
+        &quot;ANC-014&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-025&quot;,
+        &quot;ANC-028&quot;,
+        &quot;ANC-030&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T210252Z-agt-m-2&quot;,
+      &quot;score&quot;: &quot;3/13&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:36:55+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+          &quot;reason&quot;: &quot;This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only configuration resolution and no table definition, schema version or wheel code.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-011&quot;,
+        &quot;ANC-012&quot;,
+        &quot;ANC-017&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T213655Z-agt-m-2&quot;,
+      &quot;score&quot;: &quot;10/14&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:58:53+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+          &quot;reason&quot;: &quot;This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-028&quot;,
+          &quot;reason&quot;: &quot;This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only configuration resolution and no table definition, schema version or wheel code.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-012&quot;,
+        &quot;ANC-017&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T215853Z-agt-m-2&quot;,
+      &quot;score&quot;: &quot;10/13&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    }
+  ],
+  &quot;url&quot;: &quot;&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Plan item agt-m-2: m-2: `sc-agent-config`
+Gate FAIL 3/13 -&gt; FAIL 10/13 over 3 runs.
+Failing at first run: ANC-021, ANC-010, ANC-011, ANC-012, ANC-014, ANC-015, ANC-025, ANC-028, ANC-030.
+Failing now: ANC-012, ANC-017.
+Excluded ANC-011: This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.
+Excluded ANC-015: This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.
+Excluded ANC-025: This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation.
+Excluded ANC-026: This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.
+Excluded ANC-028: This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation.
+Excluded ANC-032: This sprint changes only configuration resolution and no table definition, schema version or wheel code.
+Changed fields: design.">&#x2398;</button>
+    </div>
+  </div>
+
+  <table class="gate">
+    <thead><tr><th scope="col">Planning gate</th><th scope="col">Result</th><th scope="col">Satisfied / applicable</th><th scope="col">Failing anchors</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First run</th><td><span class="status status-fail">FAIL</span></td><td>3/13</td><td>ANC-021, ANC-010, ANC-011, ANC-012, ANC-014, ANC-015, ANC-025, ANC-028, ANC-030</td></tr>
+      <tr><th scope="row">Last run</th><td><span class="status status-fail">FAIL</span></td><td>10/13</td><td>ANC-012, ANC-017</td></tr>
+    </tbody>
+  </table>
+
+  <details class="trail">
+    <summary>All 3 runs</summary>
+    <table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Created</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Failing</th></tr></thead>
+      <tbody>
+        <tr><td><code>plan-20261128T210252Z-agt-m-2</code></td><td>2026-11-28T21:02:52+00:00</td><td><span class="status status-fail">FAIL</span></td><td>3/13</td><td>ANC-021, ANC-010, ANC-011, ANC-012, ANC-014, ANC-015, ANC-025, ANC-028, ANC-030</td></tr>
+        <tr><td><code>plan-20261128T213655Z-agt-m-2</code></td><td>2026-11-28T21:36:55+00:00</td><td><span class="status status-fail">FAIL</span></td><td>10/14</td><td>ANC-011, ANC-012, ANC-017</td></tr>
+        <tr><td><code>plan-20261128T215853Z-agt-m-2</code></td><td>2026-11-28T21:58:53+00:00</td><td><span class="status status-fail">FAIL</span></td><td>10/13</td><td>ANC-012, ANC-017</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <h3>Excluded anchors (not judged)</h3>
+  <table class="exclusions">
+    <thead><tr><th scope="col">Anchor</th><th scope="col">Reason</th><th scope="col">Since</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#anchor-ANC-011">ANC-011</a></th><td>This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-015">ANC-015</a></th><td>This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-025">ANC-025</a></th><td>This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-026">ANC-026</a></th><td>This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.</td><td>first run</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-028">ANC-028</a></th><td>This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-032">ANC-032</a></th><td>This sprint changes only configuration resolution and no table definition, schema version or wheel code.</td><td>first run</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Text: first judged to now</h3>
+  <p class="small">Source: bd</p>
+  <details open="open">
+    <summary>design</summary>
+    <div class="diff"><div class="eq">Settings replaces repeated config arguments; Selected replaces repeated target/model/timeout/policy arguments in prepare/send signatures. Seed registry/default data in constants.rs. Config overlays follow sc-config&#x27;s existing precedence, provider rows keyed by name and models by alias; only supplied fields replace prior fields. Config may add/override any seed, including jev/haiku/luna provider reassignment. Aliases: jev, haiku, luna, laya, decider, sonnet, opus, fable, terra, sol, astra. jev selects newest Jev unless overridden. Laya/decider are families, never concrete hard-coded local model IDs; configured rows provide local model IDs and nondefault host/ports (Laya default localhost:11435). No discovery or catalog-based model rejection.</div><div class="eq"></div><div class="ch">Explicit call timeout wins over model then provider timeout. Seed TypeSafe/remote at the baseline 120s and local families at 600s; all overridable. Remove the single global timeout. Provider/model retry overrides resolve once in the same order. Shared prompt lookup supplies the built-in decision prompt unless <del>luna/haiku</del><ins>decidr.luna-system-prompt</ins> <del>config</del><ins>or decidr.haiku-system-prompt</ins> overrides <del>it;</del><ins>it for the corresponding model;</ins> each format still has one Llm implementation for every compatible provider.</div><div class="eq"></div><div class="eq">Preflight checks the final URL and credential origin before key lookup. Changing base_url alone cannot rebind an inherited credential; configure the credential source for the new origin explicitly (a separate provider row is sufficient). Model reassignment uses only the new provider&#x27;s key. Nonsecret loopback endpoints may be configured for controlled tests; they never authorize forwarding a remote credential. URL validation and key lookup happen once outside resend. Existing Logger injection remains unchanged and outside provider_keys; no second Logger or logger mutation, and production tools keep default logging.</div><div class="eq"></div><div class="eq">config::select performs one preflight per call. The common log::setup supplies resolved Options/location and the existing injected keyring seam; caller constructors accept a grouped effect set and keep it private. The RetryPolicy data definition is shared in types: maximum sends, response classification rules and fallback settings; timeout comes from Selected and is copied into the per-call SendContext. m-1 supplies working baseline behavior and the fixed contracts; this sprint implements the configured/default data without changing those interfaces.</div><div class="eq"></div><div class="eq">Use m-1 contract signatures without redefining them. model_catalog is a config-library operation over resolved rows, not repository/logger construction. Default policy data follows the independently owner-approved Rand 11:52 rule: retries Overloaded 503/529, RateLimited 429, ServerError other 5xx, Timeout 408/504 or transport timeout, and Network; never Authentication/Quota, with auth/quota checked first even on 429. max_sends defaults to 5; data is configurable, and ContextOverflow/Aborted/Other do not retry. Seed per-provider status/quota/backoff data in constants.rs; no status table in resend. No stale REQ0601 record update is a prerequisite; locked ANC-030 governs caller-supplied policy.</div><div class="eq"></div><div class="rm">- All owned files are under crates/sc-agent-config/. Shared dependencies/registry definitions, CLI/Python/catalog callers and types are already fixed by m-1 or integrated in m-6; do not edit them. Boundary tests use fixed environment/settings and controlled keyring outcomes, never races/timeouts/sleeps.</div><div class="ad">+ All owned files are under crates/sc-agent-config/. Shared dependencies/registry definitions, CLI/Python/catalog callers and types are already fixed by m-1 or integrated in m-6; do not edit them. Boundary tests drive fixed environment/settings and controlled keyring/timeout outcomes; redesign any test whose result depends on races, wall-clock timing, sleeps, event-loop ordering or load.</div><div class="ad">+ </div><div class="ad">+ All changes land in sc-agent-config, architectural layer 1: settings, model/provider data and preflight are shared by both layer-3 callers, so this is their lowest shared legal layer.</div><div class="ad">+ </div><div class="ad">+ Implement settings resolution and preflight once in sc-agent-config; both callers use those shared operations rather than copying them into another crate or tool.</div><div class="ad">+ </div><div class="ad">+ A configured decision provider selects the existing Decision implementation for its wire format: SystemOne, OpenAI-compatible chat/completions or Anthropic-compatible Messages. All providers of a format share that implementation; adding a compatible provider adds only data.</div><div class="ad">+ </div><div class="ad">+ This crate supplies only policy/default data; the calling layer passes resolved waits, limits and busy/quota rules into the shared types retry/holdoff algorithm. That algorithm contains no provider name, host or status-code table; the config defaults are not part of that control code.</div></div>
+  </details>
+</section>

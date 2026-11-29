@@ -1,0 +1,1 @@
+Replace the JSONL session writer: the recorder inserts each session row with sc-agent-sqlite's session store into the repository database, and the code that wrote sessions.jsonl is deleted.

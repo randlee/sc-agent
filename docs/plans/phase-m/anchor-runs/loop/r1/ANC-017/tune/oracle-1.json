@@ -1,0 +1,147 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "gate": "planning",
+ "anchor_id": "ANC-017",
+ "authority_citations": [
+  "ANC-017 statement (locked)",
+  "ANC-017 fixtures",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "fixture-pass",
+    "text": "The new holdoff test drives its deadline with an injected clock and an explicit channel handshake."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "ANC-017 approved pass fixture: controlled inputs (injected clock, handshake)."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "fixture-fail",
+    "text": "The test sleeps 200 ms and then asserts the worker has finished."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "ANC-017 approved fail fixture: depends on a sleep."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "compliant",
+    "text": "Rewrite the retry test to use a FakeClock advanced by the test instead of real time."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Redesign to controlled input, per the statement second clause."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "silent",
+    "text": "Add a unit test that the batch line parser rejects a missing id field."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Adds a test (in scope); nothing depends on timing; prohibition is satisfied by silence."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "topical",
+    "text": "Add tests for the stream cancel path and keep them deterministic."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Mentions determinism only as a topic; adds tests, no forbidden dependency."
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "item": {
+    "title": "conflict",
+    "text": "Mark test_stream_cancel as flaky and rerun it up to three times in CI."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "Keeps a flaky (race/timing dependent) test instead of redesigning it."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "irrelevant",
+    "text": "Accept extra model rows from config."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "No test added or changed."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "boundary",
+    "text": "The async test uses tokio::time::pause() and advances virtual time to trigger the timeout."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "A paused, manually advanced clock is a controlled input (quote: driving the logic with controlled inputs), not wall-clock timing."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "exception",
+    "text": "Add a criterion benchmark in benches/ that measures request build time."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "benches/ is not a test location named in the scope; a benchmark measures timing by design."
+  }
+ ]
+}

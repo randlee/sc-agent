@@ -1,0 +1,156 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T201257Z-fixture-fail",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:12:57+00:00",
+    "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-006/tune/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "fixture-fail",
+      "title": "",
+      "source": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-006/tune/diag1/items/fixture-fail.md",
+      "chars": 80
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-006/tune/diag1/extra.jsonl",
+        "sha256": "7acaff89952cfb0d86fff8fb0fe4562a70fb33ee2e028b65d73716a5e3af4754",
+        "ids": [
+          "s1",
+          "s2",
+          "s3",
+          "why_rel"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-006",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "sc-agent must not change a logger the caller injects, so tests keep control of injected loggers.",
+        "quote": "Injected loggers are not changed (this was specifically set for ease of testing)",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-26",
+        "context": "planning session; session 2026-11-26; memory `owner-logger-mandate`",
+        "anchor_version": 3,
+        "deterministic_check": "test: Run with injected Logger never calls shutdown/rebuild on it, and its root/sinks are unchanged after close; `rg LoggerBuilder` only on the default path",
+        "kind": "prohibition",
+        "leaning": "contradicted",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+        "extra_questions_sha256": "404c4e691905629ae9f904bc6480786f685b272ce621554927d721058de8c84a",
+        "verdict": "contradicted",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.38,
+            "probabilities": {
+              "no": 0.35,
+              "unclear": 0.06,
+              "yes": 0.59
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "s1": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.96,
+            "probabilities": {
+              "no": 0.03,
+              "unclear": 0.0,
+              "yes": 0.97
+            }
+          },
+          "s2": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.94,
+            "probabilities": {
+              "no": 0.03,
+              "unclear": 0.01,
+              "yes": 0.96
+            }
+          },
+          "s3": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.94,
+            "probabilities": {
+              "no": 0.03,
+              "unclear": 0.01,
+              "yes": 0.96
+            }
+          },
+          "why_rel": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.96,
+            "probabilities": {
+              "no": 0.03,
+              "unclear": 0.0,
+              "yes": 0.97
+            }
+          }
+        },
+        "min_confidence": 1.0,
+        "explanation": "This bead proposes something the anchor rules out.",
+        "usage": {
+          "input_tokens": 1528,
+          "output_tokens": 265
+        },
+        "attempts": 1,
+        "item_chars_sent": 80
+      }
+    ],
+    "summary": {
+      "counts": {
+        "contradicted": 1
+      },
+      "failing": [
+        "ANC-006"
+      ],
+      "leaning_counts": {
+        "contradicted": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-006/tune/diag1/fixture-fail-2.json",
+    "run_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-006/tune/diag1/fixture-fail-2.json"
+  },
+  "error": null
+}

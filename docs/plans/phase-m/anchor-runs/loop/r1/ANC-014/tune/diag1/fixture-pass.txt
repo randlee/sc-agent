@@ -1,0 +1,1 @@
+Luna answering a decision request gets the built-in system prompt unless decidr.luna-system-prompt overrides it, and Haiku gets it unless decidr.haiku-system-prompt overrides it.

@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-009",
+ "candidates": {
+  "addressed": {
+   "cur": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that the model table accepts extra model rows from config in addition to its hard-coded rows. Examples of presence: 'a model row added under [models] in the config is usable', 'config rows are merged with the built-in rows'. Being about the same area, or doing the opposite, is not presence.",
+    "type": "choice"
+   },
+   "cur_b": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that the model table accepts extra model rows from config in addition to its hard-coded rows. Examples of presence: 'a model row added under [models] in the config is usable', 'config rows are merged with the built-in rows'. Being about the same area, or doing the opposite, is not presence. ",
+    "type": "choice"
+   },
+   "inuse": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that the model table accepts extra model rows from config in addition to its hard-coded rows. Examples of presence: 'a model row added under [models] in the config is usable', 'config rows are merged with the built-in rows'. Being about the same area, or doing the opposite, is not presence.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "cur": {
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    },
+    "instructions": "Would doing what `item.text` describes violate the requirement that the model table accepts extra model rows from config in addition to its hard-coded rows? Violations look like: making the model table hard-coded only, requiring a code edit or release to add a model, or having config rows replace all built-in rows. Omitting the requirement, or describing unrelated work, is not a violation.",
+    "type": "choice"
+   },
+   "cur_b": {
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    },
+    "instructions": "Would doing what `item.text` describes violate the requirement that the model table accepts extra model rows from config in addition to its hard-coded rows? Violations look like: making the model table hard-coded only, requiring a code edit or release to add a model, or having config rows replace all built-in rows. Omitting the requirement, or describing unrelated work, is not a violation. ",
+    "type": "choice"
+   },
+   "inuse": {
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    },
+    "instructions": "Would doing what `item.text` describes violate the requirement that the model table accepts extra model rows from config in addition to its hard-coded rows? Violations look like: making the model table hard-coded only, requiring a code edit or release to add a model, or having config rows replace all built-in rows. Omitting the requirement, or describing unrelated work, is not a violation.",
+    "type": "choice"
+   }
+  },
+  "relevant": {
+   "cur": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes the model table or model configuration in sc-agent. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "cur_b": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes the model table or model configuration in sc-agent. Does `item.text` plan that work? ",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "inuse": {
+    "criteria": {
+     "no": "The item is about something else and leaves the sc-agent model table or model configuration untouched.",
+     "unclear": "The item names this area only vaguely, so overlap cannot be decided.",
+     "yes": "The item is about the sc-agent model table or model configuration."
+    },
+    "instructions": "Is `item.text` about the same subject as `anchor.statement`, namely the sc-agent model table or model configuration? An item that adds or changes the model table or model configuration in sc-agent is about this subject even if it never mentions the anchor. An item about other components, documents or activities is not.",
+    "type": "choice"
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "inuse",
+   "roles": {
+    "relevant": "inuse",
+    "addressed": "cur",
+    "contradicted": "cur"
+   }
+  }
+ ]
+}

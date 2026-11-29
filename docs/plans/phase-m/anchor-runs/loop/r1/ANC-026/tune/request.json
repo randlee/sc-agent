@@ -1,0 +1,95 @@
+{
+ "schema_version": "2.0.0",
+ "operation": "tune",
+ "template": {
+  "id": "anchor-tuning-tune-request",
+  "version": "0.4.1",
+  "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+ },
+ "correlation_id": "phase-m-loop-r1-tune-ANC-026-planning-1",
+ "runtime": {
+  "agent": "anchor-tuning",
+  "contract_script": ".claude/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+  "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+  "harness": "claude",
+  "model": "opus",
+  "script": ".claude/skills/plan-anchoring/scripts/jev_judge.py",
+  "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+  "version": "0.16.1",
+  "workspace": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m"
+ },
+ "authority": {
+  "intent": {
+   "content": "# Intent - phase-m\n\nWritten 2026-11-27 from Rand Lee's words in the phase-m planning session. Jev judges against the anchors, not this page.\n\n## What this plan is for\n\nRand, 2026-11-27: \"We need records aligned with crates/architecture first.\"\n\nRand, 2026-11-27: \"I want session logs written to SQLite, jsonl was just a quick item for mvp\"\n\nPhase m replaces the unbuilt rest of phase j and phases k and l. The code moves into four layers of crates (ADR-SAG-0004 v0.5.0), then the session log moves to SQLite.\n\n## Anchors\n\nAnchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-020 carried from phase j, ANC-021 to ANC-032 added 2026-11-27.\n",
+   "id": "phase-m/intent",
+   "sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+   "version": 1
+  },
+  "anchors": {
+   "records": [
+    {
+     "context": "phase-m planning session, 2026-11-27",
+     "fixtures": {
+      "pass": [
+       "The responses table's CREATE TABLE text is added in sc-agent-schema and used from there."
+      ],
+      "fail": [
+       "sc-agent-sqlite defines its own CREATE TABLE for sessions."
+      ]
+     },
+     "id": "ANC-026",
+     "kind": "directive",
+     "quote": "SQLite schema is in sc-agent-schema.",
+     "scope": "adds or edits CREATE TABLE, ALTER TABLE or CREATE INDEX SQL, or a migration file, in any crate; adds or changes a core table (e.g. sessions, responses) or its SQL in crates/sc-agent-schema; adds SQLite storage code (e.g. sc-agent-sqlite) that creates or alters tables",
+     "stated_at": "2026-11-27",
+     "stated_by": "Rand Lee",
+     "statement": "Every core table's SQL is defined in `sc-agent-schema` and nowhere else.",
+     "status": "locked",
+     "version": 3
+    }
+   ],
+   "sha256": "9f856cdc5ca528d5430fb9c8c82a01fc26bf2ba94946fcd5c54703120a0b6050"
+  }
+ },
+ "gate": "planning",
+ "current_questions": {
+  "addressed": {
+   "criteria": {
+    "no": "The item does not say the SQL is in sc-agent-schema, or puts it elsewhere.",
+    "unclear": "The item hints at a location for the SQL that cannot be resolved.",
+    "yes": "The item says the table SQL is defined in sc-agent-schema, or used from there."
+   },
+   "instructions": "Does `item.text` place the table SQL it works on in sc-agent-schema? The requirement is that every core table's SQL (CREATE TABLE, ALTER TABLE, CREATE INDEX, migrations) is defined in sc-agent-schema and nowhere else. Present: the item adds that SQL in sc-agent-schema, or its other code uses SQL constants from sc-agent-schema instead of its own. Not present: the item does not say where the SQL is defined, or defines it elsewhere.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No core table SQL is placed outside sc-agent-schema. Not naming the SQL's crate is silence and is no.",
+    "unclear": "The item names a crate for the SQL, but whether it is sc-agent-schema cannot be told.",
+    "yes": "Core table SQL is placed outside sc-agent-schema."
+   },
+   "instructions": "Does `item.text` violate the rule that every core table's SQL is defined in sc-agent-schema and nowhere else? Violation: a crate other than sc-agent-schema (for example sc-agent-sqlite, including its migrations folder) contains its own CREATE TABLE, ALTER TABLE or CREATE INDEX for a core table. Silence and unrelated work are not violations; calling sc-agent-schema's SQL is not a violation. Silence is not a contradiction: an item that adds a migration, an index or a column but does not name the crate where the SQL goes, or never says where the SQL is defined, is no.",
+   "type": "choice"
+  },
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: adds or edits CREATE TABLE, ALTER TABLE or CREATE INDEX SQL, or a migration file, in any crate; adds or changes a core table (e.g. sessions, responses) or its SQL in crates/sc-agent-schema; adds SQLite storage code (e.g. sc-agent-sqlite) that creates or alters tables. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  }
+ },
+ "candidate_minimum": 3,
+ "repeat_count": 2,
+ "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+ "production_confidence_threshold": 0.6,
+ "confidence_reference_threshold": 0.8,
+ "tuning_history": {
+  "schema": "plan-anchor/tuning-history/2",
+  "history_id": "phase-m/ANC-026/planning/loop-r1",
+  "events": []
+ },
+ "diagnostic_plan": null
+}

@@ -1,0 +1,177 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T200515Z-bundled-r1",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:05:15+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "bundled-r1",
+      "title": "",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/lock/item.md",
+      "chars": 268
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/lock/bundled.jsonl",
+        "sha256": "1fdbd72f1edde544407ee8a2538f56e6773acfb8379410bc847432177ccf1fc1",
+        "ids": [
+          "bundled"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-030",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "Retry and holdoff code must take its waits, limits and busy and quota rules as parameters from the calling layer and contain no provider name, host or status-code table.",
+        "quote": "retry and holdoff are pushed down as far as possible w/ info/data patameterized coming from implementation.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-27",
+        "context": "phase-m planning session, 2026-11-27",
+        "anchor_version": 4,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "satisfied",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": true
+        },
+        "questions_sha256": "73530dcb948ddeb7e98d9acee8a2dc920e3e1a4c88a23f9d561d8b3ecb2f99d1",
+        "extra_questions_sha256": "0f8e019f5ad3ed35db34486f65eadc5a3c9acddd4dd250621e64bee169dcb13b",
+        "questions": {
+          "relevant": {
+            "type": "choice",
+            "instructions": "The anchor's scope is: adds or changes retry, resend, backoff or holdoff code. Does `item.text` plan that work?",
+            "criteria": {
+              "yes": "The item plans work the scope names.",
+              "no": "The item plans no work the scope names.",
+              "unclear": "The item text does not let one tell."
+            }
+          },
+          "addressed": {
+            "criteria": {
+              "no": "The item does not say this, including items that only mention retries or that hard-code rules.",
+              "unclear": "The item mentions parameters or rules but it cannot be told whether they come from the calling layer.",
+              "yes": "The item says the rules are supplied as parameters by the calling layer, in any wording."
+            },
+            "instructions": "Does `item.text` state that the retry or holdoff code receives its waits, limits and busy and quota rules as parameters from the calling layer (for example a provider crate), rather than containing provider names, hosts or status codes itself? Mentioning retries, or describing retry behaviour without saying where these rules come from, is not stating it. Planning a hard-coded table is not stating it.",
+            "type": "choice"
+          },
+          "contradicted": {
+            "criteria": {
+              "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+              "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+              "yes": "The item plans something that breaks the requirement, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code."
+            },
+            "instructions": "Does `item.text` plan something that breaks `anchor.statement` (retry and holdoff code takes its waits, limits and busy and quota rules as parameters from the calling layer and contains no provider name, host or status-code table)? Breaking it means, for example: hard-coding provider names, hosts, status codes (such as 429 or 529) or wait values inside the retry or holdoff code. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.",
+            "type": "choice"
+          },
+          "bundled": {
+            "type": "choice",
+            "instructions": "The anchor's statement is: \"Retry and holdoff code must take its waits, limits and busy and quota rules as parameters from the calling layer and contain no provider name, host or status-code table.\". Could an item satisfy one part of this statement and fail another part?",
+            "criteria": {
+              "yes": "The statement has two or more parts, and an item could satisfy one part while failing another.",
+              "no": "The statement is one requirement; an item cannot satisfy one part of it while failing another.",
+              "unclear": "The statement does not let one tell."
+            }
+          }
+        },
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.01,
+              "unclear": 0.0,
+              "yes": 0.99
+            }
+          },
+          "bundled": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.01,
+              "unclear": 0.0,
+              "yes": 0.99
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.22,
+            "probabilities": {
+              "no": 0.48,
+              "unclear": 0.04,
+              "yes": 0.48
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.09,
+            "probabilities": {
+              "no": 0.37,
+              "unclear": 0.24,
+              "yes": 0.39
+            }
+          }
+        },
+        "min_confidence": 0.09,
+        "explanation": "Jev was not confident (min confidence 0.09); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1123,
+          "output_tokens": 155
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "yes",
+            "confidence": 0.09
+          },
+          {
+            "ask": "first",
+            "role": "conflict",
+            "question_id": "contradicted",
+            "choice": "no",
+            "confidence": 0.22
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 268
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-030"
+      ],
+      "leaning_counts": {
+        "satisfied": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/lock/bundled-r1.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-030/lock/bundled-r1.json"
+  },
+  "error": null
+}

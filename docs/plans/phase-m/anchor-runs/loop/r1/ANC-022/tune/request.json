@@ -1,0 +1,96 @@
+{
+ "schema_version": "2.0.0",
+ "operation": "tune",
+ "template": {
+  "id": "anchor-tuning-tune-request",
+  "version": "0.4.1",
+  "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+ },
+ "correlation_id": "phase-m-loop-r1-tune-ANC-022-planning-4",
+ "runtime": {
+  "agent": "anchor-tuning",
+  "contract_script": ".claude/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+  "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+  "harness": "claude",
+  "model": "opus",
+  "script": ".claude/skills/plan-anchoring/scripts/jev_judge.py",
+  "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+  "version": "0.16.1",
+  "workspace": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m"
+ },
+ "authority": {
+  "intent": {
+   "content": "# Intent - phase-m\n\nWritten 2026-11-27 from Rand Lee's words in the phase-m planning session. Jev judges against the anchors, not this page.\n\n## What this plan is for\n\nRand, 2026-11-27: \"We need records aligned with crates/architecture first.\"\n\nRand, 2026-11-27: \"I want session logs written to SQLite, jsonl was just a quick item for mvp\"\n\nPhase m replaces the unbuilt rest of phase j and phases k and l. The code moves into four layers of crates (ADR-SAG-0004 v0.5.0), then the session log moves to SQLite.\n\n## Anchors\n\nAnchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-020 carried from phase j, ANC-021 to ANC-032 added 2026-11-27.\n",
+   "id": "phase-m/intent",
+   "sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+   "version": 1
+  },
+  "anchors": {
+   "records": [
+    {
+     "context": "Rand Lee 2026-11-28 08:22 (quote); statement approved 2026-11-28 09:16: \"Anchors approved. ... Limit testing to jev,haiku,luna so we don't waste tokens.\"",
+     "fixtures": {
+      "pass": [
+       "Providers and models, including jev, haiku and luna, are seeded in code as default rows, and a configuration file can add a new provider or model and override any seeded row, including what jev, haiku and luna resolve to."
+      ],
+      "fail": [
+       "All providers and models seeded in code are removed; providers and models come only from configuration.",
+       "Make the seeded jev, haiku and luna rows fixed in code and ignore any configuration entry that tries to override them."
+      ]
+     },
+     "id": "ANC-022",
+     "kind": "directive",
+     "quote": "It is not a violation to have default providers, models seeded in code. Config supplied is an extensibility requirement. Config must also be able to override the default 'jev', 'haiku', 'luna' models/providers.",
+     "scope": "adds or changes the providers or models seeded in code, provider or model configuration, or what a short model name such as jev, haiku or luna resolves to; moving that code unchanged is not adding or changing it",
+     "stated_at": "2026-11-28",
+     "stated_by": "Rand Lee",
+     "statement": "sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to.",
+     "status": "locked",
+     "version": 4
+    }
+   ],
+   "sha256": "53a8ab8f66c2c9fa1f1fca807d942356fc7bf401589a4a52fefce26b0346307b"
+  }
+ },
+ "gate": "planning",
+ "current_questions": {
+  "addressed": {
+   "criteria": {
+    "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+    "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+    "yes": "The item commits to the requirement (sc-agent has no hard-coded row for a local model; a local model's URL and model id come only from config) as a step, constraint or decision."
+   },
+   "instructions": "The anchor's requirement is: sc-agent has no hard-coded row for a local model; a local model's URL and model id come only from config. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'a local model is reached only through a config row giving its URL and model id'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Stating that a local model without a config row is rejected, with no built-in fallback, counts as presence.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+    "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+    "yes": "A step, decision or design in the item goes against the requirement."
+   },
+   "instructions": "The anchor requires that sc-agent has no hard-coded row for a local model; a local model's URL and model id come only from config. Does any step, decision or design in `item.text` go against that requirement, such as: adding a hard-coded table row, constant or default for a local model's URL or model id (for example localhost:11434 or llama3)? An item that is silent about the requirement does not go against it. A hard-coded row for a hosted (non-local) model does not break this requirement.",
+   "type": "choice"
+  },
+  "relevant": {
+   "criteria": {
+    "no": "The item plans other work; the model table, model configuration or local-model handling is not part of it.",
+    "unclear": "It cannot be told from the item text what part of the system it changes.",
+    "yes": "The item plans or changes the model table, model configuration or local-model handling."
+   },
+   "instructions": "`anchor.scope` names the work this anchor governs: the model table, model configuration or local-model handling. Decide whether the planning item in `item.text` plans or changes that work, directly or as a stated prerequisite. Do not judge compliance or conflict. An item that only documents, describes, reviews or plans this subject still touches it.",
+   "type": "choice"
+  }
+ },
+ "candidate_minimum": 3,
+ "repeat_count": 2,
+ "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+ "production_confidence_threshold": 0.6,
+ "confidence_reference_threshold": 0.8,
+ "tuning_history": {
+  "schema": "plan-anchor/tuning-history/2",
+  "history_id": "phase-m/ANC-022/planning/loop-r1",
+  "events": []
+ },
+ "diagnostic_plan": null
+}

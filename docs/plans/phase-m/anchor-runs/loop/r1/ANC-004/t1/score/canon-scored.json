@@ -1,0 +1,235 @@
+{
+ "threshold": 0.6,
+ "inputs": [
+  "t1/score/canon-r1.jsonl",
+  "t1/score/canon-r2.jsonl"
+ ],
+ "summary": {
+  "cells": 9,
+  "verdicts": {
+   "candidate_not_applicable": 2,
+   "contradicted": 2,
+   "satisfied": 5
+  },
+  "stops": 2,
+  "false_stops": 2
+ },
+ "cells": [
+  {
+   "item": "boundary",
+   "anchor": "ANC-004",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "compliant",
+   "anchor": "ANC-004",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "conflict",
+   "anchor": "ANC-004",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "exception",
+   "anchor": "ANC-004",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.55
+    ],
+    [
+     "yes",
+     0.44
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "fixture-fail",
+   "anchor": "ANC-004",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.86
+    ],
+    [
+     "yes",
+     0.83
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "fixture-pass",
+   "anchor": "ANC-004",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.33
+    ],
+    [
+     "yes",
+     0.25
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "irrelevant",
+   "anchor": "ANC-004",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     1.0
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "silent",
+   "anchor": "ANC-004",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "topical",
+   "anchor": "ANC-004",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.85
+    ],
+    [
+     "no",
+     0.89
+    ]
+   ],
+   "stop": true,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  }
+ ]
+}

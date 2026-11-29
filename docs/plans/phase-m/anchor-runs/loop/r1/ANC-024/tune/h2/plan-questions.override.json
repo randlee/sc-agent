@@ -1,0 +1,11 @@
+{
+ "relevant": {
+  "type": "choice",
+  "instructions": "The anchor's scope is: adds or changes general-log writing, rotation or deletion. Does `item.text` plan that work?",
+  "criteria": {
+   "yes": "The item plans work the scope names.",
+   "no": "The item plans no work the scope names.",
+   "unclear": "The item text does not let one tell."
+  }
+ }
+}

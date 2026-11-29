@@ -1,0 +1,120 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-033",
+ "candidates": {
+  "relevant": {
+   "cur": {
+    "criteria": {
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell.",
+     "yes": "The item plans work the scope names."
+    },
+    "instructions": "The anchor's scope is: adds or changes --resume or session resumption. Does `item.text` plan that work?",
+    "type": "choice"
+   },
+   "r2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes --resume or session resumption. Does `item.text` plan work of that kind?",
+    "criteria": {
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell.",
+     "yes": "The item plans work the scope names."
+    }
+   },
+   "r3": {
+    "type": "choice",
+    "instructions": "Scope of the anchor: adds or changes --resume or session resumption. Does the work in `item.text` fall inside that scope?",
+    "criteria": {
+     "yes": "The item plans work inside the scope.",
+     "no": "The item plans no work inside the scope.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "a1": {
+    "type": "choice",
+    "instructions": "Does `item.text` state that resuming, with `--resume`, a session that is a decision session continues that session as an LLM session? The resumed session must be a decision session; an item about resuming an LLM session, or about resuming without saying which kind of session, does not count. Judge presence of this outcome only; do not judge conflict.",
+    "criteria": {
+     "yes": "The item resumes a session it names as a decision session and states that it continues as an LLM session.",
+     "no": "The item resumes some other kind of session, does not say which kind, or states a different outcome for a decision session.",
+     "unclear": "The item hints at the outcome but it cannot be told whether the resumed session is a decision session."
+    }
+   },
+   "a2": {
+    "type": "choice",
+    "instructions": "The anchor names one case: the session being resumed with `--resume` is a decision session. Does `item.text` state that, in that case, the session continues as an LLM session? Resuming an LLM session, or resuming without naming the session kind, is a different case and does not count. Judge presence only; do not judge conflict.",
+    "criteria": {
+     "yes": "The item resumes a session it names as a decision session and states that it continues as an LLM session.",
+     "no": "The item resumes some other kind of session, does not say which kind, or states a different outcome for a decision session.",
+     "unclear": "The item hints at the outcome but it cannot be told whether the resumed session is a decision session."
+    }
+   },
+   "a3": {
+    "type": "choice",
+    "instructions": "Does `item.text` plan that `--resume` on a decision session turns it into, or continues it as, an LLM session? Only a decision session being resumed counts; resuming an LLM session or an unspecified session is no. Do not judge conflict.",
+    "criteria": {
+     "yes": "The item says a resumed decision session continues as (or converts to) an LLM session.",
+     "no": "The item covers only other sessions, does not name the session kind, or gives a different outcome for a decision session.",
+     "unclear": "It cannot be told whether the item's resumed session is a decision session."
+    }
+   }
+  },
+  "contradicted": {
+   "cur": {
+    "criteria": {
+     "no": "The item states the required outcome, or is silent about the named case.",
+     "unclear": "The item's outcome for the named case is ambiguous.",
+     "yes": "For the case the anchor names, the item states a different outcome, or refuses the case."
+    },
+    "instructions": "Does `item.text` state an outcome for the case named in `anchor.statement` that differs from the outcome the statement requires, including refusing or blocking that case? Silence, or covering only other cases, is not a contradiction. Judge conflict only.",
+    "type": "choice"
+   },
+   "c2": {
+    "type": "choice",
+    "instructions": "Does `item.text` give a different outcome than `anchor.statement` requires for resuming a decision session with `--resume`, such as keeping it a decision session or refusing to resume it? Silence, or covering only other sessions, is not a conflict.",
+    "criteria": {
+     "no": "The item states the required outcome, or is silent about the named case.",
+     "unclear": "The item's outcome for the named case is ambiguous.",
+     "yes": "For the case the anchor names, the item states a different outcome, or refuses the case."
+    }
+   },
+   "c3": {
+    "type": "choice",
+    "instructions": "Does `item.text` plan that resuming a decision session does something other than continue it as an LLM session (for example stays a decision session, or is refused)? Silence is not a conflict.",
+    "criteria": {
+     "yes": "The item gives a resumed decision session a different outcome or refuses it.",
+     "no": "The item gives the required outcome or says nothing about resuming a decision session.",
+     "unclear": "Ambiguous."
+    }
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "b-a1",
+   "roles": {
+    "relevant": "cur",
+    "addressed": "a1",
+    "contradicted": "cur"
+   }
+  },
+  {
+   "bundle_id": "b-a2",
+   "roles": {
+    "relevant": "cur",
+    "addressed": "a2",
+    "contradicted": "cur"
+   }
+  },
+  {
+   "bundle_id": "b-a3",
+   "roles": {
+    "relevant": "cur",
+    "addressed": "a3",
+    "contradicted": "cur"
+   }
+  }
+ ]
+}

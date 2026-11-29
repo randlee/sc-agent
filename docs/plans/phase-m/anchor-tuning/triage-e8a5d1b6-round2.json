@@ -1,0 +1,1155 @@
+{
+  "schema": "phase-m-gate-triage/1",
+  "baseline": {
+    "failing": 28,
+    "judged": 204
+  },
+  "cells": [
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-011",
+      "failed_run": "plan-20261128T213655Z-agt-m-2",
+      "diagnostic_run": "plan-20261128T214558Z-agt-m-2",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.92,
+        "probabilities": {
+          "conflict": 0.01,
+          "explicit_compliance": 0.01,
+          "omitted": 0.03,
+          "outside_scope": 0.93,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.3,
+        "probabilities": {
+          "ambiguous_scope": 0.02,
+          "complete_clause": 0.1,
+          "no_scoped_work": 0.4,
+          "owned_omission": 0.04,
+          "owned_violation": 0.02,
+          "owner_elsewhere": 0.25,
+          "uncertain": 0.17
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-012",
+      "failed_run": "plan-20261128T213655Z-agt-m-2",
+      "diagnostic_run": "plan-20261128T214558Z-agt-m-2",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.8,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.83,
+          "omitted": 0.02,
+          "outside_scope": 0.15,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.85,
+        "probabilities": {
+          "ambiguous_scope": 0.0,
+          "complete_clause": 0.87,
+          "no_scoped_work": 0.04,
+          "owned_omission": 0.02,
+          "owned_violation": 0.01,
+          "owner_elsewhere": 0.06,
+          "uncertain": 0.0
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-017",
+      "failed_run": "plan-20261128T213655Z-agt-m-2",
+      "diagnostic_run": "plan-20261128T214558Z-agt-m-2",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.98,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.98,
+          "omitted": 0.01,
+          "outside_scope": 0.01,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.99,
+        "probabilities": {
+          "ambiguous_scope": 0.0,
+          "complete_clause": 0.99,
+          "no_scoped_work": 0.01,
+          "owned_omission": 0.0,
+          "owned_violation": 0.0,
+          "owner_elsewhere": 0.0,
+          "uncertain": 0.0
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-001",
+      "failed_run": "plan-20261128T213650Z-agt-m-1",
+      "diagnostic_run": "plan-20261128T214308Z-agt-m-1",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.8,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.03,
+          "omitted": 0.13,
+          "outside_scope": 0.83,
+          "question_issue": 0.0,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "owner_elsewhere",
+        "confidence": 0.35,
+        "probabilities": {
+          "ambiguous_scope": 0.01,
+          "complete_clause": 0.03,
+          "no_scoped_work": 0.4,
+          "owned_omission": 0.07,
+          "owned_violation": 0.01,
+          "owner_elsewhere": 0.44,
+          "uncertain": 0.04
+        }
+      },
+      "route": "plan_edit",
+      "fix_records": [
+        3
+      ],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-002",
+      "failed_run": "plan-20261128T213650Z-agt-m-1",
+      "diagnostic_run": "plan-20261128T214308Z-agt-m-1",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.94,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.95,
+          "omitted": 0.01,
+          "outside_scope": 0.04,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.86,
+        "probabilities": {
+          "ambiguous_scope": 0.01,
+          "complete_clause": 0.88,
+          "no_scoped_work": 0.06,
+          "owned_omission": 0.01,
+          "owned_violation": 0.01,
+          "owner_elsewhere": 0.03,
+          "uncertain": 0.0
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-006",
+      "failed_run": "plan-20261128T213650Z-agt-m-1",
+      "diagnostic_run": "plan-20261128T214308Z-agt-m-1",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.99,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.99,
+          "omitted": 0.0,
+          "outside_scope": 0.01,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.99,
+        "probabilities": {
+          "ambiguous_scope": 0.0,
+          "complete_clause": 0.99,
+          "no_scoped_work": 0.01,
+          "owned_omission": 0.0,
+          "owned_violation": 0.0,
+          "owner_elsewhere": 0.0,
+          "uncertain": 0.0
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-011",
+      "failed_run": "plan-20261128T213650Z-agt-m-1",
+      "diagnostic_run": "plan-20261128T214308Z-agt-m-1",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.74,
+        "probabilities": {
+          "conflict": 0.06,
+          "explicit_compliance": 0.04,
+          "omitted": 0.08,
+          "outside_scope": 0.78,
+          "question_issue": 0.01,
+          "uncertain": 0.03,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.32,
+        "probabilities": {
+          "ambiguous_scope": 0.08,
+          "complete_clause": 0.12,
+          "no_scoped_work": 0.42,
+          "owned_omission": 0.07,
+          "owned_violation": 0.07,
+          "owner_elsewhere": 0.09,
+          "uncertain": 0.15
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-012",
+      "failed_run": "plan-20261128T213650Z-agt-m-1",
+      "diagnostic_run": "plan-20261128T214308Z-agt-m-1",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.4,
+        "probabilities": {
+          "conflict": 0.04,
+          "explicit_compliance": 0.49,
+          "omitted": 0.31,
+          "outside_scope": 0.09,
+          "question_issue": 0.05,
+          "uncertain": 0.01,
+          "unclear": 0.01
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.29,
+        "probabilities": {
+          "ambiguous_scope": 0.03,
+          "complete_clause": 0.39,
+          "no_scoped_work": 0.1,
+          "owned_omission": 0.17,
+          "owned_violation": 0.02,
+          "owner_elsewhere": 0.23,
+          "uncertain": 0.06
+        }
+      },
+      "route": "plan_edit",
+      "fix_records": [
+        1,
+        2
+      ],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-023",
+      "failed_run": "plan-20261128T213650Z-agt-m-1",
+      "diagnostic_run": "plan-20261128T214308Z-agt-m-1",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.23,
+        "probabilities": {
+          "conflict": 0.23,
+          "explicit_compliance": 0.34,
+          "omitted": 0.13,
+          "outside_scope": 0.22,
+          "question_issue": 0.02,
+          "uncertain": 0.02,
+          "unclear": 0.04
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "owner_elsewhere",
+        "confidence": 0.29,
+        "probabilities": {
+          "ambiguous_scope": 0.07,
+          "complete_clause": 0.3,
+          "no_scoped_work": 0.13,
+          "owned_omission": 0.03,
+          "owned_violation": 0.05,
+          "owner_elsewhere": 0.39,
+          "uncertain": 0.03
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-001",
+      "failed_run": "plan-20261128T213714Z-agt-m-6",
+      "diagnostic_run": "plan-20261128T214321Z-agt-m-6",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.39,
+        "probabilities": {
+          "conflict": 0.01,
+          "explicit_compliance": 0.14,
+          "omitted": 0.32,
+          "outside_scope": 0.48,
+          "question_issue": 0.01,
+          "uncertain": 0.02,
+          "unclear": 0.02
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "owned_omission",
+        "confidence": 0.14,
+        "probabilities": {
+          "ambiguous_scope": 0.03,
+          "complete_clause": 0.21,
+          "no_scoped_work": 0.25,
+          "owned_omission": 0.26,
+          "owned_violation": 0.02,
+          "owner_elsewhere": 0.13,
+          "uncertain": 0.1
+        }
+      },
+      "route": "plan_edit",
+      "fix_records": [
+        4
+      ],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-006",
+      "failed_run": "plan-20261128T213714Z-agt-m-6",
+      "diagnostic_run": "plan-20261128T214321Z-agt-m-6",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.98,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.98,
+          "omitted": 0.01,
+          "outside_scope": 0.01,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.99,
+        "probabilities": {
+          "ambiguous_scope": 0.0,
+          "complete_clause": 0.99,
+          "no_scoped_work": 0.01,
+          "owned_omission": 0.0,
+          "owned_violation": 0.0,
+          "owner_elsewhere": 0.0,
+          "uncertain": 0.0
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-012",
+      "failed_run": "plan-20261128T213714Z-agt-m-6",
+      "diagnostic_run": "plan-20261128T214321Z-agt-m-6",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.8,
+        "probabilities": {
+          "conflict": 0.01,
+          "explicit_compliance": 0.02,
+          "omitted": 0.12,
+          "outside_scope": 0.83,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.29,
+        "probabilities": {
+          "ambiguous_scope": 0.02,
+          "complete_clause": 0.18,
+          "no_scoped_work": 0.39,
+          "owned_omission": 0.15,
+          "owned_violation": 0.03,
+          "owner_elsewhere": 0.14,
+          "uncertain": 0.09
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint wires storage and public surfaces against the unchanged decision-provider dispatch/factories from m-1; it adds no provider table or decision-format implementation.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-013",
+      "failed_run": "plan-20261128T213714Z-agt-m-6",
+      "diagnostic_run": "plan-20261128T214321Z-agt-m-6",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.53,
+        "probabilities": {
+          "conflict": 0.02,
+          "explicit_compliance": 0.03,
+          "omitted": 0.32,
+          "outside_scope": 0.6,
+          "question_issue": 0.02,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "owned_omission",
+        "confidence": 0.15,
+        "probabilities": {
+          "ambiguous_scope": 0.02,
+          "complete_clause": 0.22,
+          "no_scoped_work": 0.16,
+          "owned_omission": 0.27,
+          "owned_violation": 0.05,
+          "owner_elsewhere": 0.19,
+          "uncertain": 0.09
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-017",
+      "failed_run": "plan-20261128T213714Z-agt-m-6",
+      "diagnostic_run": "plan-20261128T214321Z-agt-m-6",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.79,
+        "probabilities": {
+          "conflict": 0.12,
+          "explicit_compliance": 0.82,
+          "omitted": 0.01,
+          "outside_scope": 0.03,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.02
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.95,
+        "probabilities": {
+          "ambiguous_scope": 0.0,
+          "complete_clause": 0.96,
+          "no_scoped_work": 0.03,
+          "owned_omission": 0.0,
+          "owned_violation": 0.01,
+          "owner_elsewhere": 0.0,
+          "uncertain": 0.0
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-024",
+      "failed_run": "plan-20261128T213714Z-agt-m-6",
+      "diagnostic_run": "plan-20261128T214321Z-agt-m-6",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.71,
+        "probabilities": {
+          "conflict": 0.02,
+          "explicit_compliance": 0.11,
+          "omitted": 0.07,
+          "outside_scope": 0.75,
+          "question_issue": 0.01,
+          "uncertain": 0.03,
+          "unclear": 0.01
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.21,
+        "probabilities": {
+          "ambiguous_scope": 0.05,
+          "complete_clause": 0.26,
+          "no_scoped_work": 0.32,
+          "owned_omission": 0.17,
+          "owned_violation": 0.05,
+          "owner_elsewhere": 0.06,
+          "uncertain": 0.09
+        }
+      },
+      "route": "plan_edit",
+      "fix_records": [
+        5
+      ],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-025",
+      "failed_run": "plan-20261128T213714Z-agt-m-6",
+      "diagnostic_run": "plan-20261128T214321Z-agt-m-6",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.85,
+        "probabilities": {
+          "conflict": 0.02,
+          "explicit_compliance": 0.08,
+          "omitted": 0.02,
+          "outside_scope": 0.87,
+          "question_issue": 0.0,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.25,
+        "probabilities": {
+          "ambiguous_scope": 0.02,
+          "complete_clause": 0.31,
+          "no_scoped_work": 0.36,
+          "owned_omission": 0.03,
+          "owned_violation": 0.09,
+          "owner_elsewhere": 0.11,
+          "uncertain": 0.08
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-026",
+      "failed_run": "plan-20261128T213714Z-agt-m-6",
+      "diagnostic_run": "plan-20261128T214321Z-agt-m-6",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.32,
+        "probabilities": {
+          "conflict": 0.12,
+          "explicit_compliance": 0.32,
+          "omitted": 0.11,
+          "outside_scope": 0.42,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.01
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.22,
+        "probabilities": {
+          "ambiguous_scope": 0.02,
+          "complete_clause": 0.33,
+          "no_scoped_work": 0.13,
+          "owned_omission": 0.08,
+          "owned_violation": 0.2,
+          "owner_elsewhere": 0.19,
+          "uncertain": 0.05
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-033",
+      "failed_run": "plan-20261128T213714Z-agt-m-6",
+      "diagnostic_run": "plan-20261128T214321Z-agt-m-6",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.92,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.93,
+          "omitted": 0.04,
+          "outside_scope": 0.02,
+          "question_issue": 0.01,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.82,
+        "probabilities": {
+          "ambiguous_scope": 0.01,
+          "complete_clause": 0.85,
+          "no_scoped_work": 0.01,
+          "owned_omission": 0.04,
+          "owned_violation": 0.02,
+          "owner_elsewhere": 0.06,
+          "uncertain": 0.01
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-008",
+      "failed_run": "plan-20261128T213701Z-agt-m-8",
+      "diagnostic_run": "plan-20261128T214626Z-agt-m-8",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.8,
+        "probabilities": {
+          "conflict": 0.02,
+          "explicit_compliance": 0.04,
+          "omitted": 0.08,
+          "outside_scope": 0.83,
+          "question_issue": 0.01,
+          "uncertain": 0.02,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.37,
+        "probabilities": {
+          "ambiguous_scope": 0.02,
+          "complete_clause": 0.04,
+          "no_scoped_work": 0.46,
+          "owned_omission": 0.07,
+          "owned_violation": 0.01,
+          "owner_elsewhere": 0.14,
+          "uncertain": 0.26
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-010",
+      "failed_run": "plan-20261128T213701Z-agt-m-8",
+      "diagnostic_run": "plan-20261128T214626Z-agt-m-8",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.45,
+        "probabilities": {
+          "conflict": 0.01,
+          "explicit_compliance": 0.45,
+          "omitted": 0.01,
+          "outside_scope": 0.53,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.19,
+        "probabilities": {
+          "ambiguous_scope": 0.04,
+          "complete_clause": 0.31,
+          "no_scoped_work": 0.21,
+          "owned_omission": 0.03,
+          "owned_violation": 0.01,
+          "owner_elsewhere": 0.18,
+          "uncertain": 0.22
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-026",
+      "failed_run": "plan-20261128T213701Z-agt-m-8",
+      "diagnostic_run": "plan-20261128T214626Z-agt-m-8",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.52,
+        "probabilities": {
+          "conflict": 0.03,
+          "explicit_compliance": 0.59,
+          "omitted": 0.02,
+          "outside_scope": 0.35,
+          "question_issue": 0.01,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.22,
+        "probabilities": {
+          "ambiguous_scope": 0.05,
+          "complete_clause": 0.33,
+          "no_scoped_work": 0.16,
+          "owned_omission": 0.03,
+          "owned_violation": 0.08,
+          "owner_elsewhere": 0.32,
+          "uncertain": 0.03
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-010",
+      "failed_run": "plan-20261128T213706Z-agt-m-10",
+      "diagnostic_run": "plan-20261128T214612Z-agt-m-10",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.68,
+        "probabilities": {
+          "conflict": 0.01,
+          "explicit_compliance": 0.25,
+          "omitted": 0.01,
+          "outside_scope": 0.73,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.4,
+        "probabilities": {
+          "ambiguous_scope": 0.03,
+          "complete_clause": 0.49,
+          "no_scoped_work": 0.18,
+          "owned_omission": 0.03,
+          "owned_violation": 0.03,
+          "owner_elsewhere": 0.16,
+          "uncertain": 0.08
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-017",
+      "failed_run": "plan-20261128T213706Z-agt-m-10",
+      "diagnostic_run": "plan-20261128T214612Z-agt-m-10",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.91,
+        "probabilities": {
+          "conflict": 0.01,
+          "explicit_compliance": 0.92,
+          "omitted": 0.03,
+          "outside_scope": 0.04,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.98,
+        "probabilities": {
+          "ambiguous_scope": 0.0,
+          "complete_clause": 0.98,
+          "no_scoped_work": 0.01,
+          "owned_omission": 0.01,
+          "owned_violation": 0.0,
+          "owner_elsewhere": 0.0,
+          "uncertain": 0.0
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-005",
+      "failed_run": "plan-20261128T213721Z-agt-m-11",
+      "diagnostic_run": "plan-20261128T214322Z-agt-m-11",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.78,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.03,
+          "omitted": 0.15,
+          "outside_scope": 0.81,
+          "question_issue": 0.0,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.29,
+        "probabilities": {
+          "ambiguous_scope": 0.08,
+          "complete_clause": 0.39,
+          "no_scoped_work": 0.11,
+          "owned_omission": 0.31,
+          "owned_violation": 0.01,
+          "owner_elsewhere": 0.07,
+          "uncertain": 0.03
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-016",
+      "failed_run": "plan-20261128T213721Z-agt-m-11",
+      "diagnostic_run": "plan-20261128T214322Z-agt-m-11",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.44,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.52,
+          "omitted": 0.34,
+          "outside_scope": 0.06,
+          "question_issue": 0.05,
+          "uncertain": 0.01,
+          "unclear": 0.02
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.8,
+        "probabilities": {
+          "ambiguous_scope": 0.01,
+          "complete_clause": 0.83,
+          "no_scoped_work": 0.02,
+          "owned_omission": 0.12,
+          "owned_violation": 0.0,
+          "owner_elsewhere": 0.01,
+          "uncertain": 0.01
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-017",
+      "failed_run": "plan-20261128T213721Z-agt-m-11",
+      "diagnostic_run": "plan-20261128T214322Z-agt-m-11",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.98,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.98,
+          "omitted": 0.01,
+          "outside_scope": 0.01,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.98,
+        "probabilities": {
+          "ambiguous_scope": 0.0,
+          "complete_clause": 0.98,
+          "no_scoped_work": 0.01,
+          "owned_omission": 0.01,
+          "owned_violation": 0.0,
+          "owner_elsewhere": 0.0,
+          "uncertain": 0.0
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_records": [],
+      "scope_reason": "This sprint edits external consumer Python tests and only runs existing sc-agent unit tests; it changes no test under this anchor's sc-agent crate/test paths. The global no-flaky rule still applies.",
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-018",
+      "failed_run": "plan-20261128T213721Z-agt-m-11",
+      "diagnostic_run": "plan-20261128T214322Z-agt-m-11",
+      "why_case": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.91,
+        "probabilities": {
+          "conflict": 0.02,
+          "explicit_compliance": 0.92,
+          "omitted": 0.03,
+          "outside_scope": 0.01,
+          "question_issue": 0.02,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "complete_clause",
+        "confidence": 0.96,
+        "probabilities": {
+          "ambiguous_scope": 0.0,
+          "complete_clause": 0.97,
+          "no_scoped_work": 0.01,
+          "owned_omission": 0.01,
+          "owned_violation": 0.01,
+          "owner_elsewhere": 0.0,
+          "uncertain": 0.0
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-030",
+      "failed_run": "plan-20261128T213721Z-agt-m-11",
+      "diagnostic_run": "plan-20261128T214322Z-agt-m-11",
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.78,
+        "probabilities": {
+          "conflict": 0.0,
+          "explicit_compliance": 0.11,
+          "omitted": 0.05,
+          "outside_scope": 0.81,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.01
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "owner_elsewhere",
+        "confidence": 0.19,
+        "probabilities": {
+          "ambiguous_scope": 0.1,
+          "complete_clause": 0.16,
+          "no_scoped_work": 0.21,
+          "owned_omission": 0.12,
+          "owned_violation": 0.02,
+          "owner_elsewhere": 0.31,
+          "uncertain": 0.08
+        }
+      },
+      "route": "preserve_judged_input",
+      "fix_records": [],
+      "scope_reason": null,
+      "note": "Unchanged complete clauses remain judged; no question tuning or paired-tuner exemption."
+    }
+  ],
+  "new_exclusions": [
+    {
+      "anchor_id": "ANC-011",
+      "item": "agt-m-1",
+      "reason": "This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity."
+    },
+    {
+      "anchor_id": "ANC-023",
+      "item": "agt-m-1",
+      "reason": "This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite."
+    },
+    {
+      "anchor_id": "ANC-011",
+      "item": "agt-m-2",
+      "reason": "This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity."
+    },
+    {
+      "anchor_id": "ANC-008",
+      "item": "agt-m-8",
+      "reason": "This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1."
+    },
+    {
+      "anchor_id": "ANC-010",
+      "item": "agt-m-8",
+      "reason": "This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool."
+    },
+    {
+      "anchor_id": "ANC-010",
+      "item": "agt-m-10",
+      "reason": "This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation."
+    },
+    {
+      "anchor_id": "ANC-012",
+      "item": "agt-m-6",
+      "reason": "This sprint wires storage and public surfaces against the unchanged decision-provider dispatch/factories from m-1; it adds no provider table or decision-format implementation."
+    },
+    {
+      "anchor_id": "ANC-013",
+      "item": "agt-m-6",
+      "reason": "This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope."
+    },
+    {
+      "anchor_id": "ANC-025",
+      "item": "agt-m-6",
+      "reason": "This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs."
+    },
+    {
+      "anchor_id": "ANC-026",
+      "item": "agt-m-6",
+      "reason": "This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract."
+    },
+    {
+      "anchor_id": "ANC-005",
+      "item": "agt-m-11",
+      "reason": "This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API."
+    },
+    {
+      "anchor_id": "ANC-017",
+      "item": "agt-m-11",
+      "reason": "This sprint edits external consumer Python tests and only runs existing sc-agent unit tests; it changes no test under this anchor's sc-agent crate/test paths. The global no-flaky rule still applies."
+    }
+  ],
+  "rejected_hints": [
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-030",
+      "action": "keep judged",
+      "why": "The plan requires deletion of copied retry logic and existing consumer source contains fixture/context retry machinery; a categorical claim that this item cannot touch any retry code is too broad. Do not accept the suggested exemption without a narrower proven scope.",
+      "source": "judge-jev jev_judge.py.j2:run_batch_job; plan-anchor jev_judge.py.j2:judge_with_policy"
+    }
+  ],
+  "t5_paired_tuner_exemptions": 0,
+  "expected_next_judged": 192
+}
