@@ -1,0 +1,31 @@
+{
+ "questions": {
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: adds or changes how judge-jev, plan-anchor or another sc-agent-based tool stores results. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  },
+  "addressed": {
+   "criteria": {
+    "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+    "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+    "yes": "The item commits to the requirement (judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files) as a step, constraint or decision."
+   },
+   "instructions": "The anchor's requirement is: judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'judge-jev writes its quality results to the repository SQLite database'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Writing results to the SQLite database counts as presence even when the tool also prints output or renders a report from it.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+    "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+    "yes": "A step, decision or design in the item goes against the requirement."
+   },
+   "instructions": "The anchor requires that judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files. Does any step, decision or design in `item.text` go against that requirement, such as: storing tool results in JSON or JSONL files (for example anchor-runs/<run>.json) as the result store? An item that is silent about the requirement does not go against it.",
+   "type": "choice"
+  }
+ }
+}

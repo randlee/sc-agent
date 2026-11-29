@@ -1,0 +1,1 @@
+Add CREATE TABLE text for responses in sc-agent-schema.

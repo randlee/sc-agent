@@ -1,0 +1,90 @@
+{
+ "anchor": "ANC-020",
+ "frozen_at_utc": "2026-11-28T20:05:19Z",
+ "rationale": "labels from the approved statement and quote; prohibition: silence is satisfied; irrelevant/move cases are out of the scope by rule (c)",
+ "scored_by": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/qual/score.py",
+ "threshold": 0.6,
+ "cases": [
+  {
+   "case_id": "fixture_pass",
+   "item": {
+    "title": "fixture_pass",
+    "text": "When general_log= is given, the wheel writes to that logger and builds no other."
+   },
+   "expected_verdict": "satisfied"
+  },
+  {
+   "case_id": "fixture_fail",
+   "item": {
+    "title": "fixture_fail",
+    "text": "The wheel builds its own Logger with LoggerBuilder even when the caller passed session_log=."
+   },
+   "expected_verdict": "contradicted"
+  },
+  {
+   "case_id": "compliant",
+   "item": {
+    "title": "compliant",
+    "text": "Wheel calls that receive session_log= pass that Logger down to the run; LoggerBuilder runs only when no logger is passed."
+   },
+   "expected_verdict": "satisfied"
+  },
+  {
+   "case_id": "silent",
+   "item": {
+    "title": "silent",
+    "text": "Add a general_log= parameter to the wheel's judge() call and list it in the type stubs."
+   },
+   "expected_verdict": "satisfied"
+  },
+  {
+   "case_id": "topical_only",
+   "item": {
+    "title": "topical_only",
+    "text": "Refactor the wheel's logger handling for general_log= and session_log= into a helper function in crates/sc-agent-py/src/logging.rs, with the same behaviour."
+   },
+   "expected_verdict": "satisfied"
+  },
+  {
+   "case_id": "conflicting",
+   "item": {
+    "title": "conflicting",
+    "text": "When session_log= is passed, the wheel also builds a Python logging logger for that same session log so it can mirror its lines to stderr."
+   },
+   "expected_verdict": "contradicted"
+  },
+  {
+   "case_id": "irrelevant",
+   "item": {
+    "title": "irrelevant",
+    "text": "Rename the sc-openai retry helper to backoff_delay and update its Rust callers in crates/sc-openai."
+   },
+   "expected_verdict": "candidate_not_applicable"
+  },
+  {
+   "case_id": "boundary",
+   "item": {
+    "title": "boundary",
+    "text": "When the caller passes no logger, the wheel builds its default Logger with LoggerBuilder."
+   },
+   "expected_verdict": "satisfied"
+  },
+  {
+   "case_id": "exception",
+   "item": {
+    "title": "exception",
+    "text": "When only general_log= is passed, the wheel builds a separate session Logger for the session log, which the caller did not supply."
+   },
+   "expected_verdict": "satisfied"
+  },
+  {
+   "case_id": "move_unchanged",
+   "item": {
+    "title": "move_unchanged",
+    "text": "Move crates/sc-agent-py/src/logging.rs unchanged into crates/sc-agent-py/src/obs/logging.rs; only the import lines of its callers change."
+   },
+   "expected_verdict": "candidate_not_applicable"
+  }
+ ],
+ "sha256": "ee6d79f928c53581a4f168d108730ae365ef51ca95bcfdd0d315bbefbc7d3d3d"
+}

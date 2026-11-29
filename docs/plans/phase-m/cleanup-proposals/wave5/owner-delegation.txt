@@ -1,0 +1,20 @@
+arch-ai: CROSSCHECK LABELS (top 7 of the 26 restriction entries, read against the record text on plan/phase-m) and what follows. Also for jj-lead calibration.
+
+Labels (real conflict / wording mismatch / duplicate / not a conflict):
+1. REQ-SAG-0303 vs ADR-SAG-0005 (.89) and ADR-0005 vs REQ-0303.s1 (.77): WORDING MISMATCH, real. REQ-0303 says "The `sc-treesitter` Python bindings MUST accept..." and defines the PyO3 bindings as an interface "to sc-treesitter"; ADR-0005 says sc-treesitter has no PyO3 and the Python API is `sc_agent.sitr` built from sc-agent-py.
+2. ADR-SAG-0021 vs REQ-SAG-0003.s3 (.83): GAP, not contradiction. ADR-0021 "The log root is `~/.sc-agent`" and "tests use `<CLI>_LOG_ROOT`"; it never mentions `<CLIENT>_LOG_ROOT`.
+3. ADR-SAG-0019 vs REQ-SAG-0601.s1 (.70): NOT A CONFLICT, vocabulary mismatch. ADR-0019 decision 6 "retryable" = worth resubmitting later after the wheel's own resends ran out (busy, network); REQ-0601.s1 = which failure classes the sender resends. Two levels, two name sets (busy/quota/auth/network vs Overloaded/RateLimited/ServerError/Timeout/Network/Authentication).
+4. ADR-SAG-0023 vs REQ-SAG-0701.s5 (.65): NOT A CONFLICT. ADR-0023: "`entry_seq` records question submission order, including batch input order".
+5. ADR-SAG-0019 vs REQ-SAG-0016.s1 (.64, overlap .85): DUPLICATE. ADR-0019 decision 2 restates REQ-0016's typed fields.
+6. REQ-SAG-0010 vs REQ-SAG-0601.s6 (.57) and .s8 (.45): NOT A CONFLICT. REQ-0010's rationale allows a timed wait that cancellation can end.
+Not on the restriction list but found from the overlap list: ADR-SAG-0023 vs ADR-SAG-0002 (overlap .88): ADR-0002's whole decision is "Session logs load into a local SQLite database." ADR-0023 writes session rows directly to SQLite and replaces sessions.jsonl. STALE DUPLICATE.
+
+So in my seven: 1 real wording mismatch, 1 gap, 1 duplicate, 4 not conflicts. Restriction sum alone does not separate them at .57-.89.
+
+Work for tai (record cleanup by the skill, plan/phase-m, verified wave -> merge then report; check anchors and Rand quotes before any deletion):
+ a. REQ-SAG-0303: make the subject match ADR-0005 (the sitr Python API, `sc_agent.sitr`); fix the Definitions sentence the same way. Meaning unchanged.
+ b. ADR-SAG-0002: propose deletion as superseded by ADR-SAG-0023; remove the references to it (ADR-0021 line 33 "loaded into SQLite, ADR-SAG-0002", REQ-0003 Related). If any anchor or Rand quote supports keeping a separate "load" step, stop and tell me instead.
+ c. ADR-SAG-0021 context line 33: session record is written to the SQLite database of ADR-SAG-0023, not "loaded" later. Add `<CLIENT>_LOG_ROOT` beside `<CLI>_LOG_ROOT` only if REQ-0003.s3 has an anchor or owner quote; otherwise report which of the two is unsupported.
+ d. ADR-SAG-0019 decision 2 vs REQ-0016: cut the restated field list from the ADR, keep the reference.
+ e. Label the remaining 19 restriction entries and the overlap entries >= .7 the same four ways, one line each with the quoted words that decide it, in share/sc-ai/crosscheck/labels.md (include my seven). Send the path to jj-lead. Labels only; no edits beyond a-d without a label of real conflict or duplicate.
+ f. ADR-0019 vs REQ-0601 name sets (item 3): report only, where each set is defined and whether a mapping exists in a record. Do not invent one.

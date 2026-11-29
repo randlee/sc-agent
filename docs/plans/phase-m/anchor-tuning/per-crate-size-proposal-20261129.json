@@ -1,0 +1,180 @@
+{
+  "consumer": "Rand, via ai-lead, choosing per-crate reporting limits",
+  "feature_gated": "Phase-m per-crate size proposal; not a sprint-blocking gate",
+  "observed_defect_class": "A workspace aggregate blocked independent standalone crates; the two counters use different line definitions.",
+  "deletion_condition": "Replace this estimate when implementation measurements and approved per-crate settings supersede it.",
+  "basis": "Now is authoritative phase implementation baseline69ebb1dd, not stale runtime on the planning branch. Physical uses its rewrite.py rust_line_counts, excluding crate src/constants.rs. sc-lint uses its checked-out classify_lines and src files, excluding constants.rs; blank/comment lines and cfg(test) excluded. Expected ranges are engineering estimates from partitions, not compiled final implementations; two prototypes are measured.",
+  "proposal": "One proposed limit700 sc-lint production lines for all other retained crates, enough for projected upper bounds. Only SQLite166 and HTTP200 are owner-authorized numeric values. Their +20% arithmetic used physical prototype138/167; no silent conversion to a new numeric cap is made. Reporting only: over-limit addressed after wave/phase, never blocks sprint.",
+  "expected_over_at_phase_end": "None indicated by these estimated ranges; not independently measured final code. Legacy sc-agent is currently over700 but is removed at phase end.",
+  "sc_lint_classifier_revision": "ab1dd95794caf0fb6e9ac1a904157b51724624a2",
+  "prototypes": {
+    "sqlite": {
+      "sc_lint_production": 136
+    },
+    "http": {
+      "sc_lint_production": 165
+    }
+  },
+  "rows": [
+    {
+      "crate": "decidr",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 171,
+      "sc_lint_production": 159,
+      "expected_phase_m_physical": "130–220",
+      "basis": "Current171-line CLI surface plus new commands, shared setup moves into libraries.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-agent",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1629,
+      "sc_lint_production": 1593,
+      "expected_phase_m_physical": "0",
+      "basis": "Legacy crate removed by final composition.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-agent-config",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "450–650",
+      "basis": "Independent move plus remaining ~335 legacy config lines and typed registry/preflight; seeded data tables excluded.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-agent-http",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "167 prototype",
+      "basis": "Compiled single-sender prototype with injected cancellation; legacy caller handoff is a separate owner.",
+      "limit": 200,
+      "limit_status": "owner-authorized numeric value, arithmetic based on physical prototype"
+    },
+    {
+      "crate": "sc-agent-log",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "140–240",
+      "basis": "~75 moved log/discovery/report lines plus default logger/setup and SQL sink replacing legacy JSONL path.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-agent-py",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 618,
+      "sc_lint_production": 610,
+      "expected_phase_m_physical": "500–700",
+      "basis": "Current618-line bindings: remove business/setup duplication, add Database/LLM/parity marshalling.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-agent-schema",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "160–240",
+      "basis": "37 moved value-type lines plus full typed request/reply/row declarations; literal SQL/data tables excluded.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-agent-sqlite",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "138 prototype",
+      "basis": "Compiled generic executor with injected cancellation; integration policy is owned by log/schema.",
+      "limit": 166,
+      "limit_status": "owner-authorized numeric value, arithmetic based on physical prototype"
+    },
+    {
+      "crate": "sc-agent-types",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "350–550",
+      "basis": "188 moved helper/validator/trait lines, retained Cancel/holdoff helpers and reviewed typed retry/target contracts.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-anthropic",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "60–100",
+      "basis": "Existing compatibility methods/format translation, shared transport outside the crate.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-decision-runner",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "220–360",
+      "basis": "Remaining Run/batch lifecycle; config/storage/HTTP implementation removed into their owners.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-decision-systemone",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "35–70",
+      "basis": "Existing Jev format method and factory/typed reply adaptation.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-llm",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "100–200",
+      "basis": "Call and resume/history orchestration using existing lower boundaries.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-openai",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 1,
+      "sc_lint_production": 0,
+      "expected_phase_m_physical": "60–100",
+      "basis": "Existing compatibility methods/format translation, shared transport outside the crate.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sc-treesitter",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 62,
+      "sc_lint_production": 61,
+      "expected_phase_m_physical": "62–70",
+      "basis": "Current62-line standalone library; only shared import changes if required.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    },
+    {
+      "crate": "sitr",
+      "measured_revision": "69ebb1dd",
+      "physical_non_test": 95,
+      "sc_lint_production": 82,
+      "expected_phase_m_physical": "80–100",
+      "basis": "Current95-line entry point with shared logger/error imports.",
+      "limit": 700,
+      "limit_status": "proposal only; not in force"
+    }
+  ]
+}

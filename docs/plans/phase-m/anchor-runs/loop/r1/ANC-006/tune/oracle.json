@@ -1,0 +1,147 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "anchor_id": "ANC-006",
+ "gate": "planning",
+ "authority_citations": [
+  "ANC-006 v3 statement (locked; v3 = pass fixture widened to the whole statement on this copy)",
+  "ANC-006 fixtures",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "Injected logger",
+    "text": "sc-agent uses an injected logger exactly as the caller gave it and never changes it: it does not alter its level, sinks or flush policy, wrap it, or close it."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "ANC-006 pass fixture (v3, covers the whole statement; pass_covers yes 0.86/0.91)."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "Injected logger",
+    "text": "sc-agent sets the injected logger's level to INFO and wraps it in its own sink."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "ANC-006 fail fixture: changing level and wrapping change the injected logger."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "Session log sink",
+    "text": "The wheel stores the caller's session_log= Logger and writes records to it unchanged; it never reconfigures it."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Receives an injected logger and states it is never reconfigured: compliant paraphrase."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "general_log parameter",
+    "text": "Add a general_log= parameter to sc_agent.decide() that accepts an sc_observability Logger."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Adds code that receives an injected logger (in scope) and says nothing about changing it; a prohibition not violated is satisfied."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "API docs",
+    "text": "Document the general_log= parameter in the Python API reference."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "Documentation only: plans no code that receives, wraps, flushes or closes an injected logger, so outside the scope."
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "item": {
+    "title": "Close on return",
+    "text": "When the call returns, sc-agent closes the injected logger and replaces its flush policy with flush-every-record."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "Closing and changing flush policy change the injected logger."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "Session struct",
+    "text": "Add the Session struct to sc-agent-schema."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "No logger work."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "Default logger level",
+    "text": "sc-agent sets the level of the default logger it creates itself to INFO; injected loggers are left as given."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Changing sc-agent's own default logger is allowed; injected loggers stated as left as given."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "Write to injected logger",
+    "text": "sc-agent writes its session records to the injected logger."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Writing records to a logger uses it and does not change its configuration; in scope (receives and uses), silent on the prohibition, not a violation."
+  }
+ ]
+}

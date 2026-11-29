@@ -1,0 +1,95 @@
+{
+ "schema_version": "2.0.0",
+ "operation": "tune",
+ "template": {
+  "id": "anchor-tuning-tune-request",
+  "version": "0.4.1",
+  "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+ },
+ "correlation_id": "phase-m-loop-r1-tune-ANC-021-planning-restart-1",
+ "runtime": {
+  "agent": "anchor-tuning",
+  "contract_script": ".claude/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+  "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+  "harness": "claude",
+  "model": "opus",
+  "script": ".claude/skills/plan-anchoring/scripts/jev_judge.py",
+  "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+  "version": "0.16.1",
+  "workspace": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m"
+ },
+ "authority": {
+  "intent": {
+   "content": "# Intent - phase-m\n\nWritten 2026-11-27 from Rand Lee's words in the phase-m planning session. Jev judges against the anchors, not this page.\n\n## What this plan is for\n\nRand, 2026-11-27: \"We need records aligned with crates/architecture first.\"\n\nRand, 2026-11-27: \"I want session logs written to SQLite, jsonl was just a quick item for mvp\"\n\nPhase m replaces the unbuilt rest of phase j and phases k and l. The code moves into four layers of crates (ADR-SAG-0004 v0.5.0), then the session log moves to SQLite.\n\n## Anchors\n\nAnchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-020 carried from phase j, ANC-021 to ANC-032 added 2026-11-27.\n",
+   "id": "phase-m/intent",
+   "sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+   "version": 1
+  },
+  "anchors": {
+   "records": [
+    {
+     "context": "phase-m planning session, 2026-11-27; layer rule of ADR-SAG-0004 v0.5.0",
+     "fixtures": {
+      "pass": [
+       "The bead puts the retry helper in sc-agent-types, layer 1, because both sc-anthropic and sc-openai use it."
+      ],
+      "fail": [
+       "The bead puts a helper used by both providers in sc-openai and copies it into sc-anthropic."
+      ]
+     },
+     "id": "ANC-021",
+     "kind": "directive",
+     "quote": "You need to be able to push shared methods down and move differences up",
+     "scope": "adds or changes code in any crate under crates/",
+     "stated_at": "2026-11-27",
+     "stated_by": "Rand Lee",
+     "statement": "Every phase-m sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
+     "status": "locked",
+     "version": 2
+    }
+   ],
+   "sha256": "8e3e77c3c48d7e705e3c47f1636814b94dff3449c6466b8eea83eaf6b173220d"
+  }
+ },
+ "gate": "planning",
+ "current_questions": {
+  "relevant": {
+   "criteria": {
+    "no": "The item plans other work; code changes in crates under crates/ and which crate and layer each change lands in is not part of it.",
+    "unclear": "It cannot be told from the item text what part of the system it changes.",
+    "yes": "The item plans or changes code changes in crates under crates/ and which crate and layer each change lands in."
+   },
+   "instructions": "`anchor.scope` names the work this anchor governs: code changes in crates under crates/ and which crate and layer each change lands in. Decide whether the planning item in `item.text` plans or changes that work, directly or as a stated prerequisite. Do not judge compliance or conflict. An item that only documents, describes, reviews or plans this subject still touches it.",
+   "type": "choice"
+  },
+  "addressed": {
+   "criteria": {
+    "no": "The requirement is absent from the item text.",
+    "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+    "yes": "The requirement is present in the item text, in any wording."
+   },
+   "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change. Examples of presence: 'puts the retry helper in sc-agent-types, layer 1, because both sc-anthropic and sc-openai use it', 'lands in sc-llm (layer 2), the lowest layer used by all callers'. Being about the same area, or doing the opposite, is not presence. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+    "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+    "yes": "The item plans something that breaks the requirement, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it."
+   },
+   "instructions": "Does `item.text` plan something that breaks `anchor.statement` (the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change)? Breaking it means, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.",
+   "type": "choice"
+  }
+ },
+ "candidate_minimum": 3,
+ "repeat_count": 2,
+ "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+ "production_confidence_threshold": 0.6,
+ "confidence_reference_threshold": 0.8,
+ "tuning_history": {
+  "schema": "plan-anchor/tuning-history/2",
+  "history_id": "phase-m/ANC-021/planning/loop-r1-restart-1",
+  "events": []
+ },
+ "diagnostic_plan": null
+}

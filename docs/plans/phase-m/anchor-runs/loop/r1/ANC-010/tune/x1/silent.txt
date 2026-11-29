@@ -1,0 +1,1 @@
+plan-anchor gets the same credential redaction behaviour that judge-jev has.

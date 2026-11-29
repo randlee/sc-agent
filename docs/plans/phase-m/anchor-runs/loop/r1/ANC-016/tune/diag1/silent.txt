@@ -1,0 +1,1 @@
+Rename sc-agent's general_log= injection parameter to logger= and update sc-agent's REQ that defines it.

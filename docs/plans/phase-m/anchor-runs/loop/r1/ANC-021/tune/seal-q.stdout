@@ -1,0 +1,10 @@
+{
+  "success": false,
+  "data": null,
+  "error": {
+    "code": "TOURNAMENT.CHOICE_INVALID",
+    "message": "--choose 'q' is not a leader of this tournament (leaders: baseline)",
+    "recoverable": false,
+    "suggested_action": "Choose one of the co_leaders the unchosen run returned in evidence.tie."
+  }
+}

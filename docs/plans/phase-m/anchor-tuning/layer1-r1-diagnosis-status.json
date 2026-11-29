@@ -1,0 +1,660 @@
+{
+  "status": "superseded_before_any_plan_or_exclusion_edit",
+  "superseding_instruction": "screen-layer1-r1.txt / 01M8J6MBWVX4WH44W4HZN9P2YV",
+  "baseline_revision": "27a3b65c",
+  "counts": {
+    "selected": 245,
+    "deterministic": 7,
+    "live_judged": 238,
+    "not_applicable": 160,
+    "applicable": 78,
+    "failing": 54
+  },
+  "workflow_deviations": [
+    {
+      "issue": "Planner reused old question overrides without first comparing each baseline digest.",
+      "affected_cells": [
+        [
+          "agt-m-13",
+          "ANC-008"
+        ],
+        [
+          "agt-m-13",
+          "ANC-009"
+        ],
+        [
+          "agt-m-13",
+          "ANC-010"
+        ],
+        [
+          "agt-m-13",
+          "ANC-028"
+        ],
+        [
+          "agt-m-13",
+          "ANC-031"
+        ],
+        [
+          "agt-m-14",
+          "ANC-008"
+        ],
+        [
+          "agt-m-14",
+          "ANC-025"
+        ],
+        [
+          "agt-m-14",
+          "ANC-030"
+        ],
+        [
+          "agt-m-15",
+          "ANC-008"
+        ],
+        [
+          "agt-m-15",
+          "ANC-010"
+        ],
+        [
+          "agt-m-15",
+          "ANC-011"
+        ],
+        [
+          "agt-m-15",
+          "ANC-028"
+        ],
+        [
+          "agt-m-15",
+          "ANC-030"
+        ],
+        [
+          "agt-m-16",
+          "ANC-008"
+        ],
+        [
+          "agt-m-16",
+          "ANC-010"
+        ],
+        [
+          "agt-m-16",
+          "ANC-011"
+        ],
+        [
+          "agt-m-16",
+          "ANC-030"
+        ],
+        [
+          "agt-m-16",
+          "ANC-031"
+        ],
+        [
+          "agt-m-17",
+          "ANC-008"
+        ],
+        [
+          "agt-m-17",
+          "ANC-010"
+        ],
+        [
+          "agt-m-17",
+          "ANC-027"
+        ],
+        [
+          "agt-m-17",
+          "ANC-028"
+        ],
+        [
+          "agt-m-18",
+          "ANC-008"
+        ],
+        [
+          "agt-m-18",
+          "ANC-010"
+        ],
+        [
+          "agt-m-18",
+          "ANC-030"
+        ],
+        [
+          "agt-m-19",
+          "ANC-010"
+        ],
+        [
+          "agt-m-19",
+          "ANC-025"
+        ]
+      ],
+      "disposition": "These diagnostics are invalid as attribution of the baseline gate. No plan/anchor edit applied from them; next calls must resolve current live question packet."
+    },
+    {
+      "issue": "Leaf accidentally called same m14 diagnostic command twice.",
+      "first": "plan-20261128T225713Z-agt-m-14",
+      "duplicate": "plan-20261128T225843Z-agt-m-14",
+      "disposition": "Both raw files retained; first invocation used, no favorable selection."
+    }
+  ],
+  "limits": "Diagnostic subsets are not full-gate results. Reviewer notes are agent-written and may paraphrase source; source must be checked before editing. Superseding move-only re-cut, not these stale-question comparisons, governs the next change.",
+  "consumer": "ai-lead and plan-anchor gate/diagnosis mismatch investigation",
+  "feature_gated": "Planning-gate evidence integrity; this report supplies no passing gate verdict.",
+  "observed_defect_class": "27 of54 diagnostic core question digests differed from the live gate because an old override snapshot was supplied.",
+  "deletion_condition": "Remove when the gate/diagnosis question identity defect and its retained native evidence no longer need recovery.",
+  "raw_report_local_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-tuning/layer1-r1-diagnosis-superseded.json",
+  "raw_report_sha256": "806180cc7ea597977531948747dbb911bfbe4cdcbb016f6e997398a39883e3b4",
+  "input_hashes": [
+    {
+      "id": "agt-m-14",
+      "sha256": "b93ab8dc511c1761e244c37e5bdfc8b9d1958e4321dc182f976356299ae01c39"
+    },
+    {
+      "id": "agt-m-19",
+      "sha256": "58cd9dcd83d2e044de000f4ac74949dba4aac7f3f72792575a32af3cbd1e03e6"
+    },
+    {
+      "id": "agt-m-18",
+      "sha256": "7e6b3348481c478bcf07f5cf54637e255193f014ef33256df077fe97b44f6f72"
+    },
+    {
+      "id": "agt-m-15",
+      "sha256": "3637c252dce762ac8ecbad9f57eba56689295fe4314883bd76b5f0c0a3d29542"
+    },
+    {
+      "id": "agt-m-13",
+      "sha256": "afe20347c8e2ae8e525e03f1781098a719048fb95b5a19f5970953839c41eb5d"
+    },
+    {
+      "id": "agt-m-16",
+      "sha256": "5e9790bba094b094d68a53b7b41cfa678e0d7259012e9f58af960364d46f7ba5"
+    },
+    {
+      "id": "agt-m-17",
+      "sha256": "61a0cf8d575ac3038123124745d7c962741ca115f449d3f0e369107e1cf312a5"
+    }
+  ],
+  "question_identity": [
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-021",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5",
+      "diagnostic_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5"
+    },
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-002",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "0ba0297a16c1c9134dbed28c29bf23f868b369a2c1d49a3f673e5e035a6aa9ca",
+      "diagnostic_questions_sha256": "0ba0297a16c1c9134dbed28c29bf23f868b369a2c1d49a3f673e5e035a6aa9ca"
+    },
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-008",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "412b1d5016066a1af2d491eb1bb9884bf05c70f3742c17d2b1a761508118ae44"
+    },
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-009",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "64bb33b5564d537dfe0e83639a4f1c113d8f38786e28982a328f322d58e84f0d"
+    },
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-010",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "89bb7aa3accb535d65e3dfef4dda9222fa377b87dfbb87bb94685cd39430947c"
+    },
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-015",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30",
+      "diagnostic_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30"
+    },
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-017",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "bb4ee08180ee28af6b96606f90b0778ee47ea40c1d879df579f377d1e28beefd",
+      "diagnostic_questions_sha256": "bb4ee08180ee28af6b96606f90b0778ee47ea40c1d879df579f377d1e28beefd"
+    },
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-028",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "5810af6354d85861d7e89f2422677b314cdc735cf08d69be3212fecbf16a18dd"
+    },
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-031",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "3333269875f332735e5d9d097f03e62b03d98385ab2dc322ae50176d38a87ff0"
+    },
+    {
+      "item": "agt-m-13",
+      "anchor": "ANC-033",
+      "run": "plan-20261128T225239Z-agt-m-13",
+      "diagnostic_run": "plan-20261128T225632Z-agt-m-13",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "1cc485ad26d84f7ce568f048959bb74441b02515a44bcbc0f0b09e7ea73b0934",
+      "diagnostic_questions_sha256": "1cc485ad26d84f7ce568f048959bb74441b02515a44bcbc0f0b09e7ea73b0934"
+    },
+    {
+      "item": "agt-m-14",
+      "anchor": "ANC-021",
+      "run": "plan-20261128T225240Z-agt-m-14",
+      "diagnostic_run": "plan-20261128T225713Z-agt-m-14",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5",
+      "diagnostic_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5"
+    },
+    {
+      "item": "agt-m-14",
+      "anchor": "ANC-008",
+      "run": "plan-20261128T225240Z-agt-m-14",
+      "diagnostic_run": "plan-20261128T225713Z-agt-m-14",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "412b1d5016066a1af2d491eb1bb9884bf05c70f3742c17d2b1a761508118ae44"
+    },
+    {
+      "item": "agt-m-14",
+      "anchor": "ANC-012",
+      "run": "plan-20261128T225240Z-agt-m-14",
+      "diagnostic_run": "plan-20261128T225713Z-agt-m-14",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "72a6f37d2d55990ac8181921603a8e6095e5f712b0773670ce53fd32726cd0b4",
+      "diagnostic_questions_sha256": "72a6f37d2d55990ac8181921603a8e6095e5f712b0773670ce53fd32726cd0b4"
+    },
+    {
+      "item": "agt-m-14",
+      "anchor": "ANC-013",
+      "run": "plan-20261128T225240Z-agt-m-14",
+      "diagnostic_run": "plan-20261128T225713Z-agt-m-14",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "1cf3004162987bdb72ea41990fa481a3024b0e99cd30c3100c6cf5c031a187bf",
+      "diagnostic_questions_sha256": "1cf3004162987bdb72ea41990fa481a3024b0e99cd30c3100c6cf5c031a187bf"
+    },
+    {
+      "item": "agt-m-14",
+      "anchor": "ANC-014",
+      "run": "plan-20261128T225240Z-agt-m-14",
+      "diagnostic_run": "plan-20261128T225713Z-agt-m-14",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "987a8a9f28ba3e9aa1f7c18b9bad9b1101f79c2fa95f35be706c8fb87801e0b2",
+      "diagnostic_questions_sha256": "987a8a9f28ba3e9aa1f7c18b9bad9b1101f79c2fa95f35be706c8fb87801e0b2"
+    },
+    {
+      "item": "agt-m-14",
+      "anchor": "ANC-015",
+      "run": "plan-20261128T225240Z-agt-m-14",
+      "diagnostic_run": "plan-20261128T225713Z-agt-m-14",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30",
+      "diagnostic_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30"
+    },
+    {
+      "item": "agt-m-14",
+      "anchor": "ANC-025",
+      "run": "plan-20261128T225240Z-agt-m-14",
+      "diagnostic_run": "plan-20261128T225713Z-agt-m-14",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "e873661a7173ff22b60d34d8cd1afad0cfb4ee95d9d48ec12f0fb6e90cf7a2f3"
+    },
+    {
+      "item": "agt-m-14",
+      "anchor": "ANC-030",
+      "run": "plan-20261128T225240Z-agt-m-14",
+      "diagnostic_run": "plan-20261128T225713Z-agt-m-14",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "47b8c05f0f221a4fd4af93c490eff3fc6091d8bbd8cb56935693e5d1e80fd573"
+    },
+    {
+      "item": "agt-m-14",
+      "anchor": "ANC-034",
+      "run": "plan-20261128T225240Z-agt-m-14",
+      "diagnostic_run": "plan-20261128T225713Z-agt-m-14",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "ab8dc1bcee7e7bbc31cb18e1daa178cfbfdbd20b234da31a883dc50eb7a4b250",
+      "diagnostic_questions_sha256": "ab8dc1bcee7e7bbc31cb18e1daa178cfbfdbd20b234da31a883dc50eb7a4b250"
+    },
+    {
+      "item": "agt-m-15",
+      "anchor": "ANC-012",
+      "run": "plan-20261128T225239Z-agt-m-15",
+      "diagnostic_run": "plan-20261128T225748Z-agt-m-15",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "72a6f37d2d55990ac8181921603a8e6095e5f712b0773670ce53fd32726cd0b4",
+      "diagnostic_questions_sha256": "72a6f37d2d55990ac8181921603a8e6095e5f712b0773670ce53fd32726cd0b4"
+    },
+    {
+      "item": "agt-m-15",
+      "anchor": "ANC-021",
+      "run": "plan-20261128T225239Z-agt-m-15",
+      "diagnostic_run": "plan-20261128T225748Z-agt-m-15",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5",
+      "diagnostic_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5"
+    },
+    {
+      "item": "agt-m-15",
+      "anchor": "ANC-008",
+      "run": "plan-20261128T225239Z-agt-m-15",
+      "diagnostic_run": "plan-20261128T225748Z-agt-m-15",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "412b1d5016066a1af2d491eb1bb9884bf05c70f3742c17d2b1a761508118ae44"
+    },
+    {
+      "item": "agt-m-15",
+      "anchor": "ANC-010",
+      "run": "plan-20261128T225239Z-agt-m-15",
+      "diagnostic_run": "plan-20261128T225748Z-agt-m-15",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "89bb7aa3accb535d65e3dfef4dda9222fa377b87dfbb87bb94685cd39430947c"
+    },
+    {
+      "item": "agt-m-15",
+      "anchor": "ANC-011",
+      "run": "plan-20261128T225239Z-agt-m-15",
+      "diagnostic_run": "plan-20261128T225748Z-agt-m-15",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "5a6b91db721df4ae1e400dea38e3081c21e001d4679f72a64ab52b68d8766c19"
+    },
+    {
+      "item": "agt-m-15",
+      "anchor": "ANC-015",
+      "run": "plan-20261128T225239Z-agt-m-15",
+      "diagnostic_run": "plan-20261128T225748Z-agt-m-15",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30",
+      "diagnostic_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30"
+    },
+    {
+      "item": "agt-m-15",
+      "anchor": "ANC-028",
+      "run": "plan-20261128T225239Z-agt-m-15",
+      "diagnostic_run": "plan-20261128T225748Z-agt-m-15",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "5810af6354d85861d7e89f2422677b314cdc735cf08d69be3212fecbf16a18dd"
+    },
+    {
+      "item": "agt-m-15",
+      "anchor": "ANC-030",
+      "run": "plan-20261128T225239Z-agt-m-15",
+      "diagnostic_run": "plan-20261128T225748Z-agt-m-15",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "47b8c05f0f221a4fd4af93c490eff3fc6091d8bbd8cb56935693e5d1e80fd573"
+    },
+    {
+      "item": "agt-m-15",
+      "anchor": "ANC-035",
+      "run": "plan-20261128T225239Z-agt-m-15",
+      "diagnostic_run": "plan-20261128T225748Z-agt-m-15",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "9a4f5cf63f06cd1be5269e6bd63c2b96e9812d0ce2a3544b04cc3e731afb583e",
+      "diagnostic_questions_sha256": "9a4f5cf63f06cd1be5269e6bd63c2b96e9812d0ce2a3544b04cc3e731afb583e"
+    },
+    {
+      "item": "agt-m-16",
+      "anchor": "ANC-008",
+      "run": "plan-20261128T225240Z-agt-m-16",
+      "diagnostic_run": "plan-20261128T230203Z-agt-m-16",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "412b1d5016066a1af2d491eb1bb9884bf05c70f3742c17d2b1a761508118ae44"
+    },
+    {
+      "item": "agt-m-16",
+      "anchor": "ANC-021",
+      "run": "plan-20261128T225240Z-agt-m-16",
+      "diagnostic_run": "plan-20261128T230203Z-agt-m-16",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5",
+      "diagnostic_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5"
+    },
+    {
+      "item": "agt-m-16",
+      "anchor": "ANC-010",
+      "run": "plan-20261128T225240Z-agt-m-16",
+      "diagnostic_run": "plan-20261128T230203Z-agt-m-16",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "89bb7aa3accb535d65e3dfef4dda9222fa377b87dfbb87bb94685cd39430947c"
+    },
+    {
+      "item": "agt-m-16",
+      "anchor": "ANC-011",
+      "run": "plan-20261128T225240Z-agt-m-16",
+      "diagnostic_run": "plan-20261128T230203Z-agt-m-16",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "5a6b91db721df4ae1e400dea38e3081c21e001d4679f72a64ab52b68d8766c19"
+    },
+    {
+      "item": "agt-m-16",
+      "anchor": "ANC-023",
+      "run": "plan-20261128T225240Z-agt-m-16",
+      "diagnostic_run": "plan-20261128T230203Z-agt-m-16",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "8e9371c8fd518fce0f0b4f7f7d1245f6dd8b331ca60dfa522ab0e2eeed77b259",
+      "diagnostic_questions_sha256": "8e9371c8fd518fce0f0b4f7f7d1245f6dd8b331ca60dfa522ab0e2eeed77b259"
+    },
+    {
+      "item": "agt-m-16",
+      "anchor": "ANC-026",
+      "run": "plan-20261128T225240Z-agt-m-16",
+      "diagnostic_run": "plan-20261128T230203Z-agt-m-16",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd"
+    },
+    {
+      "item": "agt-m-16",
+      "anchor": "ANC-030",
+      "run": "plan-20261128T225240Z-agt-m-16",
+      "diagnostic_run": "plan-20261128T230203Z-agt-m-16",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "47b8c05f0f221a4fd4af93c490eff3fc6091d8bbd8cb56935693e5d1e80fd573"
+    },
+    {
+      "item": "agt-m-16",
+      "anchor": "ANC-031",
+      "run": "plan-20261128T225240Z-agt-m-16",
+      "diagnostic_run": "plan-20261128T230203Z-agt-m-16",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "3333269875f332735e5d9d097f03e62b03d98385ab2dc322ae50176d38a87ff0"
+    },
+    {
+      "item": "agt-m-17",
+      "anchor": "ANC-021",
+      "run": "plan-20261128T225239Z-agt-m-17",
+      "diagnostic_run": "plan-20261128T230302Z-agt-m-17",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5",
+      "diagnostic_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5"
+    },
+    {
+      "item": "agt-m-17",
+      "anchor": "ANC-026",
+      "run": "plan-20261128T225239Z-agt-m-17",
+      "diagnostic_run": "plan-20261128T230302Z-agt-m-17",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd"
+    },
+    {
+      "item": "agt-m-17",
+      "anchor": "ANC-002",
+      "run": "plan-20261128T225239Z-agt-m-17",
+      "diagnostic_run": "plan-20261128T230302Z-agt-m-17",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "0ba0297a16c1c9134dbed28c29bf23f868b369a2c1d49a3f673e5e035a6aa9ca",
+      "diagnostic_questions_sha256": "0ba0297a16c1c9134dbed28c29bf23f868b369a2c1d49a3f673e5e035a6aa9ca"
+    },
+    {
+      "item": "agt-m-17",
+      "anchor": "ANC-008",
+      "run": "plan-20261128T225239Z-agt-m-17",
+      "diagnostic_run": "plan-20261128T230302Z-agt-m-17",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "412b1d5016066a1af2d491eb1bb9884bf05c70f3742c17d2b1a761508118ae44"
+    },
+    {
+      "item": "agt-m-17",
+      "anchor": "ANC-010",
+      "run": "plan-20261128T225239Z-agt-m-17",
+      "diagnostic_run": "plan-20261128T230302Z-agt-m-17",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "89bb7aa3accb535d65e3dfef4dda9222fa377b87dfbb87bb94685cd39430947c"
+    },
+    {
+      "item": "agt-m-17",
+      "anchor": "ANC-015",
+      "run": "plan-20261128T225239Z-agt-m-17",
+      "diagnostic_run": "plan-20261128T230302Z-agt-m-17",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30",
+      "diagnostic_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30"
+    },
+    {
+      "item": "agt-m-17",
+      "anchor": "ANC-023",
+      "run": "plan-20261128T225239Z-agt-m-17",
+      "diagnostic_run": "plan-20261128T230302Z-agt-m-17",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "8e9371c8fd518fce0f0b4f7f7d1245f6dd8b331ca60dfa522ab0e2eeed77b259",
+      "diagnostic_questions_sha256": "8e9371c8fd518fce0f0b4f7f7d1245f6dd8b331ca60dfa522ab0e2eeed77b259"
+    },
+    {
+      "item": "agt-m-17",
+      "anchor": "ANC-027",
+      "run": "plan-20261128T225239Z-agt-m-17",
+      "diagnostic_run": "plan-20261128T230302Z-agt-m-17",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "966f30d85c01c41127c006775cb19b8e4976bf8d762d0b75b96d47fc58974459"
+    },
+    {
+      "item": "agt-m-17",
+      "anchor": "ANC-028",
+      "run": "plan-20261128T225239Z-agt-m-17",
+      "diagnostic_run": "plan-20261128T230302Z-agt-m-17",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "5810af6354d85861d7e89f2422677b314cdc735cf08d69be3212fecbf16a18dd"
+    },
+    {
+      "item": "agt-m-18",
+      "anchor": "ANC-021",
+      "run": "plan-20261128T225239Z-agt-m-18",
+      "diagnostic_run": "plan-20261128T230544Z-agt-m-18",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5",
+      "diagnostic_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5"
+    },
+    {
+      "item": "agt-m-18",
+      "anchor": "ANC-008",
+      "run": "plan-20261128T225239Z-agt-m-18",
+      "diagnostic_run": "plan-20261128T230544Z-agt-m-18",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "412b1d5016066a1af2d491eb1bb9884bf05c70f3742c17d2b1a761508118ae44"
+    },
+    {
+      "item": "agt-m-18",
+      "anchor": "ANC-010",
+      "run": "plan-20261128T225239Z-agt-m-18",
+      "diagnostic_run": "plan-20261128T230544Z-agt-m-18",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "89bb7aa3accb535d65e3dfef4dda9222fa377b87dfbb87bb94685cd39430947c"
+    },
+    {
+      "item": "agt-m-18",
+      "anchor": "ANC-013",
+      "run": "plan-20261128T225239Z-agt-m-18",
+      "diagnostic_run": "plan-20261128T230544Z-agt-m-18",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "1cf3004162987bdb72ea41990fa481a3024b0e99cd30c3100c6cf5c031a187bf",
+      "diagnostic_questions_sha256": "1cf3004162987bdb72ea41990fa481a3024b0e99cd30c3100c6cf5c031a187bf"
+    },
+    {
+      "item": "agt-m-18",
+      "anchor": "ANC-015",
+      "run": "plan-20261128T225239Z-agt-m-18",
+      "diagnostic_run": "plan-20261128T230544Z-agt-m-18",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30",
+      "diagnostic_questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30"
+    },
+    {
+      "item": "agt-m-18",
+      "anchor": "ANC-030",
+      "run": "plan-20261128T225239Z-agt-m-18",
+      "diagnostic_run": "plan-20261128T230544Z-agt-m-18",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "47b8c05f0f221a4fd4af93c490eff3fc6091d8bbd8cb56935693e5d1e80fd573"
+    },
+    {
+      "item": "agt-m-19",
+      "anchor": "ANC-021",
+      "run": "plan-20261128T225238Z-agt-m-19",
+      "diagnostic_run": "plan-20261128T230503Z-agt-m-19",
+      "same_gating_questions": true,
+      "baseline_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5",
+      "diagnostic_questions_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5"
+    },
+    {
+      "item": "agt-m-19",
+      "anchor": "ANC-010",
+      "run": "plan-20261128T225238Z-agt-m-19",
+      "diagnostic_run": "plan-20261128T230503Z-agt-m-19",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "89bb7aa3accb535d65e3dfef4dda9222fa377b87dfbb87bb94685cd39430947c"
+    },
+    {
+      "item": "agt-m-19",
+      "anchor": "ANC-025",
+      "run": "plan-20261128T225238Z-agt-m-19",
+      "diagnostic_run": "plan-20261128T230503Z-agt-m-19",
+      "same_gating_questions": false,
+      "baseline_questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "diagnostic_questions_sha256": "e873661a7173ff22b60d34d8cd1afad0cfb4ee95d9d48ec12f0fb6e90cf7a2f3"
+    }
+  ]
+}

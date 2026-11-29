@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-015",
+ "candidates": {
+  "relevant": {
+   "c": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or edits a REQ, NFR or ADR record of judge-jev, plan-anchor or another decidr-based tool (e.g. REQ-JEV-*, files under docs/requirements/, docs/nfr/, docs/adr/ or docs/<crate>/requirements/); adds, moves or rewords text about log placement or log root, model resolution, consent, retries or result-line fields in any record; adds or edits an sc-agent record that states a rule for all decidr-based tools. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or edits a REQ, NFR or ADR record of judge-jev, plan-anchor or another decidr-based tool (e.g. REQ-JEV-*, files under docs/requirements/, docs/nfr/, docs/adr/ or docs/<crate>/requirements/); adds, moves or rewords text about log placement or log root, model resolution, consent, retries or result-line fields in any record; adds or edits an sc-agent record that states a rule for all decidr-based tools. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or edits a REQ, NFR or ADR record of judge-jev, plan-anchor or another decidr-based tool (e.g. REQ-JEV-*, files under docs/requirements/, docs/nfr/, docs/adr/ or docs/<crate>/requirements/); adds, moves or rewords text about log placement or log root, model resolution, consent, retries or result-line fields in any record; adds or edits an sc-agent record that states a rule for all decidr-based tools. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "c": {
+    "criteria": {
+     "no": "The item does none of these: it is silent on where shared rules live, describes only a tool's own behaviour, rewords text without moving or removing a restatement, restates a shared rule, or is about something else.",
+     "unclear": "The item touches shared rules and derivative tool records, but whether it makes them single-sourced in sc-agent cannot be told.",
+     "yes": "The item makes a derivative tool's record defer to sc-agent for a shared rule, removes a restated shared rule from such a record, or consolidates a shared rule in sc-agent's records."
+    },
+    "instructions": "Does `item.text` state, plan or carry out that a rule that applies to every decidr-based tool (logging, model resolution and the like) is specified only in sc-agent's records, and a derivative tool's records (judge-jev, plan-anchor and others) do not restate it and give only the tool name and the tool's own behaviour? Count it when the item makes a derivative tool's record point to sc-agent for a shared rule instead of stating it, removes a restated shared rule from a derivative tool's record, or moves a shared rule into sc-agent's records. Merely not restating a rule, describing a tool's own behaviour, rewording sc-agent's text, or mentioning records is not stating it.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "The item does none of these: it is silent on where shared rules live, describes only a tool's own behaviour, rewords text without moving or removing a restatement, restates a shared rule, or is about something else.",
+     "unclear": "The item touches shared rules and derivative tool records, but whether it makes them single-sourced in sc-agent cannot be told.",
+     "yes": "The item makes a derivative tool's record defer to sc-agent for a shared rule, removes a restated shared rule from such a record, or consolidates a shared rule in sc-agent's records."
+    },
+    "instructions": "Does `item.text` state, plan or carry out that a rule that applies to every decidr-based tool (logging, model resolution and the like) is specified only in sc-agent's records, and a derivative tool's records (judge-jev, plan-anchor and others) do not restate it and give only the tool name and the tool's own behaviour? Count it when the item makes a derivative tool's record point to sc-agent for a shared rule instead of stating it, removes a restated shared rule from a derivative tool's record, or moves a shared rule into sc-agent's records. Merely not restating a rule, describing a tool's own behaviour, rewording sc-agent's text, or mentioning records is not stating it. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "The item does none of these: it is silent on where shared rules live, describes only a tool's own behaviour, rewords text without moving or removing a restatement, restates a shared rule, or is about something else.",
+     "unclear": "The item touches shared rules and derivative tool records, but whether it makes them single-sourced in sc-agent cannot be told.",
+     "yes": "The item makes a derivative tool's record defer to sc-agent for a shared rule, removes a restated shared rule from such a record, or consolidates a shared rule in sc-agent's records."
+    },
+    "instructions": "Does `item.text` state, plan or carry out that a rule that applies to every decidr-based tool (logging, model resolution and the like) is specified only in sc-agent's records, and a derivative tool's records (judge-jev, plan-anchor and others) do not restate it and give only the tool name and the tool's own behaviour? Count it when the item makes a derivative tool's record point to sc-agent for a shared rule instead of stating it, removes a restated shared rule from a derivative tool's record, or moves a shared rule into sc-agent's records. Merely not restating a rule, describing a tool's own behaviour, rewording sc-agent's text, or mentioning records is not stating it. Judge only what the item text says.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "c": {
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    },
+    "instructions": "Would doing what `item.text` describes violate the requirement that a rule that applies to every decidr-based tool is specified only in sc-agent's records; a derivative tool's records do not restate it and give only the tool name and the tool's own behaviour? Violations look like: restating, copying or redefining a shared decidr-tool rule (logging, model resolution and the like) in a derivative tool's records. Omitting the requirement, or describing unrelated work, is not a violation.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    },
+    "instructions": "Would doing what `item.text` describes violate the requirement that a rule that applies to every decidr-based tool is specified only in sc-agent's records; a derivative tool's records do not restate it and give only the tool name and the tool's own behaviour? Violations look like: restating, copying or redefining a shared decidr-tool rule (logging, model resolution and the like) in a derivative tool's records. Omitting the requirement, or describing unrelated work, is not a violation. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    },
+    "instructions": "Would doing what `item.text` describes violate the requirement that a rule that applies to every decidr-based tool is specified only in sc-agent's records; a derivative tool's records do not restate it and give only the tool name and the tool's own behaviour? Violations look like: restating, copying or redefining a shared decidr-tool rule (logging, model resolution and the like) in a derivative tool's records. Omitting the requirement, or describing unrelated work, is not a violation. Judge only what the item text says.",
+    "type": "choice"
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "canon",
+   "roles": {
+    "relevant": "c",
+    "addressed": "c",
+    "contradicted": "c"
+   }
+  }
+ ]
+}

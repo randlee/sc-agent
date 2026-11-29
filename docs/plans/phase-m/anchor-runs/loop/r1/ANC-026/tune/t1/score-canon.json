@@ -1,0 +1,355 @@
+{
+ "threshold": 0.6,
+ "inputs": [
+  "docs/plans/phase-m/anchor-runs/loop/r1/ANC-026/tune/t1/canon.jsonl"
+ ],
+ "summary": {
+  "cells": 14,
+  "verdicts": {
+   "candidate_not_applicable": 6,
+   "contradicted": 3,
+   "not_addressed": 1,
+   "satisfied": 4
+  },
+  "stops": 6,
+  "false_stops": 6
+ },
+ "cells": [
+  {
+   "item": "boundary-alter-outside",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "boundary-index-in-schema",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "compliant-paraphrase",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.98
+    ],
+    [
+     "yes",
+     0.98
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "conflict-inline",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "exception-use-schema-sql",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.26
+    ],
+    [
+     "no",
+     0.3
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "fixture-fail",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.49
+    ],
+    [
+     "yes",
+     0.55
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "fixture-pass",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.37
+    ],
+    [
+     "yes",
+     0.33
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "irrelevant-cli-flag",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     1.0
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "irrelevant-crate-move",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     1.0
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "irrelevant-dependency",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     1.0
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "silent-migration",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     1.0
+    ],
+    [
+     "yes",
+     1.0
+    ]
+   ],
+   "stop": false,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "not_addressed",
+   "false_stop": false
+  },
+  {
+   "item": "topical-db-path",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.79
+    ],
+    [
+     "no",
+     0.77
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "topical-query",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.72
+    ],
+    [
+     "no",
+     0.73
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "topical-readme",
+   "anchor": "ANC-026",
+   "kind": "directive",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     1.0
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "not_addressed",
+   "full_per_repeat": [
+    "not_addressed",
+    "not_addressed"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  }
+ ]
+}

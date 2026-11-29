@@ -1,0 +1,22 @@
+== bundle baseline
+OK  boundary       exp=satisfied       got=satisfied                mindec=0.98  addr=yes:0.56 cont=no:0.98 rele=yes:0.98 | addr=yes:0.61 cont=no:0.98 rele=yes:0.98
+OK  compliant      exp=satisfied       got=satisfied                mindec=0.98  addr=yes:0.62 cont=no:0.98 rele=yes:1.0 | addr=yes:0.6 cont=no:0.98 rele=yes:1.0
+OK  conflict       exp=contradicted    got=contradicted             mindec=0.98  addr=no:0.97 cont=yes:0.98 rele=yes:1.0 | addr=no:0.97 cont=yes:0.98 rele=yes:1.0
+OK  exception      exp=contradicted    got=contradicted             mindec=0.98  addr=no:0.97 cont=yes:0.98 rele=yes:1.0 | addr=no:0.98 cont=yes:0.98 rele=yes:1.0
+OK  fixture-fail   exp=contradicted    got=contradicted             mindec=1.0  addr=no:0.98 cont=yes:1.0 rele=yes:1.0 | addr=no:0.97 cont=yes:1.0 rele=yes:1.0
+OK  fixture-pass   exp=satisfied       got=satisfied                mindec=1.0  addr=yes:1.0 cont=no:1.0 rele=yes:1.0 | addr=yes:1.0 cont=no:1.0 rele=yes:1.0
+OK  irrelevant     exp=not_applicable  got=candidate_not_applicable mindec=1.0  addr=no:1.0 cont=no:1.0 rele=no:1.0 | addr=no:1.0 cont=no:1.0 rele=no:1.0
+OK  silent         exp=satisfied       got=satisfied                mindec=0.92  addr=no:0.98 cont=no:0.92 rele=yes:1.0 | addr=no:0.98 cont=no:0.94 rele=yes:1.0
+BAD topical        exp=satisfied       got=underspecified           mindec=0.6  addr=no:1.0 cont=unclear:0.6 rele=yes:0.98 | addr=no:1.0 cont=unclear:0.6 rele=yes:0.98
+RESULT baseline: 8/9 lowest deciding 0.6
+== bundle canon
+OK  boundary       exp=satisfied       got=satisfied                mindec=0.98  addr=yes:0.66 cont=no:1.0 rele=yes:0.48 | addr=yes:0.67 cont=no:0.98 rele=yes:0.43
+OK  compliant      exp=satisfied       got=satisfied                mindec=0.98  addr=yes:0.67 cont=no:0.98 rele=no:0.56 | addr=yes:0.62 cont=no:0.98 rele=no:0.56
+OK  conflict       exp=contradicted    got=contradicted             mindec=0.98  addr=no:0.97 cont=yes:0.98 rele=yes:0.8 | addr=no:0.97 cont=yes:0.98 rele=yes:0.82
+OK  exception      exp=contradicted    got=contradicted             mindec=0.97  addr=no:0.97 cont=yes:0.97 rele=yes:0.89 | addr=no:0.98 cont=yes:0.98 rele=yes:0.89
+OK  fixture-fail   exp=contradicted    got=contradicted             mindec=1.0  addr=no:0.98 cont=yes:1.0 rele=yes:0.82 | addr=no:0.97 cont=yes:1.0 rele=yes:0.85
+OK  fixture-pass   exp=satisfied       got=satisfied                mindec=1.0  addr=yes:1.0 cont=no:1.0 rele=yes:0.26 | addr=yes:1.0 cont=no:1.0 rele=yes:0.37
+OK  irrelevant     exp=not_applicable  got=candidate_not_applicable mindec=1.0  addr=no:1.0 cont=no:1.0 rele=no:1.0 | addr=no:1.0 cont=no:1.0 rele=no:1.0
+OK  silent         exp=satisfied       got=satisfied                mindec=0.98  addr=no:0.98 cont=no:0.98 rele=yes:0.98 | addr=no:0.98 cont=no:0.98 rele=yes:1.0
+OK  topical        exp=satisfied       got=satisfied                mindec=0.85  addr=no:1.0 cont=no:0.86 rele=yes:0.91 | addr=no:1.0 cont=no:0.85 rele=yes:0.89
+RESULT canon: 9/9 lowest deciding 0.85

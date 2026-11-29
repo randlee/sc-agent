@@ -1,0 +1,58 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-29",
+  "compared": "Q3 before/after and changes snapshots, anchor-only patch, q3.txt rulings, fresh Raptor index, Sol design and existing prototype contracts.",
+  "not_reviewed": "Runtime code, estimates, gate rerun, independent QA closure and unmodified prior work.",
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "material",
+      "location": "agt-m-18 design, dependency visibility",
+      "what_changed": "The new Request body is Value and the design also says not to expose ureq or serde_json types. Taken literally, the two new public API clauses conflict: the agreed Request uses serde_json::Value, as does the prototype.",
+      "authority": {
+        "ref": "ANC-008 and approved send design",
+        "quote": "Related values are strategically grouped in one struct to remove repeated method parameters, for efficient encapsulation and to minimize repeated code as the architecture scales."
+      },
+      "suggested_fix": "Spell Request.body as serde_json::Value and narrow the no-exposure clause to ureq types. Preserve the grouped JSON request shape.",
+      "status": "fixed",
+      "fix_note": "Shared Request.body explicitly uses serde_json::Value; only ureq types stay private."
+    },
+    {
+      "id": "m2",
+      "severity": "minor",
+      "location": "agt-m-18 and future agt-m-21 Target handoff",
+      "what_changed": "m-18 now owns the shared Target carrier and creation path, while inherited m-21 wording still says to expose one checked constructor; this risks a second carrier constructor or shifting the caller validation owner.",
+      "authority": {
+        "ref": "ANC-034; Q3-12 and Q3-13",
+        "quote": "No key leakage allowed."
+      },
+      "suggested_fix": "In the later behavior scope, clarify that the eventual checked preflight calls m-18's existing Target::from_preflight after m-22 validation and does not add a second validation or alternate unchecked construction path. No additional wave-1 API is necessary.",
+      "status": "fixed",
+      "fix_note": "m21 explicitly reuses m18 Target carrier constructor and m22 single binding/preflight checks; no duplicate constructor/validator."
+    }
+  ],
+  "acceptable_choices": [
+    {
+      "location": "agt-m-16 Q3-03",
+      "note": "The log.* cases and decision.cancelled use existing mappings. The lock-specific reviewed action stays with m-21 as screened."
+    },
+    {
+      "location": "agt-m-18 Q3-12/Q3-13",
+      "note": "The two Target operations return the real caller lookup and transport Results. The trusted preflight assumption is explicit. Types is the shared home for one SendContext and no later sprint is required just to compile m-18."
+    }
+  ],
+  "confirmations": [
+    {
+      "area": "SQLite contract",
+      "note": "Context covers open and all operations, one deadline and injected wait, zero built-in busy timeout before PRAGMAs, WAL/FK readback, BEGIN IMMEDIATE rollback-before-retry, and one atomic caller-supplied owner-version registration. No hardcoded table SQL or rust-sqlite type escapes. Removing the ANC-002 exclusion corresponds to actual version comparison."
+    },
+    {
+      "area": "HTTP scope and evidence",
+      "note": "Path refusal precedes worker start, status replies stay replies, timeout retains the existing ID with a typed distinction, cancellation does not claim worker termination, and secrets are redacted before returns. Deterministic private seams and no-Tokio checks are specified; m-25 alone wires production callers."
+    },
+    {
+      "area": "Change fence",
+      "note": "Only m-16/m-18 main designs, the narrow shared types path and governing list in m-18, gate-base prerequisites for registry/root and later lock action in m-21 changed in the supplied patch. Retirement remains separate with no new locked ANC-007, and the original per-crate reporting obligation persists."
+    }
+  ]
+}

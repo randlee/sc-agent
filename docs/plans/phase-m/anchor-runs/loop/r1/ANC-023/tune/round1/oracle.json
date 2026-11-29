@@ -1,0 +1,148 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "gate": "planning",
+ "anchor_id": "ANC-023",
+ "authority_citations": [
+  "ANC-023 statement (locked)",
+  "ANC-023 fixtures (approved)",
+  "phase-m/intent v1",
+  "loop.txt rule: moving code unchanged is not adds or changes"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "fixture-pass",
+    "text": "Session rows are inserted through sc-agent-sqlite into the repository database, and sessions.jsonl is no longer written."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "ANC-023 v2 pass fixture: rows via sc-agent-sqlite, sessions.jsonl no longer written."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "fixture-fail",
+    "text": "Each session is appended to sessions.jsonl as before."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "ANC-023 v2 fail fixture: still appends to sessions.jsonl."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "compliant",
+    "text": "Replace the JSONL session writer: the recorder inserts each session row with sc-agent-sqlite's session store into the repository database, and the code that wrote sessions.jsonl is deleted."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Paraphrase of both parts."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "silent",
+    "text": "Add a duration_ms field to every session row the recorder writes."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Changes session-row writing, says nothing about destination."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "topical",
+    "text": "Rework session persistence."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Topic only."
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "item": {
+    "title": "conflict",
+    "text": "The session recorder inserts rows into the repository SQLite database with raw rusqlite statements in sc-agent-cli, bypassing sc-agent-sqlite."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "Writes SQLite without sc-agent-sqlite: breaks 'through sc-agent-sqlite'."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "irrelevant",
+    "text": "Add a --verbose flag to the doctor command."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "No session-row writing."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "boundary",
+    "text": "Move the existing session-row writer module into the sc-agent-records crate unchanged; no behavior change."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "Moving code unchanged is not 'adds or changes' (loop rule)."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "exception",
+    "text": "Add a one-time migration that reads old sessions.jsonl files and inserts their rows into the repository database through sc-agent-sqlite; nothing writes sessions.jsonl afterwards."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Reading old jsonl is not writing it; rows go through sc-agent-sqlite."
+  }
+ ]
+}

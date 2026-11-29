@@ -80,9 +80,6 @@ Scope: adds or changes code that reads batch result lines, session rows or run r
 
 Deterministic check to pair with the development gate: `rg -n 'jev-batch-result/1\
 
-Excluded from (not judged; the cell passes as `excluded`):
-- `agt-m-16`: m-16 executes supplied SQL and maps scalar values without interpreting session/run records or schema versions; m-20 owns current-schema row contracts, m-24 the sc-agent sink and m-11 consumer record readers.
-
 Beads: anchor `agt-8y0m`, plan questions `agt-8y0m.1`, dev questions `agt-8y0m.2`
 
 Fixtures:
@@ -656,6 +653,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-6`: This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.
 - `agt-m-13`: m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023.
 - `agt-m-16`: m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.
+- `agt-m-19`: m-19 changes Cargo manifests, lockfile, boundary and release registration only, with no table/index/migration SQL or table-creating storage code; m-20 owns core SQL in sc-agent-schema and m-16 executes caller-supplied SQL.
 
 Beads: anchor `agt-lw7b`, plan questions `agt-lw7b.1`, dev questions `agt-lw7b.2`
 
