@@ -19,10 +19,11 @@ Definitions: A query is one decision request sent through `send`, or one request
 **MUST statements:**
 
 - For every query whose model call succeeded, sc-agent MUST append a session row to the query's session log.
+- The error of a failed call MUST go to the general log.
 
 **MUST NOT statements:**
 
-- sc-agent MUST NOT append a session row for a failed call; the error goes to the general log.
+- sc-agent MUST NOT append a session row for a failed call.
 
 ### Rationale
 
