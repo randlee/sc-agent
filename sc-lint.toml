@@ -7,10 +7,24 @@
 [tool.sc-lint]
 minimum_version = "0.8.9"
 
-# Report-only per-crate budgets; remaining crate limits await owner selection.
+# Report-only per-crate budgets selected for phase m.
 # sc-lint line-counts supplies the counts; its built-in limits are per file.
 [line_counts]
 
 [tool.sc-agent.crate-size-limits]
-sc-agent-sqlite = 166
+sc-agent-py = 840
+sc-agent-config = 780
+sc-agent-types = 660
+sc-decision-runner = 432
+sc-agent-log = 288
+sc-agent-schema = 288
+decidr = 264
+sc-llm = 240
 sc-agent-http = 200
+sc-agent-sqlite = 166
+sc-anthropic = 120
+sc-openai = 120
+sitr = 120
+sc-decision-systemone = 84
+sc-treesitter = 84
+sc-agent = 1593
