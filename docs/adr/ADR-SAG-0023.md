@@ -43,7 +43,7 @@ Rand Lee, 2026-11-28 at 16:13 PST, on journal mode and which answer columns to r
 
 ### Decision
 
-- Each repository has one SQLite database for session rows and tool results. sc-agent writes session rows through `sc-agent-sqlite`. This replaces `sessions.jsonl` and separate JSON or JSONL tool-result stores (ANC-023, ANC-031).
+- Each repository has one SQLite database for session rows and tool results. sc-agent writes session rows through the `sc-agent-types::SessionLog` port, implemented by the `sc-agent-sqlite` driven adapter. This replaces `sessions.jsonl` and separate JSON or JSONL tool-result stores (ANC-023, ANC-031).
 - `messages` stores one request per SHA-256. `responses` stores one row per successful reply, including the query identity. Failed calls go to the general log and create no session row (ANC-027, REQ-SAG-0004, REQ-SAG-0005).
 - Each tool declares its own tables and schema version, independently of the core and other tools. The Python wheel contains no table definitions. Before schema 1.0, a reader rejects any version other than the version it writes. Removing a compatibility reader also removes its tests (ANC-002, ANC-003, ANC-032).
 - Literal core table SQL lives only in `sc-agent-schema`. That crate has no SQLite dependency or upgrade code (ANC-025, ANC-026).
