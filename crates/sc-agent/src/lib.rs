@@ -1,10 +1,9 @@
 use sc_agent_config::{
     KeyringError, ModelEntry, PROVIDERS, Provider, RunArgs, Runner, Wire, key, workers,
 };
+use sc_agent_log::{log, report, repository};
 use sc_agent_schema::{Answer, DecisionRequest, DecisionResult, LlmRequest};
-use sc_agent_types::{
-    DEFAULT_SYSTEM_PROMPT, Decision, Error, Llm, after_failure, digest, error, result, slug,
-};
+use sc_agent_types::{DEFAULT_SYSTEM_PROMPT, Decision, Error, Llm, digest, error, slug};
 use sc_config::{ConfigError, EnvSource, FileSource, Layers, Resolved, Source, ValueSource};
 use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
@@ -725,13 +724,6 @@ pub struct Options {
     pub log_root: PathBuf,
     pub repo: String,
 }
-pub fn log(logger: &Logger, action: &str, fields: Value) -> Result<(), Error> {
-    let event = serde_json::from_value(
-        json!({"version":"v1","timestamp":sc_observability::Timestamp::now_utc(),"level":if action=="error" {sc_observability::Level::Error}else{sc_observability::Level::Info},"service":logger.service_name(),"target":"sc-agent","action":action,"identity":sc_observability::ProcessIdentity::default(),"fields":fields}),
-    ).map_err(|e| error("log.invalid_event", e))?;
-    logger.log(event).map_err(|e| error("log.write", e))
-}
-
 fn answer_schema(question: &Value) -> Value {
     let kind = question.get("type").and_then(Value::as_str).unwrap_or("");
     let names = match question.get("criteria") {
@@ -1325,67 +1317,6 @@ impl Run {
         }))
     }
 }
-pub fn repository() -> Result<(PathBuf, String), Error> {
-    let cwd = std::env::current_dir().map_err(|e| error("config.repo", e))?;
-    let git = |args: &[&str]| {
-        std::process::Command::new("git")
-            .args(args)
-            .output()
-            .ok()
-            .filter(|o| o.status.success())
-            .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
-    };
-    let root = git(&["rev-parse", "--show-toplevel"])
-        .map(PathBuf::from)
-        .unwrap_or(cwd);
-    let origin = git(&["remote", "get-url", "origin"]);
-    let host = hostname(std::process::Command::new("hostname").output())?;
-    let name = repository_identity(origin.as_deref(), &host, &root)?;
-    Ok((root, name))
-}
-fn hostname(output: std::io::Result<std::process::Output>) -> Result<String, Error> {
-    let output =
-        output.map_err(|e| error("config.repo", format!("host name command failed: {e}")))?;
-    if !output.status.success() {
-        let detail = String::from_utf8_lossy(&output.stderr).trim().to_owned();
-        return Err(error(
-            "config.repo",
-            format!("host name command failed with {}: {detail}", output.status),
-        ));
-    }
-    let host = String::from_utf8_lossy(&output.stdout).trim().to_owned();
-    (!host.is_empty())
-        .then_some(host)
-        .ok_or_else(|| error("config.repo", "host name command returned an empty name"))
-}
-pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Result<String, Error> {
-    let remote = origin
-        .map(|s| s.trim_end_matches('/').trim_end_matches(".git"))
-        .map(|s| {
-            s.split_once("://")
-                .map_or_else(|| s.replacen(':', "/", 1), |(_, s)| s.to_owned())
-        })
-        .and_then(|s| {
-            let s = s.split_once('@').map(|(_, s)| s).unwrap_or(&s);
-            let (host, path) = s.split_once('/')?;
-            let host = host.split_once(':').map(|(host, _)| host).unwrap_or(host);
-            (!host.is_empty()).then(|| format!("{host}/{path}"))
-        });
-    let name = remote.unwrap_or_else(|| {
-        format!(
-            "local/{host}/{}",
-            root.file_name().unwrap_or_default().to_string_lossy()
-        )
-    });
-    if name
-        .split('/')
-        .any(|part| part.is_empty() || part == "." || part == "..")
-    {
-        return Err(error("config.repo", "invalid repository identity"));
-    }
-    Ok(name)
-}
-
 type Loaded = (Configuration, PathBuf, String, Vec<(OsString, OsString)>);
 pub fn load(tool: &str, config_dir: Option<&Path>, project: Option<&str>) -> Result<Loaded, Error> {
     let environment = std::env::vars_os().collect::<Vec<_>>();
@@ -1430,14 +1361,8 @@ pub fn doctor(
     Ok(json!({"settings":loaded.rows, "files":loaded.files, "log_root":log_root(tool)?}))
 }
 
-pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
-    let logged = match &outcome {
-        Err(original) => log(logger, "error", json!(original)),
-        Ok(_) => Ok(()),
-    };
-    after_failure(result(outcome), logged, "log.write")
-}
-
+#[cfg(test)]
+use sc_agent_types::{after_failure, result};
 #[cfg(test)]
 extern crate self as sc_agent;
 #[cfg(test)]
@@ -1843,21 +1768,6 @@ pub mod route_tests {
         assert_eq!(
             result(after_cancel(Ok(json!(null)), &cancel))["error"]["id"],
             "decision.cancelled"
-        );
-        Ok(())
-    }
-
-    #[test]
-    fn hostname_command_failure_is_a_typed_config_error() -> Test {
-        let failure = super::hostname(Err(std::io::Error::other("controlled hostname failure")))
-            .err()
-            .ok_or("hostname failure accepted")?;
-        let value = result(Err(failure));
-        assert_eq!(value["error"]["id"], "config.repo");
-        assert!(
-            value["error"]["message"]
-                .as_str()
-                .is_some_and(|message| message.contains("controlled hostname failure"))
         );
         Ok(())
     }

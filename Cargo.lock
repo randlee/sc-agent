@@ -1228,9 +1228,6 @@ dependencies = [
 name = "sc-agent-log"
 version = "0.4.1"
 dependencies = [
- "sc-agent-config",
- "sc-agent-schema",
- "sc-agent-sqlite",
  "sc-agent-types",
  "sc-observability",
  "serde_json",
@@ -1263,7 +1260,6 @@ name = "sc-agent-sqlite"
 version = "0.4.1"
 dependencies = [
  "rusqlite",
- "sc-agent-schema",
  "sc-agent-types",
  "serde_json",
 ]

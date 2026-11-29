@@ -122,3 +122,79 @@ pub trait Llm {
     fn call(&self, req: &LlmRequest) -> Result<Value, Error>;
 }
 pub const DEFAULT_SYSTEM_PROMPT: &str = "Answer every question in the decision request. Reply with one JSON object that matches the supplied schema, including probabilities and confidence.";
+
+/// Cancellation and whole-send timeout supplied by the caller.
+///
+/// Per-thread: each sending thread builds its own `SendContext` from the shared
+/// cancel signal; its callback need not be `Sync`.
+pub struct SendContext<'a> {
+    pub cancelled: &'a dyn Fn() -> bool,
+    pub timeout: std::time::Duration,
+}
+
+/// Header template supplied by the wire adapter.
+#[derive(Clone, Debug)]
+pub struct AuthTemplate {
+    pub header_name: String,
+    pub value_prefix: String,
+}
+
+/// An endpoint and credential already checked by the caller's preflight.
+pub struct Target {
+    endpoint: String,
+    key: Option<String>,
+}
+impl Target {
+    /// Build a target after the caller validates its endpoint and provider policy.
+    ///
+    /// The caller owns URL, provider, bound-origin, and plain-HTTP preflight.
+    /// `lookup_key` runs exactly once after that preflight; a keyless target is
+    /// represented by `Ok(None)`. The endpoint and resolved key stay private.
+    ///
+    /// # Errors
+    /// Returns the original error from `lookup_key` without changing it.
+    pub fn from_preflight(
+        endpoint: String,
+        lookup_key: impl FnOnce() -> Result<Option<String>, Error>,
+    ) -> Result<Self, Error> {
+        Ok(Self {
+            endpoint,
+            key: lookup_key()?,
+        })
+    }
+    /// Lend the checked endpoint and optional key to one operation.
+    ///
+    /// This is the only access to the target's private endpoint and credential.
+    /// The operation runs once, and its result is returned unchanged.
+    ///
+    /// # Errors
+    /// Returns the error produced by `send` unchanged.
+    pub fn with_send_parts<T, E>(
+        &self,
+        send: impl FnOnce(&str, Option<&str>) -> Result<T, E>,
+    ) -> Result<T, E> {
+        send(&self.endpoint, self.key.as_deref())
+    }
+}
+
+/// One HTTP request supplied by a wire adapter.
+pub struct Request {
+    pub target: Target,
+    pub path: String,
+    pub headers: Vec<(String, String)>,
+    pub body: Value,
+    pub auth: Option<AuthTemplate>,
+}
+/// A received HTTP status, headers, and text body.
+#[derive(Debug)]
+pub struct Reply {
+    pub status: u16,
+    pub headers: Vec<(String, String)>,
+    pub body: String,
+}
+/// A timeout or another typed send failure.
+#[derive(Debug)]
+pub enum Failure {
+    Timeout(Error),
+    Other(Error),
+}

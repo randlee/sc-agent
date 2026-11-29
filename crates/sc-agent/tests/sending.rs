@@ -232,7 +232,7 @@ fn req_sag_0002_0601_auth_quota_are_not_retried_and_remote_text_is_redacted_whol
         let root = Temp::new()?;
         let logger = logger(&root)?;
         let stub = Stub::new(vec![Reply::Http(status, vec![], body.into())])?;
-        let got = sc_agent::report(&logger, {
+        let got = sc_agent_log::report(&logger, {
             let run = run(options(&root, &stub.url), &logger)?;
 
             run.send(&request())
@@ -557,7 +557,7 @@ fn req_sag_0002_session_write_failure_is_reported_only_for_successful_calls() ->
             json!({"error":"provider message stays whole"})
         };
         let stub = Stub::new(vec![http(status, body.clone())])?;
-        let outcome = sc_agent::report(&logger, {
+        let outcome = sc_agent_log::report(&logger, {
             let run = run(options(&root, &stub.url), &logger)?;
 
             run.send(&request())
