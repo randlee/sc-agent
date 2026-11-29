@@ -55,10 +55,11 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
             let authority = authority
                 .rsplit_once('@')
                 .map_or(authority, |(_, host)| host);
-            let host = authority
-                .split_once(':')
-                .map(|(host, _)| host)
-                .unwrap_or(authority);
+            let host = match authority.split_once(':') {
+                Some((host, port)) if port.parse::<u16>().is_ok() => host,
+                Some(_) => return None,
+                None => authority,
+            };
             (!host.is_empty()).then(|| format!("{host}/{path}"))
         });
     let name = remote.unwrap_or_else(|| {
