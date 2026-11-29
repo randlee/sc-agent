@@ -44,13 +44,14 @@ pub struct RegisterSchema<'a> {
     pub owner: &'a str,
     /// Required schema version.
     pub version: &'a str,
-    /// SQL statements that create this owner's initial schema.
+    /// Version-catalog setup statements run before the version read on every registration; they
+    /// must be idempotent.
     pub bootstrap: &'a [Statement],
-    /// Version lookup SQL.
+    /// Version lookup SQL that binds owner as `?1` and returns zero rows or one `TEXT` row.
     pub read_version_sql: &'a str,
     /// Owner table creation statements.
     pub create: &'a [Statement],
-    /// Version insertion SQL.
+    /// Version insertion SQL that binds owner as `?1` and version as `?2`.
     pub write_version_sql: &'a str,
 }
 /// A database connection with serialized access.
