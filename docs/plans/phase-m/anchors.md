@@ -80,6 +80,9 @@ Scope: adds or changes code that reads batch result lines, session rows or run r
 
 Deterministic check to pair with the development gate: `rg -n 'jev-batch-result/1\
 
+Excluded from (not judged; the cell passes as `excluded`):
+- `agt-m-16`: m-16 executes supplied SQL and maps scalar values without interpreting session/run records or schema versions; m-20 owns current-schema row contracts, m-24 the sc-agent sink and m-11 consumer record readers.
+
 Beads: anchor `agt-8y0m`, plan questions `agt-8y0m.1`, dev questions `agt-8y0m.2`
 
 Fixtures:
@@ -264,6 +267,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-8`: This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.
 - `agt-m-10`: This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.
 - `agt-m-19`: m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations.
+- `agt-m-16`: m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.
 
 Beads: anchor `agt-43sg`, plan questions `agt-43sg.1`, dev questions `agt-43sg.2`
 
@@ -528,6 +532,7 @@ Scope: adds or changes code in any crate under crates/
 
 Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-11`: The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes.
+- `agt-m-19`: m-19 changes workspace manifests, the lockfile, boundary and release files only; it adds or changes no Rust code, so the anchor's scope (adds or changes code in a crate) does not apply. Crate-and-layer placement for the code is owned by m-13, m-14, m-15, m-16, m-17 and m-18.
 
 Beads: anchor `agt-s6th`, plan questions `agt-s6th.1`, dev questions `agt-s6th.2`
 
@@ -649,6 +654,7 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-2`: This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.
 - `agt-m-6`: This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.
 - `agt-m-13`: m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023.
+- `agt-m-16`: m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.
 
 Beads: anchor `agt-lw7b`, plan questions `agt-lw7b.1`, dev questions `agt-lw7b.2`
 
@@ -762,6 +768,9 @@ Excluded from (not judged; the cell passes as `excluded`):
 - `agt-m-8`: This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.
 - `agt-m-10`: This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.
 - `agt-m-17`: m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.
+- `agt-m-13`: m-13 relocates existing value types and changes no tool result writer; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.
+- `agt-m-19`: m-19 changes build/release metadata, not tool result persistence; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.
+- `agt-m-16`: m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.
 
 Beads: anchor `agt-yz3r`, plan questions `agt-yz3r.1`, dev questions `agt-yz3r.2`
 
