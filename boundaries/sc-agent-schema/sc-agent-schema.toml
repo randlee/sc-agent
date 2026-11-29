@@ -18,7 +18,7 @@ roots = []
 
 [dependencies]
 allowed_dependencies = []
-allowed_dependents = ["sc-agent-sqlite", "sc-agent-types", "sc-anthropic", "sc-decision-systemone", "sc-openai", "sc-agent"]
+allowed_dependents = ["sc-agent-types", "sc-anthropic", "sc-decision-systemone", "sc-openai", "sc-agent"]
 allowed_dev_dependencies = []
 allowed_dev_dependents = []
 forbidden_edges = []

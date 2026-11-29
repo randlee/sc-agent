@@ -1260,7 +1260,6 @@ name = "sc-agent-sqlite"
 version = "0.4.1"
 dependencies = [
  "rusqlite",
- "sc-agent-schema",
  "sc-agent-types",
  "serde_json",
 ]
