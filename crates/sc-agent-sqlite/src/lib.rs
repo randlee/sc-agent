@@ -129,24 +129,23 @@ fn bind(v: &Value) -> Result<ToSqlOutput<'_>, Error> {
         Value::Null => Ok(ToSqlOutput::Owned(SqlValue::Null)),
         Value::Bool(b) => Ok(ToSqlOutput::Owned(SqlValue::Integer(i64::from(*b)))),
         Value::Number(n) => {
-            if let Some(i) = n.as_i64() {
-                Ok(ToSqlOutput::Owned(SqlValue::Integer(i)))
-            } else if n.is_u64() {
-                Err(fail(
+            let value = n.as_i64().map(SqlValue::Integer).or_else(|| {
+                if n.is_u64() {
+                    None
+                } else {
+                    n.as_f64().map(SqlValue::Real)
+                }
+            });
+            value.map(ToSqlOutput::Owned).ok_or_else(|| {
+                fail(
                     "log.sqlite_value",
-                    format!("integer is outside SQLite's signed range: {n}"),
-                ))
-            } else {
-                n.as_f64()
-                    .filter(|f| f.is_finite())
-                    .map(|n| ToSqlOutput::Owned(SqlValue::Real(n)))
-                    .ok_or_else(|| {
-                        fail(
-                            "log.sqlite_value",
-                            format!("unsupported SQLite number: {n}"),
-                        )
-                    })
-            }
+                    if n.is_u64() {
+                        format!("integer is outside SQLite's signed range: {n}")
+                    } else {
+                        format!("unsupported SQLite number: {n}")
+                    },
+                )
+            })
         }
         Value::String(s) => Ok(ToSqlOutput::Borrowed(ValueRef::Text(s.as_bytes()))),
         _ => Err(fail(
