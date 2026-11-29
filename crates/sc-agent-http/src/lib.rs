@@ -8,6 +8,19 @@ use std::{
 fn network(detail: impl ToString) -> Failure {
     Failure::Other(error("http.network", detail))
 }
+fn with_context(failure: Failure, context: &str) -> Failure {
+    let (timeout, mut inner) = match failure {
+        Failure::Timeout(error) => (true, error),
+        Failure::Other(error) => (false, error),
+    };
+    let Error::Failure { message, .. } = &mut inner;
+    *message = format!("{context}: {message}");
+    if timeout {
+        Failure::Timeout(inner)
+    } else {
+        Failure::Other(inner)
+    }
+}
 fn transport_error(e: ureq::Error) -> Failure {
     if matches!(e, ureq::Error::Timeout(_)) {
         Failure::Timeout(error("http.network", e))
@@ -162,16 +175,37 @@ fn wait_with(
                 return result;
             }
             Ok(None) => {}
-            Err(e) => return Err(network(e)),
+            Err(e) => return Err(with_context(network(e), "waiting for HTTP worker result")),
         }
     }
+}
+fn start_worker(
+    request: Request,
+    timeout: Duration,
+    spawn: impl FnOnce(Box<dyn FnOnce() + Send + 'static>) -> std::io::Result<()>,
+) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure> {
+    let (sender, receiver) = mpsc::sync_channel(1);
+    let work = Box::new(move || {
+        let _ = sender.send(transport(request, timeout));
+    });
+    spawn(work).map_err(|e| with_context(network(e), "starting HTTP worker"))?;
+    Ok(receiver)
 }
 fn dispatch(
     request: Request,
     ctx: &SendContext<'_>,
     start: impl FnOnce(Request, Duration) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure>,
 ) -> Result<Reply, Failure> {
-    valid_path(&request.path)?;
+    request.target.with_send_parts(|_, key| {
+        let escaped_path = format!("{:?}", redact(&request.path, key));
+        valid_path(&request.path).map_err(|failure| {
+            let failure = with_context(
+                failure,
+                &format!("refused HTTP request path {escaped_path}"),
+            );
+            redact_failure(failure, key)
+        })
+    })?;
     if Instant::now().checked_add(ctx.timeout).is_none() {
         return Err(network(format!(
             "HTTP timeout {:?} exceeds supported range",
@@ -193,13 +227,9 @@ fn dispatch(
 /// Send one request; cancellation abandons a worker that may still be in flight.
 pub fn send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure> {
     dispatch(request, ctx, |request, timeout| {
-        let (sender, receiver) = mpsc::sync_channel(1);
-        std::thread::Builder::new()
-            .spawn(move || {
-                let _ = sender.send(transport(request, timeout));
-            })
-            .map_err(network)?;
-        Ok(receiver)
+        start_worker(request, timeout, |work| {
+            std::thread::Builder::new().spawn(work).map(|_| ())
+        })
     })
 }
 
@@ -273,6 +303,83 @@ mod tests {
             assert!(value.is_err(), "accepted {path}");
             assert!(!started.get());
         }
+        Ok(())
+    }
+    #[test]
+    fn disconnected_worker_error_names_the_failed_operation() -> Result<(), Error> {
+        let never = || false;
+        let ctx = SendContext {
+            cancelled: &never,
+            timeout: Duration::from_secs(1),
+        };
+        let result = dispatch(request("/v1", None)?, &ctx, |_, _| {
+            let (sender, receiver) = mpsc::channel::<Result<Reply, Failure>>();
+            drop(sender);
+            Ok(receiver)
+        });
+        let Err(failure) = result else {
+            panic!("accepted a disconnected worker")
+        };
+        assert_eq!(failure_fields(&failure).0, "http.network");
+        assert_eq!(failure_fields(&failure).1, "network");
+        assert_eq!(failure_fields(&failure).2, "Retry later.");
+        assert!(
+            failure_fields(&failure)
+                .3
+                .contains("waiting for HTTP worker result")
+        );
+        Ok(())
+    }
+    #[test]
+    fn worker_spawn_error_names_the_failed_operation() -> Result<(), Error> {
+        let result = start_worker(request("/v1", None)?, Duration::from_secs(1), |_| {
+            Err(std::io::Error::other("controlled spawn failure"))
+        });
+        let Err(failure) = result else {
+            panic!("accepted a failed worker spawn")
+        };
+        assert_eq!(failure_fields(&failure).0, "http.network");
+        assert_eq!(failure_fields(&failure).1, "network");
+        assert_eq!(failure_fields(&failure).2, "Retry later.");
+        assert!(failure_fields(&failure).3.contains("starting HTTP worker"));
+        assert!(
+            failure_fields(&failure)
+                .3
+                .contains("controlled spawn failure")
+        );
+        Ok(())
+    }
+    #[test]
+    fn refused_path_is_escaped_and_key_redacted_before_worker_start() -> Result<(), Error> {
+        let started = Cell::new(false);
+        let never = || false;
+        let ctx = SendContext {
+            cancelled: &never,
+            timeout: Duration::from_secs(1),
+        };
+        let result = dispatch(
+            request("/v1/SkTopSecret\n#bad", Some("SkTopSecret"))?,
+            &ctx,
+            |_, _| {
+                started.set(true);
+                Err(network("worker started"))
+            },
+        );
+        let Err(failure) = result else {
+            panic!("accepted an invalid path")
+        };
+        assert_eq!(failure_fields(&failure).0, "http.network");
+        assert_eq!(failure_fields(&failure).1, "network");
+        assert_eq!(failure_fields(&failure).2, "Retry later.");
+        assert!(
+            failure_fields(&failure)
+                .3
+                .contains("refused HTTP request path")
+        );
+        assert!(failure_fields(&failure).3.contains(r"\n"));
+        assert!(failure_fields(&failure).3.contains("[redacted]"));
+        assert!(!failure_fields(&failure).3.contains("SkTopSecret"));
+        assert!(!started.get());
         Ok(())
     }
     #[test]
