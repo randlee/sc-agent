@@ -41,7 +41,7 @@ Every general-log record of a process must reach one Logger that the process's e
 
 **The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-decidr calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.
 
-**Session log.** The session log is always on and is not configurable. No Logger sits between sc-agent and the session sink, and the session sink never receives a general-log record. Callers inject no session Logger and cannot replace the session sink.
+**Session log.** The session log is always on and is not configurable. No Logger sits between sc-agent and the session sink, and the session sink never receives a general-log record. Composition roots construct the SQLite driven adapter and inject it through the `SessionLog` port. Public CLI and Python calls expose no session-sink override or session Logger.
 
 **Paths.** The log root is `~/.sc-agent`. One function returns a CLI's log root. The CLIs and the wheel call that function; nothing else computes a log path.
 

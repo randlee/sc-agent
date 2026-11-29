@@ -31,25 +31,19 @@ Crates must be layered so each launcher depends only on what it uses, and errors
 
 ### Decision
 
-Crates are in four layers.
+Crates depend only on lower layers, with core dependencies limited to those in the table.
 
-| Layer | Crates |
-|---|---|
-| 1, core types and traits | `sc-agent-schema`, `sc-agent-types`, `sc-agent-config`, `sc-agent-sqlite`, `sc-agent-log`, `sc-agent-http` |
-| 2, one crate per API shape | `sc-decision-systemone`, `sc-anthropic`, `sc-openai` |
-| 3, shared behaviour and the API | `sc-decision-runner`, `sc-llm` |
-| 4, thin public surface | the `decidr` CLI, the Python wheel |
-
-A crate depends only on crates in lower layers. Inside layer 1 a crate depends only on the crates listed for it:
-
-| Layer-1 crate | Depends on |
-|---|---|
-| `sc-agent-schema` | nothing |
-| `sc-agent-types` | `sc-agent-schema` |
-| `sc-agent-config` | `sc-agent-types` |
-| `sc-agent-sqlite` | `sc-agent-schema`, `sc-agent-types` |
-| `sc-agent-log` | `sc-agent-schema`, `sc-agent-types`, `sc-agent-config`, `sc-agent-sqlite` |
-| `sc-agent-http` | `sc-agent-types` |
+| Layer | Crates | Core dependencies |
+|---|---|---|
+| 1, schema data | `sc-agent-schema` | nothing |
+| 2, shared contracts | `sc-agent-types` | `sc-agent-schema` |
+| 3, core services | `sc-agent-config` | `sc-agent-types` |
+| 3, core services | `sc-agent-sqlite` | `sc-agent-schema`, `sc-agent-types` |
+| 3, core services | `sc-agent-log` | `sc-agent-schema`, `sc-agent-types` |
+| 3, core services | `sc-agent-http` | `sc-agent-types` |
+| 4, one crate per API shape | `sc-decision-systemone`, `sc-anthropic`, `sc-openai` | — |
+| 5, shared behaviour and the API | `sc-decision-runner`, `sc-llm` | — |
+| 6, thin public surface | the `decidr` CLI, the Python wheel | — |
 
 `sitr` on `sc-treesitter` is a separate stack. Behaviour shared by crates in one layer is placed in a lower layer. A difference between them stays in the higher layer. A provider, a model and a URL are data: adding one changes configuration and no Rust code.
 
