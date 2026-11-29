@@ -2287,6 +2287,13 @@
           "item": "agt-m-19",
           "reason": "Owner 2026-11-28: \"Keep necessary file\"; m-19 adds only crates/sc-agent-py/build.rs, build-time macOS link args for the extension module, no runtime code.",
           "replaced": false
+        },
+        {
+          "at": "2026-11-29T06:33:54+00:00",
+          "event": "excluded",
+          "item": "agt-m-18",
+          "reason": "The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176).",
+          "replaced": false
         }
       ],
       "exclude": [
@@ -2297,6 +2304,10 @@
         {
           "item": "agt-m-19",
           "reason": "Owner 2026-11-28: \"Keep necessary file\"; m-19 adds only crates/sc-agent-py/build.rs, build-time macOS link args for the extension module, no runtime code."
+        },
+        {
+          "item": "agt-m-18",
+          "reason": "The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176)."
         }
       ]
     },

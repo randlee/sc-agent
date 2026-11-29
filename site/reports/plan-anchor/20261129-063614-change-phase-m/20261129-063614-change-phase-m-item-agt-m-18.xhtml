@@ -1,0 +1,499 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-item" id="item-agt-m-18">
+  <div class="section-head">
+    <h2>agt-m-18 <span class="unit-title">m-18: http</span> <span class="status status-pass">PASS</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy item data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;changes&quot;: [
+    {
+      &quot;after_chars&quot;: 949,
+      &quot;before_chars&quot;: 344,
+      &quot;field&quot;: &quot;description&quot;
+    },
+    {
+      &quot;after_chars&quot;: 1302,
+      &quot;before_chars&quot;: 554,
+      &quot;field&quot;: &quot;acceptance_criteria&quot;
+    },
+    {
+      &quot;after_chars&quot;: 4935,
+      &quot;before_chars&quot;: 1785,
+      &quot;field&quot;: &quot;design&quot;
+    }
+  ],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+      &quot;reason&quot;: &quot;m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+      &quot;reason&quot;: &quot;m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+      &quot;reason&quot;: &quot;m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+      &quot;reason&quot;: &quot;The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176).&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-030&quot;,
+      &quot;reason&quot;: &quot;m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-034&quot;,
+      &quot;reason&quot;: &quot;m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls.&quot;
+    }
+  ],
+  &quot;first&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T22:52:39+00:00&quot;,
+    &quot;excluded&quot;: [],
+    &quot;failing&quot;: [
+      &quot;ANC-021&quot;,
+      &quot;ANC-008&quot;,
+      &quot;ANC-010&quot;,
+      &quot;ANC-013&quot;,
+      &quot;ANC-015&quot;,
+      &quot;ANC-030&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T225239Z-agt-m-18&quot;,
+    &quot;score&quot;: &quot;1/8&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;id&quot;: &quot;agt-m-18&quot;,
+  &quot;last&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-29T06:35:01+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+        &quot;reason&quot;: &quot;m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+        &quot;reason&quot;: &quot;m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+        &quot;reason&quot;: &quot;m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+        &quot;reason&quot;: &quot;The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176).&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-030&quot;,
+        &quot;reason&quot;: &quot;m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-034&quot;,
+        &quot;reason&quot;: &quot;m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls.&quot;
+      }
+    ],
+    &quot;failing&quot;: [],
+    &quot;pass&quot;: true,
+    &quot;run_id&quot;: &quot;plan-20261129T063501Z-agt-m-18&quot;,
+    &quot;score&quot;: &quot;2/2&quot;,
+    &quot;status&quot;: &quot;pass&quot;
+  },
+  &quot;runs&quot;: 16,
+  &quot;status&quot;: &quot;pass&quot;,
+  &quot;text_note&quot;: &quot;&quot;,
+  &quot;text_source&quot;: &quot;bd&quot;,
+  &quot;title&quot;: &quot;m-18: http&quot;,
+  &quot;trail&quot;: [
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T22:52:39+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-030&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T225239Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;1/8&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T23:05:44+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-015&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T230544Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;1/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T00:50:40+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-008&quot;,
+        &quot;ANC-010&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T005040Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;2/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T00:59:57+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-008&quot;,
+        &quot;ANC-010&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T005957Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;0/2&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T01:11:00+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T011100Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;3/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T02:05:38+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-034&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T020538Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;3/8&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T02:10:41+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-034&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T021041Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;0/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T03:39:34+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-021&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-034&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T033934Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;2/8&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T03:45:10+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-034&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T034510Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;1/6&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T03:48:33+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-030&quot;,
+          &quot;reason&quot;: &quot;m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261129T034833Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;0/0&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T04:12:37+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-030&quot;,
+          &quot;reason&quot;: &quot;m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;,
+        &quot;ANC-034&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T041237Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;3/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T05:33:58+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-030&quot;,
+          &quot;reason&quot;: &quot;m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;,
+        &quot;ANC-021&quot;,
+        &quot;ANC-034&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T053358Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;2/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T05:36:11+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;,
+        &quot;ANC-021&quot;,
+        &quot;ANC-034&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T053611Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;0/3&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T05:40:00+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-030&quot;,
+          &quot;reason&quot;: &quot;m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-034&quot;,
+          &quot;reason&quot;: &quot;m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T054000Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;2/3&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T05:50:52+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-030&quot;,
+          &quot;reason&quot;: &quot;m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-034&quot;,
+          &quot;reason&quot;: &quot;m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T055052Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;2/3&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T06:35:01+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176).&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-030&quot;,
+          &quot;reason&quot;: &quot;m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-034&quot;,
+          &quot;reason&quot;: &quot;m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261129T063501Z-agt-m-18&quot;,
+      &quot;score&quot;: &quot;2/2&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    }
+  ],
+  &quot;url&quot;: &quot;&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Plan item agt-m-18: m-18: http
+Gate FAIL 1/8 -&gt; PASS 2/2 over 16 runs.
+Failing at first run: ANC-021, ANC-008, ANC-010, ANC-013, ANC-015, ANC-030.
+Failing now: none.
+Excluded ANC-010: m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.
+Excluded ANC-013: m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.
+Excluded ANC-015: m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.
+Excluded ANC-021: The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176).
+Excluded ANC-030: m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.
+Excluded ANC-034: m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls.
+Changed fields: description, acceptance_criteria, design.">&#x2398;</button>
+    </div>
+  </div>
+
+  <table class="gate">
+    <thead><tr><th scope="col">Planning gate</th><th scope="col">Result</th><th scope="col">Satisfied / applicable</th><th scope="col">Failing anchors</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First run</th><td><span class="status status-fail">FAIL</span></td><td>1/8</td><td>ANC-021, ANC-008, ANC-010, ANC-013, ANC-015, ANC-030</td></tr>
+      <tr><th scope="row">Last run</th><td><span class="status status-pass">PASS</span></td><td>2/2</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <details class="trail">
+    <summary>All 16 runs</summary>
+    <table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Created</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Failing</th></tr></thead>
+      <tbody>
+        <tr><td><code>plan-20261128T225239Z-agt-m-18</code></td><td>2026-11-28T22:52:39+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/8</td><td>ANC-021, ANC-008, ANC-010, ANC-013, ANC-015, ANC-030</td></tr>
+        <tr><td><code>plan-20261128T230544Z-agt-m-18</code></td><td>2026-11-28T23:05:44+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/5</td><td>ANC-021, ANC-008, ANC-013, ANC-015</td></tr>
+        <tr><td><code>plan-20261129T005040Z-agt-m-18</code></td><td>2026-11-29T00:50:40+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/5</td><td>ANC-008, ANC-010</td></tr>
+        <tr><td><code>plan-20261129T005957Z-agt-m-18</code></td><td>2026-11-29T00:59:57+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/2</td><td>ANC-008, ANC-010</td></tr>
+        <tr><td><code>plan-20261129T011100Z-agt-m-18</code></td><td>2026-11-29T01:11:00+00:00</td><td><span class="status status-fail">FAIL</span></td><td>3/5</td><td>ANC-010</td></tr>
+        <tr><td><code>plan-20261129T020538Z-agt-m-18</code></td><td>2026-11-29T02:05:38+00:00</td><td><span class="status status-fail">FAIL</span></td><td>3/8</td><td>ANC-010, ANC-013, ANC-015, ANC-030, ANC-034</td></tr>
+        <tr><td><code>plan-20261129T021041Z-agt-m-18</code></td><td>2026-11-29T02:10:41+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/5</td><td>ANC-010, ANC-013, ANC-015, ANC-030, ANC-034</td></tr>
+        <tr><td><code>plan-20261129T033934Z-agt-m-18</code></td><td>2026-11-29T03:39:34+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/8</td><td>ANC-010, ANC-013, ANC-015, ANC-021, ANC-030, ANC-034</td></tr>
+        <tr><td><code>plan-20261129T034510Z-agt-m-18</code></td><td>2026-11-29T03:45:10+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/6</td><td>ANC-010, ANC-013, ANC-015, ANC-030, ANC-034</td></tr>
+        <tr><td><code>plan-20261129T034833Z-agt-m-18</code></td><td>2026-11-29T03:48:33+00:00</td><td><span class="status status-pass">PASS</span></td><td>0/0</td><td></td></tr>
+        <tr><td><code>plan-20261129T041237Z-agt-m-18</code></td><td>2026-11-29T04:12:37+00:00</td><td><span class="status status-fail">FAIL</span></td><td>3/5</td><td>ANC-010, ANC-034</td></tr>
+        <tr><td><code>plan-20261129T053358Z-agt-m-18</code></td><td>2026-11-29T05:33:58+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/5</td><td>ANC-010, ANC-021, ANC-034</td></tr>
+        <tr><td><code>plan-20261129T053611Z-agt-m-18</code></td><td>2026-11-29T05:36:11+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/3</td><td>ANC-010, ANC-021, ANC-034</td></tr>
+        <tr><td><code>plan-20261129T054000Z-agt-m-18</code></td><td>2026-11-29T05:40:00+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/3</td><td>ANC-021</td></tr>
+        <tr><td><code>plan-20261129T055052Z-agt-m-18</code></td><td>2026-11-29T05:50:52+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/3</td><td>ANC-021</td></tr>
+        <tr><td><code>plan-20261129T063501Z-agt-m-18</code></td><td>2026-11-29T06:35:01+00:00</td><td><span class="status status-pass">PASS</span></td><td>2/2</td><td></td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <h3>Excluded anchors (not judged)</h3>
+  <table class="exclusions">
+    <thead><tr><th scope="col">Anchor</th><th scope="col">Reason</th><th scope="col">Since</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#anchor-ANC-010">ANC-010</a></th><td>m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-013">ANC-013</a></th><td>m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-015">ANC-015</a></th><td>m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-021">ANC-021</a></th><td>The bead names the crate and layer for each change; the judge is unstable on this anchor (plan-anchor #176).</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-030">ANC-030</a></th><td>m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-034">ANC-034</a></th><td>m-18 transmits the endpoint/key pair already supplied in Target and preserves that pair without provider selection or model reassignment; m-22 owns the configured provider-to-key association and m-25 wires that preflight into production calls.</td><td>this round</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Text: first judged to now</h3>
+  <p class="small">Source: bd</p>
+  <details open="open">
+    <summary>description</summary>
+    <div class="diff"><div class="ch"><del>Own</del><ins>Build</ins> <del>the</del><ins>one</ins> <del>single</del><ins>layer-3</ins> blocking HTTP <del>transport</del><ins>send_once;</ins> <del>and</del><ins>existing</ins> <del>its</del><ins>production</ins> <del>shared</del><ins>callers</ins> <del>cancellation</del><ins>remain</ins> <del>boundary.</del><ins>unchanged.</ins></div><div class="eq"></div><div class="eq">## Deliverables</div><div class="rm">- 1. M18-1 Move the single ureq send and shared cancel-aware worker to HTTP (REQ-SAG-0002, REQ-SAG-0009, REQ-SAG-0010, ADR-SAG-0004, ANC-017, ANC-021, ANC-034).</div><div class="ad">+ 1. Put the shared Request/Reply/Failure/SendContext and credential/template values in sc-agent-types, used by both the sender and later shared retry code (ADR-SAG-0004, ANC-008/021/030).</div><div class="ad">+ 2. Implement one no-redirect, whole-send-timeout sender with caller-preflight credentials, path refusal before worker start, attached-key redaction, typed timeout/cancellation/failure and status-preserving replies (REQ-SAG-0002, ANC-034).</div><div class="ad">+ 3. Prove the boundary with controlled private worker/Agent seams and a tokio-free default dependency graph (ANC-017/0010).</div><div class="eq"></div><div class="ch">##<del> This Sprint</del> Does Not Close</div><div class="ch"><del>Caller/adapter</del><ins>m-22</ins> <del>migration,</del><ins>owns</ins> <del>retry</del><ins>URL/provider/origin/plain-HTTP</ins> <del>policy</del><ins>validation</ins> <del>or</del><ins>before</ins> <del>session</del><ins>key</ins> <del>recording.</del><ins>resolution. m-21 owns shared retry/holdoff and uses this same SendContext. m-25 alone splits legacy Route::post and installs this sender with caller preflight/adapters; this bead claims no production integration.</ins></div></div>
+  </details>
+  <details>
+    <summary>acceptance_criteria</summary>
+    <div class="diff"><div class="rm">- ## Acceptance Criteria</div><div class="rm">- boundary:sc-agent-http — controlled worker/channel state in crates/sc-agent-http/tests/send.rs verifies cancellation and transport-result translation. Inspect real ureq Agent configuration for full timeout and redirects disabled without contacting the network.</div><div class="ad">+ boundary:sc-agent-http — No-network in-crate tests inspect the private Agent builder&#x27;s config: supplied timeout equals timeouts().global, max_redirects is0, and statuses are not converted to transport errors. A private wait function consumes a controlled poll/channel result plus scripted cancellation; tests drive ready/cancel/abandon outcomes without a real sender or scheduling race. A private worker-start seam proves malformed/absolute/authority-overriding paths never start a worker. Inject timeout and other transport failures to assert distinct Failure variants with the baseline IDs/category/actions; controlled replies include401/429 unchanged. Capture an adapter auth template/key to verify attachment, and echo the attached key in body/headers/error to verify redaction without dropping other text. A failed injected lookup returns its original error before any worker starts. No elapsed-time timeout or provider-success claim, sleep or public testing seam.</div><div class="eq"></div><div class="rm">- ## Validation</div><div class="rm">- - cargo build --locked --workspace --all-features</div><div class="rm">- - cargo test --locked -p sc-agent-http --all-features</div><div class="rm">- - cargo fmt --check --all</div><div class="rm">- - cargo clippy -p sc-agent-http --all-targets --all-features -- -D warnings</div><div class="rm">- - sc-lint lint sc-boundary --config sc-lint.toml</div><div class="ad">+ Run crate tests, cargo fmt/clippy, workspace build and boundary/architecture guards. `cargo tree -p sc-agent-http -e normal,build` with default features lists no tokio. No production cutover is claimed. At sprint end, report the per-crate count and overage; list unresolved overage at wave/phase close. It never blocks this sprint.</div></div>
+  </details>
+  <details>
+    <summary>design</summary>
+    <div class="diff"><div class="ch"><del>Move</del><ins>sc-agent-http is</ins> the <del>sole</del><ins>layer-3</ins> <del>transport</del><ins>core-service HTTP implementation shared by decision</ins> and <ins>LLM callers. Shared client-free value contracts live once in layer-2 sc-agent-types; m-18 owns only additive declarations in </ins>its <del>tests</del><ins>src/lib.rs</ins> <del>out</del><ins>after</ins> <del>of</del><ins>m-14.</ins> <del>crates/sc-agent/src/http.rs</del><ins>This</ins> <del>as</del><ins>narrow</ins> <del>they</del><ins>cross-crate</ins> <del>enter</del><ins>contract</ins> <del>sc-agent-http.</del><ins>precedes</ins> <del>Any</del><ins>both</ins> <del>temporary</del><ins>sender</ins> <del>caller</del><ins>and</ins> <del>bridge</del><ins>retry</ins> <del>performs</del><ins>consumers; m-15/m-16 do not edit that file. No dependency on legacy sc-agent, Cancel or m-21,</ins> no <del>independent</del><ins>new</ins> <del>network</del><ins>trait</ins> <del>I/O.</del><ins>or second SendContext.</ins></div><div class="eq"></div><div class="rm">- After m-19, option A preserves imports through the old module’s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and legacy decision_runner, SystemOne, OpenAI, Anthropic and root/test imports of moved transport, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.</div><div class="ad">+ Public signature contract (Value is serde_json::Value; all strings owned unless noted):</div><div class="ad">+ ```rust</div><div class="ad">+ // sc-agent-types, tier 2: all shared value types in this block.</div><div class="ad">+ SendContext&lt;&#x27;a&gt; { cancelled: &amp;&#x27;a dyn Fn() -&gt; bool, timeout: Duration }</div><div class="ad">+ AuthTemplate { header_name: String, value_prefix: String }</div><div class="ad">+ Target { /* private endpoint: String, key: Option&lt;String&gt; */ }</div><div class="ad">+ // sc-agent-types, tier 2: bodies of both Target methods below.</div><div class="ad">+ Target::from_preflight(endpoint: String,</div><div class="ad">+     lookup_key: impl FnOnce() -&gt; Result&lt;Option&lt;String&gt;, Error&gt;) -&gt; Result&lt;Target, Error&gt;</div><div class="ad">+ Target::with_send_parts&lt;T, E&gt;(&amp;self,</div><div class="ad">+     send: impl FnOnce(&amp;str, Option&lt;&amp;str&gt;) -&gt; Result&lt;T, E&gt;) -&gt; Result&lt;T, E&gt;</div><div class="ad">+ Request { target: Target, path: String, headers: Vec&lt;(String, String)&gt;,</div><div class="ad">+     body: Value, auth: Option&lt;AuthTemplate&gt; }</div><div class="ad">+ Reply { status: u16, headers: Vec&lt;(String, String)&gt;, body: String }</div><div class="ad">+ Failure { Timeout(Error), Other(Error) }</div><div class="ad">+ // sc-agent-http, tier 3: send_once body, private Agent/worker-start/wait</div><div class="ad">+ // helpers and their in-crate test helpers and tests.</div><div class="ad">+ sc_agent_http::send_once(request: Request, ctx: &amp;SendContext&lt;&#x27;_&gt;) -&gt; Result&lt;Reply, Failure&gt;</div><div class="ad">+ ```</div><div class="ad">+ Target has no Debug/serialization. from_preflight invokes the caller&#x27;s fallible key lookup exactly once, retaining its original error; with_send_parts lends endpoint/key to the HTTP sender&#x27;s real fallible operation, not a public key getter. These functions do not certify provider policy: m-22 checks URL/provider/bound origin/plain HTTP before calling the constructor, and the transport trusts that caller precondition. No duplicate preflight validator or key lookup is added to the sender. AuthTemplate comes from the adapter; the sender attaches header_name with value_prefix plus the attached key (omits it for a keyless target).</div><div class="eq"></div><div class="ch"><del>Use</del><ins>Before</ins> <del>pi_agent_rust&#x27;s</del><ins>spawning</ins> <del>single</del><ins>a</ins> <del>transport</del><ins>worker,</ins> <del>boundary.</del><ins>reject</ins> <del>send_once(request:</del><ins>malformed,</ins> <del>&amp;HttpRequest,</del><ins>absolute/scheme-bearing</ins> <del>target:</del><ins>or</ins> <del>&amp;CallTarget,</del><ins>authority-overriding</ins> <del>timeout:</del><ins>paths</ins> <del>Duration,</del><ins>(including</ins> <del>cancel:</del><ins>//);</ins> <del>&amp;Cancel) -&gt; Result&lt;HttpReply, Error&gt; is</del><ins>joining</ins> the <del>one</del><ins>origin-relative</ins> <del>function</del><ins>adapter</ins> <del>both</del><ins>path</ins> <del>layer-3</del><ins>cannot</ins> <del>callers</del><ins>replace</ins> <del>supply</del><ins>the</ins> <del>to</del><ins>checked</ins> <del>types::SendEffects.</del><ins>endpoint&#x27;s</ins> <del>It</del><ins>authority.</ins> <del>uses</del><ins>A refused path starts no worker. Use</ins> one <del>ureq</del><ins>private</ins> Agent <del>configuration</del><ins>builder</ins> with <del>supplied</del><ins>max_redirects(0),</ins> <del>full-send timeout</del><ins>http_status_as_error(false)</ins> and <del>zero</del><ins>timeout_global(Some(ctx.timeout));</ins> <del>redirects.</del><ins>it</ins> <del>Join</del><ins>covers</ins> <del>only</del><ins>the whole send/body read. Move owned request/key/body into the blocking worker. Check cancellation before dispatch and before accepting</ins> a <del>checked</del><ins>ready</ins> <del>relative</del><ins>result;</ins> <del>path</del><ins>observed</ins> <del>to</del><ins>cancellation returns without claiming that</ins> the <del>preflight-checked</del><ins>abandoned</ins> <del>endpoint;</del><ins>worker</ins> <del>never</del><ins>stopped.</ins> <del>re-resolve</del><ins>No</ins> <del>a</del><ins>retry</ins> <del>credential</del><ins>loop, provider/status table, config/keyring lookup</ins> or <del>authenticate another host. Translate transport timeout/network errors into typed errors, preserving the original id/message and redacting secrets. HTTP status replies go to shared types classification.</del><ins>redirects.</ins></div><div class="eq"></div><div class="rm">- One blocking worker owns the checked request inputs and performs I/O; it returns its result over a channel. The caller waits through existing Cancel operations and returns cancelled when observed, abandoning the worker to the supplied timeout. Do not claim the worker was aborted. Once cancelled, neither result nor another attempt gets delivered. Retry/holdoff and its data are owned solely by types. No built-in provider tables, second sender, extra runtime or shape adapter dependency.</div><div class="ad">+ Every received status, including401/429, returns Reply for m-21 classification. Timeout -&gt; Failure::Timeout(error(&quot;http.network&quot;, detail)); other transport/path failures -&gt; Other(error(&quot;http.network&quot;, detail)), category network/action &#x27;Retry later.&#x27;. Cancellation -&gt; Other(error(&quot;decision.cancelled&quot;, &quot;request cancelled&quot;)), category cancelled/action &#x27;Fix the named input or provider response.&#x27;. Preserve baseline IDs and full lower text except attached-key redaction in body, headers and errors before return/classification/logging. Credential/plain-HTTP refusals remain m-22 preflight errors, not a competing sender mapping (REQ-SAG-0002/0016/0017).</div><div class="ad">+ </div><div class="ad">+ Use existing ureq/json and serde_json; keep ureq transport types private. Public JSON body/values use serde_json::Value. m-18 follows m-14. m-19 owns shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure. Before guard runs, the execution stack includes the approved gate-policy changes; this bead edits no gates. Per-crate limit:200, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.</div><div class="ad">+ </div><div class="ad">+ Own crates/sc-agent-http/Cargo.toml for this crate’s dependencies. HTTP uses existing ureq/json, serde_json and its types edge. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six core crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate&#x27;s sprint owns its own Cargo.toml.</div><div class="ad">+ </div><div class="ad">+ These are architectural tiers from ADR-SAG-0004; metadata.layer is stack position. This new single-send boundary delegates network I/O to the existing ureq library and copies no legacy Route helper, parser, provider/key policy or retry loop. The existing Route::post remains a higher-level production caller; m-25 owns its later sender handoff and removal of the legacy network block. Verify the new implementation contains no copied custom Route block; this does not claim that the production handoff has occurred.</div><div class="ad">+ </div><div class="ad">+ Own only the HTTP boundary comment/name alignment to tier3, core services; this adds no dependency edge or transport behavior.</div></div>
+  </details>
+</section>

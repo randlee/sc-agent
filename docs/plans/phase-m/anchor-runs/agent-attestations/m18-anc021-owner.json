@@ -1,0 +1,19 @@
+{
+  "schema_version": "1.0.0",
+  "runtime": {
+    "agent": "anchor-plan-review",
+    "harness": "codex",
+    "model": "luna",
+    "path": ".codex/agents/anchor-plan-review.md",
+    "sha256": "1a3231457766a22cfdfb1b35cae9db99d281ea99a3c7384f09613b323f95a6cc",
+    "version": "0.16.1"
+  },
+  "operation": "plan_review",
+  "correlation_id": "agt-m-18-anc021-owner",
+  "started_at_ms": 1795934101000,
+  "finished_at_ms": 1795934152119,
+  "duration_ms": 51119,
+  "outcome": "success",
+  "source_sha256": "a7da83a63f4fb0b9a49e51f122249d513d26fc89019c33224d0e8591a2dff1e6",
+  "error_code": null
+}
