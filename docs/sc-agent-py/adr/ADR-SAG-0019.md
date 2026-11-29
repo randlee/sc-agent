@@ -52,7 +52,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in sc-decidr: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent's session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.
 
-   **The integration artifact is a generated module** (REQ-SAG-0018), rendered by each consumer from the sc-compose template `sc_agent/templates/consumer.py.j2`; the wheel moves to maturin's mixed layout and `import sc_agent` is unchanged.
+   **The integration artifact is a generated module** (REQ-SAG-0018); the wheel moves to maturin's mixed layout and `import sc_agent` is unchanged.
 
    - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.
    - model selectors are Run arguments.
@@ -66,9 +66,9 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 5. **Python errors.** (REQ-SAG-0002, REQ-SAG-0016).
 
-6. **The category is stored when the error is built.** The categories are `busy`, `quota`, `auth`, `network`, `response_invalid`, `validation`, `cancelled`, `config`, `log` and `other`. Every error stores its category, which Python reads from the `category` field (REQ-SAG-0017). Retryable means worth resubmitting as a new call later, after the wheel's own resends have run out; it is true for `busy` and `network` only, and a consumer that resubmits waits first rather than wrapping the wheel in an immediate retry loop.
+6. **The category is stored when the error is built.** The categories are `busy`, `quota`, `auth`, `network`, `response_invalid`, `validation`, `cancelled`, `config`, `log` and `other`. Python reads the stored category from the `category` field (REQ-SAG-0017). Retryable, as defined by REQ-SAG-0017, is true only for `busy` and `network`; a consumer that resubmits waits first rather than wrapping the wheel in an immediate retry loop.
 
-7. **Per-run limits: `timeout_secs` and `workers`.** A Run takes an optional timeout and worker count, for that Run's calls only (`--timeout-secs` and `--workers` on the CLI); `None` means the configured value, and every send, resends included, gets the full timeout. REQ-SAG-0702 holds the rules.
+7. **Per-run limits: `timeout_secs` and `workers`.** REQ-SAG-0702 defines per-Run overrides (CLI options `--timeout-secs` and `--workers`); every send, resends included, gets the full timeout.
 
 8. **`send_batch` returns one result per request** (REQ-SAG-0701), while `on_result` still receives each line as it finishes (REQ-SAG-0702).
 
