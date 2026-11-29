@@ -43,7 +43,7 @@ pub struct RegisterSchema<'a> {
     pub owner: &'a str,
     /// Required schema version.
     pub version: &'a str,
-    /// Schema setup statements.
+    /// SQL statements that create this owner's initial schema.
     pub bootstrap: &'a [Statement],
     /// Version lookup SQL.
     pub read_version_sql: &'a str,
@@ -130,20 +130,15 @@ fn bind(v: &Value) -> Result<ToSqlOutput<'_>, Error> {
         Value::Bool(b) => Ok(ToSqlOutput::Owned(SqlValue::Integer(i64::from(*b)))),
         Value::Number(n) => {
             let value = n.as_i64().map(SqlValue::Integer).or_else(|| {
-                if n.is_u64() {
-                    None
-                } else {
-                    n.as_f64().map(SqlValue::Real)
-                }
+                (!n.is_u64())
+                    .then(|| n.as_f64())
+                    .flatten()
+                    .map(SqlValue::Real)
             });
             value.map(ToSqlOutput::Owned).ok_or_else(|| {
                 fail(
                     "log.sqlite_value",
-                    if n.is_u64() {
-                        format!("integer is outside SQLite's signed range: {n}")
-                    } else {
-                        format!("unsupported SQLite number: {n}")
-                    },
+                    format!("integer is outside SQLite's signed range: {n}"),
                 )
             })
         }
@@ -253,7 +248,8 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns a typed error on cancellation, expiry, or SQLite failure.
+    /// Returns a typed error on cancellation, deadline expiry, a wait-callback
+    /// error, or SQLite open/pragma failure.
     pub fn open(path: &Path, ctx: &Context<'_>) -> Result<Self, Error> {
         let end = deadline(ctx);
         check(ctx, end)?;
@@ -293,7 +289,9 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns a typed error on cancellation, expiry, or SQLite failure.
+    /// Returns a typed error on cancellation, deadline expiry, a wait-callback
+    /// error, invalid parameter values (`log.sqlite_value`), SQLite failure,
+    /// or a statement that ends the transaction.
     pub fn execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error> {
         let count = std::cell::Cell::new(0);
         self.atomic(ctx, |conn, ctx, end| {
@@ -306,7 +304,9 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns a typed error on cancellation, expiry, or SQLite failure.
+    /// Returns a typed error on cancellation, deadline expiry, a wait-callback
+    /// error, invalid parameter or result values (`log.sqlite_value`), a
+    /// non-read-only statement, or SQLite failure.
     pub fn query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error> {
         let vals = params(stmt)?;
         let end = deadline(ctx);
@@ -333,7 +333,9 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns a typed error on cancellation, expiry, or SQLite failure.
+    /// Returns a typed error on cancellation, deadline expiry, a wait-callback
+    /// error, invalid parameter values (`log.sqlite_value`), SQLite failure,
+    /// or a statement that ends the transaction.
     pub fn execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error> {
         self.atomic(ctx, |c, ctx, end| {
             for s in stmts {
@@ -346,7 +348,10 @@ impl Db {
     ///
     /// # Errors
     ///
-    /// Returns a typed error on cancellation, expiry, or SQLite failure.
+    /// Returns a typed error on cancellation, deadline expiry, a wait-callback
+    /// error, invalid parameter values (`log.sqlite_value`), schema refusal
+    /// (`log.sqlite_schema`), SQLite failure, or a statement that ends the
+    /// transaction.
     pub fn register_schema(
         &mut self,
         spec: &RegisterSchema<'_>,
