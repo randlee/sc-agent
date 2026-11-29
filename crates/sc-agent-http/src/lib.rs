@@ -264,6 +264,8 @@ fn dispatch(
 /// # Errors
 /// Returns `Failure::Timeout` for a send timeout. Invalid paths, worker failures,
 /// and other transport errors return `Failure::Other` with id `http.network`;
+/// a timeout too large to represent as a deadline also returns `Failure::Other`
+/// with id `http.network`, and the caller must supply a smaller timeout;
 /// cancellation returns `Failure::Other` with id `decision.cancelled`.
 pub fn send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure> {
     dispatch(request, ctx, |request, timeout| {
