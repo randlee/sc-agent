@@ -5,7 +5,49 @@ use std::{
     fs,
     path::{Path, PathBuf},
     process::Command,
+    time::{Duration, Instant},
 };
+
+// Failure backstop only: successful tests advance through the request/reply protocol.
+const TEST_DEADLINE: Duration = Duration::from_secs(30);
+
+fn remaining(deadline: Instant) -> std::io::Result<Duration> {
+    deadline
+        .checked_duration_since(Instant::now())
+        .filter(|duration| !duration.is_zero())
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::TimedOut, "test deadline expired"))
+}
+
+fn command_output(
+    mut command: Command,
+    stdin_text: &str,
+) -> Result<std::process::Output, Box<dyn std::error::Error>> {
+    use std::io::Write;
+    let mut child = command
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()?;
+    let pid = child.id();
+    let input = stdin_text.as_bytes().to_vec();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    // The worker owns Child because std wait and kill both require exclusive
+    // access. On deadline failure it and the child may outlive this test.
+    std::thread::spawn(move || {
+        let result = (|| -> std::io::Result<std::process::Output> {
+            child
+                .stdin
+                .take()
+                .ok_or_else(|| std::io::Error::other("no stdin"))?
+                .write_all(&input)?;
+            child.wait_with_output()
+        })();
+        let _ = sender.send(result);
+    });
+    Ok(receiver.recv_timeout(TEST_DEADLINE).map_err(|error| {
+        std::io::Error::other(format!("decidr child pid {pid} did not complete: {error}"))
+    })??)
+}
 
 fn isolated_command(command: &mut Command, root: &Path) {
     command
@@ -48,10 +90,10 @@ fn doctor_redacts_undeclared_api_key_from_cli_output() -> Result<(), Box<dyn std
     let mut command = Command::new(env!("CARGO_BIN_EXE_decidr"));
     command.args(["doctor"]);
     isolated_command(&mut command, &root);
-    let output = command
+    command
         .env("DECIDR_API_KEY", marker)
-        .env("DECIDR_WORKERS", "4")
-        .output()?;
+        .env("DECIDR_WORKERS", "4");
+    let output = command_output(command, "")?;
 
     assert!(
         output.status.success(),
@@ -227,24 +269,13 @@ fn run_decidr(
     envs: &[(&str, &str)],
     stdin_text: &str,
 ) -> Result<std::process::Output, Box<dyn std::error::Error>> {
-    use std::io::Write;
     let mut command = Command::new(env!("CARGO_BIN_EXE_decidr"));
     command.args(args);
     isolated_command(&mut command, root);
     for (name, value) in envs {
         command.env(name, value);
     }
-    let mut child = command
-        .stdin(std::process::Stdio::piped())
-        .stdout(std::process::Stdio::piped())
-        .stderr(std::process::Stdio::piped())
-        .spawn()?;
-    child
-        .stdin
-        .take()
-        .ok_or("no stdin")?
-        .write_all(stdin_text.as_bytes())?;
-    Ok(child.wait_with_output()?)
+    command_output(command, stdin_text)
 }
 
 #[test]
@@ -311,36 +342,55 @@ fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer
     let _cleanup = Cleanup(root.clone());
     let listener = TcpListener::bind("127.0.0.1:0")?;
     let port = listener.local_addr()?.port();
-    let server = std::thread::spawn(move || -> Result<String, std::io::Error> {
-        let (mut stream, _) = listener.accept()?;
-        let mut received = Vec::new();
-        let mut buffer = [0u8; 4096];
-        loop {
-            let count = stream.read(&mut buffer)?;
-            received.extend_from_slice(buffer.get(..count).unwrap_or_default());
-            let text = String::from_utf8_lossy(&received).into_owned();
-            let complete = text.split_once("\r\n\r\n").is_some_and(|(head, body)| {
-                let length = head
-                    .lines()
-                    .filter_map(|l| {
-                        l.to_ascii_lowercase()
-                            .strip_prefix("content-length:")
-                            .map(str::to_owned)
-                    })
-                    .find_map(|v| v.trim().parse::<usize>().ok())
-                    .unwrap_or(0);
-                body.len() >= length
-            });
-            if complete || count == 0 {
-                break;
+    let (server_result, server) = std::sync::mpsc::channel();
+    // std cannot cancel accept. On failure the receiver's deadline ends the test;
+    // on success the worker sends its final result and has no further work.
+    std::thread::spawn(move || {
+        let result = (|| -> Result<String, std::io::Error> {
+            let deadline = Instant::now() + TEST_DEADLINE;
+            let (mut stream, _) = listener.accept()?;
+            let mut received = Vec::new();
+            let mut buffer = [0u8; 4096];
+            loop {
+                stream.set_read_timeout(Some(remaining(deadline)?))?;
+                let count = stream.read(&mut buffer)?;
+                received.extend_from_slice(buffer.get(..count).unwrap_or_default());
+                let text = String::from_utf8_lossy(&received).into_owned();
+                let complete = text.split_once("\r\n\r\n").is_some_and(|(head, body)| {
+                    let length = head
+                        .lines()
+                        .filter_map(|l| {
+                            l.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(str::to_owned)
+                        })
+                        .find_map(|v| v.trim().parse::<usize>().ok())
+                        .unwrap_or(0);
+                    body.len() >= length
+                });
+                if complete || count == 0 {
+                    break;
+                }
             }
-        }
-        let response = format!(
-            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{ANSWER}",
-            ANSWER.len()
-        );
-        stream.write_all(response.as_bytes())?;
-        Ok(String::from_utf8_lossy(&received).into_owned())
+            let response = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{ANSWER}",
+                ANSWER.len()
+            );
+            let mut pending = response.as_bytes();
+            while !pending.is_empty() {
+                stream.set_write_timeout(Some(remaining(deadline)?))?;
+                let count = stream.write(pending)?;
+                if count == 0 {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::WriteZero,
+                        "server response write returned zero",
+                    ));
+                }
+                pending = pending.get(count..).unwrap_or_default();
+            }
+            Ok(String::from_utf8_lossy(&received).into_owned())
+        })();
+        let _ = server_result.send(result);
     });
     let config = root.join("config");
     fs::create_dir(&config)?;
@@ -375,10 +425,7 @@ fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer
         "send failed: {stdout} {}",
         String::from_utf8_lossy(&output.stderr)
     );
-    let received = server
-        .join()
-        .map_err(|_| "server thread panicked")??
-        .to_ascii_lowercase();
+    let received = server.recv_timeout(TEST_DEADLINE)??.to_ascii_lowercase();
     assert!(
         received.starts_with("post /systemone http/1.1\r\n"),
         "{received}"
