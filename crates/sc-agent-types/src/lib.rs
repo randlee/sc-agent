@@ -1,6 +1,21 @@
-use sc_agent_schema::{DecisionRequest, DecisionResult, LlmRequest};
-use serde::Serialize;
+use sc_agent_schema::{
+    Answer, CacheKey, DecisionRequest, DecisionResult, LlmRequest, MessageRow, NewResponseRow,
+    RequestDigest, ResponseRow, RunEndRow, RunEntryRecord, RunEntryRow, RunId, RunRecord, RunRow,
+    SchemaVersionRow, SessionId, SessionRecord, SuccessfulQuery,
+};
+use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
+use std::{
+    collections::BTreeMap,
+    fmt::Display,
+    ops::RangeInclusive,
+    path::PathBuf,
+    sync::{
+        Arc, Condvar, Mutex, MutexGuard, TryLockError,
+        mpsc::{Receiver, RecvTimeoutError},
+    },
+    time::{Duration, Instant},
+};
 
 #[derive(Debug, Serialize, thiserror::Error)]
 #[serde(untagged)]
@@ -115,20 +130,19 @@ pub fn digest(request: &Value, question: &str) -> Result<String, Error> {
     .map_err(|e| error("decision.encode", e))
 }
 
-/// An open extension point for adding a decision API shape.
+/// The request-level digest used for the cache key and for LLM requests.
 ///
-/// An API-specific crate can implement it to connect the shape to the shared
-/// decision runner.
-pub trait Decision {
-    fn decide(&self, req: &DecisionRequest) -> Result<DecisionResult, Error>;
+/// # Errors
+/// Returns `decision.encode` when the request cannot be serialized or hashed.
+pub fn request_digest(request: &Value) -> Result<RequestDigest, Error> {
+    let text = serde_json::to_vec(request).map_err(|e| error("decision.encode", e))?;
+    sc_sha::calculate_hash(sc_sha::HashInput::TextFileBytes {
+        utf8_file_bytes: &text,
+    })
+    .map(|h| RequestDigest(h.template().to_string()))
+    .map_err(|e| error("decision.encode", e))
 }
-/// An open extension point for adding an LLM API shape.
-///
-/// An API-specific crate can implement it to connect the shape to the shared
-/// LLM runtime.
-pub trait Llm {
-    fn call(&self, req: &LlmRequest) -> Result<Value, Error>;
-}
+
 pub const DEFAULT_SYSTEM_PROMPT: &str = "Answer every question in the decision request. Reply with one JSON object that matches the supplied schema, including probabilities and confidence.";
 
 /// Cancellation and whole-send timeout supplied by the caller.
@@ -185,9 +199,16 @@ impl Target {
     }
 }
 
+/// The HTTP method of a request.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Method {
+    Get,
+    Post,
+}
+
 /// One HTTP request supplied by a wire adapter.
 pub struct Request {
-    pub target: Target,
+    pub method: Method,
     pub path: String,
     pub headers: Vec<(String, String)>,
     pub body: Value,
@@ -205,4 +226,1416 @@ pub struct Reply {
 pub enum Failure {
     Timeout(Error),
     Other(Error),
+}
+
+/// A decoded value with what the answer row stores about the reply.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Decoded<T> {
+    pub value: T,
+    pub model_answered: Option<String>,
+    pub usage: Option<Value>,
+}
+/// An open extension point for adding a decision API shape.
+pub trait Decision: Send + Sync {
+    fn prepare(&self, req: &DecisionRequest, ctx: &PrepareContext) -> Result<Request, Error>;
+    fn decode(&self, reply: &Reply) -> Result<Decoded<DecisionResult>, Error>;
+}
+/// An open extension point for adding an LLM API shape.
+pub trait Llm: Send + Sync {
+    fn prepare(&self, req: &LlmRequest, ctx: &PrepareContext) -> Result<Request, Error>;
+    fn decode(&self, reply: &Reply) -> Result<Decoded<Value>, Error>;
+}
+
+/// What a provider error means for retrying.
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub enum ProviderErrorKind {
+    Overloaded,
+    RateLimited,
+    ServerError,
+    Timeout,
+    Network,
+    Authentication,
+    Quota,
+    ContextOverflow,
+    Aborted,
+    Other,
+}
+/// Durations as seconds, a JSON number.
+mod secs {
+    use serde::{Deserialize, Deserializer, Serialize, Serializer, de::Error as _};
+    use std::time::Duration;
+
+    pub fn serialize<S: Serializer>(value: &Duration, serializer: S) -> Result<S::Ok, S::Error> {
+        value.as_secs_f64().serialize(serializer)
+    }
+    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<Duration, D::Error> {
+        Duration::try_from_secs_f64(f64::deserialize(deserializer)?).map_err(D::Error::custom)
+    }
+}
+/// Exponential backoff values supplied by config.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+pub struct BackoffSettings {
+    #[serde(rename = "initial_secs", with = "secs")]
+    pub initial: Duration,
+    pub factor: f64,
+    pub jitter: bool,
+}
+/// How replies are classified; the values come from config.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct ResponseRules {
+    pub auth: Vec<u16>,
+    pub quota: Vec<u16>,
+    pub quota_markers: Vec<String>,
+    pub transient: Vec<(RangeInclusive<u16>, ProviderErrorKind)>,
+}
+/// Send limit, classification and backoff for one provider.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct RetryPolicy {
+    pub max_sends: u32,
+    pub rules: ResponseRules,
+    pub backoff: BackoffSettings,
+}
+/// What a shape needs to build a request.
+#[derive(Clone, Debug)]
+pub struct PrepareContext {
+    pub model: String,
+    pub system: Option<String>,
+}
+/// One shared not-before deadline per provider name.
+#[derive(Default)]
+pub struct Holdoffs {
+    deadlines: Mutex<BTreeMap<String, Instant>>,
+}
+
+/// Per-send state for `resend`.
+pub struct ResendState<'a> {
+    pub cancel: &'a Cancel,
+    pub attempts: u32,
+    pub holdoffs: &'a Holdoffs,
+    pub provider: &'a str,
+    pub timeout: Duration,
+}
+type SendFn = dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync;
+type WaitFn = dyn Fn(Duration) -> Result<(), Error> + Send + Sync;
+type NowFn = dyn Fn() -> Instant + Send + Sync;
+type DelayFn = dyn Fn(u32) -> Duration + Send + Sync;
+/// The four effects of a send, all injectable.
+#[derive(Clone)]
+pub struct SendEffects {
+    pub send: Arc<SendFn>,
+    pub wait: Arc<WaitFn>,
+    pub now: Arc<NowFn>,
+    pub next_delay: Arc<DelayFn>,
+}
+
+/// The wire shape of a selected model.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq, Serialize)]
+pub enum Wire {
+    #[serde(rename = "systemone")]
+    Jev,
+    #[serde(rename = "chat/completions")]
+    Chat,
+    #[serde(rename = "messages")]
+    Messages,
+}
+/// A resolved model selection.
+pub struct Selected {
+    pub provider: String,
+    pub wire: Wire,
+    pub target: Target,
+    pub model: String,
+    pub system: Option<String>,
+    pub timeout: Duration,
+    pub policy: RetryPolicy,
+}
+/// The repository root and identity.
+#[derive(Clone, Debug)]
+pub struct Repository {
+    pub root: PathBuf,
+    pub identity: String,
+}
+/// Who is running, recorded with every response.
+#[derive(Clone, Debug)]
+pub struct RunIdentity {
+    pub repo: String,
+    pub project: String,
+    pub agent_role: String,
+    pub tool: String,
+    pub tool_version: String,
+    pub mode: String,
+}
+/// Everything a runtime needs, as plain owned data.
+pub struct RuntimeParts<P: ?Sized> {
+    pub selected: Selected,
+    pub shape: Box<P>,
+    pub effects: SendEffects,
+    pub session: Arc<dyn SessionLog>,
+    pub cancel: Arc<Cancel>,
+    pub identity: RunIdentity,
+    pub holdoffs: Arc<Holdoffs>,
+    pub workers: usize,
+    pub cache: bool,
+}
+/// A read statement with its parameters and expected schema versions.
+#[derive(Clone, Debug)]
+pub struct ReadQuery {
+    pub sql: String,
+    pub params: Vec<Value>,
+    pub versions: Vec<SchemaVersionRow>,
+}
+/// Rows returned by a read statement.
+#[derive(Clone, Debug, PartialEq)]
+pub struct ReadRows {
+    pub columns: Vec<String>,
+    pub rows: Vec<Vec<Value>>,
+}
+/// Read-only port over the session log.
+pub trait SessionLogReader: Send + Sync {
+    fn query(&self, query: &ReadQuery, cancel: &Cancel) -> Result<ReadRows, Error>;
+}
+/// Write port over the session log.
+pub trait SessionLog: Send + Sync {
+    fn record_run(&self, run: &RunRow, cancel: &Cancel) -> Result<(), Error>;
+    fn record_success(&self, query: SuccessfulQuery<'_>, cancel: &Cancel) -> Result<(), Error>;
+    fn record_cached_entry(&self, entry: &RunEntryRow, cancel: &Cancel) -> Result<(), Error>;
+    fn lookup_cached(
+        &self,
+        key: CacheKey<'_>,
+        cancel: &Cancel,
+    ) -> Result<Option<ResponseRow>, Error>;
+    fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error>;
+}
+
+#[derive(Default)]
+pub struct Cancel {
+    state: Mutex<bool>,
+    changed: Condvar,
+}
+impl Cancel {
+    fn signal(&self, mut state: MutexGuard<'_, bool>) {
+        *state = true;
+        self.changed.notify_all();
+    }
+    pub fn cancel(&self) {
+        if let Ok(state) = self.state.lock() {
+            self.signal(state);
+        } else {
+            self.changed.notify_all();
+        }
+    }
+    pub fn is_cancelled(&self) -> bool {
+        self.state.lock().map_or(true, |state| *state)
+    }
+    pub fn check(&self) -> Result<(), Error> {
+        match self.is_cancelled() {
+            true => Err(error("decision.cancelled", "request cancelled")),
+            false => Ok(()),
+        }
+    }
+    pub fn recv<T>(&self, receiver: &Receiver<T>, id: &'static str) -> Result<T, Error> {
+        loop {
+            self.check()?;
+            match receiver.recv_timeout(Duration::from_millis(20)) {
+                Err(RecvTimeoutError::Timeout) => {}
+                other => return other.map_err(|e| error(id, e)),
+            }
+        }
+    }
+    pub fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> Result<MutexGuard<'a, T>, Error> {
+        loop {
+            self.check()?;
+            match mutex.try_lock() {
+                Ok(guard) => return Ok(guard),
+                Err(TryLockError::WouldBlock) => {
+                    std::thread::park_timeout(Duration::from_millis(20))
+                }
+                Err(TryLockError::Poisoned(e)) => return Err(error("http.network", e)),
+            }
+        }
+    }
+    pub fn wait(&self, delay: Duration) -> Result<(), Error> {
+        if let Ok(state) = self.state.lock() {
+            let _ = self
+                .changed
+                .wait_timeout_while(state, delay, |state| !*state);
+        }
+        Ok(())
+    }
+}
+
+pub fn contextual(mut failure: Error, context: impl Display, session: Option<&str>) -> Error {
+    let Error::Failure {
+        message,
+        session_id,
+        ..
+    } = &mut failure;
+    message.push_str(&format!("; {context}"));
+    *session_id = session.map(str::to_owned).or_else(|| session_id.take());
+    failure
+}
+pub fn schema(request: &Value, response: &Value) -> Result<(), Error> {
+    fn check_shape(value: &Value, shape: &Value, path: &str) -> Result<(), Error> {
+        if let Some(values) = shape.get("enum").and_then(Value::as_array)
+            && !values.contains(value)
+        {
+            return Err(error(
+                "decision.schema_mismatch",
+                format!("{path}: value is outside requested choices"),
+            ));
+        }
+        if let Some(properties) = shape.get("properties").and_then(Value::as_object)
+            && !value.is_null()
+        {
+            let fields = value.as_object().ok_or_else(|| {
+                error(
+                    "decision.schema_mismatch",
+                    format!("{path}: expected an object"),
+                )
+            })?;
+            for key in shape
+                .get("required")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+            {
+                if !fields.contains_key(key) {
+                    return Err(error(
+                        "decision.schema_mismatch",
+                        format!("{path}.{key}: required field is missing"),
+                    ));
+                }
+            }
+            for (key, child) in fields {
+                if let Some(rule) = properties.get(key) {
+                    check_shape(child, rule, &format!("{path}.{key}"))?;
+                } else if shape.get("additionalProperties").and_then(Value::as_bool) == Some(false)
+                {
+                    return Err(error(
+                        "decision.schema_mismatch",
+                        format!("{path}.{key}: unexpected field"),
+                    ));
+                }
+            }
+        }
+        Ok(())
+    }
+    let questions = request
+        .get("questions")
+        .and_then(Value::as_object)
+        .ok_or_else(|| error("decision.request_parse", "questions must be an object"))?;
+    let answers = response
+        .get("answers")
+        .and_then(Value::as_object)
+        .ok_or_else(|| error("decision.schema_mismatch", "answers must be an object"))?;
+    if questions.len() != answers.len() {
+        return Err(error(
+            "decision.schema_mismatch",
+            "answer ids do not match question ids",
+        ));
+    }
+    for (id, question) in questions {
+        let answer = answers
+            .get(id)
+            .ok_or_else(|| error("decision.schema_mismatch", format!("missing answer {id}")))?;
+        let _: Answer = serde_json::from_value(answer.clone())
+            .map_err(|e| error("decision.schema_mismatch", format!("{id}: {e}")))?;
+        check_shape(answer, &answer_schema(question), id)?;
+    }
+    Ok(())
+}
+pub fn answer_schema(question: &Value) -> Value {
+    let kind = question.get("type").and_then(Value::as_str).unwrap_or("");
+    let names = match question.get("criteria") {
+        Some(Value::Object(values)) if kind == "choice" => values.keys().cloned().collect(),
+        Some(Value::Array(values)) if kind != "choice" => (0..values.len())
+            .map(|index| index.to_string())
+            .collect::<Vec<_>>(),
+        _ => Vec::new(),
+    };
+    let object = |value_type| {
+        json!({
+            "type":"object",
+            "properties":names.iter().map(|name|(name.clone(),json!({"type":value_type}))).collect::<BTreeMap<_,_>>(),
+            "required":names,
+            "additionalProperties":false
+        })
+    };
+    let mut fields = serde_json::Map::new();
+    fields.insert("type".into(), json!({"type":"string","enum":[kind]}));
+    match kind {
+        "choice" | "score" => {
+            fields.insert("confidence".into(), json!({"type":"number"}));
+            fields.insert("probabilities".into(), object("number"));
+            if kind == "choice" {
+                fields.insert("choice".into(), json!({"type":"string","enum":names}));
+            } else {
+                fields.insert("score".into(), json!({"type":"number"}));
+                fields.insert("legend".into(), object("string"));
+            }
+        }
+        "box" => {
+            fields.insert("box".into(),json!({
+                    "type":["object","null"],
+                    "properties":(["top","bottom","left","right"].into_iter().map(|name|(name,json!({"type":"number"}))).collect::<BTreeMap<_,_>>()),
+                    "required":["top","bottom","left","right"],"additionalProperties":false
+                }));
+            fields.insert("confidence".into(), json!({"type":["number","null"]}));
+        }
+        _ => {
+            fields.insert("noul".into(), json!({"type":"number"}));
+        }
+    }
+    let required = fields.keys().cloned().collect::<Vec<_>>();
+    json!({"type":"object","properties":fields,"required":required,"additionalProperties":false})
+}
+const RETRY_AFTER: &str = "retry-after";
+
+impl Holdoffs {
+    fn deadline(&self, cancel: &Cancel, provider: &str) -> Result<Option<Instant>, Error> {
+        Ok(cancel.lock(&self.deadlines)?.get(provider).copied())
+    }
+    fn defer(&self, cancel: &Cancel, provider: &str, until: Instant) -> Result<(), Error> {
+        let mut deadlines = cancel.lock(&self.deadlines)?;
+        let deadline = deadlines.entry(provider.to_owned()).or_insert(until);
+        *deadline = (*deadline).max(until);
+        Ok(())
+    }
+}
+
+/// The production `next_delay` effect: backon exponential backoff.
+pub fn next_delay(settings: &BackoffSettings) -> Arc<dyn Fn(u32) -> Duration + Send + Sync> {
+    let mut builder = backon::ExponentialBuilder::new()
+        .with_min_delay(settings.initial)
+        .with_factor(settings.factor as f32)
+        .without_max_delay()
+        .without_max_times();
+    if settings.jitter {
+        builder = builder.with_jitter();
+    }
+    let initial = settings.initial;
+    Arc::new(move |attempt| {
+        backon::BackoffBuilder::build(builder)
+            .nth(attempt.saturating_sub(1) as usize)
+            .unwrap_or(initial)
+    })
+}
+
+impl SendEffects {
+    /// The production effects: the caller's send, `cancel`'s wait, the real clock and backoff.
+    #[must_use]
+    pub fn standard(send: Arc<SendFn>, cancel: Arc<Cancel>, backoff: &BackoffSettings) -> Self {
+        Self {
+            send,
+            wait: Arc::new(move |delay| cancel.wait(delay)),
+            now: Arc::new(Instant::now),
+            next_delay: next_delay(backoff),
+        }
+    }
+}
+
+/// The reply body parsed as JSON.
+///
+/// # Errors
+/// `decision.response_parse` when the body is not JSON.
+pub fn json_body(reply: &Reply) -> Result<Value, Error> {
+    serde_json::from_str(&reply.body)
+        .map_err(|e| error("decision.response_parse", format!("{e}: {}", reply.body)))
+}
+
+/// Model ids from a model-list reply.
+///
+/// # Errors
+/// `decision.response_parse` when the reply is not a model list.
+pub fn model_ids(reply: &Reply) -> Result<Vec<String>, Error> {
+    json_body(reply)?
+        .get("data")
+        .and_then(Value::as_array)
+        .ok_or_else(|| error("decision.response_parse", "model list has no data array"))?
+        .iter()
+        .map(|row| {
+            row.get("id")
+                .and_then(Value::as_str)
+                .map(str::to_owned)
+                .ok_or_else(|| error("decision.response_parse", "model row has no id"))
+        })
+        .collect()
+}
+
+/// The JSON the model wrote at `pointer` in the reply, with the model name and usage.
+///
+/// # Errors
+/// `decision.response_parse` when the reply has no text at `pointer` or the text is not JSON.
+pub fn decoded_text(reply: &Reply, pointer: &str) -> Result<Decoded<Value>, Error> {
+    let body = json_body(reply)?;
+    let text = body
+        .pointer(pointer)
+        .and_then(|value| {
+            value.as_str().or_else(|| {
+                value
+                    .as_array()?
+                    .iter()
+                    .find_map(|block| block.get("text")?.as_str())
+            })
+        })
+        .ok_or_else(|| {
+            error(
+                "decision.response_parse",
+                format!("provider reply has no text: {body}"),
+            )
+        })?;
+    Ok(Decoded {
+        value: serde_json::from_str(text)
+            .map_err(|e| error("decision.response_parse", format!("{e}: {text}")))?,
+        model_answered: body.get("model").and_then(Value::as_str).map(str::to_owned),
+        usage: body.get("usage").cloned(),
+    })
+}
+
+/// The `LlmRequest` for a decision request: one answers schema, the system prompt, the request as the user message.
+#[must_use]
+pub fn decision_llm_request(req: &DecisionRequest, ctx: &PrepareContext) -> LlmRequest {
+    let questions = req
+        .get("questions")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten();
+    let answers = questions
+        .map(|(id, question)| (id, answer_schema(question)))
+        .collect::<BTreeMap<_, _>>();
+    LlmRequest {
+        system: Some(
+            ctx.system
+                .clone()
+                .unwrap_or_else(|| DEFAULT_SYSTEM_PROMPT.into()),
+        ),
+        messages: json!([{"role":"user","content":req.to_string()}]),
+        schema: Some(json!({
+            "type":"object", "required":["answers"], "additionalProperties":false,
+            "properties":{"answers":{"type":"object","properties":answers,"required":answers.keys().collect::<Vec<_>>(),"additionalProperties":false}}
+        })),
+    }
+}
+
+/// Classify a failed reply against the supplied rules; a success is `None`.
+pub fn classify(reply: &Reply, rules: &ResponseRules) -> Option<ProviderErrorKind> {
+    if (200..300).contains(&reply.status) {
+        return None;
+    }
+    if rules.auth.contains(&reply.status) {
+        return Some(ProviderErrorKind::Authentication);
+    }
+    let body = reply.body.to_lowercase();
+    if rules.quota.contains(&reply.status)
+        || rules
+            .quota_markers
+            .iter()
+            .any(|marker| body.contains(&marker.to_lowercase()))
+    {
+        return Some(ProviderErrorKind::Quota);
+    }
+    rules
+        .transient
+        .iter()
+        .find(|(range, _)| range.contains(&reply.status))
+        .map(|(_, kind)| *kind)
+}
+
+fn attempted(mut failure: Error, sends: u32) -> Error {
+    let Error::Failure { attempts, .. } = &mut failure;
+    *attempts = Some(sends);
+    failure
+}
+
+fn retry_after(reply: &Reply) -> Option<Duration> {
+    reply
+        .headers
+        .iter()
+        .find(|(name, _)| name.eq_ignore_ascii_case(RETRY_AFTER))
+        .and_then(|(_, value)| value.trim().parse::<f64>().ok())
+        .and_then(|seconds| Duration::try_from_secs_f64(seconds).ok())
+}
+
+fn reply_error(reply: &Reply, kind: Option<ProviderErrorKind>) -> Error {
+    let id = match kind {
+        Some(ProviderErrorKind::Authentication) => "http.auth",
+        Some(ProviderErrorKind::Quota) => "http.quota_exhausted",
+        Some(
+            ProviderErrorKind::Overloaded
+            | ProviderErrorKind::RateLimited
+            | ProviderErrorKind::ServerError,
+        ) => "http.provider_busy",
+        Some(ProviderErrorKind::Timeout | ProviderErrorKind::Network) => "http.network",
+        _ => "decision.api_status",
+    };
+    error(id, format!("status {}: {}", reply.status, reply.body))
+}
+
+/// Send until success, a non-retryable failure, cancellation, or `policy.max_sends`.
+///
+/// # Errors
+/// Returns the final failure with the number of sends made in `attempts`.
+pub fn resend(
+    req: &Request,
+    target: &Target,
+    policy: &RetryPolicy,
+    state: &mut ResendState<'_>,
+    effects: &SendEffects,
+) -> Result<Reply, Error> {
+    let last = policy.max_sends.max(1);
+    let mut attempt = 1;
+    loop {
+        state
+            .cancel
+            .check()
+            .map_err(|e| attempted(e, state.attempts))?;
+        while let Some(deadline) = state.holdoffs.deadline(state.cancel, state.provider)? {
+            let delay = deadline.saturating_duration_since((effects.now)());
+            if delay.is_zero() {
+                break;
+            }
+            (effects.wait)(delay).map_err(|e| attempted(e, state.attempts))?;
+            state
+                .cancel
+                .check()
+                .map_err(|e| attempted(e, state.attempts))?;
+        }
+        state.attempts = attempt;
+        let (kind, failure, after) = match (effects.send)(req, target, state.timeout) {
+            Ok(reply) if (200..300).contains(&reply.status) => return Ok(reply),
+            Ok(reply) => {
+                let kind = classify(&reply, &policy.rules);
+                (kind, reply_error(&reply, kind), retry_after(&reply))
+            }
+            Err(Failure::Timeout(e)) => (Some(ProviderErrorKind::Timeout), e, None),
+            Err(Failure::Other(e)) => (Some(ProviderErrorKind::Network), e, None),
+        };
+        let failure = attempted(failure, attempt);
+        let retryable = matches!(
+            kind,
+            Some(
+                ProviderErrorKind::Overloaded
+                    | ProviderErrorKind::RateLimited
+                    | ProviderErrorKind::ServerError
+                    | ProviderErrorKind::Timeout
+                    | ProviderErrorKind::Network
+            )
+        );
+        if !retryable || attempt >= last {
+            return Err(failure);
+        }
+        let delay = after.unwrap_or_else(|| (effects.next_delay)(attempt));
+        let until = (effects.now)() + delay;
+        state.holdoffs.defer(state.cancel, state.provider, until)?;
+        attempt = attempt.saturating_add(1);
+    }
+}
+
+const SQLITE_SCHEMA: &str = "log.sqlite_schema";
+
+fn column_error(name: &str, what: &str) -> Error {
+    error(SQLITE_SCHEMA, format!("column {name}: {what}"))
+}
+fn cell<'a>(rows: &ReadRows, row: &'a [Value], name: &str) -> Result<&'a Value, Error> {
+    let index = rows
+        .columns
+        .iter()
+        .position(|column| column == name)
+        .ok_or_else(|| column_error(name, "missing"))?;
+    row.get(index)
+        .ok_or_else(|| column_error(name, "row is shorter than the columns"))
+}
+fn text(rows: &ReadRows, row: &[Value], name: &str) -> Result<String, Error> {
+    cell(rows, row, name)?
+        .as_str()
+        .map(str::to_owned)
+        .ok_or_else(|| column_error(name, "expected text"))
+}
+fn optional_text(rows: &ReadRows, row: &[Value], name: &str) -> Result<Option<String>, Error> {
+    match cell(rows, row, name)? {
+        Value::Null => Ok(None),
+        Value::String(value) => Ok(Some(value.clone())),
+        _ => Err(column_error(name, "expected text or null")),
+    }
+}
+fn integer(rows: &ReadRows, row: &[Value], name: &str) -> Result<i64, Error> {
+    cell(rows, row, name)?
+        .as_i64()
+        .ok_or_else(|| column_error(name, "expected an integer"))
+}
+fn flag(rows: &ReadRows, row: &[Value], name: &str) -> Result<bool, Error> {
+    match cell(rows, row, name)? {
+        Value::Bool(value) => Ok(*value),
+        other => match other.as_i64() {
+            Some(0) => Ok(false),
+            Some(1) => Ok(true),
+            _ => Err(column_error(name, "expected 0, 1 or a boolean")),
+        },
+    }
+}
+fn json_cell(value: &Value, name: &str) -> Result<Value, Error> {
+    match value {
+        Value::String(text) => {
+            serde_json::from_str(text).map_err(|e| column_error(name, &e.to_string()))
+        }
+        other => Ok(other.clone()),
+    }
+}
+fn json(rows: &ReadRows, row: &[Value], name: &str) -> Result<Value, Error> {
+    match cell(rows, row, name)? {
+        Value::Null => Err(column_error(name, "expected JSON, found null")),
+        value => json_cell(value, name),
+    }
+}
+fn optional_json(rows: &ReadRows, row: &[Value], name: &str) -> Result<Option<Value>, Error> {
+    match cell(rows, row, name)? {
+        Value::Null => Ok(None),
+        value => json_cell(value, name).map(Some),
+    }
+}
+fn session_from(rows: &ReadRows, row: &[Value], tool_column: &str) -> Result<SessionRecord, Error> {
+    let request_sha256 = RequestDigest(text(rows, row, "request_sha256")?);
+    Ok(SessionRecord {
+        message: MessageRow {
+            request_sha256: request_sha256.clone(),
+            request_json: json(rows, row, "request_json")?,
+        },
+        response: ResponseRow {
+            insert_seq: integer(rows, row, "insert_seq")?,
+            row: NewResponseRow {
+                session_id: SessionId(text(rows, row, "session_id")?),
+                request_sha256,
+                model_requested: text(rows, row, "model_requested")?,
+                model_answered: optional_text(rows, row, "model_answered")?,
+                provider: text(rows, row, "provider")?,
+                repo: text(rows, row, "repo")?,
+                project: text(rows, row, "project")?,
+                agent_role: text(rows, row, "agent_role")?,
+                tool: text(rows, row, tool_column)?,
+                tool_version: text(rows, row, "tool_version")?,
+                usage_json: optional_json(rows, row, "usage_json")?,
+                result_json: json(rows, row, "result_json")?,
+            },
+        },
+    })
+}
+
+/// Decode rows produced by `sc_agent_schema::SESSION_BY_ID_SQL`.
+///
+/// # Errors
+/// Returns `log.sqlite_schema` for a missing column or a cell of the wrong type.
+pub fn session_record(rows: &ReadRows) -> Result<Option<SessionRecord>, Error> {
+    rows.rows
+        .first()
+        .map(|row| session_from(rows, row, "tool"))
+        .transpose()
+}
+
+/// Decode rows produced by `sc_agent_schema::RUN_BY_ID_SQL`.
+///
+/// # Errors
+/// Returns `log.sqlite_schema` for a missing column or a cell of the wrong type.
+pub fn run_record(rows: &ReadRows) -> Result<Option<RunRecord>, Error> {
+    let Some(first) = rows.rows.first() else {
+        return Ok(None);
+    };
+    let mut entries = Vec::new();
+    for row in &rows.rows {
+        if cell(rows, row, "entry_seq")?.is_null() {
+            continue;
+        }
+        let session = session_from(rows, row, "response_tool")?;
+        entries.push(RunEntryRecord {
+            entry: RunEntryRow {
+                run_id: RunId(text(rows, row, "run_id")?),
+                entry_seq: integer(rows, row, "entry_seq")?,
+                request_sha256: session.message.request_sha256.clone(),
+                session_id: session.response.row.session_id.clone(),
+                cached: flag(rows, row, "cached")?,
+            },
+            session,
+        });
+    }
+    Ok(Some(RunRecord {
+        run: RunRow {
+            run_id: RunId(text(rows, first, "run_id")?),
+            tool: text(rows, first, "run_tool")?,
+            mode: text(rows, first, "mode")?,
+        },
+        ended: flag(rows, first, "ended")?,
+        entries,
+    }))
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
+mod tests {
+    use super::*;
+
+    fn rules() -> ResponseRules {
+        ResponseRules {
+            auth: vec![401, 403],
+            quota: vec![402],
+            quota_markers: vec!["insufficient_quota".into()],
+            transient: vec![
+                (429..=429, ProviderErrorKind::RateLimited),
+                (529..=529, ProviderErrorKind::Overloaded),
+                (500..=599, ProviderErrorKind::ServerError),
+            ],
+        }
+    }
+    fn reply(status: u16, body: &str) -> Reply {
+        Reply {
+            status,
+            headers: vec![],
+            body: body.into(),
+        }
+    }
+    fn policy(max_sends: u32) -> RetryPolicy {
+        RetryPolicy {
+            max_sends,
+            rules: rules(),
+            backoff: BackoffSettings {
+                initial: Duration::from_secs(1),
+                factor: 2.0,
+                jitter: false,
+            },
+        }
+    }
+
+    struct Script {
+        clock: Arc<Mutex<Instant>>,
+        waits: Arc<Mutex<Vec<Duration>>>,
+        sends: Arc<Mutex<u32>>,
+        effects: SendEffects,
+    }
+    fn script(replies: Vec<Result<Reply, Failure>>) -> Script {
+        let clock = Arc::new(Mutex::new(Instant::now()));
+        let waits = Arc::new(Mutex::new(Vec::new()));
+        let sends = Arc::new(Mutex::new(0u32));
+        let queue = Arc::new(Mutex::new(
+            replies
+                .into_iter()
+                .collect::<std::collections::VecDeque<_>>(),
+        ));
+        let effects = SendEffects {
+            send: {
+                let (queue, sends) = (queue.clone(), sends.clone());
+                Arc::new(move |_, _, _| {
+                    *sends.lock().unwrap() += 1;
+                    queue.lock().unwrap().pop_front().unwrap_or_else(|| {
+                        Err(Failure::Other(error("http.network", "script empty")))
+                    })
+                })
+            },
+            wait: {
+                let (clock, waits) = (clock.clone(), waits.clone());
+                Arc::new(move |delay| {
+                    waits.lock().unwrap().push(delay);
+                    *clock.lock().unwrap() += delay;
+                    Ok(())
+                })
+            },
+            now: {
+                let clock = clock.clone();
+                Arc::new(move || *clock.lock().unwrap())
+            },
+            next_delay: Arc::new(|attempt| Duration::from_secs(10 * u64::from(attempt))),
+        };
+        Script {
+            clock,
+            waits,
+            sends,
+            effects,
+        }
+    }
+    fn request() -> Request {
+        Request {
+            method: Method::Post,
+            path: "x".into(),
+            headers: vec![],
+            body: json!({}),
+            auth: None,
+        }
+    }
+    fn target() -> Target {
+        Target::from_preflight("http://h".into(), || Ok(None)).unwrap()
+    }
+    fn run(
+        script: &Script,
+        policy: &RetryPolicy,
+        cancel: &Cancel,
+        holdoffs: &Holdoffs,
+    ) -> (Result<Reply, Error>, u32) {
+        run_for("p", script, policy, cancel, holdoffs)
+    }
+    fn run_for(
+        provider: &str,
+        script: &Script,
+        policy: &RetryPolicy,
+        cancel: &Cancel,
+        holdoffs: &Holdoffs,
+    ) -> (Result<Reply, Error>, u32) {
+        let mut state = ResendState {
+            cancel,
+            attempts: 0,
+            holdoffs,
+            provider,
+            timeout: Duration::from_secs(5),
+        };
+        let out = resend(&request(), &target(), policy, &mut state, &script.effects);
+        (out, state.attempts)
+    }
+    fn attempts(error: &Error) -> Option<u32> {
+        let Error::Failure { attempts, .. } = error;
+        *attempts
+    }
+    fn id(error: &Error) -> &'static str {
+        let Error::Failure { id, .. } = error;
+        id
+    }
+
+    #[test]
+    fn classify_orders_auth_quota_transient() {
+        let r = rules();
+        assert_eq!(classify(&reply(200, "insufficient_quota"), &r), None);
+        assert_eq!(
+            classify(&reply(401, ""), &r),
+            Some(ProviderErrorKind::Authentication)
+        );
+        assert_eq!(
+            classify(&reply(402, ""), &r),
+            Some(ProviderErrorKind::Quota)
+        );
+        assert_eq!(
+            classify(&reply(429, "Insufficient_Quota left"), &r),
+            Some(ProviderErrorKind::Quota)
+        );
+        assert_eq!(
+            classify(&reply(429, ""), &r),
+            Some(ProviderErrorKind::RateLimited)
+        );
+        assert_eq!(
+            classify(&reply(503, ""), &r),
+            Some(ProviderErrorKind::ServerError)
+        );
+        assert_eq!(
+            classify(&reply(529, ""), &r),
+            Some(ProviderErrorKind::Overloaded)
+        );
+        assert_eq!(classify(&reply(400, ""), &r), None);
+    }
+
+    #[test]
+    fn resend_returns_first_success_without_waiting() {
+        let s = script(vec![Ok(reply(200, "ok"))]);
+        let (out, n) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        assert_eq!(out.unwrap().body, "ok");
+        assert_eq!(n, 1);
+        assert!(s.waits.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn resend_retries_transient_with_next_delay() {
+        let s = script(vec![
+            Ok(reply(503, "")),
+            Err(Failure::Timeout(error("http.network", "t"))),
+            Err(Failure::Other(error("http.network", "n"))),
+            Ok(reply(200, "ok")),
+        ]);
+        let (out, n) = run(&s, &policy(4), &Cancel::default(), &Holdoffs::default());
+        assert!(out.is_ok());
+        assert_eq!(n, 4);
+        assert_eq!(
+            *s.waits.lock().unwrap(),
+            vec![
+                Duration::from_secs(10),
+                Duration::from_secs(20),
+                Duration::from_secs(30)
+            ]
+        );
+    }
+
+    #[test]
+    fn resend_stops_at_max_sends_with_attempts() {
+        let s = script(vec![
+            Ok(reply(500, "a")),
+            Ok(reply(500, "b")),
+            Ok(reply(500, "c")),
+        ]);
+        let (out, _) = run(&s, &policy(2), &Cancel::default(), &Holdoffs::default());
+        let e = out.unwrap_err();
+        assert_eq!(attempts(&e), Some(2));
+        assert_eq!(id(&e), "http.provider_busy");
+        assert_eq!(*s.sends.lock().unwrap(), 2);
+    }
+
+    #[test]
+    fn resend_never_retries_auth_quota_or_other() {
+        for (status, want) in [
+            (401, "http.auth"),
+            (402, "http.quota_exhausted"),
+            (400, "decision.api_status"),
+        ] {
+            let s = script(vec![Ok(reply(status, "")), Ok(reply(200, "ok"))]);
+            let (out, _) = run(&s, &policy(5), &Cancel::default(), &Holdoffs::default());
+            let e = out.unwrap_err();
+            assert_eq!(id(&e), want);
+            assert_eq!(attempts(&e), Some(1));
+            assert_eq!(*s.sends.lock().unwrap(), 1);
+        }
+    }
+
+    #[test]
+    fn retry_after_sets_shared_deadline_exactly() {
+        let mut limited = reply(429, "");
+        limited.headers.push(("Retry-After".into(), "7".into()));
+        let s = script(vec![Ok(limited), Ok(reply(200, "ok"))]);
+        let holdoffs = Holdoffs::default();
+        let start = *s.clock.lock().unwrap();
+        let (out, _) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
+        assert!(out.is_ok());
+        // The wait is the Retry-After value, not next_delay (10 s).
+        assert_eq!(*s.waits.lock().unwrap(), vec![Duration::from_secs(7)]);
+        let deadline = holdoffs.deadline(&Cancel::default(), "p").unwrap().unwrap();
+        assert_eq!(deadline, start + Duration::from_secs(7));
+    }
+
+    #[test]
+    fn holdoff_is_shared_per_provider() {
+        let s = script(vec![Ok(reply(200, "ok"))]);
+        let holdoffs = Holdoffs::default();
+        let now = *s.clock.lock().unwrap();
+        holdoffs
+            .defer(&Cancel::default(), "p", now + Duration::from_secs(4))
+            .unwrap();
+        let (out, _) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
+        assert!(out.is_ok());
+        assert_eq!(*s.waits.lock().unwrap(), vec![Duration::from_secs(4)]);
+        assert_eq!(
+            holdoffs.deadline(&Cancel::default(), "other").unwrap(),
+            None
+        );
+    }
+
+    #[test]
+    fn cancellation_stops_before_next_send() {
+        let cancel = Arc::new(Cancel::default());
+        let s = script(vec![Ok(reply(503, "")), Ok(reply(200, "ok"))]);
+        let mut effects = s.effects.clone();
+        let inner = effects.wait.clone();
+        let flag = cancel.clone();
+        effects.wait = Arc::new(move |d| {
+            flag.cancel();
+            inner(d)
+        });
+        let s = Script { effects, ..s };
+        let (out, _) = run(&s, &policy(5), &cancel, &Holdoffs::default());
+        let e = out.unwrap_err();
+        assert_eq!(id(&e), "decision.cancelled");
+        assert_eq!(attempts(&e), Some(1));
+        assert_eq!(*s.sends.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn next_delay_without_jitter_is_exponential_and_uncapped() {
+        let delay = next_delay(&BackoffSettings {
+            initial: Duration::from_secs(2),
+            factor: 2.0,
+            jitter: false,
+        });
+        assert_eq!(delay(1), Duration::from_secs(2));
+        assert_eq!(delay(2), Duration::from_secs(4));
+        assert_eq!(delay(9), Duration::from_secs(512));
+    }
+
+    #[test]
+    fn next_delay_with_jitter_stays_near_the_curve() {
+        let delay = next_delay(&BackoffSettings {
+            initial: Duration::from_secs(2),
+            factor: 2.0,
+            jitter: true,
+        });
+        let d = delay(2);
+        assert!(
+            d >= Duration::from_secs(4) && d <= Duration::from_secs(8),
+            "{d:?}"
+        );
+    }
+
+    #[test]
+    fn cancel_signals_and_wait_wakes() {
+        let cancel = Cancel::default();
+        assert!(cancel.check().is_ok());
+        cancel.cancel();
+        assert!(cancel.is_cancelled());
+        assert_eq!(id(&cancel.check().unwrap_err()), "decision.cancelled");
+        cancel.wait(Duration::from_secs(60)).unwrap();
+    }
+
+    #[test]
+    fn contextual_appends_and_sets_session() {
+        let e = contextual(error("http.network", "boom"), "while sending", Some("S1"));
+        let Error::Failure {
+            message,
+            session_id,
+            ..
+        } = e;
+        assert_eq!(message, "boom; while sending");
+        assert_eq!(session_id.as_deref(), Some("S1"));
+    }
+
+    #[test]
+    fn schema_accepts_matching_and_rejects_bad_answers() {
+        let request = json!({"questions":{"q":{"type":"choice","criteria":{"a":"x","b":"y"}}}});
+        let good = json!({"answers":{"q":{"type":"choice","choice":"a","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}}});
+        assert!(schema(&request, &good).is_ok());
+        let bad = json!({"answers":{"q":{"type":"choice","choice":"z","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}}});
+        assert_eq!(
+            id(&schema(&request, &bad).unwrap_err()),
+            "decision.schema_mismatch"
+        );
+        assert_eq!(
+            answer_schema(&json!({"type":"noul"}))["required"],
+            json!(["noul", "type"])
+        );
+    }
+
+    #[test]
+    fn holdoff_is_reread_after_wait() {
+        let s = script(vec![Ok(reply(200, "ok"))]);
+        let holdoffs = Arc::new(Holdoffs::default());
+        let start = *s.clock.lock().unwrap();
+        holdoffs
+            .defer(&Cancel::default(), "p", start + Duration::from_secs(4))
+            .unwrap();
+        let mut effects = s.effects.clone();
+        let inner = effects.wait.clone();
+        let shared = holdoffs.clone();
+        let extended = Arc::new(Mutex::new(false));
+        effects.wait = Arc::new(move |d| {
+            let mut done = extended.lock().unwrap();
+            if !*done {
+                *done = true;
+                shared
+                    .defer(&Cancel::default(), "p", start + Duration::from_secs(10))
+                    .unwrap();
+            }
+            inner(d)
+        });
+        let s = Script { effects, ..s };
+        let (out, n) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
+        assert!(out.is_ok());
+        assert_eq!(n, 1);
+        assert_eq!(
+            *s.waits.lock().unwrap(),
+            vec![Duration::from_secs(4), Duration::from_secs(6)]
+        );
+        assert_eq!(*s.sends.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn fallback_delay_sets_shared_holdoff() {
+        let first = script(vec![Ok(reply(503, "")), Ok(reply(200, "ok"))]);
+        let holdoffs = Holdoffs::default();
+        let start = *first.clock.lock().unwrap();
+        let (out, _) = run(&first, &policy(3), &Cancel::default(), &holdoffs);
+        assert!(out.is_ok());
+        assert_eq!(*first.waits.lock().unwrap(), vec![Duration::from_secs(10)]);
+        let deadline = holdoffs.deadline(&Cancel::default(), "p").unwrap().unwrap();
+        assert_eq!(deadline, start + Duration::from_secs(10));
+
+        let same = script(vec![Ok(reply(200, "ok"))]);
+        *same.clock.lock().unwrap() = start;
+        let (out, _) = run(&same, &policy(3), &Cancel::default(), &holdoffs);
+        assert!(out.is_ok());
+        assert_eq!(*same.waits.lock().unwrap(), vec![Duration::from_secs(10)]);
+
+        let other = script(vec![Ok(reply(200, "ok"))]);
+        *other.clock.lock().unwrap() = start;
+        let (out, _) = run_for("q", &other, &policy(3), &Cancel::default(), &holdoffs);
+        assert!(out.is_ok());
+        assert!(other.waits.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn cancel_during_holdoff_keeps_attempts() {
+        let s = script(vec![Ok(reply(503, "")), Ok(reply(200, "ok"))]);
+        let mut effects = s.effects.clone();
+        effects.wait = Arc::new(|_| Err(error("decision.cancelled", "request cancelled")));
+        let s = Script { effects, ..s };
+        let (out, n) = run(&s, &policy(5), &Cancel::default(), &Holdoffs::default());
+        let e = out.unwrap_err();
+        assert_eq!(id(&e), "decision.cancelled");
+        assert_eq!(attempts(&e), Some(1));
+        assert_eq!(n, 1);
+        assert_eq!(*s.sends.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn next_delay_is_exponential_without_jitter() {
+        let delay = next_delay(&BackoffSettings {
+            initial: Duration::from_secs(1),
+            factor: 2.0,
+            jitter: false,
+        });
+        for (attempt, secs) in [1u32, 2, 3, 4, 5, 6, 7]
+            .into_iter()
+            .zip([1u64, 2, 4, 8, 16, 32, 64])
+        {
+            assert_eq!(
+                delay(attempt),
+                Duration::from_secs(secs),
+                "attempt {attempt}"
+            );
+        }
+    }
+
+    #[test]
+    fn backoff_reads_seconds() {
+        let settings: BackoffSettings =
+            serde_json::from_value(json!({"initial_secs":1.5,"factor":2.0,"jitter":false}))
+                .unwrap();
+        assert_eq!(settings.initial, Duration::from_millis(1500));
+        let back: BackoffSettings =
+            serde_json::from_value(serde_json::to_value(settings).unwrap()).unwrap();
+        assert_eq!(back, settings);
+        assert!(
+            serde_json::from_value::<BackoffSettings>(
+                json!({"initial_secs":-1,"factor":2.0,"jitter":false})
+            )
+            .is_err()
+        );
+    }
+
+    #[test]
+    fn wire_uses_landed_names() {
+        for (wire, name) in [
+            (Wire::Jev, "systemone"),
+            (Wire::Chat, "chat/completions"),
+            (Wire::Messages, "messages"),
+        ] {
+            assert_eq!(serde_json::to_value(wire).unwrap(), json!(name));
+            assert_eq!(serde_json::from_value::<Wire>(json!(name)).unwrap(), wire);
+        }
+    }
+
+    #[test]
+    fn request_digest_is_stable() {
+        let a = request_digest(&json!({"a":1,"b":[2]})).unwrap();
+        assert_eq!(a, request_digest(&json!({"a":1,"b":[2]})).unwrap());
+        assert_ne!(a, request_digest(&json!({"a":2,"b":[2]})).unwrap());
+    }
+
+    const SESSION_COLUMNS: [&str; 14] = [
+        "insert_seq",
+        "session_id",
+        "request_sha256",
+        "model_requested",
+        "model_answered",
+        "provider",
+        "repo",
+        "project",
+        "agent_role",
+        "tool",
+        "tool_version",
+        "usage_json",
+        "result_json",
+        "request_json",
+    ];
+    fn session_cells(seq: i64, session: &str) -> Vec<Value> {
+        vec![
+            json!(seq),
+            json!(session),
+            json!(format!("sha-{session}")),
+            json!("model-a"),
+            json!("model-b"),
+            json!("prov"),
+            json!("repo"),
+            json!("proj"),
+            json!("role"),
+            json!("tool"),
+            json!("1.0"),
+            json!("{\"tokens\":3}"),
+            json!({"answers":{}}),
+            json!("{\"questions\":{}}"),
+        ]
+    }
+    fn session_rows(rows: Vec<Vec<Value>>) -> ReadRows {
+        ReadRows {
+            columns: SESSION_COLUMNS.iter().map(|c| (*c).to_owned()).collect(),
+            rows,
+        }
+    }
+
+    #[test]
+    fn session_record_decodes_one_session() {
+        let rows = session_rows(vec![session_cells(7, "S1")]);
+        let record = session_record(&rows).unwrap().unwrap();
+        assert_eq!(record.response.insert_seq, 7);
+        assert_eq!(record.message.request_json, json!({"questions":{}}));
+        assert_eq!(
+            record.message.request_sha256,
+            RequestDigest("sha-S1".into())
+        );
+        let row = record.response.row;
+        assert_eq!(row.session_id, SessionId("S1".into()));
+        assert_eq!(row.model_answered.as_deref(), Some("model-b"));
+        assert_eq!(row.usage_json, Some(json!({"tokens":3})));
+        assert_eq!(row.result_json, json!({"answers":{}}));
+        assert_eq!(row.tool, "tool");
+    }
+
+    #[test]
+    fn session_record_unknown_id_is_none() {
+        assert_eq!(session_record(&session_rows(vec![])).unwrap(), None);
+    }
+
+    #[test]
+    fn session_record_missing_column_is_error() {
+        let mut rows = session_rows(vec![session_cells(1, "S1")]);
+        rows.columns.retain(|c| c != "provider");
+        rows.rows[0].remove(5);
+        assert_eq!(id(&session_record(&rows).unwrap_err()), "log.sqlite_schema");
+        let mut wrong = session_rows(vec![session_cells(1, "S1")]);
+        wrong.rows[0][0] = json!("not a number");
+        assert_eq!(
+            id(&session_record(&wrong).unwrap_err()),
+            "log.sqlite_schema"
+        );
+    }
+
+    fn run_rows(entries: &[(Option<i64>, &str)], ended: Value) -> ReadRows {
+        let mut columns = vec!["run_id", "run_tool", "mode", "ended", "entry_seq", "cached"];
+        columns.extend(SESSION_COLUMNS.iter().map(
+            |c| {
+                if *c == "tool" { "response_tool" } else { *c }
+            },
+        ));
+        let rows = entries
+            .iter()
+            .map(|(seq, session)| {
+                let mut row = vec![
+                    json!("R1"),
+                    json!("run-tool"),
+                    json!("mode"),
+                    ended.clone(),
+                    json!(seq),
+                    json!(1),
+                ];
+                if seq.is_some() {
+                    row.extend(session_cells(seq.unwrap_or(0) + 10, session));
+                } else {
+                    row.extend(SESSION_COLUMNS.iter().map(|_| Value::Null));
+                }
+                row
+            })
+            .collect();
+        ReadRows {
+            columns: columns.into_iter().map(str::to_owned).collect(),
+            rows,
+        }
+    }
+
+    #[test]
+    fn run_record_has_entries_in_order() {
+        let rows = run_rows(&[(Some(1), "S1"), (Some(2), "S2")], json!(1));
+        let record = run_record(&rows).unwrap().unwrap();
+        assert_eq!(record.run.run_id, RunId("R1".into()));
+        assert_eq!(record.run.tool, "run-tool");
+        assert_eq!(record.run.mode, "mode");
+        assert!(record.ended);
+        let seqs: Vec<i64> = record.entries.iter().map(|e| e.entry.entry_seq).collect();
+        assert_eq!(seqs, vec![1, 2]);
+        assert!(record.entries[0].entry.cached);
+        assert_eq!(record.entries[1].session.response.row.session_id.0, "S2");
+        assert_eq!(record.entries[1].entry.session_id.0, "S2");
+    }
+
+    #[test]
+    fn run_record_empty_run_and_unknown_run() {
+        let rows = run_rows(&[(None, "")], json!(false));
+        let record = run_record(&rows).unwrap().unwrap();
+        assert!(record.entries.is_empty());
+        assert!(!record.ended);
+        assert_eq!(run_record(&run_rows(&[], json!(0))).unwrap(), None);
+    }
+
+    #[test]
+    fn run_record_missing_column_is_error() {
+        let mut rows = run_rows(&[(Some(1), "S1")], json!(0));
+        let index = rows.columns.iter().position(|c| c == "run_tool").unwrap();
+        rows.columns.remove(index);
+        rows.rows[0].remove(index);
+        assert_eq!(id(&run_record(&rows).unwrap_err()), "log.sqlite_schema");
+    }
+
+    #[test]
+    fn model_ids_and_json_body() {
+        let ok = reply(200, r#"{"data":[{"id":"m1"},{"id":"m2"}]}"#);
+        assert_eq!(model_ids(&ok).unwrap(), vec!["m1".to_string(), "m2".to_string()]);
+        for bad in [r#"{"nope":1}"#, r#"{"data":[{"x":1}]}"#, "not json"] {
+            let Error::Failure { id, .. } = model_ids(&reply(200, bad)).unwrap_err();
+            assert_eq!(id, "decision.response_parse");
+        }
+        assert_eq!(json_body(&ok).unwrap()["data"][0]["id"], "m1");
+    }
+
+    #[test]
+    fn decoded_text_reads_pointer_model_and_usage() {
+        let wrapped = reply(
+            200,
+            r#"{"choices":[{"message":{"content":"{\"a\":1}"}}],"model":"gpt-y","usage":{"total_tokens":5}}"#,
+        );
+        let out = decoded_text(&wrapped, "/choices/0/message/content").unwrap();
+        assert_eq!(out.value, json!({"a":1}));
+        assert_eq!(out.model_answered.as_deref(), Some("gpt-y"));
+        assert_eq!(out.usage, Some(json!({"total_tokens":5})));
+        let blocks = reply(200, r#"{"content":[{"type":"text","text":"{\"b\":2}"}]}"#);
+        let out = decoded_text(&blocks, "/content").unwrap();
+        assert_eq!((out.value, out.model_answered, out.usage), (json!({"b":2}), None, None));
+        let Error::Failure { id, .. } = decoded_text(&blocks, "/missing").unwrap_err();
+        assert_eq!(id, "decision.response_parse");
+        let Error::Failure { id, .. } =
+            decoded_text(&reply(200, r#"{"content":"not json"}"#), "/content").unwrap_err();
+        assert_eq!(id, "decision.response_parse");
+    }
+
+    #[test]
+    fn decision_llm_request_uses_context_system_else_default() {
+        let req = json!({"questions":{"q1":{"type":"choice","criteria":{"a":"x","b":"y"}}}});
+        let ctx = |system: Option<&str>| PrepareContext {
+            model: "m".into(),
+            system: system.map(str::to_owned),
+        };
+        let custom = decision_llm_request(&req, &ctx(Some("be brief")));
+        assert_eq!(custom.system.as_deref(), Some("be brief"));
+        let default = decision_llm_request(&req, &ctx(None));
+        assert_eq!(default.system.as_deref(), Some(DEFAULT_SYSTEM_PROMPT));
+        assert_eq!(default.messages, json!([{"role":"user","content":req.to_string()}]));
+        let schema = default.schema.unwrap();
+        assert_eq!(schema["required"], json!(["answers"]));
+        assert_eq!(schema["properties"]["answers"]["required"], json!(["q1"]));
+        assert_eq!(
+            schema["properties"]["answers"]["properties"]["q1"],
+            answer_schema(&req["questions"]["q1"])
+        );
+    }
+
+    #[test]
+    fn standard_effects_wait_on_cancel_and_back_off() {
+        let cancel = Arc::new(Cancel::default());
+        let send: Arc<SendFn> = Arc::new(|_, _, _| Ok(reply(200, "{}")));
+        let backoff = BackoffSettings {
+            initial: Duration::from_secs(2),
+            factor: 2.0,
+            jitter: false,
+        };
+        let effects = SendEffects::standard(send, cancel.clone(), &backoff);
+        assert_eq!((effects.next_delay)(1), Duration::from_secs(2));
+        assert_eq!((effects.next_delay)(2), Duration::from_secs(4));
+        cancel.cancel();
+        assert!((effects.wait)(Duration::from_secs(60)).is_ok());
+        assert!(cancel.check().is_err());
+    }
 }
