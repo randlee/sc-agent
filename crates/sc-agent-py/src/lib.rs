@@ -1,6 +1,6 @@
 mod constants;
 
-use constants::{LOCK_POLL, LOCK_WAIT, RUN_MODE, SIGNAL_POLL};
+use constants::{LOCK_POLL, RUN_MODE, SIGNAL_POLL};
 use pyo3::{
     BoundObject,
     exceptions::{PyKeyboardInterrupt, PyRuntimeError},
@@ -9,7 +9,9 @@ use pyo3::{
 };
 use sc_agent_config::{DoctorInput, KeyringError, PlanInput, RunArgs, RunPlan};
 use sc_agent_schema as schema;
-use sc_agent_sqlite::{Context, Db, RegisterSchema, Statement, UpgradeStep};
+use sc_agent_sqlite::{
+    Context, Db, RegisterSchema, SQLITE_LOCK_WAIT_LIMIT, Statement, UpgradeStep,
+};
 use sc_agent_types::{
     Cancel, Category, Decision, Error, Failure, ReadQuery, ReadRows, Repository, ResolveFn,
     Resolved, ResolvedMemo, RunIdentity, RuntimeParts, SendEffects, SendFn, SessionLogReader, Wire,
@@ -868,7 +870,7 @@ fn store<T>(cancel: &Cancel, f: impl FnOnce(&Context<'_>) -> Result<T, Error>) -
     let wait = |delay: Duration| cancel.wait(delay);
     f(&Context {
         cancelled: &cancelled,
-        deadline: Instant::now() + LOCK_WAIT,
+        deadline: Instant::now() + SQLITE_LOCK_WAIT_LIMIT,
         interval: LOCK_POLL,
         now: &Instant::now,
         wait: &wait,
