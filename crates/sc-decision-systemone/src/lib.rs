@@ -89,7 +89,7 @@ mod tests {
         let req = json!({"questions":{"q1":{"type":"choice","criteria":{"a":"x"}}}});
         let out = Decision::prepare(&SystemOne, &req, &ctx()).unwrap();
         assert_eq!(out.method, Method::Post);
-        assert_eq!(out.path, "systemone");
+        assert_eq!(out.path, "/systemone");
         assert_eq!(
             out.headers,
             vec![("Content-Type".to_string(), "application/json".to_string())]
@@ -130,6 +130,18 @@ mod tests {
     #[test]
     fn models_request_is_get_models() {
         let req = models_request();
-        assert_eq!((req.method, req.path.as_str()), (Method::Get, "models"));
+        assert_eq!((req.method, req.path.as_str()), (Method::Get, "/models"));
+    }
+
+    #[test]
+    fn every_request_path_is_origin_relative() {
+        let req = json!({"questions":{}});
+        let paths = [
+            Decision::prepare(&SystemOne, &req, &ctx()).unwrap().path,
+            models_request().path,
+        ];
+        for path in paths {
+            assert!(path.starts_with('/') && !path.starts_with("//"), "{path}");
+        }
     }
 }

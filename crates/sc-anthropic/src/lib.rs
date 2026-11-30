@@ -122,7 +122,7 @@ mod tests {
         };
         let out = Llm::prepare(&Messages, &req, &ctx(None)).unwrap();
         assert_eq!(out.method, Method::Post);
-        assert_eq!(out.path, "messages");
+        assert_eq!(out.path, "/messages");
         assert_eq!(
             out.headers,
             vec![
@@ -211,10 +211,30 @@ mod tests {
     #[test]
     fn models_request_is_get_models() {
         let req = models_request();
-        assert_eq!((req.method, req.path.as_str()), (Method::Get, "models"));
+        assert_eq!((req.method, req.path.as_str()), (Method::Get, "/models"));
         assert_eq!(
             req.headers,
             vec![("anthropic-version".to_string(), "2023-06-01".to_string())]
         );
+    }
+
+    #[test]
+    fn every_request_path_is_origin_relative() {
+        let llm = LlmRequest {
+            system: None,
+            messages: json!([{"role":"user","content":"hi"}]),
+            schema: None,
+        };
+        let decision = json!({"questions":{}});
+        let paths = [
+            Llm::prepare(&Messages, &llm, &ctx(None)).unwrap().path,
+            Decision::prepare(&Messages, &decision, &ctx(None))
+                .unwrap()
+                .path,
+            models_request().path,
+        ];
+        for path in paths {
+            assert!(path.starts_with('/') && !path.starts_with("//"), "{path}");
+        }
     }
 }
