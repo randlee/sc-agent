@@ -8,6 +8,7 @@ use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     fmt::Display,
+    hash::{BuildHasher, RandomState},
     ops::RangeInclusive,
     path::PathBuf,
     sync::{
@@ -941,21 +942,30 @@ impl<P: ?Sized> RuntimeParts<P> {
     }
 }
 
-/// The production `next_delay` effect: backon exponential backoff.
+/// Exponential backoff, limited to the request policy's maximum send count.
 pub fn next_delay(settings: &BackoffSettings) -> Arc<dyn Fn(u32) -> Duration + Send + Sync> {
-    let mut builder = backon::ExponentialBuilder::new()
-        .with_min_delay(settings.initial)
-        .with_factor(settings.factor as f32)
-        .without_max_delay()
-        .without_max_times();
-    if settings.jitter {
-        builder = builder.with_jitter();
-    }
-    let initial = settings.initial;
+    next_delay_with_max_sends(settings, u32::MAX)
+}
+
+fn next_delay_with_max_sends(
+    settings: &BackoffSettings,
+    max_sends: u32,
+) -> Arc<dyn Fn(u32) -> Duration + Send + Sync> {
+    let max_attempt = max_sends.saturating_sub(1).max(1);
+    let settings = *settings;
+    let factor = settings.factor;
+    let random = RandomState::new();
     Arc::new(move |attempt| {
-        backon::BackoffBuilder::build(builder)
-            .nth(attempt.saturating_sub(1) as usize)
-            .unwrap_or(initial)
+        let attempt = attempt.max(1).min(max_attempt);
+        let seconds = settings.initial.as_secs_f64() * factor.powf(f64::from(attempt - 1));
+        let mut delay = Duration::try_from_secs_f64(seconds).unwrap_or(Duration::MAX);
+        if settings.jitter && !delay.is_zero() {
+            let random_fraction = (random.hash_one(attempt) >> 11) as f64 / ((1u64 << 53) as f64);
+            let jitter_seconds = delay.as_secs_f64() * random_fraction;
+            let jitter = Duration::try_from_secs_f64(jitter_seconds).unwrap_or(Duration::MAX);
+            delay = delay.saturating_add(jitter);
+        }
+        delay
     })
 }
 
@@ -1130,6 +1140,7 @@ pub fn resend(
     effects: &SendEffects,
 ) -> Result<Reply, Error> {
     let last = policy.max_sends.max(1);
+    let backoff_delay = next_delay_with_max_sends(&policy.backoff, last);
     let mut attempt = 1;
     let mut owed = false;
     // The failure of the send whose retry is pending; a failing wait or holdoff is added to it.
@@ -1180,7 +1191,7 @@ pub fn resend(
         if !retryable || attempt >= last {
             return Err(failure);
         }
-        let delay = after.unwrap_or_else(|| next_delay(&policy.backoff)(attempt));
+        let delay = after.unwrap_or_else(|| backoff_delay(attempt));
         let Some(until) = (effects.now)().checked_add(delay) else {
             return Err(contextual(
                 failure,
@@ -1775,7 +1786,7 @@ mod tests {
     }
 
     #[test]
-    fn next_delay_without_jitter_is_exponential_and_uncapped() {
+    fn next_delay_without_jitter_is_exponential() {
         let delay = next_delay(&BackoffSettings {
             initial: Duration::from_secs(2),
             factor: 2.0,
@@ -1784,6 +1795,35 @@ mod tests {
         assert_eq!(delay(1), Duration::from_secs(2));
         assert_eq!(delay(2), Duration::from_secs(4));
         assert_eq!(delay(9), Duration::from_secs(512));
+    }
+
+    #[test]
+    fn next_delay_caps_at_the_last_retry_allowed_by_policy() {
+        let delay = next_delay_with_max_sends(
+            &BackoffSettings {
+                initial: Duration::from_secs(2),
+                factor: 2.0,
+                jitter: false,
+            },
+            3,
+        );
+        assert_eq!(delay(1), Duration::from_secs(2));
+        assert_eq!(delay(2), Duration::from_secs(4));
+        assert_eq!(delay(3), Duration::from_secs(4));
+        assert_eq!(delay(u32::MAX), Duration::from_secs(4));
+    }
+
+    #[test]
+    fn next_delay_saturates_when_the_checked_duration_does_not_fit() {
+        let delay = next_delay_with_max_sends(
+            &BackoffSettings {
+                initial: Duration::from_secs(1),
+                factor: 1.0e300,
+                jitter: false,
+            },
+            5,
+        );
+        assert_eq!(delay(2), Duration::MAX);
     }
 
     #[test]

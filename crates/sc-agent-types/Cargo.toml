@@ -15,7 +15,6 @@ readme.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 thiserror = "2"
-backon = { version = "1.6", default-features = false, features = ["std"] }
 sc-sha = "=1.9.0"
 sc-agent-schema = { path = "../sc-agent-schema", version = "0.4.1" }
 
