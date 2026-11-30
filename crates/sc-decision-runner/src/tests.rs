@@ -1,0 +1,537 @@
+use super::*;
+use sc_agent_schema::{CacheKey, ResponseRow};
+use sc_agent_types::{
+    BackoffSettings, Cancel, Failure, Holdoffs, Method, Reply, Request, ResponseRules, RetryPolicy,
+    Selected, SendEffects, SessionLog, Target, Wire,
+};
+use sc_observability::{LoggerConfig, ServiceName};
+use std::{
+    sync::Mutex,
+    time::{Duration, Instant},
+};
+
+type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;
+
+#[derive(Clone, Debug)]
+struct Row {
+    session: String,
+    sha: String,
+    seq: i64,
+    n: Value,
+    model: String,
+    provider: String,
+    repo: String,
+    project: String,
+    role: String,
+    tool: String,
+    version: String,
+    answered: Option<String>,
+    usage: Option<Value>,
+}
+
+#[derive(Clone, Debug)]
+enum Event {
+    Run { id: String, mode: String },
+    Success(Box<Row>),
+    Cached { session: String, seq: i64 },
+    End(String),
+}
+
+#[derive(Default)]
+struct MemoryLog {
+    events: Mutex<Vec<Event>>,
+    /// (request sha, model, session id, stored result)
+    seeded: Mutex<Option<(String, String, String, Value)>>,
+    /// Every cache lookup key (request sha) seen.
+    keys: Mutex<Vec<String>>,
+}
+
+impl MemoryLog {
+    fn push(&self, event: Event) -> Result<(), Error> {
+        self.events
+            .lock()
+            .map(|mut events| events.push(event))
+            .map_err(|e| error("test.lock", e))
+    }
+    fn events(&self) -> Vec<Event> {
+        self.events.lock().map(|e| e.clone()).unwrap_or_default()
+    }
+    fn successes(&self) -> Vec<Event> {
+        let all = self.events();
+        all.into_iter()
+            .filter(|e| matches!(e, Event::Success(_)))
+            .collect()
+    }
+    fn ends(&self) -> Vec<String> {
+        self.events()
+            .into_iter()
+            .filter_map(|e| match e {
+                Event::End(id) => Some(id),
+                _ => None,
+            })
+            .collect()
+    }
+}
+
+impl SessionLog for MemoryLog {
+    fn record_run(&self, run: &RunRow, _: &Cancel) -> Result<(), Error> {
+        self.push(Event::Run {
+            id: run.run_id.0.clone(),
+            mode: run.mode.clone(),
+        })
+    }
+    fn record_success(&self, query: SuccessfulQuery<'_>, _: &Cancel) -> Result<(), Error> {
+        let (response, entry) = (query.response, query.entry);
+        self.push(Event::Success(Box::new(Row {
+            session: response.session_id.0.clone(),
+            sha: response.request_sha256.0.clone(),
+            seq: entry.entry_seq,
+            n: query.request.request_json["n"].clone(),
+            model: response.model_requested.clone(),
+            provider: response.provider.clone(),
+            repo: response.repo.clone(),
+            project: response.project.clone(),
+            role: response.agent_role.clone(),
+            tool: response.tool.clone(),
+            version: response.tool_version.clone(),
+            answered: response.model_answered.clone(),
+            usage: response.usage_json.clone(),
+        })))
+    }
+    fn record_cached_entry(&self, entry: &RunEntryRow, _: &Cancel) -> Result<(), Error> {
+        self.push(Event::Cached {
+            session: entry.session_id.0.clone(),
+            seq: entry.entry_seq,
+        })
+    }
+    fn lookup_cached(&self, key: CacheKey<'_>, _: &Cancel) -> Result<Option<ResponseRow>, Error> {
+        self.keys
+            .lock()
+            .map_err(|e| error("test.lock", e))?
+            .push(key.request_sha256.0.clone());
+        let seeded = self.seeded.lock().map_err(|e| error("test.lock", e))?;
+        Ok(seeded
+            .as_ref()
+            .filter(|(sha, model, _, _)| {
+                sha == &key.request_sha256.0 && model == key.model_requested
+            })
+            .map(|(sha, model, session, stored)| ResponseRow {
+                insert_seq: 1,
+                row: NewResponseRow {
+                    session_id: SessionId(session.clone()),
+                    request_sha256: RequestDigest(sha.clone()),
+                    model_requested: model.clone(),
+                    model_answered: None,
+                    provider: "p".into(),
+                    repo: "r".into(),
+                    project: "proj".into(),
+                    agent_role: "role".into(),
+                    tool: "t".into(),
+                    tool_version: "1".into(),
+                    usage_json: None,
+                    result_json: stored.clone(),
+                },
+            }))
+    }
+    fn record_run_end(&self, end: &RunEndRow, _: &Cancel) -> Result<(), Error> {
+        self.push(Event::End(end.run_id.0.clone()))
+    }
+}
+
+/// Records the system prompt of every prepare call.
+struct Fake(Arc<Mutex<Vec<Option<String>>>>);
+impl Decision for Fake {
+    fn prepare(&self, req: &Value, ctx: &PrepareContext) -> Result<Request, Error> {
+        self.0
+            .lock()
+            .map_err(|e| error("test.lock", e))?
+            .push(ctx.system.clone());
+        Ok(Request {
+            method: Method::Post,
+            path: "/decide".into(),
+            headers: vec![],
+            body: req.clone(),
+            auth: None,
+        })
+    }
+    fn decode(&self, reply: &Reply) -> Result<Decoded<Value>, Error> {
+        Ok(Decoded {
+            value: serde_json::from_str(&reply.body)
+                .map_err(|e| error("decision.response_parse", e))?,
+            model_answered: Some("m-answered".into()),
+            usage: Some(json!({"total_tokens":3})),
+        })
+    }
+}
+
+struct Fixture {
+    log: Arc<MemoryLog>,
+    cancel: Arc<Cancel>,
+    calls: Arc<AtomicUsize>,
+    systems: Arc<Mutex<Vec<Option<String>>>>,
+    run: Run,
+}
+
+fn answer() -> Value {
+    json!({"answers":{"q":{"type":"noul","noul":0.5}}})
+}
+
+fn request(n: usize) -> Value {
+    json!({"state":"evidence","n":n,"questions":{"q":{"type":"noul"}}})
+}
+
+fn failing(n: usize) -> Value {
+    json!({"state":"evidence","n":n,"fail":true,"questions":{"q":{"type":"noul"}}})
+}
+
+fn logger() -> Result<Arc<Logger>, Error> {
+    let root = std::env::temp_dir().join(format!("sc-decision-runner-{}", ulid::Ulid::new()));
+    let mut config = LoggerConfig::default_for(
+        ServiceName::new("runner-test").map_err(|e| error("test.logger", e))?,
+        root,
+    );
+    config.enable_console_sink = false;
+    Logger::new(config)
+        .map(Arc::new)
+        .map_err(|e| error("test.logger", e))
+}
+
+/// `cancel_on` cancels the run during that (1-based) send call.
+fn fixture(workers: usize, cache: bool, cancel_on: Option<usize>) -> Result<Fixture, Error> {
+    let log = Arc::new(MemoryLog::default());
+    let cancel = Arc::new(Cancel::default());
+    let calls = Arc::new(AtomicUsize::new(0));
+    let (token, counter) = (cancel.clone(), calls.clone());
+    let base = Instant::now();
+    let effects = SendEffects {
+        send: Arc::new(move |req: &Request, _: &Target, _: Duration| {
+            let call = counter.fetch_add(1, Ordering::SeqCst) + 1;
+            if cancel_on == Some(call) {
+                token.cancel();
+            }
+            if req.body.get("fail") == Some(&json!(true)) {
+                return Err(Failure::Other(error("http.auth", "denied")));
+            }
+            Ok(Reply {
+                status: 200,
+                headers: vec![],
+                body: answer().to_string(),
+            })
+        }),
+        wait: Arc::new(|_| Ok(())),
+        now: Arc::new(move || base),
+        next_delay: Arc::new(|_| Duration::ZERO),
+    };
+    let systems = Arc::new(Mutex::new(Vec::new()));
+    let shape: Box<dyn Decision> = Box::new(Fake(systems.clone()));
+    let parts = RuntimeParts {
+        selected: Selected {
+            provider: "p".into(),
+            wire: Wire::Jev,
+            target: Target::from_preflight("http://localhost".into(), || Ok(None))?,
+            model: "m".into(),
+            system: Some("selected-system".into()),
+            timeout: Duration::from_secs(5),
+            policy: RetryPolicy {
+                max_sends: 1,
+                rules: ResponseRules {
+                    auth: vec![401],
+                    quota: vec![],
+                    quota_markers: vec![],
+                    transient: vec![],
+                },
+                backoff: BackoffSettings {
+                    initial: Duration::from_millis(1),
+                    factor: 2.0,
+                    jitter: false,
+                },
+            },
+        },
+        shape,
+        effects,
+        session: log.clone(),
+        cancel: cancel.clone(),
+        identity: RunIdentity {
+            repo: "github.com/o/r".into(),
+            project: "phase-n".into(),
+            agent_role: "tester".into(),
+            tool: "decidr".into(),
+            tool_version: "1.0.0".into(),
+            mode: "decide".into(),
+        },
+        holdoffs: Arc::new(Holdoffs::default()),
+        workers,
+        cache,
+    };
+    let run = Run::new(parts, logger()?)?;
+    Ok(Fixture {
+        log,
+        cancel,
+        calls,
+        systems,
+        run,
+    })
+}
+
+fn error_id(value: &Value) -> Option<&str> {
+    value.pointer("/error/id").and_then(Value::as_str)
+}
+
+#[test]
+fn new_mints_a_ulid_and_records_the_run() -> Test {
+    let f = fixture(1, false, None)?;
+    assert_eq!(f.run.run_id().0.len(), 26);
+    assert!(
+        matches!(f.log.events().first(), Some(Event::Run { id, .. }) if id == &f.run.run_id().0)
+    );
+    Ok(())
+}
+
+#[test]
+fn zero_workers_is_an_error_value() -> Test {
+    assert!(fixture(0, false, None).is_err());
+    Ok(())
+}
+
+#[test]
+fn single_send_writes_one_row_with_the_identity() -> Test {
+    let f = fixture(1, false, None)?;
+    let value = f.run.send(&request(7))?;
+    assert_eq!(value["answers"], answer()["answers"]);
+    assert_eq!(value["attempts"], 1);
+    let rows = f.log.successes();
+    let Some(Event::Success(row)) = rows.first() else {
+        return Err("no session row".into());
+    };
+    let Row {
+        session,
+        sha,
+        seq,
+        n,
+        model,
+        provider,
+        repo,
+        project,
+        role,
+        tool,
+        version,
+        ..
+    } = &**row;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(value["session_id"], json!(session));
+    assert_eq!(sha, &request_digest(&request(7))?.0);
+    assert_eq!((*seq, n), (0, &json!(7)));
+    let identity = [model, provider, repo, project, role, tool, version];
+    let expected = [
+        "m",
+        "p",
+        "github.com/o/r",
+        "phase-n",
+        "tester",
+        "decidr",
+        "1.0.0",
+    ];
+    assert!(
+        identity
+            .iter()
+            .zip(expected)
+            .all(|(got, want)| *got == want)
+    );
+    Ok(())
+}
+
+#[test]
+fn cache_hit_serves_the_stored_result_and_sends_nothing() -> Test {
+    let f = fixture(1, true, None)?;
+    let stored = json!({"answers":{"q":{"type":"noul","noul":0.9}}});
+    *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
+        request_digest(&request(1))?.0,
+        "m".into(),
+        "01SEEDEDSESSION".into(),
+        stored.clone(),
+    ));
+    let value = f.run.send(&request(1))?;
+    assert_eq!(value["answers"], stored["answers"]);
+    assert_eq!(value["session_id"], "01SEEDEDSESSION");
+    assert_eq!(f.calls.load(Ordering::SeqCst), 0);
+    assert!(f.log.successes().is_empty());
+    assert!(
+        matches!(f.log.events().last(), Some(Event::Cached { session, seq: 0 }) if session == "01SEEDEDSESSION")
+    );
+    // A different request misses and is sent.
+    f.run.send(&request(2))?;
+    assert_eq!(f.calls.load(Ordering::SeqCst), 1);
+    Ok(())
+}
+
+#[test]
+fn cache_key_and_message_key_are_the_request_digest() -> Test {
+    let f = fixture(1, true, None)?;
+    f.run.send(&request(5))?;
+    let expected = request_digest(&request(5))?.0;
+    assert_eq!(
+        *f.log.keys.lock().map_err(|e| error("test.lock", e))?,
+        vec![expected.clone()]
+    );
+    let rows = f.log.successes();
+    let Some(Event::Success(row)) = rows.first() else {
+        return Err("no session row".into());
+    };
+    assert_eq!(row.sha, expected);
+    Ok(())
+}
+
+#[test]
+fn mode_and_system_flow_through() -> Test {
+    let f = fixture(1, false, None)?;
+    f.run.send(&request(0))?;
+    assert!(matches!(f.log.events().first(), Some(Event::Run { mode, .. }) if mode == "decide"));
+    let systems = f.systems.lock().map_err(|e| error("test.lock", e))?;
+    assert_eq!(*systems, [Some("selected-system".to_owned())]);
+    Ok(())
+}
+
+#[test]
+fn model_answered_and_usage_are_recorded() -> Test {
+    let f = fixture(1, false, None)?;
+    f.run.send(&request(0))?;
+    let rows = f.log.successes();
+    let Some(Event::Success(row)) = rows.first() else {
+        return Err("no session row".into());
+    };
+    assert_eq!(row.answered.as_deref(), Some("m-answered"));
+    assert_eq!(row.usage, Some(json!({"total_tokens":3})));
+    Ok(())
+}
+
+#[test]
+fn cache_is_not_consulted_when_off() -> Test {
+    let f = fixture(1, false, None)?;
+    *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
+        request_digest(&request(1))?.0,
+        "m".into(),
+        "01SEEDEDSESSION".into(),
+        answer(),
+    ));
+    f.run.send(&request(1))?;
+    assert_eq!(f.calls.load(Ordering::SeqCst), 1);
+    assert_eq!(f.log.successes().len(), 1);
+    Ok(())
+}
+
+#[test]
+fn failed_send_writes_no_row_and_names_its_session() -> Test {
+    let f = fixture(1, false, None)?;
+    let Err(Error::Failure { id, session_id, .. }) = f.run.send(&failing(0)) else {
+        return Err("send should have failed".into());
+    };
+    assert_eq!(id, "http.auth");
+    assert_eq!(session_id.map(|s| s.len()), Some(26));
+    assert!(f.log.successes().is_empty());
+    Ok(())
+}
+
+#[test]
+fn invalid_identity_is_refused_before_any_send() -> Test {
+    let mut f = fixture(1, false, None)?;
+    f.run.parts.identity.project = "Phase B".into();
+    assert!(f.run.send(&request(0)).is_err());
+    assert_eq!(f.calls.load(Ordering::SeqCst), 0);
+    assert!(f.log.successes().is_empty());
+    Ok(())
+}
+
+#[test]
+fn batch_results_carry_positions_and_entries_follow_submission_order() -> Test {
+    let f = fixture(3, false, None)?;
+    let requests = (0..8).map(request).collect::<Vec<_>>();
+    let seen = Mutex::new(Vec::new());
+    let report = f.run.send_batch(&requests, &|index, value| {
+        if let Ok(mut seen) = seen.lock() {
+            seen.push((index, value["ok"].clone()));
+        }
+    })?;
+    let lines = report.as_array().ok_or("batch is not an array")?;
+    assert_eq!(lines.len(), 8);
+    for (position, line) in lines.iter().enumerate() {
+        assert_eq!(line["index"], position);
+        assert_eq!(line["result"]["ok"], true);
+    }
+    assert_eq!(seen.lock().map_err(|e| error("test.lock", e))?.len(), 8);
+    let rows = f.log.successes();
+    assert_eq!(rows.len(), 8);
+    for row in rows {
+        let Event::Success(row) = row else {
+            continue;
+        };
+        let Row {
+            seq, n, session, ..
+        } = *row;
+        assert_eq!(json!(seq), n);
+        let line = lines.get(usize::try_from(seq)?).ok_or("missing line")?;
+        assert_eq!(line["result"]["value"]["session_id"], json!(session));
+    }
+    Ok(())
+}
+
+#[test]
+fn one_failed_request_does_not_stop_the_others() -> Test {
+    let f = fixture(2, false, None)?;
+    let requests = vec![request(0), failing(1), request(2)];
+    let report = f.run.send_batch(&requests, &|_, _| {})?;
+    let lines = report.as_array().ok_or("batch is not an array")?;
+    let flags = lines
+        .iter()
+        .map(|line| line["result"]["ok"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(flags, vec![json!(true), json!(false), json!(true)]);
+    assert_eq!(f.log.successes().len(), 2);
+    Ok(())
+}
+
+#[test]
+fn cancellation_stops_every_unfinished_request() -> Test {
+    let f = fixture(1, false, Some(2))?;
+    let requests = (0..4).map(request).collect::<Vec<_>>();
+    let report = f.run.send_batch(&requests, &|_, _| {})?;
+    let lines = report.as_array().ok_or("batch is not an array")?;
+    let ids = lines
+        .iter()
+        .map(|line| error_id(&line["result"]))
+        .collect::<Vec<_>>();
+    assert_eq!(
+        ids,
+        vec![
+            None,
+            Some("decision.cancelled"),
+            Some("decision.cancelled"),
+            Some("decision.cancelled")
+        ]
+    );
+    assert_eq!(f.calls.load(Ordering::SeqCst), 2);
+    assert_eq!(f.log.successes().len(), 1);
+    assert!(f.cancel.is_cancelled());
+    Ok(())
+}
+
+#[test]
+fn run_end_is_written_only_when_all_work_succeeded() -> Test {
+    let ok = fixture(2, false, None)?;
+    ok.run.send(&request(0))?;
+    ok.run.send_batch(&[request(1), request(2)], &|_, _| {})?;
+    ok.run.close()?;
+    assert_eq!(ok.log.ends(), vec![ok.run.run_id().0.clone()]);
+    ok.run.close()?;
+    assert_eq!(ok.log.ends().len(), 1);
+
+    let bad = fixture(2, false, None)?;
+    bad.run.send(&request(0))?;
+    assert!(bad.run.send(&failing(1)).is_err());
+    bad.run.close()?;
+    assert!(bad.log.ends().is_empty());
+
+    let empty = fixture(1, false, None)?;
+    empty.run.close()?;
+    assert_eq!(empty.log.ends().len(), 1);
+    Ok(())
+}

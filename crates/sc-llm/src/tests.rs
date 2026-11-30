@@ -1,0 +1,307 @@
+use super::*;
+use sc_agent_types::{
+    BackoffSettings, Cancel, Decoded, Failure, Holdoffs, Method, ReadRows, Reply, Request,
+    ResponseRules, RetryPolicy, RunIdentity, Selected, SendEffects, SessionLog, Target, Wire,
+};
+use sc_observability::{LoggerConfig, ServiceName};
+use std::{
+    fmt::Debug,
+    sync::{Mutex, MutexGuard},
+    time::{Duration, Instant},
+};
+
+type Extra = (Option<String>, Option<Value>, String);
+type Check = Result<(), String>;
+
+fn s(e: impl Debug) -> String {
+    format!("{e:?}")
+}
+
+fn lock<T>(m: &Mutex<T>) -> Result<MutexGuard<'_, T>, String> {
+    m.lock().map_err(s)
+}
+
+struct Shape;
+impl Llm for Shape {
+    fn prepare(&self, req: &LlmRequest, _: &PrepareContext) -> Result<Request, Error> {
+        Ok(Request {
+            method: Method::Post,
+            path: "/chat".into(),
+            headers: vec![],
+            body: json!({"messages": req.messages}),
+            auth: None,
+        })
+    }
+    fn decode(&self, reply: &Reply) -> Result<Decoded<Value>, Error> {
+        Ok(Decoded {
+            value: serde_json::from_str(&reply.body)
+                .map_err(|e| error("decision.response_parse", e))?,
+            model_answered: Some("m-answered".into()),
+            usage: Some(json!({"tokens": 3})),
+        })
+    }
+}
+
+#[derive(Default)]
+struct Recorder {
+    runs: Mutex<Vec<String>>,
+    successes: Mutex<Vec<(Value, String, String, i64)>>,
+    extras: Mutex<Vec<Extra>>,
+    ends: Mutex<usize>,
+}
+impl SessionLog for Recorder {
+    fn record_run(&self, run: &RunRow, _: &Cancel) -> Result<(), Error> {
+        lock(&self.runs)
+            .map_err(|e| error("test", e))?
+            .push(run.run_id.0.clone());
+        Ok(())
+    }
+    fn record_success(&self, query: SuccessfulQuery<'_>, _: &Cancel) -> Result<(), Error> {
+        lock(&self.extras).map_err(|e| error("test", e))?.push((
+            query.response.model_answered.clone(),
+            query.response.usage_json.clone(),
+            query.request.request_sha256.0.clone(),
+        ));
+        lock(&self.successes).map_err(|e| error("test", e))?.push((
+            query.request.request_json.clone(),
+            query.request.request_sha256.0.clone(),
+            query.response.session_id.0.clone(),
+            query.entry.entry_seq,
+        ));
+        Ok(())
+    }
+    fn record_cached_entry(&self, _: &RunEntryRow, _: &Cancel) -> Result<(), Error> {
+        Ok(())
+    }
+    fn lookup_cached(
+        &self,
+        _: sc_agent_schema::CacheKey<'_>,
+        _: &Cancel,
+    ) -> Result<Option<sc_agent_schema::ResponseRow>, Error> {
+        Ok(None)
+    }
+    fn record_run_end(&self, _: &RunEndRow, _: &Cancel) -> Result<(), Error> {
+        *lock(&self.ends).map_err(|e| error("test", e))? += 1;
+        Ok(())
+    }
+}
+
+struct Reader {
+    rows: Vec<Vec<Value>>,
+    seen: Mutex<Vec<(String, Vec<Value>)>>,
+}
+impl SessionLogReader for Reader {
+    fn query(&self, query: &ReadQuery, _: &Cancel) -> Result<ReadRows, Error> {
+        lock(&self.seen)
+            .map_err(|e| error("test", e))?
+            .push((query.sql.clone(), query.params.clone()));
+        Ok(ReadRows {
+            columns: [
+                "insert_seq",
+                "session_id",
+                "request_sha256",
+                "model_requested",
+                "model_answered",
+                "provider",
+                "repo",
+                "project",
+                "agent_role",
+                "tool",
+                "tool_version",
+                "usage_json",
+                "result_json",
+                "request_json",
+            ]
+            .map(String::from)
+            .to_vec(),
+            rows: self.rows.clone(),
+        })
+    }
+}
+
+struct Fixture {
+    run: LlmRun,
+    log: Arc<Recorder>,
+    bodies: Arc<Mutex<Vec<Value>>>,
+}
+
+fn fixture(fail: bool, reader: Option<Arc<dyn SessionLogReader>>) -> Result<Fixture, String> {
+    let log = Arc::new(Recorder::default());
+    let bodies = Arc::new(Mutex::new(vec![]));
+    let seen = bodies.clone();
+    let send = move |request: &Request, _: &Target, _: Duration| {
+        seen.lock()
+            .map_err(|e| Failure::Other(error("test", e)))?
+            .push(request.body.clone());
+        match fail {
+            true => Err(Failure::Other(error("http.network", "refused"))),
+            false => Ok(Reply {
+                status: 200,
+                headers: vec![],
+                body: json!("hello").to_string(),
+            }),
+        }
+    };
+    let parts = RuntimeParts::<dyn Llm> {
+        selected: Selected {
+            provider: "test".into(),
+            wire: Wire::Chat,
+            system: Some("selected-sys".into()),
+            target: Target::from_preflight("http://localhost/v1".into(), || Ok(None)).map_err(s)?,
+            model: "m".into(),
+            timeout: Duration::from_secs(1),
+            policy: RetryPolicy {
+                max_sends: 1,
+                rules: ResponseRules {
+                    auth: vec![],
+                    quota: vec![],
+                    quota_markers: vec![],
+                    transient: vec![],
+                },
+                backoff: BackoffSettings {
+                    initial: Duration::ZERO,
+                    factor: 1.0,
+                    jitter: false,
+                },
+            },
+        },
+        shape: Box::new(Shape),
+        effects: SendEffects {
+            send: Arc::new(send),
+            wait: Arc::new(|_| Ok(())),
+            now: Arc::new(Instant::now),
+            next_delay: Arc::new(|_| Duration::ZERO),
+        },
+        session: log.clone(),
+        cancel: Arc::new(Cancel::default()),
+        identity: RunIdentity {
+            repo: "r".into(),
+            project: "p".into(),
+            agent_role: "a".into(),
+            tool: "t".into(),
+            tool_version: "1".into(),
+            mode: "llm".into(),
+        },
+        holdoffs: Arc::new(Holdoffs::default()),
+        workers: 1,
+        cache: false,
+    };
+    let root = std::env::temp_dir().join(format!("sc-llm-{}", ulid::Ulid::new()));
+    let mut config = LoggerConfig::default_for(ServiceName::new("sc-llm-test").map_err(s)?, root);
+    config.enable_console_sink = false;
+    let logger = Arc::new(Logger::new(config).map_err(s)?);
+    let run = LlmRun::new(parts, logger, reader).map_err(s)?;
+    Ok(Fixture { run, log, bodies })
+}
+
+fn request() -> LlmRequest {
+    LlmRequest {
+        system: Some("sys".into()),
+        messages: json!([{"role": "user", "content": "hi"}]),
+        schema: None,
+    }
+}
+
+#[test]
+fn call_success_records_one_row() -> Check {
+    let f = fixture(false, None)?;
+    assert_eq!(f.run.call(&request()).map_err(s)?, json!("hello"));
+    let rows = lock(&f.log.successes)?;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].3, 1);
+    let extras = lock(&f.log.extras)?;
+    assert_eq!(extras[0].0.as_deref(), Some("m-answered"));
+    assert_eq!(extras[0].1, Some(json!({"tokens": 3})));
+    assert_eq!(rows[0].0, serde_json::to_value(request()).map_err(s)?);
+    assert_eq!(request_digest(&rows[0].0).map_err(s)?.0, extras[0].2);
+    assert_eq!(rows[0].0["messages"], request().messages);
+    assert_eq!(lock(&f.log.runs)?.as_slice(), [f.run.run_id().0.clone()]);
+    Ok(())
+}
+
+#[test]
+fn call_failure_records_no_row() -> Check {
+    let f = fixture(true, None)?;
+    assert!(f.run.call(&request()).is_err());
+    assert!(lock(&f.log.successes)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn close_records_run_end() -> Check {
+    let f = fixture(false, None)?;
+    f.run.close().map_err(s)?;
+    assert_eq!(*lock(&f.log.ends)?, 1);
+    Ok(())
+}
+
+#[test]
+fn resume_without_reader_is_typed_error() -> Check {
+    let f = fixture(false, None)?;
+    let Err(Error::Failure { id, .. }) = f.run.resume(&SessionId("x".into()), "more") else {
+        return Err("expected failure".into());
+    };
+    assert_eq!(id, RESUME_UNAVAILABLE_ID);
+    assert!(lock(&f.bodies)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn resume_unknown_session_errors_before_send() -> Check {
+    let reader = Arc::new(Reader {
+        rows: vec![],
+        seen: Mutex::new(vec![]),
+    });
+    let f = fixture(false, Some(reader.clone()))?;
+    let Err(Error::Failure { id, .. }) = f.run.resume(&SessionId("x".into()), "more") else {
+        return Err("expected failure".into());
+    };
+    assert_eq!(id, SESSION_UNKNOWN_ID);
+    assert!(lock(&f.bodies)?.is_empty());
+    assert!(lock(&f.log.successes)?.is_empty());
+    assert_eq!(
+        lock(&reader.seen)?[0],
+        (SESSION_BY_ID_SQL.to_string(), vec![json!("x")])
+    );
+    Ok(())
+}
+
+#[test]
+fn resume_builds_conversation_from_stored_row() -> Check {
+    let stored =
+        json!({"system": "sys", "messages": [{"role": "user", "content": "hi"}], "schema": null});
+    let reader = Arc::new(Reader {
+        rows: vec![vec![
+            json!(1),
+            json!("x"),
+            json!("sha"),
+            json!("m"),
+            json!(null),
+            json!("test"),
+            json!("r"),
+            json!("p"),
+            json!("a"),
+            json!("t"),
+            json!("1"),
+            json!(null),
+            json!("\"earlier answer\""),
+            json!(stored.to_string()),
+        ]],
+        seen: Mutex::new(vec![]),
+    });
+    let f = fixture(false, Some(reader))?;
+    f.run.resume(&SessionId("x".into()), "more").map_err(s)?;
+    assert_eq!(
+        lock(&f.bodies)?[0]["messages"],
+        json!([
+            {"role": "user", "content": "hi"},
+            {"role": "assistant", "content": "earlier answer"},
+            {"role": "user", "content": "more"}
+        ])
+    );
+    let rows = lock(&f.log.successes)?;
+    assert_eq!(rows.len(), 1);
+    assert_eq!(rows[0].0["system"], "sys");
+    assert_ne!(rows[0].2, "x");
+    Ok(())
+}
