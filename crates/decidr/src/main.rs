@@ -77,6 +77,7 @@ fn parts(
         repository,
         tool_version: env!("CARGO_PKG_VERSION").into(),
         mode: "send".into(),
+        environment: std::env::vars_os().collect(),
         cache: None,
     })?;
     let effects = SendEffects::standard(sc_agent_http::sender(cancel), cancel.clone());
