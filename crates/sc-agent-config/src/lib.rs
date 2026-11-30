@@ -1,7 +1,8 @@
 mod constants;
 
 use constants::{
-    DEFAULT_MAX_SENDS, OPEN_PROVIDERS, default_backoff, default_rules, seed_models, seed_providers,
+    AUTH_STATUSES, DEFAULT_BACKOFF, DEFAULT_MAX_SENDS, DEFAULT_REQUEST_TIMEOUT_SECS,
+    OPEN_PROVIDERS, QUOTA_MARKERS, QUOTA_STATUSES, SEED_MODELS, SEED_PROVIDERS, TRANSIENT_STATUSES,
 };
 use sc_agent_types::{
     BackoffSettings, Error, Repository, ResponseRules, RetryPolicy, Selected, Target, Wire,
@@ -20,6 +21,54 @@ use std::{
     sync::mpsc::RecvTimeoutError,
     time::Duration,
 };
+
+fn seed_providers() -> Vec<ProviderEntry> {
+    SEED_PROVIDERS
+        .iter()
+        .map(|(name, base_url, wire, key)| ProviderEntry {
+            name: (*name).to_owned(),
+            base_url: (*base_url).to_owned(),
+            wire: *wire,
+            key: (!key.is_empty()).then(|| (*key).to_owned()),
+            timeout_secs: DEFAULT_REQUEST_TIMEOUT_SECS,
+            retry: no_retry(),
+        })
+        .collect()
+}
+
+/// Seed model rows as (short name, row), in provider table order.
+fn seed_models() -> Vec<(String, ModelEntry)> {
+    SEED_MODELS
+        .iter()
+        .map(|(provider, short, id, released)| {
+            (
+                (*short).to_owned(),
+                ModelEntry {
+                    provider: (*provider).to_owned(),
+                    id: (*id).to_owned(),
+                    released: Some((*released).to_owned()),
+                    timeout_secs: None,
+                    retry: None,
+                },
+            )
+        })
+        .collect()
+}
+
+fn default_backoff() -> BackoffSettings {
+    DEFAULT_BACKOFF
+}
+fn default_rules() -> ResponseRules {
+    ResponseRules {
+        auth: AUTH_STATUSES.to_vec(),
+        quota: QUOTA_STATUSES.to_vec(),
+        quota_markers: QUOTA_MARKERS.iter().map(|m| (*m).to_owned()).collect(),
+        transient: TRANSIENT_STATUSES
+            .iter()
+            .map(|(status, kind)| (*status..=*status, *kind))
+            .collect(),
+    }
+}
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Runner {
@@ -1387,6 +1436,26 @@ mod selection_tests {
     fn failure_id(failure: &Error) -> &'static str {
         let Error::Failure { id, .. } = failure;
         id
+    }
+
+    #[test]
+    fn default_transient_statuses_retry_busy_but_not_500() {
+        let rules = default_rules();
+        for status in [429, 502, 503, 504, 529] {
+            assert!(
+                rules
+                    .transient
+                    .iter()
+                    .any(|(range, _)| range.contains(&status)),
+                "{status}"
+            );
+        }
+        assert!(
+            !rules
+                .transient
+                .iter()
+                .any(|(range, _)| range.contains(&500))
+        );
     }
     fn row(provider: &str, id: &str, released: &str) -> ModelEntry {
         ModelEntry {
