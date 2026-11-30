@@ -9,8 +9,8 @@ use sc_agent_schema::{
     SessionId,
 };
 use sc_agent_types::{
-    Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RuntimeParts, SessionLogReader,
-    contextual, error, request_digest, session_record,
+    Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RunIdentity, RuntimeParts,
+    SessionLogReader, contextual, error, request_digest, session_record, slug,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -27,6 +27,20 @@ pub struct LlmRun {
     entries: AtomicI64,
     failed: AtomicBool,
     ended: AtomicBool,
+}
+
+fn valid_identity(identity: &RunIdentity) -> Result<(), Error> {
+    slug(&identity.agent_role)?;
+    for (name, value) in [
+        ("repo", &identity.repo),
+        ("tool", &identity.tool),
+        ("tool_version", &identity.tool_version),
+    ] {
+        if value.is_empty() {
+            return Err(error("config.identity", format!("{name} is required")));
+        }
+    }
+    Ok(())
 }
 
 impl LlmRun {
@@ -81,7 +95,9 @@ impl LlmRun {
     fn exchange(&self, req: &LlmRequest) -> Result<Value, Error> {
         let parts = &self.parts;
         parts.cancel.check()?;
+        valid_identity(&parts.identity)?;
         let resolved = parts.resolved()?;
+        slug(&resolved.project)?;
         let context = PrepareContext {
             model: resolved.selected.model.clone(),
             system: req

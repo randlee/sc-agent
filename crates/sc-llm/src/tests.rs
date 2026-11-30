@@ -511,3 +511,144 @@ fn a_run_that_never_calls_closes_with_one_run_end_even_if_the_resolver_would_fai
     assert_eq!(*lock(&f.log.ends)?, 1);
     Ok(())
 }
+
+#[test]
+fn invalid_identity_is_refused_before_send_or_session_row() -> Check {
+    for (field, value, id, message) in [
+        (
+            "agent_role",
+            "",
+            "log.invalid_slug",
+            "project and agent_role must be lowercase slugs",
+        ),
+        (
+            "agent_role",
+            "Phase B",
+            "log.invalid_slug",
+            "project and agent_role must be lowercase slugs",
+        ),
+        (
+            "agent_role",
+            ".",
+            "log.invalid_slug",
+            "project and agent_role must be lowercase slugs",
+        ),
+        (
+            "agent_role",
+            "..",
+            "log.invalid_slug",
+            "project and agent_role must be lowercase slugs",
+        ),
+        (
+            "agent_role",
+            "café",
+            "log.invalid_slug",
+            "project and agent_role must be lowercase slugs",
+        ),
+        (
+            "agent_role",
+            "a/b",
+            "log.invalid_slug",
+            "project and agent_role must be lowercase slugs",
+        ),
+        ("repo", "", "config.identity", "repo is required"),
+        ("tool", "", "config.identity", "tool is required"),
+        (
+            "tool_version",
+            "",
+            "config.identity",
+            "tool_version is required",
+        ),
+    ] {
+        let mut f = fixture(false, None)?;
+        let identity = &mut f.run.parts.identity;
+        match field {
+            "agent_role" => identity.agent_role = value.into(),
+            "repo" => identity.repo = value.into(),
+            "tool" => identity.tool = value.into(),
+            "tool_version" => identity.tool_version = value.into(),
+            _ => return Err(format!("unknown identity field {field}")),
+        }
+        let Err(failure) = f.run.call(&request()) else {
+            return Err(format!("expected refusal for {field}={value:?}"));
+        };
+        assert_eq!(
+            serde_json::to_value(failure).map_err(s)?,
+            serde_json::to_value(error(id, message)).map_err(s)?,
+            "{field}={value:?}"
+        );
+        assert!(lock(&f.bodies)?.is_empty());
+        assert!(lock(&f.log.successes)?.is_empty());
+        f.run.close().map_err(s)?;
+        assert_eq!(*lock(&f.log.ends)?, 0);
+        let found = errors(&f.root)?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["fields"]["id"], id);
+        assert_eq!(found[0]["fields"]["message"], message);
+    }
+    Ok(())
+}
+
+#[test]
+fn invalid_project_is_refused_before_send_or_session_row() -> Check {
+    for project in ["", "Phase B", ".", "..", "café", "a/b"] {
+        let mut f = fixture(false, None)?;
+        let resolve = f.run.parts.resolve.clone();
+        f.run.parts.resolve = Arc::new(move || {
+            let mut resolved = resolve()?;
+            resolved.project = project.into();
+            Ok(resolved)
+        });
+        let Err(failure) = f.run.call(&request()) else {
+            return Err(format!("expected refusal for project={project:?}"));
+        };
+        assert_eq!(
+            serde_json::to_value(failure).map_err(s)?,
+            serde_json::to_value(error(
+                "log.invalid_slug",
+                "project and agent_role must be lowercase slugs"
+            ))
+            .map_err(s)?
+        );
+        assert!(lock(&f.bodies)?.is_empty());
+        assert!(lock(&f.log.successes)?.is_empty());
+        f.run.close().map_err(s)?;
+        assert_eq!(*lock(&f.log.ends)?, 0);
+        let found = errors(&f.root)?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["fields"]["id"], "log.invalid_slug");
+    }
+    Ok(())
+}
+
+#[test]
+fn invalid_identity_is_refused_before_resolution() -> Check {
+    let mut f = fixture_resolving(false, None, Some("secrets.key_missing"))?;
+    f.run.parts.identity.repo.clear();
+    let Err(failure) = f.run.call(&request()) else {
+        return Err("expected identity refusal".into());
+    };
+    assert_eq!(
+        serde_json::to_value(failure).map_err(s)?,
+        serde_json::to_value(error("config.identity", "repo is required")).map_err(s)?
+    );
+    assert!(lock(&f.bodies)?.is_empty());
+    assert!(lock(&f.log.successes)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn valid_identity_accepts_all_slug_characters() -> Check {
+    let mut f = fixture(false, None)?;
+    f.run.parts.identity.agent_role = "agent-role_1.2".into();
+    let resolve = f.run.parts.resolve.clone();
+    f.run.parts.resolve = Arc::new(move || {
+        let mut resolved = resolve()?;
+        resolved.project = "phase-1_2.3".into();
+        Ok(resolved)
+    });
+    assert_eq!(f.run.call(&request()).map_err(s)?, json!("hello"));
+    assert_eq!(lock(&f.bodies)?.len(), 1);
+    assert_eq!(lock(&f.log.successes)?.len(), 1);
+    Ok(())
+}
