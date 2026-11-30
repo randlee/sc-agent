@@ -1,5 +1,5 @@
 from ._native import (
-    Envelope as Envelope, Request as Request, Logger as Logger, Run as Run,
+    Logger as Logger, Run as Run,
     TYPESAFE as TYPESAFE, digest as digest, flush as flush, logger as logger,
     log as log, models as models, provider_keys as provider_keys,
     Database as Database, Reader as Reader, MessageRow as MessageRow, ResponseRow as ResponseRow,

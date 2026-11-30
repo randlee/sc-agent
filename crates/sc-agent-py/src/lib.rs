@@ -6,12 +6,14 @@ use pyo3::{
     prelude::*,
     types::{PyCFunction, PyDict, PyTuple},
 };
-use sc_agent_config::{KeyringError, ModelEntry, Options, ProviderEntry, RunArgs};
+use sc_agent_config::{
+    CheckOrder, DoctorInput, KeyringError, ResolveInput, RunArgs, RunResolution,
+};
 use sc_agent_schema as schema;
 use sc_agent_sqlite::{Context, Db, RegisterSchema, Statement, UpgradeStep};
 use sc_agent_types::{
-    Cancel, Error, Failure, ReadQuery, ReadRows, RunIdentity, RuntimeParts, SendContext,
-    SendEffects, SessionLogReader, Wire, error,
+    Cancel, Error, Failure, ReadQuery, ReadRows, RuntimeParts, SendEffects, SessionLogReader, Wire,
+    error,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -375,56 +377,32 @@ fn compose(
     stamp: Stamp,
 ) -> Result<Live, Error> {
     let repository = sc_agent_log::repository()?;
-    let loaded = sc_agent_config::load(
-        &args.tool,
-        args.config_dir.as_deref(),
-        args.project.as_deref(),
-        &repository,
-    )?;
-    let mut settings = loaded.configuration.config;
-    if let Some(count) = args.workers
-        && let Some(value) = settings.values.get_mut("workers")
-    {
-        *value = json!(sc_agent_config::workers(count)?);
-    }
-    let options = Options {
-        environment: loaded.environment,
-        model: args.model.unwrap_or(settings.get("model")?),
-        agent_role: args.agent_role,
-        timeout: args
-            .timeout_secs
-            .map(Duration::try_from_secs_f64)
-            .transpose()
-            .map_err(|e| error("decidr.invalid_request_timeout", e))?,
-        cache: settings.get("cache")?,
-        settings,
-        base_url: args.base_url,
-        root: repository.root.clone(),
-        log_root: sc_agent_config::log_root(&args.tool)?,
-        repo: repository.identity.clone(),
-    };
-    let selected = sc_agent_config::select(&options, keyring)?;
-    let project = options.settings.project_required()?.to_owned();
+    let tool = args.tool.clone();
+    let RunResolution {
+        selected,
+        identity,
+        workers,
+        cache,
+    } = sc_agent_config::resolve_run(ResolveInput {
+        args,
+        repository: &repository,
+        keyring,
+        tool_version: stamp
+            .tool_version
+            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned()),
+        mode: stamp.mode.unwrap_or_else(|| RUN_MODE.to_owned()),
+        cache: stamp.cache,
+        check_order: CheckOrder::AfterSelect,
+    })?;
     let provider = selected.provider.clone();
     let shape = match &selected.wire {
         Wire::Jev => sc_decision_systemone::decision(),
         Wire::Chat => sc_openai::decision(),
         Wire::Messages => sc_anthropic::decision(),
     };
-    let sending = cancel.clone();
     let waiting = cancel.clone();
     let mut effects = SendEffects::standard(
-        Arc::new(move |request, target, timeout| {
-            let cancelled = || sending.is_cancelled();
-            sc_agent_http::send_once(
-                request,
-                target,
-                &SendContext {
-                    cancelled: &cancelled,
-                    timeout,
-                },
-            )
-        }),
+        sc_agent_http::sender(&cancel),
         cancel.clone(),
         &selected.policy.backoff,
     );
@@ -440,16 +418,6 @@ fn compose(
         });
     }
     let session = sc_agent_sqlite::session_log(&repository.root.join(schema::SESSION_DB_PATH))?;
-    let identity = RunIdentity {
-        repo: repository.identity,
-        project,
-        agent_role: options.agent_role.clone(),
-        tool: args.tool.clone(),
-        tool_version: stamp
-            .tool_version
-            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned()),
-        mode: stamp.mode.unwrap_or_else(|| RUN_MODE.to_owned()),
-    };
     let parts = RuntimeParts {
         selected,
         shape,
@@ -458,13 +426,14 @@ fn compose(
         cancel: cancel.clone(),
         identity,
         holdoffs: Arc::default(),
-        workers: sc_agent_config::workers(options.settings.get::<usize>("workers")?)?,
-        cache: stamp.cache.unwrap_or(options.cache),
+        workers,
+        cache,
+        new_id: Arc::new(|| ulid::Ulid::new().to_string()),
     };
     let owned = injected.is_none();
     let logger = match injected {
         Some(logger) => logger,
-        None => Arc::new(default_logger(&args.tool)?),
+        None => Arc::new(default_logger(&tool)?),
     };
     match sc_decision_runner::Run::new(parts, logger.clone()) {
         Ok(run) => Ok(Live {
@@ -537,6 +506,7 @@ impl PyRun {
             Ok(tool) => tool,
             Err(e) => return Self(Err(rejected(None, e))),
         };
+        let py = extra.py();
         let created = (|| {
             bind(extra, rest, &[], &[])?;
             let args = RunArgs {
@@ -567,7 +537,9 @@ impl PyRun {
                     .map_err(|e| KeyringError::Read(e.to_string())),
                 None => sc_agent_config::os_keyring(name),
             };
-            compose(args, logger, sleep, &keyring, cancel, stamp)
+            // Repository subprocesses, the keychain read and the sqlite open touch no Python object;
+            // the callbacks re-attach themselves.
+            py.detach(move || compose(args, logger, sleep, &keyring, cancel, stamp))
         })();
         Self(created.map_err(|e| rejected(Some(&tool), e)))
     }
@@ -582,16 +554,18 @@ impl PyRun {
         _traceback: &Bound<'_, PyAny>,
     ) -> bool {
         if let Ok(live) = &self.0 {
-            let stopped = if live.owned {
-                live.logger.shutdown()
-            } else {
-                Ok(())
-            };
-            let result = sc_agent_types::after_failure(
-                sc_agent_types::result(live.run.close().map(|()| Value::Null)),
-                stopped,
-                "log.shutdown",
-            );
+            let result = py.detach(|| {
+                let stopped = if live.owned {
+                    live.logger.shutdown()
+                } else {
+                    Ok(())
+                };
+                sc_agent_types::after_failure(
+                    sc_agent_types::result(live.run.close().map(|()| Value::Null)),
+                    stopped,
+                    "log.shutdown",
+                )
+            });
             if result.get("ok").and_then(Value::as_bool) == Some(false) {
                 let message = result.to_string();
                 let envelope = raw(py, result);
@@ -697,7 +671,7 @@ fn catalog() -> Result<Value, Error> {
 }
 #[pyfunction]
 fn provider_keys(py: Python<'_>) -> Py<PyAny> {
-    let keys = catalog().map(|rows| {
+    let keys = py.detach(catalog).map(|rows| {
         let keys = rows.as_array().into_iter().flatten();
         json!(
             keys.filter_map(|row| row.get("key").and_then(Value::as_str))
@@ -709,70 +683,38 @@ fn provider_keys(py: Python<'_>) -> Py<PyAny> {
 }
 #[pyfunction]
 fn models(py: Python<'_>) -> Py<PyAny> {
-    raw(py, sc_agent_types::result(catalog()))
+    raw(py, sc_agent_types::result(py.detach(catalog)))
 }
 /// `decidr doctor`: the configuration report plus REQ-SAG-0503's missing-model warnings. The
-/// root fetches each detected provider's model list through the one sender.
+/// root supplies only the probe: one models request through the one sender.
 fn doctor_value(
     tool: &str,
     config_dir: Option<&Path>,
     project: Option<&str>,
-    cancel: &Cancel,
+    cancel: &Arc<Cancel>,
 ) -> Result<Value, Error> {
     let repository = sc_agent_log::repository()?;
-    let mut report = sc_agent_config::doctor(tool, config_dir, project, &repository)?;
-    let loaded = sc_agent_config::load(tool, config_dir, project, &repository)?;
-    let providers = loaded
-        .configuration
-        .config
-        .get::<BTreeMap<String, ProviderEntry>>("providers")?;
-    let models = loaded
-        .configuration
-        .config
-        .get::<BTreeMap<String, ModelEntry>>("models")?
-        .into_values()
-        .collect::<Vec<_>>();
-    let providers = providers
-        .into_iter()
-        .map(|(name, entry)| ProviderEntry { name, ..entry })
-        .collect::<Vec<_>>();
-    let keyring = sc_agent_config::os_keyring;
-    let root = &repository.root;
-    let fetch = |provider: &ProviderEntry| {
-        let request = match &provider.wire {
-            Wire::Jev => sc_decision_systemone::models_request(),
-            Wire::Chat => sc_openai::models_request(),
-            Wire::Messages => sc_anthropic::models_request(),
-        };
-        let variable = provider.key.as_deref();
-        let target = sc_agent_types::Target::from_preflight(provider.base_url.clone(), || {
-            variable
-                .map(|variable| sc_agent_config::key(variable, &loaded.environment, root, &keyring))
-                .transpose()
-        })?;
-        let timeout = Duration::try_from_secs_f64(provider.timeout_secs)
-            .map_err(|e| error("decidr.invalid_request_timeout", e))?;
-        let cancelled = || cancel.is_cancelled();
-        let reply = sc_agent_http::send_once(
-            &request,
-            &target,
-            &SendContext {
-                cancelled: &cancelled,
-                timeout,
-            },
-        )
-        .map_err(|f| match f {
-            Failure::Timeout(e) | Failure::Other(e) => e,
-        })?;
-        sc_agent_types::model_ids(&reply)
-    };
-    let (warnings, unchecked) = sc_agent_config::doctor_warnings(&providers, &models, &fetch)?;
-    let fields = report
-        .as_object_mut()
-        .ok_or_else(|| error("sc_agent_py.result_load", "doctor report is not an object"))?;
-    fields.insert("warnings".into(), json!(warnings));
-    fields.insert("unchecked".into(), json!(unchecked));
-    Ok(report)
+    let send = sc_agent_http::sender(cancel);
+    sc_agent_config::doctor_with_warnings(
+        &DoctorInput {
+            tool,
+            config_dir,
+            project,
+            repository: &repository,
+            keyring: &sc_agent_config::os_keyring,
+        },
+        &|probe| {
+            let request = match &probe.wire {
+                Wire::Jev => sc_decision_systemone::models_request(),
+                Wire::Chat => sc_openai::models_request(),
+                Wire::Messages => sc_anthropic::models_request(),
+            };
+            let reply = send(&request, &probe.target, probe.timeout).map_err(|f| match f {
+                Failure::Timeout(e) | Failure::Other(e) => e,
+            })?;
+            sc_agent_types::model_ids(&reply)
+        },
+    )
 }
 #[pyfunction(signature=(*,tool="decidr",config_dir=None,project=None))]
 fn doctor(
@@ -781,7 +723,7 @@ fn doctor(
     config_dir: Option<&Bound<'_, PyAny>>,
     project: Option<&Bound<'_, PyAny>>,
 ) -> Py<PyAny> {
-    let cancel = Cancel::default();
+    let cancel = Arc::new(Cancel::default());
     let outcome = arg::<String>(config_dir, "config_dir")
         .and_then(|dir| arg::<String>(project, "project").map(|project| (dir, project)))
         .and_then(|(dir, project)| {
@@ -809,8 +751,8 @@ fn store<T>(cancel: &Cancel, f: impl FnOnce(&Context<'_>) -> Result<T, Error>) -
         wait: &wait,
     })
 }
-fn store_path(root: Option<&Bound<'_, PyAny>>) -> Result<PathBuf, Error> {
-    let root = match arg::<String>(root, "root")? {
+fn store_path(root: Option<String>) -> Result<PathBuf, Error> {
+    let root = match root {
         Some(root) => PathBuf::from(root),
         None => sc_agent_log::repository()?.root,
     };
@@ -991,10 +933,14 @@ fn database(
 ) -> Py<PyAny> {
     let made = (|| {
         let logger = injected(general_log)?;
-        let path = store_path(root)?;
-        sc_agent_sqlite::session_log(&path)?;
-        let cancel = Arc::new(Cancel::default());
-        let db = store(&cancel, |ctx| Db::open(&path, ctx))?;
+        let root = arg::<String>(root, "root")?;
+        let (cancel, db) = py.detach(|| {
+            let path = store_path(root)?;
+            sc_agent_sqlite::session_log(&path)?;
+            let cancel = Arc::new(Cancel::default());
+            let db = store(&cancel, |ctx| Db::open(&path, ctx))?;
+            Ok::<_, Error>((cancel, db))
+        })?;
         let value = Py::new(
             py,
             Database {
@@ -1136,7 +1082,8 @@ fn reader(
 ) -> Py<PyAny> {
     let made = (|| {
         let logger = injected(general_log)?;
-        let reader = sc_agent_sqlite::session_reader(&store_path(root)?)?;
+        let root = arg::<String>(root, "root")?;
+        let reader = py.detach(|| sc_agent_sqlite::session_reader(&store_path(root)?))?;
         let value = Py::new(
             py,
             Reader {
@@ -1419,7 +1366,10 @@ fn queries(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
-        let value = sc_treesitter::queries(&text(language)?).map_err(parser_error)?;
+        let language = text(language)?;
+        let value = py
+            .detach(|| sc_treesitter::queries(&language))
+            .map_err(parser_error)?;
         sc_agent_log::log(logger, "sitr.queries", json!({}))?;
         Ok(value)
     })
@@ -1434,12 +1384,10 @@ fn query(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
-        let value = sc_treesitter::query(
-            &sc_treesitter::language(&text(language)?).map_err(parser_error)?,
-            &text(source)?,
-            &text(query)?,
-        )
-        .map_err(parser_error)?;
+        let (language, source, query) = (text(language)?, text(source)?, text(query)?);
+        let value = py
+            .detach(|| sc_treesitter::query(&sc_treesitter::language(&language)?, &source, &query))
+            .map_err(parser_error)?;
         sc_agent_log::log(logger, "sitr.query", json!({}))?;
         Ok(value)
     })
@@ -1454,7 +1402,9 @@ fn run(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |logger| {
-        let value = sc_treesitter::predefined(&text(language)?, &text(name)?, &text(source)?)
+        let (language, name, source) = (text(language)?, text(name)?, text(source)?);
+        let value = py
+            .detach(|| sc_treesitter::predefined(&language, &name, &source))
             .map_err(parser_error)?;
         sc_agent_log::log(logger, "sitr.run", json!({}))?;
         Ok(value)

@@ -360,6 +360,7 @@ dependencies = [
  "sc-docli",
  "sc-openai",
  "serde_json",
+ "ulid",
 ]
 
 [[package]]
@@ -1274,6 +1275,7 @@ dependencies = [
  "sc-openai",
  "sc-treesitter",
  "serde_json",
+ "ulid",
 ]
 
 [[package]]
