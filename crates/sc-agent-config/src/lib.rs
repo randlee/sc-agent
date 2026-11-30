@@ -569,7 +569,7 @@ pub fn config(
                 .and_then(|key| key.split("__").next())
                 .unwrap_or("")
                 .to_ascii_lowercase();
-            !matches!(key.as_str(), "log_root" | "project")
+            key != "log_root"
         })
         .cloned()
         .collect();
@@ -1744,6 +1744,57 @@ mod selection_tests {
         let timeout = |_: &str| Err(KeyringError::Timeout);
         fs::remove_file(root.0.join(".env"))?;
         assert!(source(&[], &timeout).is_err_and(|e| failure_id(&e) == "secrets.keyring_timeout"));
+        Ok(())
+    }
+
+    #[test]
+    fn empty_environment_and_dotenv_credentials_do_not_fall_through() -> Test {
+        let root = TempRoot::new()?;
+        fs::write(root.0.join(".env"), "SOME_KEY=dotenv-secret\n")?;
+        let calls = AtomicUsize::new(0);
+        let ring = |_: &str| {
+            calls.fetch_add(1, Ordering::Relaxed);
+            Ok::<String, KeyringError>("ring-secret".into())
+        };
+        let held = env(&[("SOME_KEY", "")]);
+        assert_eq!(
+            key("SOME_KEY", &held, &root.0, &ring)
+                .err()
+                .as_ref()
+                .map(failure_id),
+            Some("secrets.key_missing")
+        );
+        fs::write(root.0.join(".env"), "SOME_KEY=\n")?;
+        assert_eq!(
+            key("SOME_KEY", &[], &root.0, &ring)
+                .err()
+                .as_ref()
+                .map(failure_id),
+            Some("secrets.key_missing")
+        );
+        assert_eq!(calls.load(Ordering::Relaxed), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn tool_project_environment_overrides_file_and_flag_overrides_environment() -> Test {
+        let root = TempRoot::new()?;
+        fs::write(
+            root.0.join("sc-agent.json"),
+            json!({"project":"file"}).to_string(),
+        )?;
+        let environment = env(&[("SC_TEST_PROJECT", "environment")]);
+        let loaded = config("sc-test", None, Some(&root.0), &environment, None, &[])?;
+        assert_eq!(loaded.config.project_required()?, "environment");
+        let flagged = config(
+            "sc-test",
+            None,
+            Some(&root.0),
+            &environment,
+            Some("flag"),
+            &[],
+        )?;
+        assert_eq!(flagged.config.project_required()?, "flag");
         Ok(())
     }
 
