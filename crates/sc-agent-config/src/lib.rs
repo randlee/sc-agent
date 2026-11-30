@@ -4,8 +4,8 @@ use constants::{
     DEFAULT_MAX_SENDS, OPEN_PROVIDERS, default_backoff, default_rules, seed_models, seed_providers,
 };
 use sc_agent_types::{
-    BackoffSettings, Error, Repository, ResponseRules, RetryPolicy, RunIdentity, Selected, Target,
-    Wire, contextual, error,
+    BackoffSettings, Error, Repository, ResponseRules, RetryPolicy, Selected, Target, Wire,
+    contextual, error,
 };
 use sc_config::{
     ConfigError, EnvSource, FileSource, Layers, Resolved, Source, SourceKind, ValueSource,
@@ -1131,12 +1131,22 @@ fn system_prompt(
 /// Resolve the model and provider (REQ-SAG-0102, REQ-SAG-0103), check where the key may go
 /// (REQ-SAG-0013), look the key up once and return the values a runtime needs.
 pub fn select(options: &Options, keyring: &KeyringFn) -> Result<Selected, Error> {
+    select_found(found_for(options)?, options, keyring)
+}
+/// The candidate rows for the requested model: needs neither a key nor the project.
+fn found_for(options: &Options) -> Result<Vec<(ProviderEntry, ModelEntry)>, Error> {
     let providers = provider_table(&options.settings)?;
     let configured = options
         .settings
         .get::<Option<Models>>("models")?
         .unwrap_or_default();
-    let found = candidates(&options.model, &configured, &providers, &seed_models())?;
+    candidates(&options.model, &configured, &providers, &seed_models())
+}
+fn select_found(
+    found: Vec<(ProviderEntry, ModelEntry)>,
+    options: &Options,
+    keyring: &KeyringFn,
+) -> Result<Selected, Error> {
     let Resolution {
         provider,
         row,
@@ -1870,41 +1880,47 @@ pub struct RunArgs {
     pub base_url: Option<String>,
 }
 
-/// Everything `resolve_run` needs besides the files and the process environment.
-pub struct ResolveInput<'a> {
+/// Everything `plan_run` needs besides the files and the process environment.
+pub struct PlanInput<'a> {
     pub args: RunArgs,
     pub repository: &'a Repository,
-    pub keyring: &'a KeyringFn,
     pub tool_version: String,
     pub mode: String,
-    /// `Some` replaces the `cache` setting in the result (the wheel's stamp); `None` keeps it.
+    /// `Some` replaces the `cache` setting in the plan (the wheel's stamp); `None` keeps it.
     pub cache: Option<bool>,
 }
 
-/// The selection and run identity both roots build before they wire adapters.
-pub struct RunResolution {
-    pub selected: Selected,
-    pub identity: RunIdentity,
+/// What a run needs before any key or the project is known: validated options and the candidate
+/// provider rows. The public fields are the run's fixed values for the roots to read.
+#[derive(Clone)]
+pub struct RunPlan {
     pub workers: usize,
     pub cache: bool,
+    pub repo: String,
+    pub agent_role: String,
+    pub tool: String,
+    pub tool_version: String,
+    pub mode: String,
+    options: Options,
+    found: Vec<(ProviderEntry, ModelEntry)>,
 }
 
-fn workers_and_project(settings: &Settings) -> Result<(usize, String), Error> {
-    let count = workers(settings.get::<usize>("workers")?)?;
-    Ok((count, settings.project_required()?.to_owned()))
+/// The provider selection and project of one send.
+pub struct ResolvedRun {
+    pub selected: Selected,
+    pub project: String,
 }
 
-/// Load configuration, apply the caller's options, select the provider and build the run identity.
+/// Load configuration, apply and validate the caller's options and find the candidate providers.
+/// Reads no key and no project: it never calls the keyring.
 ///
 /// # Errors
 /// Configuration, `decidr.invalid_workers`, `decidr.invalid_request_timeout` (the caller's
-/// `timeout_secs`), `decidr.invalid_provider_timeout` (a row's), `config.missing_project`,
-/// and every `select` failure.
-pub fn resolve_run(input: ResolveInput<'_>) -> Result<RunResolution, Error> {
-    let ResolveInput {
+/// `timeout_secs`), `types.unknown_short_name`, `types.unknown_provider`, `config.invalid`.
+pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
+    let PlanInput {
         args,
         repository,
-        keyring,
         tool_version,
         mode,
         cache: stamped_cache,
@@ -1932,7 +1948,7 @@ pub fn resolve_run(input: ResolveInput<'_>) -> Result<RunResolution, Error> {
         .transpose()
         .map_err(|e| error("decidr.invalid_request_timeout", e))?;
     let cache = settings.get::<bool>("cache")?;
-    let (workers, project) = workers_and_project(&settings)?;
+    let count = workers(settings.get::<usize>("workers")?)?;
     let options = Options {
         environment: loaded.environment,
         settings,
@@ -1945,20 +1961,40 @@ pub fn resolve_run(input: ResolveInput<'_>) -> Result<RunResolution, Error> {
         repo: repository.identity.clone(),
         cache,
     };
-    let selected = select(&options, keyring)?;
-    Ok(RunResolution {
-        selected,
-        identity: RunIdentity {
-            repo: options.repo,
-            project,
-            agent_role: options.agent_role,
-            tool: args.tool,
-            tool_version,
-            mode,
-        },
-        workers,
-        cache: stamped_cache.unwrap_or(options.cache),
+    let found = found_for(&options)?;
+    Ok(RunPlan {
+        workers: count,
+        cache: stamped_cache.unwrap_or(cache),
+        repo: options.repo.clone(),
+        agent_role: options.agent_role.clone(),
+        tool: args.tool,
+        tool_version,
+        mode,
+        options,
+        found,
     })
+}
+
+impl RunPlan {
+    /// The project check (`config.missing_project`, REQ-SAG-0021) first, then the provider and key
+    /// selection (REQ-SAG-0102, REQ-SAG-0103) and the provider timeout.
+    ///
+    /// # Errors
+    /// `config.missing_project`, `decidr.invalid_provider_timeout`, and every `select` failure.
+    pub fn resolve(&self, keyring: &KeyringFn) -> Result<ResolvedRun, Error> {
+        let project = self.options.settings.project_required()?.to_owned();
+        let selected = select_found(self.found.clone(), &self.options, keyring)?;
+        Ok(ResolvedRun { selected, project })
+    }
+
+    /// Whether the next send resolves to `provider`; the project is not checked.
+    ///
+    /// # Errors
+    /// The selection failures of `resolve`.
+    pub fn sends_to(&self, provider: &str, keyring: &KeyringFn) -> Result<bool, Error> {
+        select_found(self.found.clone(), &self.options, keyring)
+            .map(|selected| selected.provider == provider)
+    }
 }
 
 /// What the doctor root needs to send one provider's models request.
@@ -2068,7 +2104,7 @@ mod resolve_tests {
         dir: &Dir,
         repository: &'a Repository,
         edit: impl FnOnce(&mut RunArgs),
-    ) -> ResolveInput<'a> {
+    ) -> PlanInput<'a> {
         let mut args = RunArgs {
             tool: "sc-resolve-test".into(),
             agent_role: "tester".into(),
@@ -2077,10 +2113,9 @@ mod resolve_tests {
             ..RunArgs::default()
         };
         edit(&mut args);
-        ResolveInput {
+        PlanInput {
             args,
             repository,
-            keyring: &any_key,
             tool_version: "9.9".into(),
             mode: "send".into(),
             cache: None,
@@ -2090,40 +2125,69 @@ mod resolve_tests {
         let Error::Failure { id, .. } = failure;
         id
     }
+    fn plan_id(plan: Result<RunPlan, Error>) -> Option<&'static str> {
+        plan.err().as_ref().map(id_of)
+    }
 
     #[test]
-    fn resolve_builds_the_selection_and_identity() -> Test {
+    fn plan_holds_the_fixed_values_and_resolve_the_selection_and_project() -> Test {
         let dir = Dir::new(&json!({"workers": 3, "cache": false}))?;
         let repo = repository(&dir);
-        let got = resolve_run(input(&dir, &repo, |a| {
+        let plan = plan_run(input(&dir, &repo, |a| {
             a.timeout_secs = Some(12.5);
         }))?;
-        assert_eq!(got.selected.timeout, Duration::from_secs_f64(12.5));
-        assert_eq!((got.workers, got.cache), (3, false));
-        let id = got.identity;
+        assert_eq!((plan.workers, plan.cache), (3, false));
         assert_eq!(
             [
-                id.repo.as_str(),
-                &id.project,
-                &id.agent_role,
-                &id.tool,
-                &id.tool_version,
-                &id.mode
+                plan.repo.as_str(),
+                &plan.agent_role,
+                &plan.tool,
+                &plan.tool_version,
+                &plan.mode
             ],
-            [
-                "repo-id",
-                "proj",
-                "tester",
-                "sc-resolve-test",
-                "9.9",
-                "send"
-            ]
+            ["repo-id", "tester", "sc-resolve-test", "9.9", "send"]
         );
+        let got = plan.resolve(&any_key)?;
+        assert_eq!(got.project, "proj");
+        assert!(!got.selected.policy.backoff.jitter);
+        assert_eq!(got.selected.timeout, Duration::from_secs_f64(12.5));
+        assert!(plan.sends_to(&got.selected.provider, &any_key)?);
+        assert!(!plan.sends_to("no-such-provider", &any_key)?);
         Ok(())
     }
 
     #[test]
-    fn resolve_applies_the_workers_override_the_model_and_the_stamped_cache() -> Test {
+    fn plan_needs_no_project_and_never_calls_the_keyring() -> Test {
+        let dir = Dir::new(&json!({}))?;
+        let repo = repository(&dir);
+        let calls = std::sync::Arc::new(AtomicUsize::new(0));
+        let counted = std::sync::Arc::clone(&calls);
+        let tripwire = move |_: &str| -> Result<String, KeyringError> {
+            counted.fetch_add(1, Ordering::Relaxed);
+            Err(KeyringError::from("must not be called".to_owned()))
+        };
+        let plan = plan_run(input(&dir, &repo, |a| {
+            a.project = None;
+        }))?;
+        assert_eq!(calls.load(Ordering::Relaxed), 0);
+        // sends_to resolves the provider without the project check; it does need the key.
+        let provider = plan
+            .found
+            .first()
+            .map(|(p, _)| p.name.clone())
+            .ok_or("none")?;
+        assert!(plan.sends_to(&provider, &any_key)?);
+        // resolve checks the project first, so the tripwire is not reached either.
+        assert_eq!(
+            plan.resolve(&tripwire).err().as_ref().map(id_of),
+            Some("config.missing_project")
+        );
+        assert_eq!(calls.load(Ordering::Relaxed), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn plan_applies_the_workers_override_the_model_and_the_stamped_cache() -> Test {
         let dir = Dir::new(&json!({"workers": 3}))?;
         let repo = repository(&dir);
         let mut given = input(&dir, &repo, |a| {
@@ -2131,64 +2195,64 @@ mod resolve_tests {
             a.model = Some("luna".into());
         });
         given.cache = Some(false);
-        let got = resolve_run(given)?;
-        assert_eq!((got.workers, got.cache), (5, false));
-        assert_eq!(got.selected.provider, "openai");
-        let bad = resolve_run(input(&dir, &repo, |a| {
-            a.workers = Some(0);
-        }));
-        assert_eq!(
-            bad.err().as_ref().map(id_of),
-            Some("decidr.invalid_workers")
-        );
+        let plan = plan_run(given)?;
+        assert_eq!((plan.workers, plan.cache), (5, false));
+        assert_eq!(plan.resolve(&any_key)?.selected.provider, "openai");
         Ok(())
     }
 
     #[test]
-    fn resolve_keeps_the_two_timeout_ids_apart() -> Test {
+    fn plan_rejects_bad_arguments_without_a_project_or_key() -> Test {
         let dir = Dir::new(&json!({}))?;
         let repo = repository(&dir);
-        let request = resolve_run(input(&dir, &repo, |a| {
+        let unknown = plan_run(input(&dir, &repo, |a| {
+            a.model = Some("no-such-model".into());
+            a.project = None;
+        }));
+        assert_eq!(plan_id(unknown), Some("types.unknown_short_name"));
+        let none = plan_run(input(&dir, &repo, |a| {
+            a.workers = Some(0);
+        }));
+        assert_eq!(plan_id(none), Some("decidr.invalid_workers"));
+        let timeout = plan_run(input(&dir, &repo, |a| {
             a.timeout_secs = Some(-1.0);
         }));
-        assert_eq!(
-            request.err().as_ref().map(id_of),
-            Some("decidr.invalid_request_timeout")
-        );
+        assert_eq!(plan_id(timeout), Some("decidr.invalid_request_timeout"));
+        Ok(())
+    }
+
+    #[test]
+    fn a_bad_provider_row_timeout_is_found_by_resolve_with_the_provider_id() -> Test {
         let rows = Dir::new(&json!({"providers": {"typesafe": {
             "base_url": "https://t.example/v1", "wire": "systemone", "key": "TYPESAFE_API_KEY",
             "timeout_secs": -5}}}))?;
         let repo = repository(&rows);
-        let provider = resolve_run(input(&rows, &repo, |a| {
+        let plan = plan_run(input(&rows, &repo, |a| {
             a.model = Some("jev".into());
-        }));
+        }))?;
         assert_eq!(
-            provider.err().as_ref().map(id_of),
+            plan.resolve(&any_key).err().as_ref().map(id_of),
             Some("decidr.invalid_provider_timeout")
         );
         Ok(())
     }
 
     #[test]
-    fn argument_errors_come_before_selection_errors() -> Test {
+    fn resolve_reports_the_missing_project_before_the_missing_key() -> Test {
         let dir = Dir::new(&json!({}))?;
         let repo = repository(&dir);
-        let got = resolve_run(input(&dir, &repo, |a| {
-            a.model = Some("no-such-model".into());
+        let no_key = |_: &str| -> Result<String, KeyringError> { Ok(String::new()) };
+        let plan = plan_run(input(&dir, &repo, |a| {
             a.project = None;
-        }));
+        }))?;
         assert_eq!(
-            got.err().as_ref().map(id_of),
+            plan.resolve(&no_key).err().as_ref().map(id_of),
             Some("config.missing_project")
         );
-        let no_project = Dir::new(&json!({}))?;
-        let repo = repository(&no_project);
-        let missing = resolve_run(input(&no_project, &repo, |a| {
-            a.project = None;
-        }));
+        let with_project = plan_run(input(&dir, &repo, |_| {}))?;
         assert_eq!(
-            missing.err().as_ref().map(id_of),
-            Some("config.missing_project")
+            with_project.resolve(&no_key).err().as_ref().map(id_of),
+            Some("secrets.key_missing")
         );
         Ok(())
     }

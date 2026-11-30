@@ -73,7 +73,7 @@ pub fn error(id: &'static str, message: impl ToString) -> Error {
         "secrets.key_malformed" | "http.auth" => ("auth", "Check the provider API key."),
         "http.network" => ("network", retry),
         "internal.lock_poisoned" => (
-            "internal",
+            "other",
             "A thread panicked while holding a lock; restart the run.",
         ),
         "http.provider_busy" => ("busy", retry),
@@ -414,16 +414,30 @@ pub struct Repository {
 #[derive(Clone, Debug)]
 pub struct RunIdentity {
     pub repo: String,
-    pub project: String,
     pub agent_role: String,
     pub tool: String,
     pub tool_version: String,
     pub mode: String,
 }
-/// Everything a runtime needs, as plain owned data.
-pub struct RuntimeParts<P: ?Sized> {
+/// Everything a send needs that depends on the provider key or the project.
+pub struct Resolved<P: ?Sized> {
     pub selected: Selected,
     pub shape: Box<P>,
+    pub project: String,
+}
+/// Resolves the project, provider, key and wire shape; the composition root supplies it.
+pub type ResolveFn<P> = dyn Fn() -> Result<Resolved<P>, Error> + Send + Sync;
+/// The first successful resolution of a run; start it with `ResolvedMemo::default()`.
+pub struct ResolvedMemo<P: ?Sized>(Mutex<Option<Arc<Resolved<P>>>>);
+impl<P: ?Sized> Default for ResolvedMemo<P> {
+    fn default() -> Self {
+        Self(Mutex::new(None))
+    }
+}
+/// Everything a runtime needs, as plain owned data.
+pub struct RuntimeParts<P: ?Sized> {
+    pub resolve: Arc<ResolveFn<P>>,
+    pub memo: ResolvedMemo<P>,
     pub effects: SendEffects,
     pub session: Arc<dyn SessionLog>,
     pub cancel: Arc<Cancel>,
@@ -703,22 +717,40 @@ impl<P: ?Sized> RuntimeParts<P> {
     pub fn new_session_id(&self) -> SessionId {
         SessionId((self.new_id)())
     }
-    /// Send `request` with the selected target, policy and holdoffs.
+    /// The project, selection and wire shape: resolved on first use, then reused.
+    ///
+    /// A failed resolution is returned and not remembered, so a later call tries again.
     ///
     /// # Errors
-    /// The `resend` failure, with `attempts` set whenever a send was made.
+    /// The resolver's error unchanged, or the poisoned-lock error.
+    pub fn resolved(&self) -> Result<Arc<Resolved<P>>, Error> {
+        let mut memo = self.memo.0.lock().map_err(|e| error(LOCK_POISONED, e))?;
+        if let Some(found) = memo.as_ref() {
+            return Ok(Arc::clone(found));
+        }
+        let fresh = Arc::new((self.resolve)()?);
+        *memo = Some(Arc::clone(&fresh));
+        Ok(fresh)
+    }
+    /// Send `request` with the resolved target, policy and holdoffs.
+    ///
+    /// # Errors
+    /// The resolution error unchanged (nothing is sent), or the `resend` failure,
+    /// with `attempts` set whenever a send was made.
     pub fn send(&self, request: &Request) -> Result<Sent, Error> {
+        let resolved = self.resolved()?;
+        let selected = &resolved.selected;
         let mut state = ResendState {
             cancel: &self.cancel,
             attempts: 0,
             holdoffs: &self.holdoffs,
-            provider: &self.selected.provider,
-            timeout: self.selected.timeout,
+            provider: &selected.provider,
+            timeout: selected.timeout,
         };
         let sent = resend(
             request,
-            &self.selected.target,
-            &self.selected.policy,
+            &selected.target,
+            &selected.policy,
             &mut state,
             &self.effects,
         );
@@ -738,6 +770,7 @@ impl<P: ?Sized> RuntimeParts<P> {
     /// # Errors
     /// The session log's error.
     pub fn record_call(&self, call: &Exchange<'_>) -> Result<(), Error> {
+        let resolved = self.resolved()?;
         let identity = &self.identity;
         let message = MessageRow {
             request_sha256: call.sha.clone(),
@@ -746,11 +779,11 @@ impl<P: ?Sized> RuntimeParts<P> {
         let response = NewResponseRow {
             session_id: call.session_id.clone(),
             request_sha256: call.sha.clone(),
-            model_requested: self.selected.model.clone(),
+            model_requested: resolved.selected.model.clone(),
             model_answered: call.decoded.model_answered.clone(),
-            provider: self.selected.provider.clone(),
+            provider: resolved.selected.provider.clone(),
             repo: identity.repo.clone(),
-            project: identity.project.clone(),
+            project: resolved.project.clone(),
             agent_role: identity.agent_role.clone(),
             tool: identity.tool.clone(),
             tool_version: identity.tool_version.clone(),
@@ -966,6 +999,7 @@ pub fn resend(
 ) -> Result<Reply, Error> {
     let last = policy.max_sends.max(1);
     let mut attempt = 1;
+    let mut owed = false;
     loop {
         state
             .cancel
@@ -973,9 +1007,10 @@ pub fn resend(
             .map_err(|e| attempted(e, state.attempts))?;
         while let Some(deadline) = state.holdoffs.deadline(state.cancel, state.provider)? {
             let delay = deadline.saturating_duration_since((effects.now)());
-            if delay.is_zero() {
+            if delay.is_zero() && !owed {
                 break;
             }
+            owed = false;
             (effects.wait)(delay).map_err(|e| attempted(e, state.attempts))?;
             state
                 .cancel
@@ -1009,6 +1044,7 @@ pub fn resend(
         let delay = after.unwrap_or_else(|| (effects.next_delay)(attempt));
         let until = (effects.now)() + delay;
         state.holdoffs.defer(state.cancel, state.provider, until)?;
+        owed = true;
         attempt = attempt.saturating_add(1);
     }
 }
@@ -1153,6 +1189,7 @@ pub fn run_record(rows: &ReadRows) -> Result<Option<RunRecord>, Error> {
 #[allow(clippy::unwrap_used, clippy::expect_used, clippy::indexing_slicing)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     fn rules() -> ResponseRules {
         ResponseRules {
@@ -1870,9 +1907,8 @@ mod tests {
             Ok(())
         }
     }
-    fn parts(script: &Script, log: &Arc<Log>, max_sends: u32) -> RuntimeParts<()> {
-        let counter = Arc::new(Mutex::new(0u32));
-        RuntimeParts {
+    fn resolved_value(max_sends: u32) -> Resolved<()> {
+        Resolved {
             selected: Selected {
                 provider: "p".into(),
                 wire: Wire::Chat,
@@ -1883,12 +1919,30 @@ mod tests {
                 policy: policy(max_sends),
             },
             shape: Box::new(()),
+            project: "proj".into(),
+        }
+    }
+    fn parts(script: &Script, log: &Arc<Log>, max_sends: u32) -> RuntimeParts<()> {
+        parts_resolving(
+            script,
+            log,
+            Arc::new(move || Ok(resolved_value(max_sends))),
+        )
+    }
+    fn parts_resolving(
+        script: &Script,
+        log: &Arc<Log>,
+        resolve: Arc<ResolveFn<()>>,
+    ) -> RuntimeParts<()> {
+        let counter = Arc::new(Mutex::new(0u32));
+        RuntimeParts {
+            resolve,
+            memo: ResolvedMemo::default(),
             effects: script.effects.clone(),
             session: log.clone(),
             cancel: Arc::new(Cancel::default()),
             identity: RunIdentity {
                 repo: "r".into(),
-                project: "proj".into(),
                 agent_role: "role".into(),
                 tool: "tool".into(),
                 tool_version: "1".into(),
@@ -1929,6 +1983,130 @@ mod tests {
         let p = parts(&s, &log, 3);
         p.cancel.cancel();
         assert_eq!(p.send(&request()).err().unwrap().attempts(), Some(0));
+    }
+
+    #[test]
+    fn resolved_memoizes_success_and_retries_after_failure() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        let calls_made = Arc::new(AtomicUsize::new(0));
+        let counted = calls_made.clone();
+        let p = parts_resolving(
+            &s,
+            &log,
+            Arc::new(move || match counted.fetch_add(1, Ordering::SeqCst) {
+                0 => Err(error("secrets.key_missing", "no key")),
+                _ => Ok(resolved_value(1)),
+            }),
+        );
+        assert_eq!(id(&p.resolved().err().unwrap()), "secrets.key_missing");
+        assert_eq!(calls_made.load(Ordering::SeqCst), 1);
+        let first = p.resolved().unwrap();
+        let second = p.resolved().unwrap();
+        assert!(Arc::ptr_eq(&first, &second));
+        assert_eq!(calls_made.load(Ordering::SeqCst), 2);
+    }
+
+    #[test]
+    fn concurrent_first_resolutions_resolve_once() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        let calls_made = Arc::new(AtomicUsize::new(0));
+        let counted = calls_made.clone();
+        let p = parts_resolving(
+            &s,
+            &log,
+            Arc::new(move || {
+                counted.fetch_add(1, Ordering::SeqCst);
+                Ok(resolved_value(1))
+            }),
+        );
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| p.resolved().map(|_| ()));
+            }
+        });
+        assert_eq!(calls_made.load(Ordering::SeqCst), 1);
+    }
+
+    #[test]
+    fn send_with_a_failing_resolver_returns_its_error_and_sends_nothing() {
+        let log = Arc::new(Log::default());
+        let s = script(vec![Ok(reply(200, "{}"))]);
+        let p = parts_resolving(
+            &s,
+            &log,
+            Arc::new(|| Err(error("config.missing_project", "no project"))),
+        );
+        let failure = p.send(&request()).err().unwrap();
+        assert_eq!(id(&failure), "config.missing_project");
+        assert_eq!(failure.attempts(), None);
+        assert_eq!(*s.sends.lock().unwrap(), 0);
+        assert!(s.waits.lock().unwrap().is_empty());
+        assert!(p.holdoffs.deadline(&p.cancel, "p").unwrap().is_none());
+    }
+
+    #[test]
+    fn start_run_and_end_run_need_no_resolution() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        let p = parts_resolving(
+            &s,
+            &log,
+            Arc::new(|| Err(error("secrets.key_missing", "no key"))),
+        );
+        let run = p.start_run().unwrap();
+        p.end_run(&run).unwrap();
+        assert_eq!(calls(&log), vec!["run id1 tool mode", "end id1"]);
+    }
+
+    #[test]
+    fn retry_after_zero_waits_exactly_once_before_the_second_send() {
+        let mut limited = reply(429, "");
+        limited.headers.push(("Retry-After".into(), "0".into()));
+        let s = script(vec![Ok(limited), Ok(reply(200, "ok"))]);
+        let (out, n) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        assert!(out.is_ok());
+        assert_eq!(n, 2);
+        assert_eq!(*s.waits.lock().unwrap(), vec![Duration::ZERO]);
+        assert_eq!(*s.sends.lock().unwrap(), 2);
+    }
+
+    #[test]
+    fn a_positive_delay_on_a_virtual_clock_waits_exactly_that_delay_once() {
+        let s = script(vec![Ok(reply(503, "")), Ok(reply(200, "ok"))]);
+        let (out, _) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        assert!(out.is_ok());
+        assert_eq!(*s.waits.lock().unwrap(), vec![Duration::from_secs(10)]);
+    }
+
+    #[test]
+    fn a_first_send_with_no_holdoff_makes_no_wait_call() {
+        let s = script(vec![Ok(reply(200, "ok"))]);
+        let (out, _) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        assert!(out.is_ok());
+        assert!(s.waits.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_past_shared_holdoff_makes_no_wait_call() {
+        let s = script(vec![Ok(reply(200, "ok"))]);
+        let holdoffs = Holdoffs::default();
+        let past = *s.clock.lock().unwrap();
+        holdoffs.defer(&Cancel::default(), "p", past).unwrap();
+        *s.clock.lock().unwrap() += Duration::from_secs(1);
+        let (out, _) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
+        assert!(out.is_ok());
+        assert!(s.waits.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn lock_poisoned_is_in_the_existing_other_category() {
+        let Error::Failure {
+            category, action, ..
+        } = error(LOCK_POISONED, "x");
+        assert_eq!(category, "other");
+        assert_eq!(
+            action,
+            "A thread panicked while holding a lock; restart the run."
+        );
     }
 
     #[test]

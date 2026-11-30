@@ -2,7 +2,7 @@ use super::*;
 use sc_agent_schema::{RunEndRow, RunEntryRow, RunRow, SuccessfulQuery};
 use sc_agent_types::{
     BackoffSettings, Cancel, Decoded, Failure, Holdoffs, Method, ReadRows, Reply, Request,
-    ResponseRules, RetryPolicy, RunIdentity, Selected, SendEffects, SessionLog, Target, Wire,
+    ResponseRules, Resolved, ResolvedMemo, RetryPolicy, RunIdentity, Selected, SendEffects, SessionLog, Target, Wire,
 };
 use sc_observability::{LoggerConfig, ServiceName};
 use std::{
@@ -134,6 +134,15 @@ struct Fixture {
 static ROOTS: AtomicUsize = AtomicUsize::new(0);
 
 fn fixture(fail: bool, reader: Option<Arc<dyn SessionLogReader>>) -> Result<Fixture, String> {
+    fixture_resolving(fail, reader, None)
+}
+
+/// `resolver_fails` is the id the resolver fails with; `None` resolves.
+fn fixture_resolving(
+    fail: bool,
+    reader: Option<Arc<dyn SessionLogReader>>,
+    resolver_fails: Option<&'static str>,
+) -> Result<Fixture, String> {
     let log = Arc::new(Recorder::default());
     let bodies = Arc::new(Mutex::new(vec![]));
     let seen = bodies.clone();
@@ -151,30 +160,40 @@ fn fixture(fail: bool, reader: Option<Arc<dyn SessionLogReader>>) -> Result<Fixt
             }),
         }
     };
-    let parts = RuntimeParts::<dyn Llm> {
-        selected: Selected {
-            provider: "test".into(),
-            wire: Wire::Chat,
-            system: Some("selected-sys".into()),
-            target: Target::from_preflight("http://localhost/v1".into(), || Ok(None)).map_err(s)?,
-            model: "m".into(),
-            timeout: Duration::from_secs(1),
-            policy: RetryPolicy {
-                max_sends: 1,
-                rules: ResponseRules {
-                    auth: vec![],
-                    quota: vec![],
-                    quota_markers: vec![],
-                    transient: vec![],
-                },
-                backoff: BackoffSettings {
-                    initial: Duration::ZERO,
-                    factor: 1.0,
-                    jitter: false,
+    let resolve = Arc::new(move || -> Result<Resolved<dyn Llm>, Error> {
+        if let Some(id) = resolver_fails {
+            return Err(error(id, "resolver failed"));
+        }
+        Ok(Resolved {
+            selected: Selected {
+                provider: "test".into(),
+                wire: Wire::Chat,
+                system: Some("selected-sys".into()),
+                target: Target::from_preflight("http://localhost/v1".into(), || Ok(None))?,
+                model: "m".into(),
+                timeout: Duration::from_secs(1),
+                policy: RetryPolicy {
+                    max_sends: 1,
+                    rules: ResponseRules {
+                        auth: vec![],
+                        quota: vec![],
+                        quota_markers: vec![],
+                        transient: vec![],
+                    },
+                    backoff: BackoffSettings {
+                        initial: Duration::ZERO,
+                        factor: 1.0,
+                        jitter: false,
+                    },
                 },
             },
-        },
-        shape: Box::new(Shape),
+            shape: Box::new(Shape),
+            project: "p".into(),
+        })
+    });
+    let parts = RuntimeParts::<dyn Llm> {
+        resolve,
+        memo: ResolvedMemo::default(),
         effects: SendEffects {
             send: Arc::new(send),
             wait: Arc::new(|_| Ok(())),
@@ -185,7 +204,6 @@ fn fixture(fail: bool, reader: Option<Arc<dyn SessionLogReader>>) -> Result<Fixt
         cancel: Arc::new(Cancel::default()),
         identity: RunIdentity {
             repo: "r".into(),
-            project: "p".into(),
             agent_role: "a".into(),
             tool: "t".into(),
             tool_version: "1".into(),
@@ -228,7 +246,7 @@ fn call_success_records_one_row() -> Check {
     assert_eq!(f.run.call(&request()).map_err(s)?, json!("hello"));
     let rows = lock(&f.log.successes)?;
     assert_eq!(rows.len(), 1);
-    assert_eq!(rows[0].3, 1);
+    assert_eq!(rows[0].3, 0);
     assert_eq!(rows[0].2, "id-1");
     let extras = lock(&f.log.extras)?;
     assert_eq!(extras[0].0.as_deref(), Some("m-answered"));
@@ -388,12 +406,12 @@ fn close_twice_writes_one_run_end() -> Check {
 }
 
 #[test]
-fn entries_are_numbered_from_one_in_order() -> Check {
+fn entries_are_numbered_from_zero_in_order() -> Check {
     let f = fixture(false, None)?;
     f.run.call(&request()).map_err(s)?;
     f.run.call(&request()).map_err(s)?;
     let rows = lock(&f.log.successes)?;
-    assert_eq!((rows[0].3, rows[1].3), (1, 2));
+    assert_eq!((rows[0].3, rows[1].3), (0, 1));
     Ok(())
 }
 
@@ -420,5 +438,76 @@ fn successful_call_logs_no_error() -> Check {
     f.run.call(&request()).map_err(s)?;
     f.run.close().map_err(s)?;
     assert!(errors(&f.root)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_run_whose_resolver_fails_is_constructed_and_writes_its_run_row() -> Check {
+    for id in ["secrets.key_missing", "config.missing_project"] {
+        let f = fixture_resolving(false, None, Some(id))?;
+        assert_eq!(lock(&f.log.runs)?.as_slice(), [f.run.run_id().0.clone()]);
+    }
+    Ok(())
+}
+
+#[test]
+fn the_first_call_returns_the_resolver_error_logs_it_once_and_the_run_has_no_end() -> Check {
+    for id in ["secrets.key_missing", "config.missing_project"] {
+        let f = fixture_resolving(false, None, Some(id))?;
+        let Err(Error::Failure {
+            id: got, attempts, ..
+        }) = f.run.call(&request())
+        else {
+            return Err("expected failure".into());
+        };
+        assert_eq!((got, attempts), (id, None));
+        assert!(lock(&f.bodies)?.is_empty());
+        assert!(lock(&f.log.successes)?.is_empty());
+        f.run.close().map_err(s)?;
+        assert_eq!(*lock(&f.log.ends)?, 0);
+        let found = errors(&f.root)?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["fields"]["id"], id);
+    }
+    Ok(())
+}
+
+#[test]
+fn resume_with_a_failing_resolver_returns_its_error() -> Check {
+    let stored =
+        json!({"system": "sys", "messages": [{"role": "user", "content": "hi"}], "schema": null});
+    let reader = Arc::new(Reader {
+        rows: vec![vec![
+            json!(1),
+            json!("x"),
+            json!("sha"),
+            json!("m"),
+            json!(null),
+            json!("test"),
+            json!("r"),
+            json!("p"),
+            json!("a"),
+            json!("t"),
+            json!("1"),
+            json!(null),
+            json!("\"earlier answer\""),
+            json!(stored.to_string()),
+        ]],
+        seen: Mutex::new(vec![]),
+    });
+    let f = fixture_resolving(false, Some(reader), Some("secrets.key_missing"))?;
+    let Err(Error::Failure { id, .. }) = f.run.resume(&SessionId("x".into()), "more") else {
+        return Err("expected failure".into());
+    };
+    assert_eq!(id, "secrets.key_missing");
+    assert!(lock(&f.bodies)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_run_that_never_calls_closes_with_one_run_end_even_if_the_resolver_would_fail() -> Check {
+    let f = fixture_resolving(false, None, Some("secrets.key_missing"))?;
+    f.run.close().map_err(s)?;
+    assert_eq!(*lock(&f.log.ends)?, 1);
     Ok(())
 }

@@ -172,7 +172,7 @@ pub(crate) fn default_backoff() -> BackoffSettings {
     BackoffSettings {
         initial: BACKOFF_INITIAL,
         factor: BACKOFF_FACTOR,
-        jitter: true,
+        jitter: false,
     }
 }
 

@@ -2,7 +2,7 @@ use super::*;
 use sc_agent_schema::{NewResponseRow, ResponseRow, RunEndRow, RunRow, SuccessfulQuery};
 use sc_agent_types::{
     BackoffSettings, Cancel, Failure, Holdoffs, Method, Reply, Request, ResponseRules, RetryPolicy,
-    Selected, SendEffects, SessionLog, Target, Wire,
+    Resolved, ResolvedMemo, Selected, SendEffects, SessionLog, Target, Wire,
 };
 use std::{
     path::PathBuf,
@@ -198,6 +198,16 @@ fn log_root() -> PathBuf {
 
 /// `cancel_on` cancels the run during that (1-based) send call.
 fn fixture(workers: usize, cache: bool, cancel_on: Option<usize>) -> Result<Fixture, Error> {
+    fixture_with(workers, cache, cancel_on, Ok("phase-n"))
+}
+
+/// `project` is what the resolver returns: a project name, or the id of the error it fails with.
+fn fixture_with(
+    workers: usize,
+    cache: bool,
+    cancel_on: Option<usize>,
+    project: Result<&'static str, &'static str>,
+) -> Result<Fixture, Error> {
     let log = Arc::new(MemoryLog::default());
     let cancel = Arc::new(Cancel::default());
     let calls = Arc::new(AtomicUsize::new(0));
@@ -223,37 +233,44 @@ fn fixture(workers: usize, cache: bool, cancel_on: Option<usize>) -> Result<Fixt
         next_delay: Arc::new(|_| Duration::ZERO),
     };
     let systems = Arc::new(Mutex::new(Vec::new()));
-    let shape: Box<dyn Decision> = Box::new(Fake(systems.clone()));
-    let parts = RuntimeParts {
-        selected: Selected {
-            provider: "p".into(),
-            wire: Wire::Jev,
-            target: Target::from_preflight("http://localhost".into(), || Ok(None))?,
-            model: "m".into(),
-            system: Some("selected-system".into()),
-            timeout: Duration::from_secs(5),
-            policy: RetryPolicy {
-                max_sends: 1,
-                rules: ResponseRules {
-                    auth: vec![401],
-                    quota: vec![],
-                    quota_markers: vec![],
-                    transient: vec![],
-                },
-                backoff: BackoffSettings {
-                    initial: Duration::from_millis(1),
-                    factor: 2.0,
-                    jitter: false,
+    let resolve_systems = systems.clone();
+    let resolve = Arc::new(move || -> Result<Resolved<dyn Decision>, Error> {
+        let project = project.map_err(|id| error(id, "resolver failed"))?;
+        Ok(Resolved {
+            selected: Selected {
+                provider: "p".into(),
+                wire: Wire::Jev,
+                target: Target::from_preflight("http://localhost".into(), || Ok(None))?,
+                model: "m".into(),
+                system: Some("selected-system".into()),
+                timeout: Duration::from_secs(5),
+                policy: RetryPolicy {
+                    max_sends: 1,
+                    rules: ResponseRules {
+                        auth: vec![401],
+                        quota: vec![],
+                        quota_markers: vec![],
+                        transient: vec![],
+                    },
+                    backoff: BackoffSettings {
+                        initial: Duration::from_millis(1),
+                        factor: 2.0,
+                        jitter: false,
+                    },
                 },
             },
-        },
-        shape,
+            shape: Box::new(Fake(resolve_systems.clone())),
+            project: project.into(),
+        })
+    });
+    let parts = RuntimeParts {
+        resolve,
+        memo: ResolvedMemo::default(),
         effects,
         session: log.clone(),
         cancel: cancel.clone(),
         identity: RunIdentity {
             repo: "github.com/o/r".into(),
-            project: "phase-n".into(),
             agent_role: "tester".into(),
             tool: "decidr".into(),
             tool_version: "1.0.0".into(),
@@ -442,8 +459,7 @@ fn failed_send_writes_no_row_and_names_its_session() -> Test {
 
 #[test]
 fn invalid_identity_is_refused_before_any_send() -> Test {
-    let mut f = fixture(1, false, None)?;
-    f.run.parts.identity.project = "Phase B".into();
+    let f = fixture_with(1, false, None, Ok("Phase B"))?;
     assert!(f.run.send(&request(0)).is_err());
     assert_eq!(f.calls.load(Ordering::SeqCst), 0);
     assert!(f.log.successes().is_empty());
@@ -590,5 +606,67 @@ fn a_successful_send_logs_one_result_and_no_error() -> Test {
     let events = logged_events(&f)?;
     assert!(with_action(&events, "error").is_empty());
     assert_eq!(with_action(&events, "decision.result").len(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_run_whose_resolver_fails_is_constructed_and_writes_its_run_row() -> Test {
+    for id in ["secrets.key_missing", "config.missing_project"] {
+        let f = fixture_with(1, false, None, Err(id))?;
+        assert!(matches!(f.log.events().as_slice(), [Event::Run { .. }]));
+    }
+    Ok(())
+}
+
+#[test]
+fn the_first_send_returns_the_resolver_error_logs_it_once_and_the_run_has_no_end() -> Test {
+    for id in ["secrets.key_missing", "config.missing_project"] {
+        let f = fixture_with(1, true, None, Err(id))?;
+        let Err(Error::Failure {
+            id: got, attempts, ..
+        }) = f.run.send(&request(0))
+        else {
+            return Err("send should have failed".into());
+        };
+        assert_eq!((got, attempts), (id, None));
+        assert_eq!(f.calls.load(Ordering::SeqCst), 0);
+        assert!(f.log.successes().is_empty());
+        assert!(f.log.keys.lock().map_err(|e| error("test.lock", e))?.is_empty());
+        f.run.close()?;
+        assert!(!f.log.events().iter().any(|e| matches!(e, Event::End(_))));
+        let events = logged_events(&f)?;
+        let errors = with_action(&events, "error");
+        assert_eq!(errors.len(), 1, "{id} must be logged exactly once");
+        assert_eq!(errors[0]["fields"]["id"], id);
+    }
+    Ok(())
+}
+
+#[test]
+fn a_run_that_never_sends_closes_with_one_run_end() -> Test {
+    let f = fixture_with(1, false, None, Err("secrets.key_missing"))?;
+    f.run.close()?;
+    f.run.close()?;
+    let ends = f
+        .log
+        .events()
+        .iter()
+        .filter(|e| matches!(e, Event::End(_)))
+        .count();
+    assert_eq!(ends, 1);
+    Ok(())
+}
+
+#[test]
+fn the_cache_cannot_answer_before_the_project_check() -> Test {
+    let f = fixture_with(1, true, None, Ok("Phase B"))?;
+    *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
+        request_digest(&request(1))?.0,
+        "m".into(),
+        "01SEEDEDSESSION".into(),
+        answer(),
+    ));
+    assert!(f.run.send(&request(1)).is_err());
+    assert!(f.log.keys.lock().map_err(|e| error("test.lock", e))?.is_empty());
     Ok(())
 }

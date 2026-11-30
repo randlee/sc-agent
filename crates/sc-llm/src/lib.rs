@@ -81,13 +81,17 @@ impl LlmRun {
     fn exchange(&self, req: &LlmRequest) -> Result<Value, Error> {
         let parts = &self.parts;
         parts.cancel.check()?;
+        let resolved = parts.resolved()?;
         let context = PrepareContext {
-            model: parts.selected.model.clone(),
-            system: req.system.clone().or_else(|| parts.selected.system.clone()),
+            model: resolved.selected.model.clone(),
+            system: req
+                .system
+                .clone()
+                .or_else(|| resolved.selected.system.clone()),
         };
-        let request = parts.shape.prepare(req, &context)?;
+        let request = resolved.shape.prepare(req, &context)?;
         let sent = parts.send(&request)?;
-        let decoded = parts.shape.decode(&sent.reply)?;
+        let decoded = resolved.shape.decode(&sent.reply)?;
         self.record(req, &decoded)?;
         Ok(decoded.value)
     }
@@ -96,10 +100,7 @@ impl LlmRun {
         let request_json = serde_json::to_value(req).map_err(|e| error(ENCODE_ID, e))?;
         let sha = request_digest(&request_json)?;
         let session_id = self.parts.new_session_id();
-        let entry_seq = self
-            .entries
-            .fetch_add(1, Ordering::SeqCst)
-            .saturating_add(1);
+        let entry_seq = self.entries.fetch_add(1, Ordering::SeqCst);
         self.parts.record_call(&Exchange {
             run_id: &self.run_id,
             entry_seq,

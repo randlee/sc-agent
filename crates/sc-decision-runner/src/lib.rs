@@ -41,7 +41,6 @@ enum Answered {
 type Digests = Option<BTreeMap<String, String>>;
 
 fn valid_identity(identity: &RunIdentity) -> Result<(), Error> {
-    slug(&identity.project)?;
     slug(&identity.agent_role)?;
     for (name, value) in [
         ("repo", &identity.repo),
@@ -248,11 +247,13 @@ impl Run {
         let parts = &self.parts;
         parts.cancel.check()?;
         valid_identity(&parts.identity)?;
+        let resolved = parts.resolved()?;
+        slug(&resolved.project)?;
         let sha = request_digest(request)?;
         if parts.cache {
             let key = CacheKey {
                 request_sha256: &sha,
-                model_requested: &parts.selected.model,
+                model_requested: &resolved.selected.model,
             };
             if let Some(hit) = parts.session.lookup_cached(key, &parts.cancel)? {
                 let stored = (hit.row.session_id, hit.row.result_json);
@@ -260,16 +261,16 @@ impl Run {
             }
         }
         let context = PrepareContext {
-            model: parts.selected.model.clone(),
-            system: parts.selected.system.clone(),
+            model: resolved.selected.model.clone(),
+            system: resolved.selected.system.clone(),
         };
-        let prepared = parts.shape.prepare(request, &context)?;
+        let prepared = resolved.shape.prepare(request, &context)?;
         let sent = parts.send(&prepared);
         sends.set(match &sent {
             Ok(done) => done.attempts,
             Err(failure) => failure.attempts().unwrap_or(0),
         });
-        let decoded = parts.shape.decode(&sent?.reply)?;
+        let decoded = resolved.shape.decode(&sent?.reply)?;
         schema(request, &decoded.value)?;
         Ok((sha, Answered::Fresh(decoded)))
     }
