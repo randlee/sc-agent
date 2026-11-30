@@ -998,3 +998,82 @@ fn close_retries_failed_run_end_until_success_then_remains_idempotent() -> Check
     }
     Ok(())
 }
+
+#[test]
+fn failed_send_leaves_a_sequence_gap_before_fresh_and_cached_entries() -> Check {
+    for cache in [false, true] {
+        let mut f = fixture(false, None)?;
+        f.run.parts.cache = cache;
+        let send = f.run.parts.effects.send.clone();
+        f.run.parts.effects.send = Arc::new(move |request, target, timeout| {
+            let reply = send(request, target, timeout)?;
+            if request.body["messages"][0]["content"] == "reject" {
+                Err(Failure::Other(error("http.network", "scripted refusal")))
+            } else {
+                Ok(reply)
+            }
+        });
+        let mut rejected = request();
+        rejected.messages = json!([{"role": "user", "content": "reject"}]);
+        let Err(Error::Failure { id, .. }) = f.run.call(&rejected) else {
+            return Err("expected scripted send failure".into());
+        };
+        assert_eq!(id, "http.network");
+        assert!(lock(&f.log.successes)?.is_empty());
+        f.run.call(&request()).map_err(s)?;
+        assert_eq!(lock(&f.log.successes)?[0].3, 1);
+        f.run.call(&request()).map_err(s)?;
+        if cache {
+            let entries = lock(&f.log.cached_entries)?;
+            assert_eq!(entries.len(), 1);
+            assert_eq!(entries[0].entry_seq, 2);
+            assert_eq!(entries[0].session_id.0, lock(&f.log.successes)?[0].2);
+            assert_eq!(lock(&f.log.successes)?.len(), 1);
+            assert_eq!(lock(&f.bodies)?.len(), 2);
+        } else {
+            assert_eq!(lock(&f.log.successes)?[1].3, 2);
+            assert!(lock(&f.log.cached_entries)?.is_empty());
+            assert_eq!(lock(&f.bodies)?.len(), 3);
+        }
+        f.run.close().map_err(s)?;
+        assert_eq!(*lock(&f.log.ends)?, 0);
+    }
+    Ok(())
+}
+
+#[test]
+fn failed_resume_reserves_a_position_before_a_later_call() -> Check {
+    let f = fixture(false, None)?;
+    let Err(Error::Failure { id, .. }) = f.run.resume(&SessionId("missing".into()), "more") else {
+        return Err("expected missing reader".into());
+    };
+    assert_eq!(id, RESUME_UNAVAILABLE_ID);
+    assert!(lock(&f.bodies)?.is_empty());
+    f.run.call(&request()).map_err(s)?;
+    assert_eq!(lock(&f.log.successes)?[0].3, 1);
+    f.run.close().map_err(s)?;
+    assert_eq!(*lock(&f.log.ends)?, 0);
+    Ok(())
+}
+
+#[test]
+fn refused_identity_reserves_a_position_before_a_later_resume() -> Check {
+    let reader = stored_request_reader(json!(
+        serde_json::to_value(request()).map_err(s)?.to_string()
+    ));
+    let mut f = fixture(false, Some(Arc::new(reader)))?;
+    f.run.parts.identity.agent_role = "Invalid Role".into();
+    let Err(Error::Failure { id, .. }) = f.run.call(&request()) else {
+        return Err("expected invalid identity".into());
+    };
+    assert_eq!(id, "log.invalid_slug");
+    assert!(lock(&f.bodies)?.is_empty());
+    f.run.parts.identity.agent_role = "valid-role".into();
+    f.run
+        .resume(&SessionId("stored-row-42".into()), "more")
+        .map_err(s)?;
+    assert_eq!(lock(&f.log.successes)?[0].3, 1);
+    f.run.close().map_err(s)?;
+    assert_eq!(*lock(&f.log.ends)?, 0);
+    Ok(())
+}

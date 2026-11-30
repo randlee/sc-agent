@@ -63,13 +63,15 @@ impl LlmRun {
     }
 
     pub fn call(&self, req: &LlmRequest) -> Result<Value, Error> {
-        self.logged(self.exchange(req))
+        let entry_seq = self.entries.fetch_add(1, Ordering::SeqCst);
+        self.logged(self.exchange(req, entry_seq))
     }
 
     pub fn resume(&self, session: &SessionId, message: &str) -> Result<Value, Error> {
+        let entry_seq = self.entries.fetch_add(1, Ordering::SeqCst);
         self.logged(
             self.continuation(session, message)
-                .and_then(|req| self.exchange(&req)),
+                .and_then(|req| self.exchange(&req, entry_seq)),
         )
     }
 
@@ -101,7 +103,7 @@ impl LlmRun {
         &self.run_id
     }
 
-    fn exchange(&self, req: &LlmRequest) -> Result<Value, Error> {
+    fn exchange(&self, req: &LlmRequest, entry_seq: i64) -> Result<Value, Error> {
         let parts = &self.parts;
         parts.cancel.check()?;
         valid_identity(&parts.identity)?;
@@ -118,7 +120,7 @@ impl LlmRun {
                 parts.cancel.check()?;
                 let entry = RunEntryRow {
                     run_id: self.run_id.clone(),
-                    entry_seq: self.entries.fetch_add(1, Ordering::SeqCst),
+                    entry_seq,
                     request_sha256: sha,
                     session_id: hit.row.session_id,
                     cached: true,
@@ -137,7 +139,7 @@ impl LlmRun {
         let request = resolved.shape.prepare(req, &context)?;
         let sent = parts.send(&request)?;
         let decoded = resolved.shape.decode(&sent.reply)?;
-        self.record(&request_json, &sha, &decoded)?;
+        self.record(&request_json, &sha, &decoded, entry_seq)?;
         Ok(decoded.value)
     }
 
@@ -146,9 +148,9 @@ impl LlmRun {
         request: &Value,
         sha: &RequestDigest,
         decoded: &Decoded<Value>,
+        entry_seq: i64,
     ) -> Result<(), Error> {
         let session_id = self.parts.new_session_id();
-        let entry_seq = self.entries.fetch_add(1, Ordering::SeqCst);
         self.parts.record_call(&Exchange {
             run_id: &self.run_id,
             entry_seq,
