@@ -1,16 +1,19 @@
 use clap::Parser;
 use cli::{Cli, Command};
-use sc_agent_config::{DoctorInput, Probe, ResolveInput, RunArgs, os_keyring, resolve_run};
+use sc_agent_config::{DoctorInput, PlanInput, Probe, ResolvedRun, RunArgs, os_keyring, plan_run};
 use sc_agent_types::{
-    Cancel, Decision, Error, Failure, Holdoffs, Repository, RuntimeParts, SendEffects, Wire, error,
+    Cancel, Decision, Error, Failure, Holdoffs, Repository, ResolveFn, Resolved, ResolvedMemo,
+    RunIdentity, RuntimeParts, SendEffects, Wire, error, next_delay,
 };
 use serde_json::Value;
 use std::{
     io::{Read, Write},
     path::PathBuf,
-    sync::{Arc, mpsc},
+    sync::{Arc, OnceLock, mpsc},
+    time::{Duration, Instant},
 };
 mod cli;
+type DelayFn = dyn Fn(u32) -> Duration + Send + Sync;
 const TOOL: &str = "decidr";
 fn failure(failure: Failure) -> Error {
     match failure {
@@ -55,14 +58,14 @@ struct SendArgs {
     timeout_secs: Option<f64>,
     workers: Option<i64>,
 }
-/// Resolve configuration once, select the provider, and assemble the run's parts.
+/// Plan the run now; the provider, key and project are resolved at the first send.
 fn parts(
     cli: &Cli,
     args: SendArgs,
     repository: &Repository,
     cancel: &Arc<Cancel>,
 ) -> Result<RuntimeParts<dyn Decision>, Error> {
-    let resolved = resolve_run(ResolveInput {
+    let plan = plan_run(PlanInput {
         args: RunArgs {
             tool: TOOL.into(),
             agent_role: args.agent_role,
@@ -74,28 +77,51 @@ fn parts(
             base_url: None,
         },
         repository,
-        keyring: &os_keyring,
         tool_version: env!("CARGO_PKG_VERSION").into(),
         mode: "send".into(),
         cache: None,
     })?;
-    let effects = SendEffects::standard(
-        sc_agent_http::sender(cancel),
-        cancel.clone(),
-        &resolved.selected.policy.backoff,
-    );
+    // The retry delays come from the selected provider, known only after resolution.
+    let delay: Arc<OnceLock<Arc<DelayFn>>> = Arc::new(OnceLock::new());
+    let effects = {
+        let (cancel, delay) = (cancel.clone(), delay.clone());
+        SendEffects {
+            send: sc_agent_http::sender(&cancel),
+            wait: Arc::new(move |d| cancel.wait(d)),
+            now: Arc::new(Instant::now),
+            next_delay: Arc::new(move |attempt| delay.get().map_or(Duration::ZERO, |f| f(attempt))),
+        }
+    };
     let session =
         sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
+    let resolve: Arc<ResolveFn<dyn Decision>> = {
+        let plan = plan.clone();
+        Arc::new(move || {
+            let ResolvedRun { selected, project } = plan.resolve(&os_keyring)?;
+            let _ = delay.set(next_delay(&selected.policy.backoff));
+            Ok(Resolved {
+                shape: shape(selected.wire),
+                selected,
+                project,
+            })
+        })
+    };
     Ok(RuntimeParts {
-        shape: shape(resolved.selected.wire),
-        selected: resolved.selected,
+        resolve,
+        memo: ResolvedMemo::default(),
         effects,
         session,
         cancel: cancel.clone(),
-        identity: resolved.identity,
+        identity: RunIdentity {
+            repo: plan.repo,
+            agent_role: plan.agent_role,
+            tool: plan.tool,
+            tool_version: plan.tool_version,
+            mode: plan.mode,
+        },
         holdoffs: Arc::new(Holdoffs::default()),
-        workers: resolved.workers,
-        cache: resolved.cache,
+        workers: plan.workers,
+        cache: plan.cache,
         new_id: Arc::new(|| ulid::Ulid::new().to_string()),
     })
 }
