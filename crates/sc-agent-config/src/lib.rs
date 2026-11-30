@@ -1032,6 +1032,21 @@ fn check_key_destination(variable: &str, endpoint: &str) -> Result<(), Error> {
     }
     Ok(())
 }
+fn check_paid_destination(provider: &ProviderEntry, endpoint: &str) -> Result<(), Error> {
+    let seed = seed_providers()
+        .into_iter()
+        .find(|seed| seed.name == provider.name && seed.key.is_some());
+    if seed.is_some_and(|seed| seed.base_url != endpoint) {
+        return Err(error(
+            "config.invalid",
+            format!(
+                "provider {} has no matching built-in endpoint",
+                provider.name
+            ),
+        ));
+    }
+    Ok(())
+}
 struct Resolution {
     provider: ProviderEntry,
     row: ModelEntry,
@@ -1060,6 +1075,7 @@ fn resolve(
         };
         let endpoint = endpoint(provider, options)?;
         check_key_destination(variable, &endpoint)?;
+        check_paid_destination(provider, &endpoint)?;
         match key(variable, &options.environment, &options.root, keyring) {
             Ok(value) => {
                 return Ok(Resolution {
@@ -1555,7 +1571,7 @@ mod selection_tests {
     }
 
     #[test]
-    fn a_plain_http_remote_endpoint_never_gets_a_key_but_loopback_does() -> Test {
+    fn a_paid_provider_key_never_goes_to_an_override() -> Test {
         let root = TempRoot::new()?;
         let held = env(&[("TYPESAFE_API_KEY", "k")]);
         static LOOKUPS: AtomicUsize = AtomicUsize::new(0);
@@ -1576,17 +1592,50 @@ mod selection_tests {
             .ok_or("plain http must fail")?;
         assert_eq!(failure_id(&failure), "http.key_on_plain_http");
         assert!(!failure.to_string().contains("\"k\""));
-        for allowed in [
+        for refused in [
             "http://127.0.0.1:9/v1",
             "http://localhost:9/v1",
             "http://[::1]:9/v1",
             "https://example.test/v1",
         ] {
-            let options = options(&root, &json!({}), "jev", held.clone(), Some(allowed))?;
-            let selected = select(&options, &counting)?;
-            assert_eq!(parts(&selected), (allowed.to_owned(), Some("k".to_owned())));
+            let options = options(&root, &json!({}), "jev", held.clone(), Some(refused))?;
+            assert_eq!(
+                select(&options, &counting).err().as_ref().map(failure_id),
+                Some("config.invalid")
+            );
         }
+        let built_in = options(&root, &json!({}), "jev", held, None)?;
+        assert_eq!(
+            parts(&select(&built_in, &counting)?),
+            ("https://api.typesafe.ai/v1".into(), Some("k".into()))
+        );
         assert_eq!(LOOKUPS.load(Ordering::Relaxed), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn paid_provider_key_is_not_given_to_https_override() -> Test {
+        let root = TempRoot::new()?;
+        let opts = options(
+            &root,
+            &json!({}),
+            "jev",
+            env(&[("TYPESAFE_API_KEY", "test-key")]),
+            Some("https://other.example/v1"),
+        )?;
+        let selected = select(&opts, &nothing);
+        assert!(
+            selected.is_err(),
+            "paid key was accepted for an override endpoint"
+        );
+        let configured = options(
+            &root,
+            &json!({"providers": {"typesafe": {"base_url": "https://other.example/v1", "wire": "systemone", "key": "TYPESAFE_API_KEY", "timeout_secs": 30}}}),
+            "jev",
+            env(&[("TYPESAFE_API_KEY", "test-key")]),
+            None,
+        )?;
+        assert!(select(&configured, &nothing).is_err());
         Ok(())
     }
 
@@ -2021,6 +2070,7 @@ fn probe(
     let variable = provider.key.as_deref();
     if let Some(variable) = variable {
         check_key_destination(variable, &provider.base_url)?;
+        check_paid_destination(provider, &provider.base_url)?;
     }
     let target = Target::from_preflight(provider.base_url.clone(), || {
         variable
@@ -2154,6 +2204,18 @@ mod resolve_tests {
             Some("http.key_on_plain_http")
         );
         assert_eq!(sends.load(Ordering::Relaxed), 0);
+        let mut paid = seed_providers()
+            .into_iter()
+            .find(|p| p.name == "typesafe")
+            .ok_or("missing typesafe")?;
+        paid.base_url = "https://other.example/v1".into();
+        let result = doctor_warnings(&[paid], &[], &|provider| {
+            let _probe = probe(provider, &[], &dir.0, &any_key)?;
+            sends.fetch_add(1, Ordering::Relaxed);
+            Ok(Vec::new())
+        });
+        assert_eq!(result.err().as_ref().map(id_of), Some("config.invalid"));
+        assert_eq!(sends.load(Ordering::Relaxed), 0);
         Ok(())
     }
 
@@ -2252,7 +2314,7 @@ mod resolve_tests {
     #[test]
     fn a_bad_provider_row_timeout_is_found_by_resolve_with_the_provider_id() -> Test {
         let rows = Dir::new(&json!({"providers": {"typesafe": {
-            "base_url": "https://t.example/v1", "wire": "systemone", "key": "TYPESAFE_API_KEY",
+            "base_url": "https://api.typesafe.ai/v1", "wire": "systemone", "key": "TYPESAFE_API_KEY",
             "timeout_secs": -5}}}))?;
         let repo = repository(&rows);
         let plan = plan_run(input(&rows, &repo, |a| {
