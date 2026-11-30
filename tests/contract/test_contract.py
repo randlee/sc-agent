@@ -329,7 +329,7 @@ class Wheel(Isolated):
         self.assertIn(["luna", "openai/gpt-6.1-luna", "2026-11-20"], providers["nous"])
 
     def test_module_exports_only_the_run_api(self):
-        self.assertEqual(set(self.api.__all__), {"Database", "Logger", "MessageRow", "Reader", "ResponseRow", "Run", "RunEntryRecord", "RunEntryRow", "RunRecord", "RunRow", "SessionRecord", "TYPESAFE", "database", "digest", "doctor", "flush", "log", "logger", "models", "provider_keys", "reader", "sitr"})
+        self.assertEqual(set(self.api.__all__), {"Bounds", "BoxAnswer", "CategoryInfo", "ChoiceAnswer", "NoulAnswer", "ScoreAnswer", "categories", "request_digest", "typed_answer", "validate_answers", "Database", "Logger", "MessageRow", "Reader", "ResponseRow", "Run", "RunEntryRecord", "RunEntryRow", "RunRecord", "RunRow", "SessionRecord", "TYPESAFE", "database", "digest", "doctor", "flush", "log", "logger", "models", "provider_keys", "reader", "sitr"})
         for old in ("Cancel", "send", "send_batch", "_new_cancel", "_cancel"):
             self.assertFalse(hasattr(self.api, old), old)
         logger = self.api.logger("decidr")["value"]
@@ -1403,3 +1403,123 @@ class Cli(Isolated):
                                      env=env, cwd=folder, text=True, capture_output=True, timeout=20)
                 self.assertEqual(got.returncode, 0, got.stderr)
                 self.assertTrue(json.loads(got.stdout)["ok"])
+
+
+CATEGORY_CODES = {"busy": "DECIDR.OVERLOADED", "quota": "DECIDR.RATE_LIMITED", "auth": "AUTH.CREDENTIALS",
+                  "network": "DECIDR.NETWORK", "response_invalid": "DECIDR.RESPONSE_INVALID",
+                  "validation": "DECIDR.VALIDATION", "cancelled": "CANCELED", "config": "DECIDR.CONFIG",
+                  "log": "DECIDR.LOG", "other": "DECIDR.ERROR"}
+
+
+class ConsumerApi(Isolated):
+    """The Rust-owned answer, validation, digest and category functions the consumer template calls."""
+    @classmethod
+    def setUpClass(cls):
+        cls.api = importlib.import_module("sc_agent")
+
+    def test_each_answer_kind_is_typed(self):
+        api = self.api
+        got = api.typed_answer({"type": "noul", "noul": 0.25})
+        self.assertTrue(got["ok"], got)
+        self.assertIsInstance(got["value"], api.NoulAnswer)
+        self.assertEqual(got["value"].noul, 0.25)
+        choice = api.typed_answer(ANSWER["answers"]["q"])["value"]
+        self.assertIsInstance(choice, api.ChoiceAnswer)
+        self.assertEqual((choice.choice, choice.confidence, choice.probabilities),
+                         ("yes", 0.73123456789, {"yes": 0.73123456789, "no": 0.26876543211}))
+        score = api.typed_answer({"type": "score", "score": 0.5, "confidence": 0.8, "legend": {"0": "low", "1": "high"},
+                                  "probabilities": {"0": 0.3, "1": 0.7}})["value"]
+        self.assertIsInstance(score, api.ScoreAnswer)
+        self.assertEqual((score.score, score.confidence, score.legend, score.probabilities),
+                         (0.5, 0.8, {"0": "low", "1": "high"}, {"0": 0.3, "1": 0.7}))
+        box = api.typed_answer({"type": "box", "box": {"top": 0.1, "bottom": 0.9, "left": 0.2, "right": 0.8}, "confidence": 0.5})["value"]
+        self.assertIsInstance(box, api.BoxAnswer)
+        self.assertIsInstance(box.box, api.Bounds)
+        self.assertEqual((box.box.top, box.box.bottom, box.box.left, box.box.right, box.confidence), (0.1, 0.9, 0.2, 0.8, 0.5))
+        self.assertEqual(box, api.typed_answer({"type": "box", "box": {"top": 0.1, "bottom": 0.9, "left": 0.2, "right": 0.8}, "confidence": 0.5})["value"])
+        self.assertNotEqual(box, choice)
+        with self.assertRaises(AttributeError):
+            choice.choice = "no"
+
+    def test_typed_answers_match_by_class(self):
+        api = self.api
+        seen = []
+        for answer in ({"type": "noul", "noul": 0.25}, ANSWER["answers"]["q"],
+                       {"type": "score", "score": 0.5, "confidence": 0.8, "legend": {}, "probabilities": {}},
+                       {"type": "box", "box": None, "confidence": None}):
+            match api.typed_answer(answer)["value"]:
+                case api.NoulAnswer(noul):
+                    seen.append(("noul", noul))
+                case api.ChoiceAnswer(choice, confidence, probabilities):
+                    seen.append(("choice", choice, confidence, len(probabilities)))
+                case api.ScoreAnswer(score, confidence, legend, probabilities):
+                    seen.append(("score", score, confidence))
+                case api.BoxAnswer(box, confidence):
+                    seen.append(("box", box, confidence))
+        self.assertEqual(seen, [("noul", 0.25), ("choice", "yes", 0.73123456789, 2), ("score", 0.5, 0.8), ("box", None, None)])
+        self.assertEqual(repr(api.typed_answer({"type": "noul", "noul": 0.25})["value"]), "NoulAnswer(noul=0.25)")
+
+    def test_a_box_answer_with_null_box_is_typed(self):
+        got = self.api.typed_answer({"type": "box", "box": None, "confidence": None})
+        self.assertTrue(got["ok"], got)
+        self.assertIsInstance(got["value"], self.api.BoxAnswer)
+        self.assertIsNone(got["value"].box)
+        self.assertIsNone(got["value"].confidence)
+
+    def test_a_missing_or_unknown_type_is_a_returned_schema_mismatch(self):
+        for bad in ({"noul": 0.5}, {"type": "nope"}, {"type": "choice"}):
+            with self.subTest(bad=bad):
+                got = self.api.typed_answer(bad)
+                self.assertFalse(got["ok"])
+                self.assertEqual(got["error"]["id"], "decision.schema_mismatch")
+
+    def test_validate_answers_uses_the_live_rules(self):
+        api = self.api
+        got = api.validate_answers(REQUEST, ANSWER)
+        self.assertTrue(got["ok"], got)
+        self.assertEqual(got["value"], ANSWER["answers"])
+        cases = {"confidence 1.5": {"q": {**ANSWER["answers"]["q"], "confidence": 1.5}},
+                 "probabilities sum to 2": {"q": {**ANSWER["answers"]["q"], "probabilities": {"yes": 1.0, "no": 1.0}}}}
+        for name, answers in cases.items():
+            with self.subTest(name):
+                bad = api.validate_answers(REQUEST, {"answers": answers})
+                self.assertFalse(bad["ok"])
+                self.assertTrue(bad["error"]["id"].startswith("decision."), bad)
+        self.assertEqual(api.validate_answers(REQUEST, {"answers": cases["confidence 1.5"]})["error"]["id"], "decision.schema_mismatch")
+
+    def test_request_digest_is_the_rust_digest_and_ignores_key_order(self):
+        api = self.api
+        got = api.request_digest(REQUEST)
+        self.assertTrue(got["ok"], got)
+        reordered = {"questions": {"q": dict(reversed(list(REQUEST["questions"]["q"].items())))}, "state": "evidence"}
+        self.assertEqual(api.request_digest(reordered), got)
+        self.assertEqual(api.request_digest(json.loads(json.dumps(REQUEST))), got)
+        self.assertNotEqual(api.request_digest({**REQUEST, "state": "other"})["value"], got["value"])
+        self.assertRegex(got["value"], r"^[0-9a-f]{64}$")
+        import hashlib
+        text = json.dumps(REQUEST, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+        self.assertEqual(got["value"], hashlib.sha256(text.encode()).hexdigest())
+
+    def test_categories_are_the_rust_table(self):
+        got = self.api.categories()
+        self.assertTrue(got["ok"], got)
+        infos = got["value"]
+        self.assertEqual(len(infos), 10)
+        self.assertTrue(all(isinstance(info, self.api.CategoryInfo) for info in infos))
+        self.assertEqual([info.name for info in infos], list(CATEGORY_CODES))
+        self.assertEqual({info.name: info.code for info in infos}, CATEGORY_CODES)
+        self.assertEqual({info.name for info in infos if info.retryable}, {"busy", "network"})
+
+    def test_bad_input_types_return_error_envelopes(self):
+        api = self.api
+        for bad in (None, "text", [1, 2], 7, object()):
+            with self.subTest(bad=repr(bad)):
+                self.assertFalse(api.typed_answer(bad)["ok"])
+                self.assertFalse(api.validate_answers(bad, bad)["ok"])
+                self.assertFalse(api.validate_answers(REQUEST, bad)["ok"])
+                self.assertFalse(api.validate_answers(bad, ANSWER)["ok"])
+                got = api.request_digest(bad)
+                self.assertIn("ok", got)
+        self.assertFalse(api.request_digest(None)["ok"])
+        self.assertFalse(api.request_digest(object())["ok"])
+        self.assertFalse(api.categories(tool=3)["ok"])

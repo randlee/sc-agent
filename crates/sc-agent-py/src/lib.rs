@@ -2,16 +2,18 @@ mod constants;
 
 use constants::{LOCK_POLL, LOCK_WAIT, RUN_MODE, SIGNAL_POLL};
 use pyo3::{
+    BoundObject,
     exceptions::{PyKeyboardInterrupt, PyRuntimeError},
     prelude::*,
-    types::{PyCFunction, PyDict, PyTuple},
+    types::{PyCFunction, PyDict, PyList, PyTuple},
 };
 use sc_agent_config::{DoctorInput, KeyringError, PlanInput, RunArgs, RunPlan};
 use sc_agent_schema as schema;
 use sc_agent_sqlite::{Context, Db, RegisterSchema, Statement, UpgradeStep};
 use sc_agent_types::{
-    Cancel, Decision, Error, Failure, ReadQuery, ReadRows, Repository, ResolveFn, Resolved,
-    ResolvedMemo, RunIdentity, RuntimeParts, SendEffects, SendFn, SessionLogReader, Wire, error,
+    Cancel, Category, Decision, Error, Failure, ReadQuery, ReadRows, Repository, ResolveFn,
+    Resolved, ResolvedMemo, RunIdentity, RuntimeParts, SendEffects, SendFn, SessionLogReader, Wire,
+    error,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -347,6 +349,63 @@ fn digest(
     respond(py, general_log, tool, |_| {
         sc_agent_types::digest(&decode(required(request)?)?, &text(question)?).map(Value::String)
     })
+}
+
+/// The answer a request question got, typed (`sc_agent_types::decode_answer`).
+#[pyfunction(signature=(answer=None,*,general_log=None,tool="decidr"))]
+fn typed_answer(
+    py: Python<'_>,
+    answer: Option<&Bound<'_, PyAny>>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+) -> Py<PyAny> {
+    let typed = required(answer)
+        .and_then(decode)
+        .and_then(|value| sc_agent_types::decode_answer(&value))
+        .and_then(|answer| answer_object(py, answer).map_err(invalid))
+        .and_then(|value| envelope(py, value));
+    typed.unwrap_or_else(|e| raw(py, respond_error(general_log, tool, e)))
+}
+/// The check a live reply passes (`sc_agent_types::schema`); the value is the response's answers.
+#[pyfunction(signature=(request=None,response=None,*,general_log=None,tool="decidr"))]
+fn validate_answers(
+    py: Python<'_>,
+    request: Option<&Bound<'_, PyAny>>,
+    response: Option<&Bound<'_, PyAny>>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+) -> Py<PyAny> {
+    respond(py, general_log, tool, |_| {
+        let response = decode(required(response)?)?;
+        sc_agent_types::schema(&decode(required(request)?)?, &response)?;
+        Ok(response.get("answers").cloned().unwrap_or(Value::Null))
+    })
+}
+#[pyfunction(signature=(value=None,*,general_log=None,tool="decidr"))]
+fn request_digest(
+    py: Python<'_>,
+    value: Option<&Bound<'_, PyAny>>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+) -> Py<PyAny> {
+    respond(py, general_log, tool, |_| {
+        sc_agent_types::request_digest(&decode(required(value)?)?)
+            .map(|digest| Value::String(digest.0))
+    })
+}
+/// The error categories in `Category::ALL` order, read from the Rust enum.
+#[pyfunction(signature=(*,general_log=None,tool="decidr"))]
+fn categories(py: Python<'_>, general_log: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
+    let listed = (|| -> Result<Py<PyAny>, Error> {
+        let infos = Category::ALL.map(|category| CategoryInfo {
+            name: category.as_str(),
+            code: category.code(),
+            retryable: category.retryable(),
+        });
+        let list = PyList::new(py, infos).map_err(invalid)?;
+        envelope(py, list.into_any().unbind())
+    })();
+    listed.unwrap_or_else(|e| raw(py, respond_error(general_log, tool, e)))
 }
 
 /// What the wheel root keeps of its composition (contract section 8): the run, its own Logger and
@@ -1412,6 +1471,80 @@ impl RunRecord {
     }
 }
 
+fn show<'py, T: IntoPyObject<'py>>(py: Python<'py>, value: T) -> PyResult<String> {
+    let value = value.into_pyobject(py).map_err(Into::into)?.into_bound();
+    value.as_any().repr()?.extract()
+}
+/// Frozen Python classes over the sc-agent-schema answer variants; fields and order are Rust's.
+macro_rules! answer {
+    ($class:ident($name:literal) { $($field:ident: $kind:ty),* $(,)? }) => {
+        #[pyclass(name = $name, frozen, eq, get_all, skip_from_py_object)]
+        #[derive(Clone, Debug, PartialEq)]
+        struct $class { $($field: $kind),* }
+        #[pymethods]
+        impl $class {
+            #[classattr]
+            fn __match_args__(py: Python<'_>) -> PyResult<Bound<'_, PyTuple>> {
+                PyTuple::new(py, [$(stringify!($field).trim_start_matches("r#")),*])
+            }
+            fn __repr__(&self, py: Python<'_>) -> PyResult<String> {
+                let fields = [$(format!("{}={}", stringify!($field).trim_start_matches("r#"), show(py, self.$field.clone())?)),*];
+                Ok(format!("{}({})", $name, fields.join(", ")))
+            }
+        }
+    };
+}
+answer!(Bounds("Bounds") { top: f64, bottom: f64, left: f64, right: f64 });
+answer!(NoulAnswer("NoulAnswer") { noul: f64 });
+answer!(ChoiceAnswer("ChoiceAnswer") { choice: String, confidence: f64, probabilities: BTreeMap<String, f64> });
+answer!(ScoreAnswer("ScoreAnswer") {
+    score: f64, confidence: f64, legend: BTreeMap<String, String>, probabilities: BTreeMap<String, f64>,
+});
+answer!(BoxAnswer("BoxAnswer") { r#box: Option<Bounds>, confidence: Option<f64> });
+answer!(CategoryInfo("CategoryInfo") { name: &'static str, code: &'static str, retryable: bool });
+fn answer_object(py: Python<'_>, answer: schema::Answer) -> PyResult<Py<PyAny>> {
+    Ok(match answer {
+        schema::Answer::Noul { noul } => Py::new(py, NoulAnswer { noul })?.into_any(),
+        schema::Answer::Choice {
+            choice,
+            confidence,
+            probabilities,
+        } => Py::new(
+            py,
+            ChoiceAnswer {
+                choice,
+                confidence,
+                probabilities,
+            },
+        )?
+        .into_any(),
+        schema::Answer::Score {
+            score,
+            confidence,
+            legend,
+            probabilities,
+        } => Py::new(
+            py,
+            ScoreAnswer {
+                score,
+                confidence,
+                legend,
+                probabilities,
+            },
+        )?
+        .into_any(),
+        schema::Answer::Box { r#box, confidence } => {
+            let r#box = r#box.map(|b| Bounds {
+                top: b.top,
+                bottom: b.bottom,
+                left: b.left,
+                right: b.right,
+            });
+            Py::new(py, BoxAnswer { r#box, confidence })?.into_any()
+        }
+    })
+}
+
 fn parser_error(e: sc_treesitter::Error) -> Error {
     error(e.id, e.message)
 }
@@ -1499,6 +1632,8 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     }
     register!(
         logger => c"logger", log => c"log", flush => c"flush", digest => c"digest",
+        typed_answer => c"typed_answer", validate_answers => c"validate_answers", request_digest => c"request_digest",
+        categories => c"categories",
         provider_keys => c"provider_keys", models => c"models", languages => c"languages", queries => c"queries",
         query => c"query", run => c"run", doctor => c"doctor", database => c"database", reader => c"reader",
     );
@@ -1513,6 +1648,12 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     module.add_class::<SessionRecord>()?;
     module.add_class::<RunEntryRecord>()?;
     module.add_class::<RunRecord>()?;
+    module.add_class::<Bounds>()?;
+    module.add_class::<NoulAnswer>()?;
+    module.add_class::<ChoiceAnswer>()?;
+    module.add_class::<ScoreAnswer>()?;
+    module.add_class::<BoxAnswer>()?;
+    module.add_class::<CategoryInfo>()?;
     module.add("TYPESAFE", sc_agent_config::TYPESAFE)?;
     Ok(())
 }
@@ -1892,5 +2033,43 @@ mod tests {
         )?;
         assert!(!record.ended && record.entries.is_empty());
         Ok(())
+    }
+    #[test]
+    fn category_infos_read_the_rust_table_in_order() {
+        let infos = Category::ALL.map(|c| CategoryInfo {
+            name: c.as_str(),
+            code: c.code(),
+            retryable: c.retryable(),
+        });
+        let names: Vec<_> = infos.iter().map(|i| i.name).collect();
+        assert_eq!(
+            names,
+            [
+                "busy",
+                "quota",
+                "auth",
+                "network",
+                "response_invalid",
+                "validation",
+                "cancelled",
+                "config",
+                "log",
+                "other"
+            ]
+        );
+        let retryable: Vec<_> = infos
+            .iter()
+            .filter(|i| i.retryable)
+            .map(|i| i.name)
+            .collect();
+        assert_eq!(retryable, ["busy", "network"]);
+        assert_eq!(
+            infos[2],
+            CategoryInfo {
+                name: "auth",
+                code: "AUTH.CREDENTIALS",
+                retryable: false
+            }
+        );
     }
 }
