@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build and verify the shipped five-crate workspace and installed wheel."""
+"""Build and verify the shipped workspace and installed wheel."""
 import json
 from pathlib import Path
 import re
@@ -12,7 +12,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT
 MANIFEST = SOURCE / "Cargo.toml"
 ALLOWED = set("ureq serde serde_json keyring dotenvy ulid sc-sha sc-config ctrlc sc-observability clap pyo3 thiserror tree-sitter tree-sitter-python tree-sitter-rust rusqlite".split())
-PACKAGES = {"sc-agent", "decidr", "sc-agent-py", "sc-treesitter", "sitr"}
+PACKAGES = {"sc-agent", "decidr", "sc-agent-py", "sc-treesitter", "sitr", "sc-agent-schema", "sc-agent-sqlite", "sc-agent-types", "sc-agent-config", "sc-agent-http", "sc-agent-log", "sc-decision-systemone", "sc-anthropic", "sc-openai", "sc-decision-runner", "sc-llm"}
 COMMAND_TIMEOUT_SECONDS = 900
 failed = []
 
@@ -37,6 +37,27 @@ def run(name, command):
     return result.returncode == 0
 
 
+def mask_rust(text):
+    """Blank Rust comments and string/char literals, keeping newlines so line numbers hold."""
+    masked = list(text)
+    tokens = re.compile(r'''//[^\n]*|/\*|(?:b|c)?r(?P<hash>\#{0,255})".*?"(?P=hash)|"(?:\\.|[^"\\])*"|b?'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F][0-9a-fA-F_]*\}|.)|[^'\\\n])' ''', re.S | re.X)
+    offset = 0
+    while match := tokens.search(text, offset):
+        start, end = match.span()
+        if match.group() == "/*":
+            depth = 1
+            for marker in re.finditer(r"/\*|\*/", text[end:]):
+                depth += 1 if marker.group() == "/*" else -1
+                if depth == 0:
+                    end += marker.end()
+                    break
+            else:
+                end = len(text)
+        masked[start:end] = ["\n" if char == "\n" else " " for char in text[start:end]]
+        offset = end
+    return "".join(masked)
+
+
 rust = sorted(p for p in SOURCE.rglob("*.rs") if not set(p.relative_to(SOURCE).parts) & {"target", ".git"})
 check("Rust sources", [] if rust else ["replacement Rust source does not exist"])
 # This report is advisory: an over-limit crate must not fail a sprint.
@@ -54,6 +75,12 @@ check("forbidden architecture", (
     f"{p.relative_to(ROOT)}:{i}: {match.group()}"
     for p in rust for i, line in enumerate(p.read_text().splitlines(), 1)
     for match in re.finditer(r"\b(?:Transport|Clock|CancelToken|Catalog)\b|\btrait\s+(?!(?:Decision|Llm)\b)|\bpub\s+use\b", line)
+))
+check("data-only constants", (
+    f"{p.relative_to(ROOT)}:{i}: {match.group()}"
+    for p in sorted(SOURCE.glob("crates/*/src/constants.rs"))
+    for i, line in enumerate(mask_rust(p.read_text()).splitlines(), 1)
+    for match in re.finditer(r"\b(?:fn|impl|mod|macro)\b|\b[A-Za-z_]\w*!", line)
 ))
 # The only permitted builder use is in the default_logger function.
 check("logger builder", (
@@ -118,6 +145,7 @@ with tempfile.TemporaryDirectory(prefix="sc-agent-rewrite-") as temporary:
             installed = run("wheel install", [sys.executable, "-m", "pip", "install", "--no-deps", "--force-reinstall", str(wheels[0])])
         else:
             check("wheel install", [f"expected one wheel, found {len(wheels)}"])
+    run("gate script tests", [sys.executable, "-m", "unittest", "discover", "-s", "tests/gate", "-v"])
     if installed and cli_ready:
         run("wheel and CLI contracts", [sys.executable, "-m", "unittest", "discover", "-s", "tests/contract", "-v"])
         run("rendered wheel loopback contracts", [sys.executable, "crates/sc-agent-py/tests/loopback.py"])

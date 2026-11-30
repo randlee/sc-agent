@@ -9,6 +9,8 @@ publish = true
 description = "Command-line tree-sitter syntax queries for Python and Rust."
 readme.workspace = true
 [dependencies]
+sc-agent-types.workspace = true
+sc-agent-log.workspace = true
 sc-agent.workspace = true
 sc-treesitter.workspace = true
 serde_json.workspace = true
@@ -17,4 +19,4 @@ clap = { version = "4", features = ["derive"] }
 workspace = true
 
 [dev-dependencies]
-serde.workspace = true
+sc-docli = "=0.2.0"

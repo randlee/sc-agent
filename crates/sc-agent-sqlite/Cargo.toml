@@ -1,0 +1,20 @@
+[package]
+name = "sc-agent-sqlite"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+authors.workspace = true
+homepage.workspace = true
+publish = true
+description = "Shared sqlite support for sc-agent."
+readme.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+rusqlite = { version = "=0.43.0", features = ["bundled"] }
+sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
+
+[lints]
+workspace = true
