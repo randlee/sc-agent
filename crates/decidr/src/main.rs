@@ -1,8 +1,6 @@
 use clap::Parser;
 use cli::{Cli, Command};
-use sc_agent_config::{
-    CheckOrder, DoctorInput, Probe, ResolveInput, RunArgs, os_keyring, resolve_run,
-};
+use sc_agent_config::{DoctorInput, Probe, ResolveInput, RunArgs, os_keyring, resolve_run};
 use sc_agent_types::{
     Cancel, Decision, Error, Failure, Holdoffs, Repository, RuntimeParts, SendEffects, Wire, error,
 };
@@ -80,7 +78,6 @@ fn parts(
         tool_version: env!("CARGO_PKG_VERSION").into(),
         mode: "send".into(),
         cache: None,
-        check_order: CheckOrder::BeforeSelect,
     })?;
     let effects = SendEffects::standard(
         sc_agent_http::sender(cancel),

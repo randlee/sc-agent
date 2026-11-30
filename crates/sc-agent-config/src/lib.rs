@@ -1870,18 +1870,6 @@ pub struct RunArgs {
     pub base_url: Option<String>,
 }
 
-/// Where `resolve_run` checks `workers` and `project` relative to `select`, and whether the
-/// default model setting is read even when a model is given. The CLI root checks first and reads
-/// the default only when needed; the wheel root checks after `select` and always reads it. No
-/// record says which is right, so both stay available.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum CheckOrder {
-    /// CLI root: workers then project, before `select`; default model read only when needed.
-    BeforeSelect,
-    /// Wheel root: project then workers, after `select`; default model always read.
-    AfterSelect,
-}
-
 /// Everything `resolve_run` needs besides the files and the process environment.
 pub struct ResolveInput<'a> {
     pub args: RunArgs,
@@ -1891,7 +1879,6 @@ pub struct ResolveInput<'a> {
     pub mode: String,
     /// `Some` replaces the `cache` setting in the result (the wheel's stamp); `None` keeps it.
     pub cache: Option<bool>,
-    pub check_order: CheckOrder,
 }
 
 /// The selection and run identity both roots build before they wire adapters.
@@ -1902,19 +1889,9 @@ pub struct RunResolution {
     pub cache: bool,
 }
 
-fn workers_and_project(settings: &Settings, order: CheckOrder) -> Result<(usize, String), Error> {
-    let count = || workers(settings.get::<usize>("workers")?);
-    let project = || settings.project_required().map(str::to_owned);
-    match order {
-        CheckOrder::BeforeSelect => {
-            let count = count()?;
-            Ok((count, project()?))
-        }
-        CheckOrder::AfterSelect => {
-            let project = project()?;
-            Ok((count()?, project))
-        }
-    }
+fn workers_and_project(settings: &Settings) -> Result<(usize, String), Error> {
+    let count = workers(settings.get::<usize>("workers")?)?;
+    Ok((count, settings.project_required()?.to_owned()))
 }
 
 /// Load configuration, apply the caller's options, select the provider and build the run identity.
@@ -1931,7 +1908,6 @@ pub fn resolve_run(input: ResolveInput<'_>) -> Result<RunResolution, Error> {
         tool_version,
         mode,
         cache: stamped_cache,
-        check_order,
     } = input;
     let loaded = load(
         &args.tool,
@@ -1947,12 +1923,7 @@ pub fn resolve_run(input: ResolveInput<'_>) -> Result<RunResolution, Error> {
     }
     let default_model = settings.get::<String>("model");
     let model = match args.model {
-        Some(model) => {
-            if check_order == CheckOrder::AfterSelect {
-                default_model?;
-            }
-            model
-        }
+        Some(model) => model,
         None => default_model?,
     };
     let timeout = args
@@ -1961,9 +1932,7 @@ pub fn resolve_run(input: ResolveInput<'_>) -> Result<RunResolution, Error> {
         .transpose()
         .map_err(|e| error("decidr.invalid_request_timeout", e))?;
     let cache = settings.get::<bool>("cache")?;
-    let before = (check_order == CheckOrder::BeforeSelect)
-        .then(|| workers_and_project(&settings, check_order))
-        .transpose()?;
+    let (workers, project) = workers_and_project(&settings)?;
     let options = Options {
         environment: loaded.environment,
         settings,
@@ -1977,10 +1946,6 @@ pub fn resolve_run(input: ResolveInput<'_>) -> Result<RunResolution, Error> {
         cache,
     };
     let selected = select(&options, keyring)?;
-    let (workers, project) = match before {
-        Some(done) => done,
-        None => workers_and_project(&options.settings, check_order)?,
-    };
     Ok(RunResolution {
         selected,
         identity: RunIdentity {
@@ -2102,7 +2067,6 @@ mod resolve_tests {
     fn input<'a>(
         dir: &Dir,
         repository: &'a Repository,
-        order: CheckOrder,
         edit: impl FnOnce(&mut RunArgs),
     ) -> ResolveInput<'a> {
         let mut args = RunArgs {
@@ -2120,7 +2084,6 @@ mod resolve_tests {
             tool_version: "9.9".into(),
             mode: "send".into(),
             cache: None,
-            check_order: order,
         }
     }
     fn id_of(failure: &Error) -> &'static str {
@@ -2132,7 +2095,7 @@ mod resolve_tests {
     fn resolve_builds_the_selection_and_identity() -> Test {
         let dir = Dir::new(&json!({"workers": 3, "cache": false}))?;
         let repo = repository(&dir);
-        let got = resolve_run(input(&dir, &repo, CheckOrder::BeforeSelect, |a| {
+        let got = resolve_run(input(&dir, &repo, |a| {
             a.timeout_secs = Some(12.5);
         }))?;
         assert_eq!(got.selected.timeout, Duration::from_secs_f64(12.5));
@@ -2163,7 +2126,7 @@ mod resolve_tests {
     fn resolve_applies_the_workers_override_the_model_and_the_stamped_cache() -> Test {
         let dir = Dir::new(&json!({"workers": 3}))?;
         let repo = repository(&dir);
-        let mut given = input(&dir, &repo, CheckOrder::AfterSelect, |a| {
+        let mut given = input(&dir, &repo, |a| {
             a.workers = Some(5);
             a.model = Some("luna".into());
         });
@@ -2171,7 +2134,7 @@ mod resolve_tests {
         let got = resolve_run(given)?;
         assert_eq!((got.workers, got.cache), (5, false));
         assert_eq!(got.selected.provider, "openai");
-        let bad = resolve_run(input(&dir, &repo, CheckOrder::BeforeSelect, |a| {
+        let bad = resolve_run(input(&dir, &repo, |a| {
             a.workers = Some(0);
         }));
         assert_eq!(
@@ -2185,7 +2148,7 @@ mod resolve_tests {
     fn resolve_keeps_the_two_timeout_ids_apart() -> Test {
         let dir = Dir::new(&json!({}))?;
         let repo = repository(&dir);
-        let request = resolve_run(input(&dir, &repo, CheckOrder::BeforeSelect, |a| {
+        let request = resolve_run(input(&dir, &repo, |a| {
             a.timeout_secs = Some(-1.0);
         }));
         assert_eq!(
@@ -2196,7 +2159,7 @@ mod resolve_tests {
             "base_url": "https://t.example/v1", "wire": "systemone", "key": "TYPESAFE_API_KEY",
             "timeout_secs": -5}}}))?;
         let repo = repository(&rows);
-        let provider = resolve_run(input(&rows, &repo, CheckOrder::BeforeSelect, |a| {
+        let provider = resolve_run(input(&rows, &repo, |a| {
             a.model = Some("jev".into());
         }));
         assert_eq!(
@@ -2207,29 +2170,20 @@ mod resolve_tests {
     }
 
     #[test]
-    fn the_order_parameter_decides_which_failure_wins() -> Test {
+    fn argument_errors_come_before_selection_errors() -> Test {
         let dir = Dir::new(&json!({}))?;
         let repo = repository(&dir);
-        let unknown = |order| {
-            resolve_run(input(&dir, &repo, order, |a| {
-                a.model = Some("no-such-model".into());
-                a.project = None;
-            }))
-            .err()
-            .as_ref()
-            .map(id_of)
-        };
+        let got = resolve_run(input(&dir, &repo, |a| {
+            a.model = Some("no-such-model".into());
+            a.project = None;
+        }));
         assert_eq!(
-            unknown(CheckOrder::BeforeSelect),
+            got.err().as_ref().map(id_of),
             Some("config.missing_project")
-        );
-        assert_eq!(
-            unknown(CheckOrder::AfterSelect),
-            Some("types.unknown_short_name")
         );
         let no_project = Dir::new(&json!({}))?;
         let repo = repository(&no_project);
-        let missing = resolve_run(input(&no_project, &repo, CheckOrder::AfterSelect, |a| {
+        let missing = resolve_run(input(&no_project, &repo, |a| {
             a.project = None;
         }));
         assert_eq!(

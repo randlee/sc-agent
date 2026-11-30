@@ -6,9 +6,7 @@ use pyo3::{
     prelude::*,
     types::{PyCFunction, PyDict, PyTuple},
 };
-use sc_agent_config::{
-    CheckOrder, DoctorInput, KeyringError, ResolveInput, RunArgs, RunResolution,
-};
+use sc_agent_config::{DoctorInput, KeyringError, ResolveInput, RunArgs, RunResolution};
 use sc_agent_schema as schema;
 use sc_agent_sqlite::{Context, Db, RegisterSchema, Statement, UpgradeStep};
 use sc_agent_types::{
@@ -20,7 +18,7 @@ use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, mpsc},
+    sync::{Arc, Mutex, PoisonError, mpsc},
     time::{Duration, Instant},
 };
 
@@ -367,6 +365,21 @@ struct Stamp {
     mode: Option<String>,
     cache: Option<bool>,
 }
+/// The clock of a run whose waits are the caller's `sleep` callback: a fixed `base` plus the sum of
+/// the delays handed to `advance`, shared by every worker. Nothing else moves it, so the holdoff
+/// loop in `resend` sees each wait end exactly at its deadline.
+type Clock = Arc<dyn Fn() -> Instant + Send + Sync>;
+type Advance = Arc<dyn Fn(Duration) + Send + Sync>;
+fn virtual_clock(base: Instant) -> (Clock, Advance) {
+    let elapsed = Arc::new(Mutex::new(Duration::ZERO));
+    let read = elapsed.clone();
+    let now: Clock = Arc::new(move || base + *read.lock().unwrap_or_else(PoisonError::into_inner));
+    let advance: Advance = Arc::new(move |delay| {
+        let mut total = elapsed.lock().unwrap_or_else(PoisonError::into_inner);
+        *total = total.saturating_add(delay);
+    });
+    (now, advance)
+}
 /// The composition root of one run: the same wiring as the CLI root, with the Python callbacks.
 fn compose(
     args: RunArgs,
@@ -392,7 +405,6 @@ fn compose(
             .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned()),
         mode: stamp.mode.unwrap_or_else(|| RUN_MODE.to_owned()),
         cache: stamp.cache,
-        check_order: CheckOrder::AfterSelect,
     })?;
     let provider = selected.provider.clone();
     let shape = match &selected.wire {
@@ -407,13 +419,17 @@ fn compose(
         &selected.policy.backoff,
     );
     if let Some(callback) = sleep {
+        let (now, advance) = virtual_clock(Instant::now());
+        effects.now = now;
         effects.wait = Arc::new(move |delay| {
             Python::attach(|py| {
                 match call_back::<_, Py<PyAny>>(&callback, delay.as_secs_f64(), &waiting) {
-                    Ok(_) => Ok(()),
-                    Err(e) if e.is_instance_of::<PyKeyboardInterrupt>(py) => Ok(()),
-                    Err(e) => Err(error("sc_agent_py.callback", e)),
+                    Ok(_) => {}
+                    Err(e) if e.is_instance_of::<PyKeyboardInterrupt>(py) => {}
+                    Err(e) => return Err(error("sc_agent_py.callback", e)),
                 }
+                advance(delay);
+                Ok(())
             })
         });
     }
@@ -555,16 +571,13 @@ impl PyRun {
     ) -> bool {
         if let Ok(live) = &self.0 {
             let result = py.detach(|| {
+                let closed = sc_agent_types::result(live.run.close().map(|()| Value::Null));
                 let stopped = if live.owned {
                     live.logger.shutdown()
                 } else {
                     Ok(())
                 };
-                sc_agent_types::after_failure(
-                    sc_agent_types::result(live.run.close().map(|()| Value::Null)),
-                    stopped,
-                    "log.shutdown",
-                )
+                sc_agent_types::after_failure(closed, stopped, "log.shutdown")
             });
             if result.get("ok").and_then(Value::as_bool) == Some(false) {
                 let message = result.to_string();
@@ -1456,6 +1469,23 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn virtual_clock_moves_only_by_the_delays_it_is_given() {
+        let base = Instant::now();
+        let (now, advance) = virtual_clock(base);
+        assert_eq!(now(), base);
+        assert_eq!(now(), base);
+        advance(Duration::from_millis(125));
+        advance(Duration::from_millis(125));
+        assert_eq!(now(), base + Duration::from_millis(250));
+        let shared = now.clone();
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| advance(Duration::from_millis(10)));
+            }
+        });
+        assert_eq!(shared(), base + Duration::from_millis(290));
+    }
     #[test]
     fn parser_errors_keep_the_original_tagged_output() -> Result<(), Box<dyn std::error::Error>> {
         let language = sc_treesitter::language("python")?;
