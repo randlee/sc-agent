@@ -114,7 +114,48 @@ pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
 #[cfg(test)]
 mod tests {
     use sc_agent_types::result;
+    use std::{
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
     type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;
+
+    struct TempDir(PathBuf);
+    impl TempDir {
+        fn new() -> std::io::Result<Self> {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            loop {
+                let path = std::env::temp_dir().join(format!(
+                    "sc-agent-log-{}-{}",
+                    std::process::id(),
+                    NEXT.fetch_add(1, Ordering::Relaxed)
+                ));
+                match std::fs::create_dir(&path) {
+                    Ok(()) => return Ok(Self(path)),
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => return Err(error),
+                }
+            }
+        }
+    }
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn temporary_directory_is_removed_after_early_error() -> Test {
+        fn fail_with_temp(_root: TempDir) -> Result<(), &'static str> {
+            Err("controlled error")
+        }
+        let root = TempDir::new()?;
+        let path = root.0.clone();
+        let failed = fail_with_temp(root);
+        assert!(failed.is_err());
+        assert!(!path.exists());
+        Ok(())
+    }
 
     #[test]
     fn invalid_git_origin_is_an_error_not_a_local_identity() -> Test {
@@ -142,7 +183,8 @@ mod tests {
 
     #[test]
     fn default_logger_rejects_an_invalid_name_before_touching_the_root() -> Test {
-        let root = std::env::temp_dir().join("sc-agent-log-never-created");
+        let dir = TempDir::new()?;
+        let root = dir.0.join("never-created");
         let failure = super::default_logger("../bad", &root)
             .err()
             .ok_or("invalid logger name accepted")?;
@@ -179,12 +221,10 @@ mod tests {
 
     #[test]
     fn log_failure_writes_through_a_real_logger() -> Test {
-        let root =
-            std::env::temp_dir().join(format!("sc-agent-log-failure-{}", std::process::id()));
-        let logger = super::default_logger("sc-agent-log-test", &root)?;
+        let root = TempDir::new()?;
+        let logger = super::default_logger("sc-agent-log-test", &root.0)?;
         super::log_failure(&logger, &failure(Some(3), Some("S1".into())))?;
         logger.flush()?;
-        let _ = std::fs::remove_dir_all(&root);
         Ok(())
     }
 
