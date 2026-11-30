@@ -7,8 +7,8 @@ mod constants;
 use constants::LOG_RESULT;
 use sc_agent_schema::{CacheKey, RequestDigest, RunEntryRow, RunId, SessionId};
 use sc_agent_types::{
-    Decision, Decoded, Error, Exchange, PrepareContext, RunIdentity, RuntimeParts, contextual,
-    digest, error, request_digest, result, schema, slug,
+    Decision, Decoded, Error, Exchange, LOCK_POISONED, PrepareContext, RunIdentity, RuntimeParts,
+    contextual, digest, error, request_digest, result, schema, slug,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -16,7 +16,7 @@ use std::{
     cell::Cell,
     collections::BTreeMap,
     sync::{
-        Arc,
+        Arc, Mutex,
         atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering},
         mpsc::channel,
     },
@@ -29,7 +29,7 @@ pub struct Run {
     run_id: RunId,
     next_entry: AtomicI64,
     failed: AtomicBool,
-    ended: AtomicBool,
+    ended: Mutex<bool>,
 }
 
 /// What `answer` found: a stored result to serve, or a fresh validated answer.
@@ -89,7 +89,7 @@ impl Run {
             run_id,
             next_entry: AtomicI64::new(0),
             failed: AtomicBool::new(false),
-            ended: AtomicBool::new(false),
+            ended: Mutex::new(false),
         })
     }
 
@@ -100,11 +100,19 @@ impl Run {
     /// Flushes the Logger and writes the run end when every submitted request succeeded.
     pub fn close(&self) -> Result<(), Error> {
         let flushed = self.logger.flush().map_err(|e| error("log.flush", e));
-        let ended = if self.failed.load(Ordering::SeqCst) || self.ended.swap(true, Ordering::SeqCst)
-        {
+        let ended = if self.failed.load(Ordering::SeqCst) {
             Ok(())
         } else {
-            self.parts.end_run(&self.run_id)
+            self.ended
+                .lock()
+                .map_err(|e| error(LOCK_POISONED, e))
+                .and_then(|mut ended| {
+                    if !*ended {
+                        self.parts.end_run(&self.run_id)?;
+                        *ended = true;
+                    }
+                    Ok(())
+                })
         };
         match (flushed, ended) {
             (Err(original), Err(later)) => Err(contextual(original, later, None)),

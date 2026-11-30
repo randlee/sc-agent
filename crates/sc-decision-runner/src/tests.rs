@@ -40,6 +40,8 @@ enum Event {
 #[derive(Default)]
 struct MemoryLog {
     events: Mutex<Vec<Event>>,
+    end_attempts: AtomicUsize,
+    end_failure: Mutex<Option<&'static str>>,
     /// (request sha, model, session id, stored result)
     seeded: Mutex<Option<(String, String, String, Value)>>,
     /// Every cache lookup key (request sha) seen.
@@ -134,6 +136,10 @@ impl SessionLog for MemoryLog {
             }))
     }
     fn record_run_end(&self, end: &RunEndRow, _: &Cancel) -> Result<(), Error> {
+        self.end_attempts.fetch_add(1, Ordering::SeqCst);
+        if let Some(id) = *self.end_failure.lock().map_err(|e| error("test.lock", e))? {
+            return Err(error(id, "run end failed"));
+        }
         self.push(Event::End(end.run_id.0.clone()))
     }
 }
@@ -557,6 +563,44 @@ fn run_end_is_written_only_when_all_work_succeeded() -> Test {
     let empty = fixture(1, false, None)?;
     empty.run.close()?;
     assert_eq!(empty.log.ends().len(), 1);
+    Ok(())
+}
+
+#[test]
+fn close_retries_failed_run_end_until_success_then_remains_idempotent() -> Test {
+    for completed_call in [false, true] {
+        let f = fixture(1, false, None)?;
+        if completed_call {
+            f.run.send(&request(0))?;
+        }
+        *f.log
+            .end_failure
+            .lock()
+            .map_err(|e| error("test.lock", e))? = Some("log.sqlite_write");
+        for expected_attempts in 1..=2 {
+            let Err(failure) = f.run.close() else {
+                return Err(
+                    format!("close hid run-end failure on attempt {expected_attempts}").into(),
+                );
+            };
+            assert_eq!(
+                serde_json::to_value(failure)?,
+                serde_json::to_value(error("log.sqlite_write", "run end failed"))?
+            );
+            assert_eq!(f.log.end_attempts.load(Ordering::SeqCst), expected_attempts);
+            assert!(f.log.ends().is_empty());
+        }
+        *f.log
+            .end_failure
+            .lock()
+            .map_err(|e| error("test.lock", e))? = None;
+        f.run.close()?;
+        assert_eq!(f.log.end_attempts.load(Ordering::SeqCst), 3);
+        assert_eq!(f.log.ends(), vec![f.run.run_id().0.clone()]);
+        f.run.close()?;
+        assert_eq!(f.log.end_attempts.load(Ordering::SeqCst), 3);
+        assert_eq!(f.log.ends(), vec![f.run.run_id().0.clone()]);
+    }
     Ok(())
 }
 
