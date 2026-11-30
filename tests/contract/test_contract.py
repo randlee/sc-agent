@@ -1326,7 +1326,12 @@ class Cli(Isolated):
         for interrupt in (signal.SIGINT, signal.SIGTERM):
             with self.subTest(signal=interrupt), tempfile.TemporaryDirectory() as folder:
                 release, expired = threading.Event(), threading.Event()
+                process_ready = threading.Event()
+                process = None
                 def respond(body):
+                    process_ready.wait()
+                    if process is None:
+                        raise RuntimeError("decidr failed to start")
                     process.send_signal(interrupt)
                     if not release.wait(40):  # Outlasts communicate, the drain and the process wait.
                         expired.set()
@@ -1337,9 +1342,12 @@ class Cli(Isolated):
                     Path(folder, "decidr.json").write_text(json.dumps({"project": "contract", "laya": {"host": "127.0.0.1", "port": port}}))
                     env = {"PATH": os.defpath, "DECIDR_LOG_ROOT": folder,
                    "GIT_CEILING_DIRECTORIES": str(Path(folder).parent.resolve())}
-                    process = subprocess.Popen([str(binary), "--config-dir", folder, "send", "--model", "laya",
-                                                 "--agent-role", "contract", "--batch", "--workers", "1"],
-                                               stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=folder, env=env)
+                    try:
+                        process = subprocess.Popen([str(binary), "--config-dir", folder, "send", "--model", "laya",
+                                                     "--agent-role", "contract", "--batch", "--workers", "1"],
+                                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=folder, env=env)
+                    finally:
+                        process_ready.set()
                     stdout = stderr = ""
                     try:
                         try:
