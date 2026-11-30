@@ -1261,17 +1261,11 @@ name = "sc-agent-py"
 version = "0.4.1"
 dependencies = [
  "pyo3",
+ "sc-agent",
  "sc-agent-config",
- "sc-agent-http",
  "sc-agent-log",
- "sc-agent-schema",
- "sc-agent-sqlite",
  "sc-agent-types",
- "sc-anthropic",
- "sc-decision-runner",
- "sc-decision-systemone",
  "sc-observability",
- "sc-openai",
  "sc-treesitter",
  "serde_json",
 ]
