@@ -424,7 +424,7 @@ pub struct PrepareContext {
     pub model: String,
     pub system: Option<String>,
 }
-/// One shared not-before deadline per provider name.
+/// One shared not-before deadline per endpoint.
 #[derive(Default)]
 pub struct Holdoffs {
     deadlines: Mutex<BTreeMap<String, Instant>>,
@@ -788,12 +788,12 @@ const RETRY_AFTER: &str = "retry-after";
 const MAX_RETRY_AFTER: Duration = Duration::from_secs(30);
 
 impl Holdoffs {
-    fn deadline(&self, cancel: &Cancel, provider: &str) -> Result<Option<Instant>, Error> {
-        Ok(cancel.lock(&self.deadlines)?.get(provider).copied())
+    fn deadline(&self, cancel: &Cancel, endpoint: &str) -> Result<Option<Instant>, Error> {
+        Ok(cancel.lock(&self.deadlines)?.get(endpoint).copied())
     }
-    fn defer(&self, cancel: &Cancel, provider: &str, until: Instant) -> Result<(), Error> {
+    fn defer(&self, cancel: &Cancel, endpoint: &str, until: Instant) -> Result<(), Error> {
         let mut deadlines = cancel.lock(&self.deadlines)?;
-        let deadline = deadlines.entry(provider.to_owned()).or_insert(until);
+        let deadline = deadlines.entry(endpoint.to_owned()).or_insert(until);
         *deadline = (*deadline).max(until);
         Ok(())
     }
@@ -1150,7 +1150,7 @@ pub fn resend(
             .cancel
             .check()
             .map_err(|e| attempted(e, state.attempts))?;
-        while let Some(deadline) = state.holdoffs.deadline(state.cancel, state.provider)? {
+        while let Some(deadline) = state.holdoffs.deadline(state.cancel, &target.endpoint)? {
             let delay = deadline.saturating_duration_since((effects.now)());
             if delay.is_zero() && !owed {
                 break;
@@ -1199,7 +1199,7 @@ pub fn resend(
                 None,
             ));
         };
-        if let Err(e) = state.holdoffs.defer(state.cancel, state.provider, until) {
+        if let Err(e) = state.holdoffs.defer(state.cancel, &target.endpoint, until) {
             return Err(if state.cancel.is_cancelled() || is_cancelled_error(&e) {
                 e
             } else {
@@ -1442,6 +1442,9 @@ mod tests {
     fn target() -> Target {
         Target::from_preflight("http://h".into(), || Ok(None)).unwrap()
     }
+    fn target_for(endpoint: &str) -> Target {
+        Target::from_preflight(endpoint.into(), || Ok(None)).unwrap()
+    }
     fn run(
         script: &Script,
         policy: &RetryPolicy,
@@ -1457,6 +1460,16 @@ mod tests {
         cancel: &Cancel,
         holdoffs: &Holdoffs,
     ) -> (Result<Reply, Error>, u32) {
+        run_for_target(provider, &target(), script, policy, cancel, holdoffs)
+    }
+    fn run_for_target(
+        provider: &str,
+        target: &Target,
+        script: &Script,
+        policy: &RetryPolicy,
+        cancel: &Cancel,
+        holdoffs: &Holdoffs,
+    ) -> (Result<Reply, Error>, u32) {
         let mut state = ResendState {
             cancel,
             attempts: 0,
@@ -1464,7 +1477,7 @@ mod tests {
             provider,
             timeout: Duration::from_secs(5),
         };
-        let out = resend(&request(), &target(), policy, &mut state, &script.effects);
+        let out = resend(&request(), target, policy, &mut state, &script.effects);
         (out, state.attempts)
     }
     fn attempts(error: &Error) -> Option<u32> {
@@ -1578,7 +1591,10 @@ mod tests {
         assert!(out.is_ok());
         // The wait is the Retry-After value, not next_delay (10 s).
         assert_eq!(*s.waits.lock().unwrap(), vec![Duration::from_secs(7)]);
-        let deadline = holdoffs.deadline(&Cancel::default(), "p").unwrap().unwrap();
+        let deadline = holdoffs
+            .deadline(&Cancel::default(), "http://h")
+            .unwrap()
+            .unwrap();
         assert_eq!(deadline, start + Duration::from_secs(7));
     }
 
@@ -1673,18 +1689,26 @@ mod tests {
     }
 
     #[test]
-    fn holdoff_is_shared_per_provider() {
+    fn holdoff_is_scoped_to_endpoint() {
         let s = script(vec![Ok(reply(200, "ok"))]);
         let holdoffs = Holdoffs::default();
         let now = *s.clock.lock().unwrap();
+        let first = target_for("http://one.example/v1");
         holdoffs
-            .defer(&Cancel::default(), "p", now + Duration::from_secs(4))
+            .defer(
+                &Cancel::default(),
+                &first.endpoint,
+                now + Duration::from_secs(4),
+            )
             .unwrap();
-        let (out, _) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
+        let (out, _) = run_for_target("p", &first, &s, &policy(3), &Cancel::default(), &holdoffs);
         assert!(out.is_ok());
         assert_eq!(*s.waits.lock().unwrap(), vec![Duration::from_secs(4)]);
+        let second = target_for("http://two.example/v1");
         assert_eq!(
-            holdoffs.deadline(&Cancel::default(), "other").unwrap(),
+            holdoffs
+                .deadline(&Cancel::default(), &second.endpoint)
+                .unwrap(),
             None
         );
     }
@@ -1757,7 +1781,7 @@ mod tests {
         let holdoffs = Holdoffs::default();
         let now = *s.clock.lock().unwrap();
         holdoffs
-            .defer(&Cancel::default(), "p", now + Duration::from_secs(4))
+            .defer(&Cancel::default(), "http://h", now + Duration::from_secs(4))
             .unwrap();
         let (out, n) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
         let e = out.unwrap_err();
@@ -1884,7 +1908,11 @@ mod tests {
         let holdoffs = Arc::new(Holdoffs::default());
         let start = *s.clock.lock().unwrap();
         holdoffs
-            .defer(&Cancel::default(), "p", start + Duration::from_secs(4))
+            .defer(
+                &Cancel::default(),
+                "http://h",
+                start + Duration::from_secs(4),
+            )
             .unwrap();
         let mut effects = s.effects.clone();
         let inner = effects.wait.clone();
@@ -1895,7 +1923,11 @@ mod tests {
             if !*done {
                 *done = true;
                 shared
-                    .defer(&Cancel::default(), "p", start + Duration::from_secs(10))
+                    .defer(
+                        &Cancel::default(),
+                        "http://h",
+                        start + Duration::from_secs(10),
+                    )
                     .unwrap();
             }
             inner(d)
@@ -1916,23 +1948,52 @@ mod tests {
         let first = script(vec![Ok(reply(503, "")), Ok(reply(200, "ok"))]);
         let holdoffs = Holdoffs::default();
         let start = *first.clock.lock().unwrap();
-        let (out, _) = run(&first, &policy(3), &Cancel::default(), &holdoffs);
+        let shared_endpoint = target_for("http://shared.example/v1");
+        let (out, _) = run_for_target(
+            "provider-a",
+            &shared_endpoint,
+            &first,
+            &policy(3),
+            &Cancel::default(),
+            &holdoffs,
+        );
         assert!(out.is_ok());
         assert_eq!(*first.waits.lock().unwrap(), vec![Duration::from_secs(10)]);
-        let deadline = holdoffs.deadline(&Cancel::default(), "p").unwrap().unwrap();
+        let deadline = holdoffs
+            .deadline(&Cancel::default(), &shared_endpoint.endpoint)
+            .unwrap()
+            .unwrap();
         assert_eq!(deadline, start + Duration::from_secs(10));
 
-        let same = script(vec![Ok(reply(200, "ok"))]);
-        *same.clock.lock().unwrap() = start;
-        let (out, _) = run(&same, &policy(3), &Cancel::default(), &holdoffs);
+        let same_endpoint = script(vec![Ok(reply(200, "ok"))]);
+        *same_endpoint.clock.lock().unwrap() = start;
+        let (out, _) = run_for_target(
+            "provider-b",
+            &shared_endpoint,
+            &same_endpoint,
+            &policy(3),
+            &Cancel::default(),
+            &holdoffs,
+        );
         assert!(out.is_ok());
-        assert_eq!(*same.waits.lock().unwrap(), vec![Duration::from_secs(10)]);
+        assert_eq!(
+            *same_endpoint.waits.lock().unwrap(),
+            vec![Duration::from_secs(10)]
+        );
 
-        let other = script(vec![Ok(reply(200, "ok"))]);
-        *other.clock.lock().unwrap() = start;
-        let (out, _) = run_for("q", &other, &policy(3), &Cancel::default(), &holdoffs);
+        let different_endpoint = target_for("http://other.example/v1");
+        let separate = script(vec![Ok(reply(200, "ok"))]);
+        *separate.clock.lock().unwrap() = start;
+        let (out, _) = run_for_target(
+            "provider-a",
+            &different_endpoint,
+            &separate,
+            &policy(3),
+            &Cancel::default(),
+            &holdoffs,
+        );
         assert!(out.is_ok());
-        assert!(other.waits.lock().unwrap().is_empty());
+        assert!(separate.waits.lock().unwrap().is_empty());
     }
 
     #[test]
@@ -2388,7 +2449,12 @@ mod tests {
         assert_eq!(failure.attempts(), None);
         assert_eq!(*s.sends.lock().unwrap(), 0);
         assert!(s.waits.lock().unwrap().is_empty());
-        assert!(p.holdoffs.deadline(&p.cancel, "p").unwrap().is_none());
+        assert!(
+            p.holdoffs
+                .deadline(&p.cancel, "http://h")
+                .unwrap()
+                .is_none()
+        );
     }
 
     #[test]
@@ -2437,7 +2503,9 @@ mod tests {
         let s = script(vec![Ok(reply(200, "ok"))]);
         let holdoffs = Holdoffs::default();
         let past = *s.clock.lock().unwrap();
-        holdoffs.defer(&Cancel::default(), "p", past).unwrap();
+        holdoffs
+            .defer(&Cancel::default(), "http://h", past)
+            .unwrap();
         *s.clock.lock().unwrap() += Duration::from_secs(1);
         let (out, _) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
         assert!(out.is_ok());
