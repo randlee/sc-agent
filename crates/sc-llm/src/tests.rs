@@ -198,7 +198,6 @@ fn fixture_resolving(
             send: Arc::new(send),
             wait: Arc::new(|_| Ok(())),
             now: Arc::new(Instant::now),
-            next_delay: Arc::new(|_| Duration::ZERO),
         },
         session: log.clone(),
         cancel: Arc::new(Cancel::default()),

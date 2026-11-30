@@ -369,19 +369,19 @@ pub struct ResendState<'a> {
     pub provider: &'a str,
     pub timeout: Duration,
 }
-type SendFn = dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync;
+/// The type of `SendEffects::send`: one send of a request to a target within a timeout.
+pub type SendFn = dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync;
 type WaitFn = dyn Fn(Duration) -> Result<(), Error> + Send + Sync;
 type NowFn = dyn Fn() -> Instant + Send + Sync;
-type DelayFn = dyn Fn(u32) -> Duration + Send + Sync;
 /// Mints one fresh id (a run id or a session id) per call.
 pub type NewIdFn = dyn Fn() -> String + Send + Sync;
-/// The four effects of a send, all injectable.
+/// The three effects of a send, all injectable. The retry delay is not one of them: `resend` computes
+/// it from the resolved policy's backoff.
 #[derive(Clone)]
 pub struct SendEffects {
     pub send: Arc<SendFn>,
     pub wait: Arc<WaitFn>,
     pub now: Arc<NowFn>,
-    pub next_delay: Arc<DelayFn>,
 }
 
 /// The wire shape of a selected model.
@@ -837,14 +837,13 @@ pub fn next_delay(settings: &BackoffSettings) -> Arc<dyn Fn(u32) -> Duration + S
 }
 
 impl SendEffects {
-    /// The production effects: the caller's send, `cancel`'s wait, the real clock and backoff.
+    /// The production effects: the caller's send, `cancel`'s wait and the real clock.
     #[must_use]
-    pub fn standard(send: Arc<SendFn>, cancel: Arc<Cancel>, backoff: &BackoffSettings) -> Self {
+    pub fn standard(send: Arc<SendFn>, cancel: Arc<Cancel>) -> Self {
         Self {
             send,
             wait: Arc::new(move |delay| cancel.wait(delay)),
             now: Arc::new(Instant::now),
-            next_delay: next_delay(backoff),
         }
     }
 }
@@ -956,6 +955,11 @@ pub fn classify(reply: &Reply, rules: &ResponseRules) -> Option<ProviderErrorKin
         .map(|(_, kind)| *kind)
 }
 
+fn is_cancelled_error(error: &Error) -> bool {
+    let Error::Failure { id, .. } = error;
+    *id == "decision.cancelled"
+}
+
 fn attempted(mut failure: Error, sends: u32) -> Error {
     let Error::Failure { attempts, .. } = &mut failure;
     *attempts = Some(sends);
@@ -1000,6 +1004,8 @@ pub fn resend(
     let last = policy.max_sends.max(1);
     let mut attempt = 1;
     let mut owed = false;
+    // The failure of the send whose retry is pending; a failing wait or holdoff is added to it.
+    let mut pending: Option<Error> = None;
     loop {
         state
             .cancel
@@ -1011,7 +1017,12 @@ pub fn resend(
                 break;
             }
             owed = false;
-            (effects.wait)(delay).map_err(|e| attempted(e, state.attempts))?;
+            (effects.wait)(delay).map_err(|e| match pending.take() {
+                Some(original) if !state.cancel.is_cancelled() && !is_cancelled_error(&e) => {
+                    contextual(original, e, None)
+                }
+                _ => attempted(e, state.attempts),
+            })?;
             state
                 .cancel
                 .check()
@@ -1041,9 +1052,16 @@ pub fn resend(
         if !retryable || attempt >= last {
             return Err(failure);
         }
-        let delay = after.unwrap_or_else(|| (effects.next_delay)(attempt));
+        let delay = after.unwrap_or_else(|| next_delay(&policy.backoff)(attempt));
         let until = (effects.now)() + delay;
-        state.holdoffs.defer(state.cancel, state.provider, until)?;
+        if let Err(e) = state.holdoffs.defer(state.cancel, state.provider, until) {
+            return Err(if state.cancel.is_cancelled() || is_cancelled_error(&e) {
+                e
+            } else {
+                contextual(failure, e, None)
+            });
+        }
+        pending = Some(failure);
         owed = true;
         attempt = attempt.saturating_add(1);
     }
@@ -1215,7 +1233,7 @@ mod tests {
             max_sends,
             rules: rules(),
             backoff: BackoffSettings {
-                initial: Duration::from_secs(1),
+                initial: Duration::from_secs(10),
                 factor: 2.0,
                 jitter: false,
             },
@@ -1259,7 +1277,6 @@ mod tests {
                 let clock = clock.clone();
                 Arc::new(move || *clock.lock().unwrap())
             },
-            next_delay: Arc::new(|attempt| Duration::from_secs(10 * u64::from(attempt))),
         };
         Script {
             clock,
@@ -1370,7 +1387,7 @@ mod tests {
             vec![
                 Duration::from_secs(10),
                 Duration::from_secs(20),
-                Duration::from_secs(30)
+                Duration::from_secs(40)
             ]
         );
     }
@@ -1452,6 +1469,83 @@ mod tests {
         let (out, _) = run(&s, &policy(5), &cancel, &Holdoffs::default());
         let e = out.unwrap_err();
         assert_eq!(id(&e), "decision.cancelled");
+        assert_eq!(attempts(&e), Some(1));
+        assert_eq!(*s.sends.lock().unwrap(), 1);
+    }
+
+    fn with_failing_wait(s: Script) -> Script {
+        let mut effects = s.effects.clone();
+        effects.wait = Arc::new(move |_| Err(error("sc_agent_py.callback", "sleep exploded")));
+        Script { effects, ..s }
+    }
+
+    #[test]
+    fn the_retry_delay_comes_from_the_policy_backoff() {
+        let s = script(vec![
+            Ok(reply(503, "")),
+            Ok(reply(503, "")),
+            Ok(reply(200, "ok")),
+        ]);
+        let mut p = policy(3);
+        p.backoff.initial = Duration::from_secs(3);
+        let (out, _) = run(&s, &p, &Cancel::default(), &Holdoffs::default());
+        assert!(out.is_ok());
+        assert_eq!(
+            *s.waits.lock().unwrap(),
+            vec![Duration::from_secs(3), Duration::from_secs(6)]
+        );
+    }
+
+    #[test]
+    fn a_failing_wait_before_a_retry_keeps_the_send_error_and_adds_the_wait_text() {
+        let s = with_failing_wait(script(vec![Ok(reply(503, "busy body"))]));
+        let (out, n) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        let Error::Failure {
+            id,
+            message,
+            attempts,
+            ..
+        } = out.unwrap_err();
+        assert_eq!(id, "http.provider_busy");
+        assert_eq!(attempts, Some(1));
+        assert_eq!(n, 1);
+        assert_eq!(
+            message,
+            "status 503: busy body; sc_agent_py.callback: sleep exploded"
+        );
+        assert_eq!(*s.sends.lock().unwrap(), 1);
+    }
+
+    #[test]
+    fn a_failing_wait_with_no_retry_pending_returns_the_wait_error() {
+        let s = with_failing_wait(script(vec![Ok(reply(200, "ok"))]));
+        let holdoffs = Holdoffs::default();
+        let now = *s.clock.lock().unwrap();
+        holdoffs
+            .defer(&Cancel::default(), "p", now + Duration::from_secs(4))
+            .unwrap();
+        let (out, n) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
+        let e = out.unwrap_err();
+        assert_eq!(id(&e), "sc_agent_py.callback");
+        assert_eq!(attempts(&e), Some(0));
+        assert_eq!(n, 0);
+        assert_eq!(*s.sends.lock().unwrap(), 0);
+    }
+
+    #[test]
+    fn a_failing_wait_after_cancellation_is_not_combined_with_the_send_error() {
+        let cancel = Arc::new(Cancel::default());
+        let s = script(vec![Ok(reply(503, "")), Ok(reply(200, "ok"))]);
+        let mut effects = s.effects.clone();
+        let flag = cancel.clone();
+        effects.wait = Arc::new(move |_| {
+            flag.cancel();
+            Err(error("sc_agent_py.callback", "sleep exploded"))
+        });
+        let s = Script { effects, ..s };
+        let (out, _) = run(&s, &policy(5), &cancel, &Holdoffs::default());
+        let e = out.unwrap_err();
+        assert_eq!(id(&e), "sc_agent_py.callback");
         assert_eq!(attempts(&e), Some(1));
         assert_eq!(*s.sends.lock().unwrap(), 1);
     }
@@ -1851,17 +1945,10 @@ mod tests {
     }
 
     #[test]
-    fn standard_effects_wait_on_cancel_and_back_off() {
+    fn standard_effects_wait_on_cancel() {
         let cancel = Arc::new(Cancel::default());
         let send: Arc<SendFn> = Arc::new(|_, _, _| Ok(reply(200, "{}")));
-        let backoff = BackoffSettings {
-            initial: Duration::from_secs(2),
-            factor: 2.0,
-            jitter: false,
-        };
-        let effects = SendEffects::standard(send, cancel.clone(), &backoff);
-        assert_eq!((effects.next_delay)(1), Duration::from_secs(2));
-        assert_eq!((effects.next_delay)(2), Duration::from_secs(4));
+        let effects = SendEffects::standard(send, cancel.clone());
         cancel.cancel();
         assert!((effects.wait)(Duration::from_secs(60)).is_ok());
         assert!(cancel.check().is_err());
@@ -1923,11 +2010,7 @@ mod tests {
         }
     }
     fn parts(script: &Script, log: &Arc<Log>, max_sends: u32) -> RuntimeParts<()> {
-        parts_resolving(
-            script,
-            log,
-            Arc::new(move || Ok(resolved_value(max_sends))),
-        )
+        parts_resolving(script, log, Arc::new(move || Ok(resolved_value(max_sends))))
     }
     fn parts_resolving(
         script: &Script,

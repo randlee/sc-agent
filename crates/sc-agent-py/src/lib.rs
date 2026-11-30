@@ -10,15 +10,15 @@ use sc_agent_config::{DoctorInput, KeyringError, PlanInput, RunArgs, RunPlan};
 use sc_agent_schema as schema;
 use sc_agent_sqlite::{Context, Db, RegisterSchema, Statement, UpgradeStep};
 use sc_agent_types::{
-    BackoffSettings, Cancel, Decision, Error, Failure, ReadQuery, ReadRows, Repository, ResolveFn,
-    Resolved, ResolvedMemo, RunIdentity, RuntimeParts, SendEffects, SessionLogReader, Wire, error,
+    Cancel, Decision, Error, Failure, ReadQuery, ReadRows, Repository, ResolveFn, Resolved,
+    ResolvedMemo, RunIdentity, RuntimeParts, SendEffects, SendFn, SessionLogReader, Wire, error,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, OnceLock, PoisonError, mpsc},
+    sync::{Arc, Mutex, PoisonError, mpsc},
     time::{Duration, Instant},
 };
 
@@ -369,13 +369,6 @@ struct Stamp {
 /// The clock of a run whose waits are the caller's `sleep` callback: a fixed `base` plus the sum of
 /// the delays handed to `advance`, shared by every worker. Nothing else moves it, so the holdoff
 /// loop in `resend` sees each wait end exactly at its deadline.
-type SendFn = dyn Fn(
-        &sc_agent_types::Request,
-        &sc_agent_types::Target,
-        Duration,
-    ) -> Result<sc_agent_types::Reply, Failure>
-    + Send
-    + Sync;
 type Clock = Arc<dyn Fn() -> Instant + Send + Sync>;
 type Advance = Arc<dyn Fn(Duration) + Send + Sync>;
 fn virtual_clock(base: Instant) -> (Clock, Advance) {
@@ -418,13 +411,10 @@ fn compose(
         mode: stamp.mode.unwrap_or_else(|| RUN_MODE.to_owned()),
         cache: stamp.cache,
     })?;
-    // The backoff belongs to the provider chosen at the first send; the holdoff loop runs only after it.
-    let backoff = Arc::new(OnceLock::<BackoffSettings>::new());
     let resolve: Arc<ResolveFn<dyn Decision>> = {
-        let (plan, keyring, backoff) = (plan.clone(), keyring.clone(), backoff.clone());
+        let (plan, keyring) = (plan.clone(), keyring.clone());
         Arc::new(move || {
             let resolved = plan.resolve(&*keyring)?;
-            let _ = backoff.set(resolved.selected.policy.backoff);
             let shape = match &resolved.selected.wire {
                 Wire::Jev => sc_decision_systemone::decision(),
                 Wire::Chat => sc_openai::decision(),
@@ -438,19 +428,7 @@ fn compose(
         })
     };
     let waiting = cancel.clone();
-    let mut effects = SendEffects {
-        send,
-        wait: {
-            let cancel = cancel.clone();
-            Arc::new(move |delay| cancel.wait(delay))
-        },
-        now: Arc::new(Instant::now),
-        next_delay: Arc::new(move |attempt| {
-            backoff
-                .get()
-                .map_or(Duration::ZERO, |b| (sc_agent_types::next_delay(b))(attempt))
-        }),
-    };
+    let mut effects = SendEffects::standard(send, cancel.clone());
     if let Some(callback) = sleep {
         let (now, advance) = virtual_clock(Instant::now());
         effects.now = now;

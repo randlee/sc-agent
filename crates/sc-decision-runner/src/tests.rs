@@ -230,7 +230,6 @@ fn fixture_with(
         }),
         wait: Arc::new(|_| Ok(())),
         now: Arc::new(move || base),
-        next_delay: Arc::new(|_| Duration::ZERO),
     };
     let systems = Arc::new(Mutex::new(Vec::new()));
     let resolve_systems = systems.clone();
