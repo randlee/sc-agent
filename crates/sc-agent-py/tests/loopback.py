@@ -25,6 +25,28 @@ from check_consumer_template import render_consumers
 
 REQUEST = {"state": "ok", "questions": {"q": {"type": "noul", "instructions": "score", "criteria": ["score"]}}}
 ANSWER = {"model": "loopback", "answers": {"q": {"type": "noul", "noul": 0.75}}}
+SESSION_DATABASE = ".sc/sc-agent/sessions.sqlite3"  # ADR-SAG-0023
+SESSION_SQL = ("SELECT r.session_id, r.repo, r.project, r.agent_role, r.result_json, m.request_json "
+               "FROM responses r JOIN messages m ON m.request_sha256 = r.request_sha256 ORDER BY r.insert_seq")
+
+
+def stored_sessions(root):
+    """Stored session rows (one per successful reply, oldest first), read only through sc_agent.reader."""
+    if not (Path(root) / SESSION_DATABASE).is_file():
+        raise AssertionError(f"no session database at {Path(root) / SESSION_DATABASE}")
+    opened = sc_agent.reader(str(root))
+    if not opened["ok"]:
+        raise AssertionError(f"reader failed: {opened!r}")
+    reader = opened["value"]
+    got = reader.query(SESSION_SQL)
+    if not got["ok"]:
+        raise AssertionError(f"reader.query failed: {got!r}")
+    rows = []
+    for session_id, repo, project, agent_role, result_json, request_json in got["value"]:
+        rows.append({"session_id": session_id, "repo": repo, "project": project, "agent_role": agent_role,
+                     "ok": reader.session(session_id)["ok"], "result": json.loads(result_json),
+                     "request": json.loads(request_json)})
+    return rows
 
 
 class Runner:
@@ -206,12 +228,15 @@ class RenderedWheelLoopback(unittest.TestCase):
                         if client.CLIENT_NAME == "judge-jev":
                             self.assertTrue(any(event["action"] == "sitr.query" for event in events), events)
                             self.assertEqual(sum(event["fields"].get("id") == failed["error"]["id"] and "missing-language" in event["fields"].get("message", "") for event in events), 1)
-                        expected = root / "sessions/example.invalid/test/client" / client.CLIENT_NAME / "phase-i-loopback/sessions.jsonl"
-                        self.assertEqual(list((root / "sessions").rglob("sessions.jsonl")), [expected])
+                        # The old path sessions/<repo>/<role>/<project>/sessions.jsonl carried: stored under this
+                        # repo, agent role and project. They are fields of the row; the store is one database.
+                        self.assertTrue((root / SESSION_DATABASE).is_file())
                         self.assertFalse((root / "wrong-root").exists())
-                        rows = [json.loads(line) for line in expected.read_text().splitlines()]
+                        rows = stored_sessions(root)
                         self.assertEqual(len(rows), 1)
+                        self.assertEqual(rows[0]["repo"], "example.invalid/test/client")
                         self.assertEqual(rows[0]["agent_role"], client.CLIENT_NAME)
+                        self.assertEqual(rows[0]["project"], "phase-i-loopback")
 
     def test_rendered_modules_only_reference_the_permitted_api(self):
         allowed = {"Run", "digest", "logger", "log", "flush", "sitr"}
@@ -330,13 +355,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                         self.assertEqual(callable(getattr(client, "extract", None)), client.CLIENT_NAME == "judge-jev")
                         self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
-                    rows = [
-                        json.loads(line)
-                        for path in (root / "sessions").rglob("sessions.jsonl")
-                        for line in path.read_text().splitlines()
-                    ]
+                    rows = stored_sessions(root)
                     self.assertEqual(len(rows), 1)
-                    self.assertTrue(rows[0]["result"]["ok"])
+                    self.assertTrue(rows[0]["ok"])
                     for row in rows:
                         self.assertEqual((row["project"], row["agent_role"]), ("phase-i-loopback", client.CLIENT_NAME))
                     self.assertEqual({row["request"]["state"] for row in rows}, {"ok"})
