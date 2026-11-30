@@ -351,7 +351,7 @@ mod tests {
             message,
             ..
         } = e;
-        (id, category, action, message)
+        (id, category.as_str(), action, message)
     }
     #[test]
     fn agent_configuration_covers_the_whole_send() {

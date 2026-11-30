@@ -17,6 +17,72 @@ use std::{
     time::{Duration, Instant},
 };
 
+/// The category of an error. This is the one table of categories, their consumer codes and
+/// retryability (REQ-SAG-0017, ADR-SAG-0019 decision 6).
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Category {
+    Busy,
+    Quota,
+    Auth,
+    Network,
+    ResponseInvalid,
+    Validation,
+    Cancelled,
+    Config,
+    Log,
+    Other,
+}
+
+impl Category {
+    pub const ALL: [Category; 10] = [
+        Category::Busy,
+        Category::Quota,
+        Category::Auth,
+        Category::Network,
+        Category::ResponseInvalid,
+        Category::Validation,
+        Category::Cancelled,
+        Category::Config,
+        Category::Log,
+        Category::Other,
+    ];
+    /// The category name as it appears in serialized errors.
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Category::Busy => "busy",
+            Category::Quota => "quota",
+            Category::Auth => "auth",
+            Category::Network => "network",
+            Category::ResponseInvalid => "response_invalid",
+            Category::Validation => "validation",
+            Category::Cancelled => "cancelled",
+            Category::Config => "config",
+            Category::Log => "log",
+            Category::Other => "other",
+        }
+    }
+    /// The code a consumer reports for this category.
+    pub fn code(self) -> &'static str {
+        match self {
+            Category::Busy => "DECIDR.OVERLOADED",
+            Category::Quota => "DECIDR.RATE_LIMITED",
+            Category::Auth => "AUTH.CREDENTIALS",
+            Category::Network => "DECIDR.NETWORK",
+            Category::ResponseInvalid => "DECIDR.RESPONSE_INVALID",
+            Category::Validation => "DECIDR.VALIDATION",
+            Category::Cancelled => "CANCELED",
+            Category::Config => "DECIDR.CONFIG",
+            Category::Log => "DECIDR.LOG",
+            Category::Other => "DECIDR.ERROR",
+        }
+    }
+    /// Worth resubmitting as a new call later: true only for `busy` and `network`.
+    pub fn retryable(self) -> bool {
+        matches!(self, Category::Busy | Category::Network)
+    }
+}
+
 #[derive(Debug, Serialize, thiserror::Error)]
 #[serde(untagged)]
 #[error("{id}: {message}")]
@@ -25,7 +91,7 @@ pub enum Error {
         id: &'static str,
         message: String,
         action: &'static str,
-        category: &'static str,
+        category: Category,
         #[serde(skip_serializing_if = "Option::is_none")]
         attempts: Option<u32>,
         #[serde(skip_serializing_if = "Option::is_none")]
@@ -59,31 +125,33 @@ pub fn error(id: &'static str, message: impl ToString) -> Error {
     let retry = "Retry later.";
     let (category, action) = match id {
         "secrets.keyring_timeout" => (
-            "auth",
+            Category::Auth,
             "Approve keychain access, or set the environment variable or .env key.",
         ),
         "secrets.keyring_read" => (
-            "auth",
+            Category::Auth,
             "Restore platform keyring access, or set the key in the environment or repository .env.",
         ),
         "secrets.key_missing" => (
-            "auth",
+            Category::Auth,
             "Set the key in the environment, repository .env, or platform keyring.",
         ),
-        "secrets.key_malformed" | "http.auth" => ("auth", "Check the provider API key."),
-        "http.network" => ("network", retry),
+        "secrets.key_malformed" | "http.auth" => (Category::Auth, "Check the provider API key."),
+        "http.network" => (Category::Network, retry),
         "internal.lock_poisoned" => (
-            "other",
+            Category::Other,
             "A thread panicked while holding a lock; restart the run.",
         ),
-        "http.provider_busy" => ("busy", retry),
-        "decision.api_status" => ("other", fix_input),
-        "http.quota_exhausted" => ("quota", fix_input),
-        "decision.cancelled" => ("cancelled", fix_input),
-        "decision.response_parse" | "decision.schema_mismatch" => ("response_invalid", fix_input),
-        s if s.starts_with("log.") => ("log", fix_input),
-        s if s.starts_with("config.") => ("config", fix_input),
-        _ => ("validation", fix_input),
+        "http.provider_busy" => (Category::Busy, retry),
+        "decision.api_status" => (Category::Other, fix_input),
+        "http.quota_exhausted" => (Category::Quota, fix_input),
+        "decision.cancelled" => (Category::Cancelled, fix_input),
+        "decision.response_parse" | "decision.schema_mismatch" => {
+            (Category::ResponseInvalid, fix_input)
+        }
+        s if s.starts_with("log.") => (Category::Log, fix_input),
+        s if s.starts_with("config.") => (Category::Config, fix_input),
+        _ => (Category::Validation, fix_input),
     };
     Error::Failure {
         id,
@@ -610,11 +678,65 @@ pub fn schema(request: &Value, response: &Value) -> Result<(), Error> {
         let answer = answers
             .get(id)
             .ok_or_else(|| error("decision.schema_mismatch", format!("missing answer {id}")))?;
-        let _: Answer = serde_json::from_value(answer.clone())
-            .map_err(|e| error("decision.schema_mismatch", format!("{id}: {e}")))?;
+        let typed =
+            decode_answer(answer).map_err(|e| contextual(e, format!("answer {id}"), None))?;
+        check_probability_rules(id, &typed)?;
         check_shape(answer, &answer_schema(question), id)?;
     }
     Ok(())
+}
+/// Decode one answer value into the typed answer (tagged by `type`).
+pub fn decode_answer(value: &Value) -> Result<Answer, Error> {
+    serde_json::from_value(value.clone())
+        .map_err(|e| error("decision.schema_mismatch", format!("invalid answer: {e}")))
+}
+// T3: probability rules, the same as the consumer fixture validator.
+fn probability_ok(value: f64) -> bool {
+    value.is_finite() && (0.0..=1.0).contains(&value)
+}
+fn probabilities_ok(values: &BTreeMap<String, f64>) -> bool {
+    values.values().all(|value| probability_ok(*value))
+}
+fn check_probability_rules(id: &str, answer: &Answer) -> Result<(), Error> {
+    let bad = |what: &str| Err(error("decision.schema_mismatch", format!("{id}: {what}")));
+    match answer {
+        Answer::Noul { noul } if !probability_ok(*noul) => bad("noul must be within 0 to 1"),
+        Answer::Choice {
+            confidence,
+            probabilities,
+            ..
+        } => {
+            if !probability_ok(*confidence) {
+                return bad("confidence must be within 0 to 1");
+            }
+            if !probabilities_ok(probabilities) {
+                return bad("each probability must be within 0 to 1");
+            }
+            let sum: f64 = probabilities.values().sum();
+            if (sum - 1.0).abs() > 0.01 * probabilities.len().max(1) as f64 {
+                return bad("probabilities must sum to 1");
+            }
+            Ok(())
+        }
+        Answer::Score {
+            confidence,
+            probabilities,
+            ..
+        } => {
+            if !probability_ok(*confidence) {
+                return bad("confidence must be within 0 to 1");
+            }
+            if !probabilities_ok(probabilities) {
+                return bad("each probability must be within 0 to 1");
+            }
+            Ok(())
+        }
+        Answer::Box {
+            confidence: Some(confidence),
+            ..
+        } if !probability_ok(*confidence) => bad("confidence must be within 0 to 1"),
+        _ => Ok(()),
+    }
 }
 pub fn answer_schema(question: &Value) -> Value {
     let kind = question.get("type").and_then(Value::as_str).unwrap_or("");
@@ -2185,7 +2307,7 @@ mod tests {
         let Error::Failure {
             category, action, ..
         } = error(LOCK_POISONED, "x");
-        assert_eq!(category, "other");
+        assert_eq!(category, Category::Other);
         assert_eq!(
             action,
             "A thread panicked while holding a lock; restart the run."
@@ -2260,5 +2382,161 @@ mod tests {
             ]
         );
         assert_eq!(post.auth.unwrap().header_name, "x-api-key");
+    }
+
+    #[test]
+    fn category_table_is_complete_and_exact() {
+        let expected = [
+            (Category::Busy, "busy", "DECIDR.OVERLOADED", true),
+            (Category::Quota, "quota", "DECIDR.RATE_LIMITED", false),
+            (Category::Auth, "auth", "AUTH.CREDENTIALS", false),
+            (Category::Network, "network", "DECIDR.NETWORK", true),
+            (
+                Category::ResponseInvalid,
+                "response_invalid",
+                "DECIDR.RESPONSE_INVALID",
+                false,
+            ),
+            (
+                Category::Validation,
+                "validation",
+                "DECIDR.VALIDATION",
+                false,
+            ),
+            (Category::Cancelled, "cancelled", "CANCELED", false),
+            (Category::Config, "config", "DECIDR.CONFIG", false),
+            (Category::Log, "log", "DECIDR.LOG", false),
+            (Category::Other, "other", "DECIDR.ERROR", false),
+        ];
+        assert_eq!(expected.len(), Category::ALL.len());
+        for (category, name, code, retryable) in expected {
+            assert!(Category::ALL.contains(&category));
+            assert_eq!(category.as_str(), name);
+            assert_eq!(category.code(), code);
+            assert_eq!(category.retryable(), retryable);
+            assert_eq!(serde_json::to_value(category).unwrap(), json!(name));
+            assert_eq!(
+                serde_json::from_value::<Category>(json!(name)).unwrap(),
+                category
+            );
+        }
+    }
+
+    #[test]
+    fn error_json_keeps_the_category_strings() {
+        assert_eq!(
+            json!(error("http.network", "m")),
+            json!({"id":"http.network","message":"m","action":"Retry later.","category":"network"})
+        );
+        assert_eq!(
+            json!(error("http.provider_busy", "m")),
+            json!({"id":"http.provider_busy","message":"m","action":"Retry later.","category":"busy"})
+        );
+        assert_eq!(
+            json!(error("decision.schema_mismatch", "m")),
+            json!({"id":"decision.schema_mismatch","message":"m","action":"Fix the named input or provider response.","category":"response_invalid"})
+        );
+        assert_eq!(
+            json!(error("something.unlisted", "m")),
+            json!({"id":"something.unlisted","message":"m","action":"Fix the named input or provider response.","category":"validation"})
+        );
+    }
+
+    #[test]
+    fn decode_answer_reads_each_kind() {
+        let choice = decode_answer(
+            &json!({"type":"choice","choice":"a","confidence":0.5,"probabilities":{"a":1.0}}),
+        );
+        assert!(matches!(choice, Ok(Answer::Choice { .. })));
+        let score = decode_answer(
+            &json!({"type":"score","score":3,"confidence":0.5,"legend":{"0":"x"},"probabilities":{"0":1.0}}),
+        );
+        assert!(matches!(score, Ok(Answer::Score { .. })));
+        let noul = decode_answer(&json!({"type":"noul","noul":0.25}));
+        assert!(matches!(noul, Ok(Answer::Noul { .. })));
+        let bounds = decode_answer(
+            &json!({"type":"box","box":{"top":1,"bottom":2,"left":3,"right":4},"confidence":null}),
+        );
+        assert!(matches!(
+            bounds,
+            Ok(Answer::Box {
+                r#box: Some(_),
+                confidence: None
+            })
+        ));
+    }
+
+    #[test]
+    fn decode_answer_allows_a_null_box_and_rejects_bad_tags() {
+        let null_box = decode_answer(&json!({"type":"box","box":null,"confidence":null}));
+        assert!(matches!(null_box, Ok(Answer::Box { r#box: None, .. })));
+        for bad in [
+            json!({"noul":0.5}),
+            json!({"type":"mystery","noul":0.5}),
+            json!(3),
+        ] {
+            let failure = decode_answer(&bad).unwrap_err();
+            assert_eq!(id(&failure), "decision.schema_mismatch");
+        }
+    }
+
+    fn rule_check(question: Value, answer: Value) -> Result<(), Error> {
+        schema(
+            &json!({"questions":{"q":question}}),
+            &json!({"answers":{"q":answer}}),
+        )
+    }
+    fn choice_question() -> Value {
+        json!({"type":"choice","criteria":{"a":"x","b":"y"}})
+    }
+    fn choice(confidence: f64, a: f64, b: f64) -> Value {
+        json!({"type":"choice","choice":"a","confidence":confidence,"probabilities":{"a":a,"b":b}})
+    }
+
+    #[test]
+    fn probability_rules_choice_boundaries() {
+        assert!(rule_check(choice_question(), choice(0.0, 1.0, 0.0)).is_ok());
+        assert!(rule_check(choice_question(), choice(1.0, 0.0, 1.0)).is_ok());
+        assert!(rule_check(choice_question(), choice(0.5, 0.6, 0.41)).is_ok());
+        assert!(rule_check(choice_question(), choice(-0.01, 0.5, 0.5)).is_err());
+        assert!(rule_check(choice_question(), choice(1.01, 0.5, 0.5)).is_err());
+        assert!(rule_check(choice_question(), choice(0.5, 1.5, -0.5)).is_err());
+        assert!(rule_check(choice_question(), choice(0.5, 0.6, 0.45)).is_err());
+        assert!(rule_check(choice_question(), choice(0.5, 0.4, 0.4)).is_err());
+    }
+
+    #[test]
+    fn probability_rules_score_noul_and_box() {
+        let question = json!({"type":"score","criteria":["x","y"]});
+        let score = |confidence: f64, p0: f64| json!({"type":"score","score":2,"confidence":confidence,"legend":{"0":"l","1":"m"},"probabilities":{"0":p0,"1":0.5}});
+        assert!(rule_check(question.clone(), score(0.0, 0.0)).is_ok());
+        assert!(rule_check(question.clone(), score(1.0, 1.0)).is_ok());
+        assert!(rule_check(question.clone(), score(1.01, 0.5)).is_err());
+        assert!(rule_check(question.clone(), score(0.5, -0.01)).is_err());
+        assert!(rule_check(question, score(0.5, 1.01)).is_err());
+        let noul = json!({"type":"noul"});
+        assert!(rule_check(noul.clone(), json!({"type":"noul","noul":0.0})).is_ok());
+        assert!(rule_check(noul.clone(), json!({"type":"noul","noul":1.0})).is_ok());
+        assert!(rule_check(noul.clone(), json!({"type":"noul","noul":1.01})).is_err());
+        assert!(rule_check(noul, json!({"type":"noul","noul":-0.01})).is_err());
+        let bounds = json!({"type":"box"});
+        let sides = json!({"top":1,"bottom":2,"left":3,"right":4});
+        for confidence in [json!(0.0), json!(1.0), json!(null)] {
+            assert!(
+                rule_check(
+                    bounds.clone(),
+                    json!({"type":"box","box":sides,"confidence":confidence})
+                )
+                .is_ok()
+            );
+        }
+        assert!(
+            rule_check(
+                bounds.clone(),
+                json!({"type":"box","box":null,"confidence":null})
+            )
+            .is_ok()
+        );
+        assert!(rule_check(bounds, json!({"type":"box","box":sides,"confidence":1.01})).is_err());
     }
 }

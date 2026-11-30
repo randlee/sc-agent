@@ -125,7 +125,7 @@ mod tests {
             id: "http.network",
             message: "refused".into(),
             action: "retry",
-            category: "transient",
+            category: sc_agent_types::Category::Network,
             attempts,
             session_id,
         }
@@ -136,7 +136,7 @@ mod tests {
         let set = serde_json::json!(failure(Some(3), Some("S1".into())));
         assert_eq!(
             set,
-            serde_json::json!({"id":"http.network","message":"refused","action":"retry","category":"transient","attempts":3,"session_id":"S1"})
+            serde_json::json!({"id":"http.network","message":"refused","action":"retry","category":"network","attempts":3,"session_id":"S1"})
         );
         assert!(set.get("error").is_none());
         let unset = serde_json::json!(failure(None, None));

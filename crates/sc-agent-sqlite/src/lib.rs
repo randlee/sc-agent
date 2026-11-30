@@ -619,7 +619,7 @@ mod tests {
         match e {
             Error::Failure {
                 category, action, ..
-            } => (category, action),
+            } => (category.as_str(), action),
         }
     }
     fn assert_lock_error(e: &Error, message_part: &str) {
