@@ -2,12 +2,11 @@
 mod constants;
 
 use constants::{
-    AUTH_HEADER, AUTH_PREFIX, CONTENT_TYPE, MAX_TOKENS, MESSAGES_PATH, MODELS_PATH, REPLY_TEXT,
-    VERSION_HEADER,
+    API_KEY_HEADER, MAX_TOKENS, MESSAGES_PATH, MODELS_PATH, REPLY_TEXT, VERSION_HEADER,
 };
 use sc_agent_schema::{DecisionRequest, DecisionResult, LlmRequest};
 use sc_agent_types::{
-    AuthTemplate, Decision, Decoded, Error, Llm, Method, PrepareContext, Reply, Request,
+    AuthTemplate, Decision, Decoded, Error, Llm, PrepareContext, Reply, Request,
     decision_llm_request, decoded_text,
 };
 use serde_json::{Value, json};
@@ -29,20 +28,8 @@ pub fn llm() -> Box<dyn Llm> {
 /// The model-list request for this wire format.
 #[must_use]
 pub fn models_request() -> Request {
-    Request {
-        method: Method::Get,
-        path: MODELS_PATH.into(),
-        headers: vec![(VERSION_HEADER.0.into(), VERSION_HEADER.1.into())],
-        body: Value::Null,
-        auth: Some(auth()),
-    }
-}
-
-fn auth() -> AuthTemplate {
-    AuthTemplate {
-        header_name: AUTH_HEADER.into(),
-        value_prefix: AUTH_PREFIX.into(),
-    }
+    Request::get(MODELS_PATH, AuthTemplate::header(API_KEY_HEADER, ""))
+        .with_header(VERSION_HEADER.0, VERSION_HEADER.1)
 }
 
 fn messages(req: &LlmRequest, ctx: &PrepareContext) -> Request {
@@ -54,16 +41,12 @@ fn messages(req: &LlmRequest, ctx: &PrepareContext) -> Request {
     if let Some(fields) = body.as_object_mut() {
         fields.retain(|_, field| !field.is_null());
     }
-    Request {
-        method: Method::Post,
-        path: MESSAGES_PATH.into(),
-        headers: vec![
-            (CONTENT_TYPE.0.into(), CONTENT_TYPE.1.into()),
-            (VERSION_HEADER.0.into(), VERSION_HEADER.1.into()),
-        ],
+    Request::post_json(
+        MESSAGES_PATH,
         body,
-        auth: Some(auth()),
-    }
+        AuthTemplate::header(API_KEY_HEADER, ""),
+    )
+    .with_header(VERSION_HEADER.0, VERSION_HEADER.1)
 }
 
 impl Llm for Messages {
@@ -87,6 +70,7 @@ impl Decision for Messages {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sc_agent_types::Method;
     use sc_agent_types::{DEFAULT_SYSTEM_PROMPT, answer_schema};
 
     fn ctx(system: Option<&str>) -> PrepareContext {

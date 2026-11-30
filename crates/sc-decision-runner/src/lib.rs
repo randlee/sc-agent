@@ -5,13 +5,10 @@
 mod constants;
 
 use constants::LOG_RESULT;
-use sc_agent_schema::{
-    CacheKey, MessageRow, NewResponseRow, RequestDigest, RunEndRow, RunEntryRow, RunId, RunRow,
-    SessionId, SuccessfulQuery,
-};
+use sc_agent_schema::{CacheKey, RequestDigest, RunEntryRow, RunId, SessionId};
 use sc_agent_types::{
-    Decision, Decoded, Error, PrepareContext, ResendState, RunIdentity, RuntimeParts, contextual,
-    digest, error, request_digest, resend, result, schema, slug,
+    Decision, Decoded, Error, Exchange, PrepareContext, RunIdentity, RuntimeParts, contextual,
+    digest, error, request_digest, result, schema, slug,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -86,13 +83,7 @@ impl Run {
         if parts.workers == 0 {
             return Err(error("decidr.invalid_workers", "workers must be positive"));
         }
-        let run_id = RunId(ulid::Ulid::new().to_string());
-        let row = RunRow {
-            run_id: run_id.clone(),
-            tool: parts.identity.tool.clone(),
-            mode: parts.identity.mode.clone(),
-        };
-        parts.session.record_run(&row, &parts.cancel)?;
+        let run_id = parts.start_run()?;
         Ok(Self {
             parts,
             logger,
@@ -114,10 +105,7 @@ impl Run {
         {
             Ok(())
         } else {
-            let end = RunEndRow {
-                run_id: self.run_id.clone(),
-            };
-            self.parts.session.record_run_end(&end, &self.parts.cancel)
+            self.parts.end_run(&self.run_id)
         };
         match (flushed, ended) {
             (Err(original), Err(later)) => Err(contextual(original, later, None)),
@@ -173,7 +161,7 @@ impl Run {
     /// One request; `seq` is its entry_seq in submission order.
     fn send_at(&self, request: &Value, seq: i64) -> Result<Value, Error> {
         let cancel = &*self.parts.cancel;
-        let session_id = ulid::Ulid::new().to_string();
+        let session_id = self.parts.new_session_id();
         let sends = Cell::new(0);
         let digests: Digests =
             request
@@ -205,17 +193,24 @@ impl Run {
                     .map(|()| finish(stored_value, 0, &stored_id.0, &digests))
             }
             Ok((sha, Answered::Fresh(decoded))) => {
-                let value = finish(decoded.value.clone(), sends.get(), &session_id, &digests);
+                let value = finish(decoded.value.clone(), sends.get(), &session_id.0, &digests);
                 let stored = Decoded { value, ..decoded };
-                self.record(request, &sha, &session_id, seq, &stored)
-                    .map(|()| stored.value)
+                let call = Exchange {
+                    run_id: &self.run_id,
+                    entry_seq: seq,
+                    session_id: &session_id,
+                    request,
+                    sha: &sha,
+                    decoded: &stored,
+                };
+                self.parts.record_call(&call).map(|()| stored.value)
             }
         };
         if let Err(failure) = outcome {
             self.failed.store(true, Ordering::SeqCst);
             outcome = Err(tag(
                 failure,
-                &session_id,
+                &session_id.0,
                 sends.get(),
                 cancel.is_cancelled(),
             ));
@@ -233,8 +228,12 @@ impl Run {
         {
             self.failed.store(true, Ordering::SeqCst);
             outcome = Err(match outcome {
-                Err(original) => contextual(original, failure, Some(&session_id)),
-                Ok(_) => contextual(failure, "decision result was not logged", Some(&session_id)),
+                Err(original) => contextual(original, failure, Some(&session_id.0)),
+                Ok(_) => contextual(
+                    failure,
+                    "decision result was not logged",
+                    Some(&session_id.0),
+                ),
             });
         }
         outcome
@@ -265,70 +264,14 @@ impl Run {
             system: parts.selected.system.clone(),
         };
         let prepared = parts.shape.prepare(request, &context)?;
-        let mut state = ResendState {
-            cancel: &parts.cancel,
-            attempts: 0,
-            holdoffs: &parts.holdoffs,
-            provider: &parts.selected.provider,
-            timeout: parts.selected.timeout,
-        };
-        let sent = resend(
-            &prepared,
-            &parts.selected.target,
-            &parts.selected.policy,
-            &mut state,
-            &parts.effects,
-        );
-        sends.set(state.attempts);
-        let decoded = parts.shape.decode(&sent?)?;
+        let sent = parts.send(&prepared);
+        sends.set(match &sent {
+            Ok(done) => done.attempts,
+            Err(failure) => failure.attempts().unwrap_or(0),
+        });
+        let decoded = parts.shape.decode(&sent?.reply)?;
         schema(request, &decoded.value)?;
         Ok((sha, Answered::Fresh(decoded)))
-    }
-
-    /// The session row of one successful send.
-    fn record(
-        &self,
-        request: &Value,
-        sha: &RequestDigest,
-        session_id: &str,
-        seq: i64,
-        decoded: &Decoded<Value>,
-    ) -> Result<(), Error> {
-        let parts = &self.parts;
-        let identity = &parts.identity;
-        let message = MessageRow {
-            request_sha256: sha.clone(),
-            request_json: request.clone(),
-        };
-        let response = NewResponseRow {
-            session_id: SessionId(session_id.to_owned()),
-            request_sha256: sha.clone(),
-            model_requested: parts.selected.model.clone(),
-            model_answered: decoded.model_answered.clone(),
-            provider: parts.selected.provider.clone(),
-            repo: identity.repo.clone(),
-            project: identity.project.clone(),
-            agent_role: identity.agent_role.clone(),
-            tool: identity.tool.clone(),
-            tool_version: identity.tool_version.clone(),
-            usage_json: decoded.usage.clone(),
-            result_json: decoded.value.clone(),
-        };
-        let entry = RunEntryRow {
-            run_id: self.run_id.clone(),
-            entry_seq: seq,
-            request_sha256: sha.clone(),
-            session_id: SessionId(session_id.to_owned()),
-            cached: false,
-        };
-        parts.session.record_success(
-            SuccessfulQuery {
-                request: &message,
-                response: &response,
-                entry: &entry,
-            },
-            &parts.cancel,
-        )
     }
 }
 

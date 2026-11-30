@@ -1,4 +1,5 @@
 use super::*;
+use sc_agent_schema::{RunEndRow, RunEntryRow, RunRow, SuccessfulQuery};
 use sc_agent_types::{
     BackoffSettings, Cancel, Decoded, Failure, Holdoffs, Method, ReadRows, Reply, Request,
     ResponseRules, RetryPolicy, RunIdentity, Selected, SendEffects, SessionLog, Target, Wire,
@@ -6,7 +7,11 @@ use sc_agent_types::{
 use sc_observability::{LoggerConfig, ServiceName};
 use std::{
     fmt::Debug,
-    sync::{Mutex, MutexGuard},
+    path::{Path, PathBuf},
+    sync::{
+        Mutex, MutexGuard,
+        atomic::{AtomicUsize, Ordering as Order},
+    },
     time::{Duration, Instant},
 };
 
@@ -123,12 +128,16 @@ struct Fixture {
     run: LlmRun,
     log: Arc<Recorder>,
     bodies: Arc<Mutex<Vec<Value>>>,
+    root: PathBuf,
 }
+
+static ROOTS: AtomicUsize = AtomicUsize::new(0);
 
 fn fixture(fail: bool, reader: Option<Arc<dyn SessionLogReader>>) -> Result<Fixture, String> {
     let log = Arc::new(Recorder::default());
     let bodies = Arc::new(Mutex::new(vec![]));
     let seen = bodies.clone();
+    let ids = AtomicUsize::new(0);
     let send = move |request: &Request, _: &Target, _: Duration| {
         seen.lock()
             .map_err(|e| Failure::Other(error("test", e)))?
@@ -185,13 +194,24 @@ fn fixture(fail: bool, reader: Option<Arc<dyn SessionLogReader>>) -> Result<Fixt
         holdoffs: Arc::new(Holdoffs::default()),
         workers: 1,
         cache: false,
+        new_id: Arc::new(move || format!("id-{}", ids.fetch_add(1, Order::SeqCst))),
     };
-    let root = std::env::temp_dir().join(format!("sc-llm-{}", ulid::Ulid::new()));
-    let mut config = LoggerConfig::default_for(ServiceName::new("sc-llm-test").map_err(s)?, root);
+    let root = std::env::temp_dir().join(format!(
+        "sc-llm-{}-{}",
+        std::process::id(),
+        ROOTS.fetch_add(1, Order::SeqCst)
+    ));
+    let mut config =
+        LoggerConfig::default_for(ServiceName::new("sc-llm-test").map_err(s)?, root.clone());
     config.enable_console_sink = false;
     let logger = Arc::new(Logger::new(config).map_err(s)?);
     let run = LlmRun::new(parts, logger, reader).map_err(s)?;
-    Ok(Fixture { run, log, bodies })
+    Ok(Fixture {
+        run,
+        log,
+        bodies,
+        root,
+    })
 }
 
 fn request() -> LlmRequest {
@@ -209,12 +229,14 @@ fn call_success_records_one_row() -> Check {
     let rows = lock(&f.log.successes)?;
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].3, 1);
+    assert_eq!(rows[0].2, "id-1");
     let extras = lock(&f.log.extras)?;
     assert_eq!(extras[0].0.as_deref(), Some("m-answered"));
     assert_eq!(extras[0].1, Some(json!({"tokens": 3})));
     assert_eq!(rows[0].0, serde_json::to_value(request()).map_err(s)?);
     assert_eq!(request_digest(&rows[0].0).map_err(s)?.0, extras[0].2);
     assert_eq!(rows[0].0["messages"], request().messages);
+    assert_eq!(f.run.run_id().0, "id-0");
     assert_eq!(lock(&f.log.runs)?.as_slice(), [f.run.run_id().0.clone()]);
     Ok(())
 }
@@ -303,5 +325,100 @@ fn resume_builds_conversation_from_stored_row() -> Check {
     assert_eq!(rows.len(), 1);
     assert_eq!(rows[0].0["system"], "sys");
     assert_ne!(rows[0].2, "x");
+    Ok(())
+}
+
+fn log_events(root: &Path) -> Result<Vec<Value>, String> {
+    let mut events = vec![];
+    let mut dirs = vec![root.to_path_buf()];
+    while let Some(dir) = dirs.pop() {
+        let listing = match std::fs::read_dir(&dir) {
+            Ok(listing) => listing,
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => continue,
+            Err(e) => return Err(s(e)),
+        };
+        for entry in listing {
+            let path = entry.map_err(s)?.path();
+            if path.is_dir() {
+                dirs.push(path);
+            } else {
+                let text = std::fs::read_to_string(&path).map_err(s)?;
+                for line in text.lines().filter(|l| !l.trim().is_empty()) {
+                    events.push(serde_json::from_str(line).map_err(s)?);
+                }
+            }
+        }
+    }
+    Ok(events)
+}
+
+fn errors(root: &Path) -> Result<Vec<Value>, String> {
+    Ok(log_events(root)?
+        .into_iter()
+        .filter(|e| e["action"] == "error")
+        .collect())
+}
+
+#[test]
+fn failed_run_close_writes_no_run_end() -> Check {
+    let f = fixture(true, None)?;
+    assert!(f.run.call(&request()).is_err());
+    f.run.close().map_err(s)?;
+    assert_eq!(*lock(&f.log.ends)?, 0);
+    Ok(())
+}
+
+#[test]
+fn successful_run_close_writes_one_run_end() -> Check {
+    let f = fixture(false, None)?;
+    f.run.call(&request()).map_err(s)?;
+    f.run.call(&request()).map_err(s)?;
+    f.run.close().map_err(s)?;
+    assert_eq!(*lock(&f.log.ends)?, 1);
+    Ok(())
+}
+
+#[test]
+fn close_twice_writes_one_run_end() -> Check {
+    let f = fixture(false, None)?;
+    f.run.close().map_err(s)?;
+    f.run.close().map_err(s)?;
+    assert_eq!(*lock(&f.log.ends)?, 1);
+    Ok(())
+}
+
+#[test]
+fn entries_are_numbered_from_one_in_order() -> Check {
+    let f = fixture(false, None)?;
+    f.run.call(&request()).map_err(s)?;
+    f.run.call(&request()).map_err(s)?;
+    let rows = lock(&f.log.successes)?;
+    assert_eq!((rows[0].3, rows[1].3), (1, 2));
+    Ok(())
+}
+
+#[test]
+fn failed_send_is_logged_exactly_once() -> Check {
+    let f = fixture(true, None)?;
+    assert!(f.run.call(&request()).is_err());
+    f.run.close().map_err(s)?;
+    let found = errors(&f.root)?;
+    assert_eq!(found.len(), 1, "{found:?}");
+    assert_eq!(found[0]["target"], "sc-agent");
+    let fields = &found[0]["fields"];
+    assert_eq!(fields["id"], "http.network");
+    assert_eq!(fields["message"], "refused");
+    assert_eq!(fields["action"], "Retry later.");
+    assert_eq!(fields["category"], "network");
+    assert_eq!(fields["attempts"], 1);
+    Ok(())
+}
+
+#[test]
+fn successful_call_logs_no_error() -> Check {
+    let f = fixture(false, None)?;
+    f.run.call(&request()).map_err(s)?;
+    f.run.close().map_err(s)?;
+    assert!(errors(&f.root)?.is_empty());
     Ok(())
 }

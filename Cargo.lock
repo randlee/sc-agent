@@ -1334,7 +1334,6 @@ dependencies = [
  "sc-agent-types",
  "sc-observability",
  "serde_json",
- "ulid",
 ]
 
 [[package]]
@@ -1391,7 +1390,6 @@ dependencies = [
  "sc-agent-types",
  "sc-observability",
  "serde_json",
- "ulid",
 ]
 
 [[package]]

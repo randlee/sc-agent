@@ -5,18 +5,18 @@ use constants::{
     ASSISTANT, ENCODE_ID, FLUSH_ID, RESUME_UNAVAILABLE_ID, SCHEMA_ID, SESSION_UNKNOWN_ID, USER,
 };
 use sc_agent_schema::{
-    CORE_OWNER, CORE_SCHEMA_VERSION, LlmRequest, MessageRow, NewResponseRow, RunEndRow,
-    RunEntryRow, RunId, RunRow, SESSION_BY_ID_SQL, SchemaVersionRow, SessionId, SuccessfulQuery,
+    CORE_OWNER, CORE_SCHEMA_VERSION, LlmRequest, RunId, SESSION_BY_ID_SQL, SchemaVersionRow,
+    SessionId,
 };
 use sc_agent_types::{
-    Error, Llm, PrepareContext, ReadQuery, ResendState, RuntimeParts, SessionLogReader, contextual,
-    error, request_digest, resend, session_record,
+    Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RuntimeParts, SessionLogReader,
+    contextual, error, request_digest, session_record,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::sync::{
     Arc,
-    atomic::{AtomicI64, Ordering},
+    atomic::{AtomicBool, AtomicI64, Ordering},
 };
 
 pub struct LlmRun {
@@ -25,6 +25,8 @@ pub struct LlmRun {
     reader: Option<Arc<dyn SessionLogReader>>,
     run_id: RunId,
     entries: AtomicI64,
+    failed: AtomicBool,
+    ended: AtomicBool,
 }
 
 impl LlmRun {
@@ -33,21 +35,15 @@ impl LlmRun {
         logger: Arc<Logger>,
         reader: Option<Arc<dyn SessionLogReader>>,
     ) -> Result<Self, Error> {
-        let run_id = RunId(ulid::Ulid::new().to_string());
-        parts.session.record_run(
-            &RunRow {
-                run_id: run_id.clone(),
-                tool: parts.identity.tool.clone(),
-                mode: parts.identity.mode.clone(),
-            },
-            &parts.cancel,
-        )?;
+        let run_id = parts.start_run()?;
         Ok(Self {
             parts,
             logger,
             reader,
             run_id,
             entries: AtomicI64::new(0),
+            failed: AtomicBool::new(false),
+            ended: AtomicBool::new(false),
         })
     }
 
@@ -62,14 +58,20 @@ impl LlmRun {
         )
     }
 
+    /// Flushes the logger and writes the run end when every submitted call succeeded.
     pub fn close(&self) -> Result<(), Error> {
-        self.logger.flush().map_err(|e| error(FLUSH_ID, e))?;
-        self.parts.session.record_run_end(
-            &RunEndRow {
-                run_id: self.run_id.clone(),
-            },
-            &self.parts.cancel,
-        )
+        let flushed = self.logger.flush().map_err(|e| error(FLUSH_ID, e));
+        let ended = if self.failed.load(Ordering::SeqCst) || self.ended.swap(true, Ordering::SeqCst)
+        {
+            Ok(())
+        } else {
+            self.parts.end_run(&self.run_id)
+        };
+        match (flushed, ended) {
+            (Err(original), Err(later)) => Err(contextual(original, later, None)),
+            (Err(original), _) => Err(original),
+            (_, ended) => ended,
+        }
     }
 
     pub fn run_id(&self) -> &RunId {
@@ -84,73 +86,28 @@ impl LlmRun {
             system: req.system.clone().or_else(|| parts.selected.system.clone()),
         };
         let request = parts.shape.prepare(req, &context)?;
-        let mut state = ResendState {
-            cancel: &parts.cancel,
-            attempts: 0,
-            holdoffs: &parts.holdoffs,
-            provider: &parts.selected.provider,
-            timeout: parts.selected.timeout,
-        };
-        let reply = resend(
-            &request,
-            &parts.selected.target,
-            &parts.selected.policy,
-            &mut state,
-            &parts.effects,
-        )?;
-        let decoded = parts.shape.decode(&reply)?;
-        self.record(req, decoded.model_answered, decoded.usage, &decoded.value)?;
+        let sent = parts.send(&request)?;
+        let decoded = parts.shape.decode(&sent.reply)?;
+        self.record(req, &decoded)?;
         Ok(decoded.value)
     }
 
-    fn record(
-        &self,
-        req: &LlmRequest,
-        model_answered: Option<String>,
-        usage_json: Option<Value>,
-        value: &Value,
-    ) -> Result<(), Error> {
+    fn record(&self, req: &LlmRequest, decoded: &Decoded<Value>) -> Result<(), Error> {
         let request_json = serde_json::to_value(req).map_err(|e| error(ENCODE_ID, e))?;
         let sha = request_digest(&request_json)?;
-        let session_id = SessionId(ulid::Ulid::new().to_string());
+        let session_id = self.parts.new_session_id();
         let entry_seq = self
             .entries
             .fetch_add(1, Ordering::SeqCst)
             .saturating_add(1);
-        let identity = &self.parts.identity;
-        let request = MessageRow {
-            request_sha256: sha.clone(),
-            request_json,
-        };
-        let response = NewResponseRow {
-            session_id: session_id.clone(),
-            request_sha256: sha.clone(),
-            model_requested: self.parts.selected.model.clone(),
-            model_answered,
-            provider: self.parts.selected.provider.clone(),
-            repo: identity.repo.clone(),
-            project: identity.project.clone(),
-            agent_role: identity.agent_role.clone(),
-            tool: identity.tool.clone(),
-            tool_version: identity.tool_version.clone(),
-            usage_json,
-            result_json: value.clone(),
-        };
-        let entry = RunEntryRow {
-            run_id: self.run_id.clone(),
+        self.parts.record_call(&Exchange {
+            run_id: &self.run_id,
             entry_seq,
-            request_sha256: sha,
-            session_id,
-            cached: false,
-        };
-        self.parts.session.record_success(
-            SuccessfulQuery {
-                request: &request,
-                response: &response,
-                entry: &entry,
-            },
-            &self.parts.cancel,
-        )
+            session_id: &session_id,
+            request: &request_json,
+            sha: &sha,
+            decoded,
+        })
     }
 
     fn continuation(&self, session: &SessionId, message: &str) -> Result<LlmRequest, Error> {
@@ -196,10 +153,13 @@ impl LlmRun {
     fn logged(&self, outcome: Result<Value, Error>) -> Result<Value, Error> {
         match outcome {
             Ok(value) => Ok(value),
-            Err(failure) => match sc_agent_log::log_failure(&self.logger, &failure) {
-                Ok(()) => Err(failure),
-                Err(logging) => Err(contextual(failure, logging, None)),
-            },
+            Err(failure) => {
+                self.failed.store(true, Ordering::SeqCst);
+                match sc_agent_log::log_failure(&self.logger, &failure) {
+                    Ok(()) => Err(failure),
+                    Err(logging) => Err(contextual(failure, logging, None)),
+                }
+            }
         }
     }
 }

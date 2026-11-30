@@ -1,10 +1,10 @@
 //! TypeSafe systemone (Jev) wire format: translation only.
 mod constants;
 
-use constants::{AUTH_HEADER, AUTH_PREFIX, CONTENT_TYPE, DECISION_PATH, MODEL_FIELD, MODELS_PATH};
+use constants::{DECISION_PATH, MODEL_FIELD, MODELS_PATH};
 use sc_agent_schema::{DecisionRequest, DecisionResult};
 use sc_agent_types::{
-    AuthTemplate, Decision, Decoded, Error, Method, PrepareContext, Reply, Request, json_body,
+    AuthTemplate, Decision, Decoded, Error, PrepareContext, Reply, Request, json_body,
 };
 use serde_json::{Value, json};
 
@@ -19,20 +19,7 @@ pub fn decision() -> Box<dyn Decision> {
 /// The model-list request for this wire format.
 #[must_use]
 pub fn models_request() -> Request {
-    Request {
-        method: Method::Get,
-        path: MODELS_PATH.into(),
-        headers: Vec::new(),
-        body: Value::Null,
-        auth: Some(auth()),
-    }
-}
-
-fn auth() -> AuthTemplate {
-    AuthTemplate {
-        header_name: AUTH_HEADER.into(),
-        value_prefix: AUTH_PREFIX.into(),
-    }
+    Request::get(MODELS_PATH, AuthTemplate::bearer())
 }
 
 impl Decision for SystemOne {
@@ -41,13 +28,11 @@ impl Decision for SystemOne {
         if let Some(fields) = body.as_object_mut() {
             fields.insert(MODEL_FIELD.into(), json!(ctx.model));
         }
-        Ok(Request {
-            method: Method::Post,
-            path: DECISION_PATH.into(),
-            headers: vec![(CONTENT_TYPE.0.into(), CONTENT_TYPE.1.into())],
+        Ok(Request::post_json(
+            DECISION_PATH,
             body,
-            auth: Some(auth()),
-        })
+            AuthTemplate::bearer(),
+        ))
     }
     fn decode(&self, reply: &Reply) -> Result<Decoded<DecisionResult>, Error> {
         let value = json_body(reply)?;
@@ -65,6 +50,7 @@ impl Decision for SystemOne {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sc_agent_types::Method;
 
     fn ctx() -> PrepareContext {
         PrepareContext {

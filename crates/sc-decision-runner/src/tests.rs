@@ -1,11 +1,11 @@
 use super::*;
-use sc_agent_schema::{CacheKey, ResponseRow};
+use sc_agent_schema::{NewResponseRow, ResponseRow, RunEndRow, RunRow, SuccessfulQuery};
 use sc_agent_types::{
     BackoffSettings, Cancel, Failure, Holdoffs, Method, Reply, Request, ResponseRules, RetryPolicy,
     Selected, SendEffects, SessionLog, Target, Wire,
 };
-use sc_observability::{LoggerConfig, ServiceName};
 use std::{
+    path::PathBuf,
     sync::Mutex,
     time::{Duration, Instant},
 };
@@ -169,6 +169,7 @@ struct Fixture {
     cancel: Arc<Cancel>,
     calls: Arc<AtomicUsize>,
     systems: Arc<Mutex<Vec<Option<String>>>>,
+    root: PathBuf,
     run: Run,
 }
 
@@ -184,16 +185,15 @@ fn failing(n: usize) -> Value {
     json!({"state":"evidence","n":n,"fail":true,"questions":{"q":{"type":"noul"}}})
 }
 
-fn logger() -> Result<Arc<Logger>, Error> {
-    let root = std::env::temp_dir().join(format!("sc-decision-runner-{}", ulid::Ulid::new()));
-    let mut config = LoggerConfig::default_for(
-        ServiceName::new("runner-test").map_err(|e| error("test.logger", e))?,
-        root,
-    );
-    config.enable_console_sink = false;
-    Logger::new(config)
-        .map(Arc::new)
-        .map_err(|e| error("test.logger", e))
+static ROOTS: AtomicUsize = AtomicUsize::new(0);
+
+/// A fresh directory under the system temp directory for one fixture's log.
+fn log_root() -> PathBuf {
+    std::env::temp_dir().join(format!(
+        "sc-decision-runner-{}-{}",
+        std::process::id(),
+        ROOTS.fetch_add(1, Ordering::SeqCst)
+    ))
 }
 
 /// `cancel_on` cancels the run during that (1-based) send call.
@@ -262,13 +262,22 @@ fn fixture(workers: usize, cache: bool, cancel_on: Option<usize>) -> Result<Fixt
         holdoffs: Arc::new(Holdoffs::default()),
         workers,
         cache,
+        new_id: Arc::new({
+            let next = AtomicUsize::new(1);
+            move || format!("id-{:04}", next.fetch_add(1, Ordering::SeqCst))
+        }),
     };
-    let run = Run::new(parts, logger()?)?;
+    let root = log_root();
+    let run = Run::new(
+        parts,
+        Arc::new(sc_agent_log::default_logger("runner-test", &root)?),
+    )?;
     Ok(Fixture {
         log,
         cancel,
         calls,
         systems,
+        root,
         run,
     })
 }
@@ -280,7 +289,7 @@ fn error_id(value: &Value) -> Option<&str> {
 #[test]
 fn new_mints_a_ulid_and_records_the_run() -> Test {
     let f = fixture(1, false, None)?;
-    assert_eq!(f.run.run_id().0.len(), 26);
+    assert_eq!(f.run.run_id().0, "id-0001");
     assert!(
         matches!(f.log.events().first(), Some(Event::Run { id, .. }) if id == &f.run.run_id().0)
     );
@@ -426,7 +435,7 @@ fn failed_send_writes_no_row_and_names_its_session() -> Test {
         return Err("send should have failed".into());
     };
     assert_eq!(id, "http.auth");
-    assert_eq!(session_id.map(|s| s.len()), Some(26));
+    assert_eq!(session_id.as_deref(), Some("id-0002"));
     assert!(f.log.successes().is_empty());
     Ok(())
 }
@@ -533,5 +542,53 @@ fn run_end_is_written_only_when_all_work_succeeded() -> Test {
     let empty = fixture(1, false, None)?;
     empty.run.close()?;
     assert_eq!(empty.log.ends().len(), 1);
+    Ok(())
+}
+
+/// Every event the run's logger wrote, read back from its JSON-lines file.
+fn logged_events(f: &Fixture) -> Result<Vec<Value>, Box<dyn std::error::Error + Send + Sync>> {
+    let text = std::fs::read_to_string(f.root.join("logs").join("runner-test.log.jsonl"))?;
+    text.lines()
+        .map(|line| serde_json::from_str(line).map_err(Into::into))
+        .collect()
+}
+
+fn with_action<'a>(events: &'a [Value], action: &str) -> Vec<&'a Value> {
+    events
+        .iter()
+        .filter(|event| event["action"] == action)
+        .collect()
+}
+
+#[test]
+fn a_failed_send_is_logged_exactly_once() -> Test {
+    let f = fixture(1, false, None)?;
+    assert!(f.run.send(&failing(0)).is_err());
+    f.run.close()?;
+    let events = logged_events(&f)?;
+    let errors = with_action(&events, "error");
+    assert_eq!(errors.len(), 1);
+    let [event] = errors.as_slice() else {
+        return Err("expected one error event".into());
+    };
+    assert_eq!(event["target"], "sc-agent");
+    let fields = &event["fields"];
+    assert_eq!(fields["id"], "http.auth");
+    assert_eq!(fields["message"], "denied");
+    assert_eq!(fields["action"], "Check the provider API key.");
+    assert_eq!(fields["category"], "auth");
+    assert_eq!(fields["attempts"], 1);
+    assert!(with_action(&events, "decision.result").is_empty());
+    Ok(())
+}
+
+#[test]
+fn a_successful_send_logs_one_result_and_no_error() -> Test {
+    let f = fixture(1, false, None)?;
+    f.run.send(&request(0))?;
+    f.run.close()?;
+    let events = logged_events(&f)?;
+    assert!(with_action(&events, "error").is_empty());
+    assert_eq!(with_action(&events, "decision.result").len(), 1);
     Ok(())
 }

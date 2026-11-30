@@ -1,12 +1,10 @@
 //! OpenAI-compatible chat/completions wire format: translation only.
 mod constants;
 
-use constants::{
-    AUTH_HEADER, AUTH_PREFIX, CHAT_PATH, CONTENT_TYPE, MODELS_PATH, REPLY_TEXT, SCHEMA_NAME,
-};
+use constants::{CHAT_PATH, MODELS_PATH, REPLY_TEXT, SCHEMA_NAME};
 use sc_agent_schema::{DecisionRequest, DecisionResult, LlmRequest};
 use sc_agent_types::{
-    AuthTemplate, Decision, Decoded, Error, Llm, Method, PrepareContext, Reply, Request,
+    AuthTemplate, Decision, Decoded, Error, Llm, PrepareContext, Reply, Request,
     decision_llm_request, decoded_text,
 };
 use serde_json::{Value, json};
@@ -28,20 +26,7 @@ pub fn llm() -> Box<dyn Llm> {
 /// The model-list request for this wire format.
 #[must_use]
 pub fn models_request() -> Request {
-    Request {
-        method: Method::Get,
-        path: MODELS_PATH.into(),
-        headers: Vec::new(),
-        body: Value::Null,
-        auth: Some(auth()),
-    }
-}
-
-fn auth() -> AuthTemplate {
-    AuthTemplate {
-        header_name: AUTH_HEADER.into(),
-        value_prefix: AUTH_PREFIX.into(),
-    }
+    Request::get(MODELS_PATH, AuthTemplate::bearer())
 }
 
 fn chat(req: &LlmRequest, ctx: &PrepareContext) -> Request {
@@ -59,13 +44,7 @@ fn chat(req: &LlmRequest, ctx: &PrepareContext) -> Request {
     if let Some(fields) = body.as_object_mut() {
         fields.retain(|_, field| !field.is_null());
     }
-    Request {
-        method: Method::Post,
-        path: CHAT_PATH.into(),
-        headers: vec![(CONTENT_TYPE.0.into(), CONTENT_TYPE.1.into())],
-        body,
-        auth: Some(auth()),
-    }
+    Request::post_json(CHAT_PATH, body, AuthTemplate::bearer())
 }
 
 impl Llm for Chat {
@@ -89,6 +68,7 @@ impl Decision for Chat {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sc_agent_types::Method;
     use sc_agent_types::{DEFAULT_SYSTEM_PROMPT, answer_schema};
 
     fn ctx(system: Option<&str>) -> PrepareContext {
