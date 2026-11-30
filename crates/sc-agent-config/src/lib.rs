@@ -2019,6 +2019,9 @@ fn probe(
     keyring: &KeyringFn,
 ) -> Result<Probe, Error> {
     let variable = provider.key.as_deref();
+    if let Some(variable) = variable {
+        check_key_destination(variable, &provider.base_url)?;
+    }
     let target = Target::from_preflight(provider.base_url.clone(), || {
         variable
             .map(|variable| key(variable, environment, root, keyring))
@@ -2127,6 +2130,31 @@ mod resolve_tests {
     }
     fn plan_id(plan: Result<RunPlan, Error>) -> Option<&'static str> {
         plan.err().as_ref().map(id_of)
+    }
+
+    #[test]
+    fn doctor_probe_refuses_plain_http_key_before_fetch() -> Test {
+        let dir = Dir::new(&json!({}))?;
+        let provider = ProviderEntry {
+            name: "remote".into(),
+            base_url: "http://example.com/v1".into(),
+            wire: Wire::Jev,
+            key: Some("REMOTE_KEY".into()),
+            timeout_secs: 1.0,
+            retry: no_retry(),
+        };
+        let sends = AtomicUsize::new(0);
+        let result = doctor_warnings(&[provider], &[], &|provider| {
+            let _probe = probe(provider, &[], &dir.0, &any_key)?;
+            sends.fetch_add(1, Ordering::Relaxed);
+            Ok(Vec::new())
+        });
+        assert_eq!(
+            result.err().as_ref().map(id_of),
+            Some("http.key_on_plain_http")
+        );
+        assert_eq!(sends.load(Ordering::Relaxed), 0);
+        Ok(())
     }
 
     #[test]
