@@ -1,10 +1,24 @@
-use sc_agent_types::{Error, error};
-use serde::{Deserialize, Serialize, de::Error as DeError};
-use serde_json::json;
+mod constants;
+
+use constants::{
+    DEFAULT_MAX_SENDS, OPEN_PROVIDERS, default_backoff, default_rules, seed_models, seed_providers,
+};
+use sc_agent_types::{
+    BackoffSettings, Error, Repository, ResponseRules, RetryPolicy, Selected, Target, Wire,
+    contextual, error,
+};
+use sc_config::{
+    ConfigError, EnvSource, FileSource, Layers, Resolved, Source, SourceKind, ValueSource,
+};
+use serde::{Deserialize, Serialize, de::DeserializeOwned, de::Error as DeError};
+use serde_json::{Value, json};
 use std::{
+    collections::BTreeMap,
     ffi::OsString,
-    num::NonZeroUsize,
+    num::{NonZeroU32, NonZeroUsize},
     path::{Path, PathBuf},
+    sync::mpsc::RecvTimeoutError,
+    time::Duration,
 };
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
@@ -12,8 +26,40 @@ pub struct Runner {
     pub host: String,
     pub port: u16,
 }
-/// A configured model: the built-in provider it belongs to and the id sent on the wire.
-#[derive(Clone, Debug, Deserialize, Serialize, PartialEq, Eq)]
+/// Retry values a provider or model row may set; unset fields fall back to the next layer.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct RetrySettings {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub max_sends: Option<u32>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub backoff: Option<BackoffSettings>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rules: Option<ResponseRules>,
+}
+pub(crate) fn no_retry() -> RetrySettings {
+    RetrySettings {
+        max_sends: None,
+        backoff: None,
+        rules: None,
+    }
+}
+/// A configured provider; `key` is the credential variable name, never a key value.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct ProviderEntry {
+    #[serde(default)]
+    pub name: String,
+    pub base_url: String,
+    pub wire: Wire,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub key: Option<String>,
+    pub timeout_secs: f64,
+    #[serde(default = "no_retry")]
+    pub retry: RetrySettings,
+}
+/// A configured model: the provider it belongs to and the id sent on the wire.
+#[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModelEntry {
     pub provider: String,
@@ -24,6 +70,10 @@ pub struct ModelEntry {
         skip_serializing_if = "Option::is_none"
     )]
     pub released: Option<String>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub timeout_secs: Option<f64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub retry: Option<RetrySettings>,
 }
 
 fn deserialize_model_release<'de, D: serde::Deserializer<'de>>(
@@ -58,42 +108,49 @@ fn dotenv_error(path: &Path, source: dotenvy::Error) -> Error {
     error("config.dotenv", message)
 }
 
-pub fn key(
+fn dotenv_value(variable: &str, root: &Path) -> Result<Option<String>, Error> {
+    let path = root.join(".env");
+    if !path.exists() {
+        return Ok(None);
+    }
+    for entry in dotenvy::from_path_iter(&path).map_err(|e| dotenv_error(&path, e))? {
+        let (name, value) = entry.map_err(|e| dotenv_error(&path, e))?;
+        if name == variable {
+            return Ok(Some(value));
+        }
+    }
+    Ok(None)
+}
+
+/// The one resolution order: environment, then repository `.env`, then the platform keyring.
+fn lookup(
     variable: &str,
     environment: &[(OsString, OsString)],
     root: &Path,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
-) -> Result<String, Error> {
+) -> Result<(String, KeySource), Error> {
     let env = environment
         .iter()
         .find(|(name, _)| name == variable)
         .map(|(_, v)| v.to_string_lossy().into_owned());
-    let dotenv = || -> Result<Option<String>, Error> {
-        let path = root.join(".env");
-        if !path.exists() {
-            return Ok(None);
-        }
-        for entry in dotenvy::from_path_iter(&path).map_err(|e| dotenv_error(&path, e))? {
-            let (name, value) = entry.map_err(|e| dotenv_error(&path, e))?;
-            if name == variable {
-                return Ok(Some(value));
-            }
-        }
-        Ok(None)
-    };
-    let value = match env {
-        Some(value) => value,
-        None => match dotenv()? {
-            Some(value) => value,
-            None => keyring(variable).map_err(|e| match e {
-                KeyringError::Read(detail) => error(
-                    "secrets.keyring_read",
-                    format!("The platform keyring is unavailable for {variable} : {detail}. Set {variable} in the environment or repository .env."),
-                ),
-                KeyringError::Timeout => error("secrets.keyring_timeout", format!("OS keychain did not answer for {variable}; it may be waiting for approval. Approve access or set {variable} in the environment or .env.")),
-            })?,
-        },
-    };
+    if let Some(value) = env {
+        return Ok((value, KeySource::Environment));
+    }
+    if let Some(value) = dotenv_value(variable, root)? {
+        return Ok((value, KeySource::DotEnv));
+    }
+    keyring(variable)
+        .map(|value| (value, KeySource::Keyring))
+        .map_err(|e| match e {
+            KeyringError::Read(detail) => error(
+                "secrets.keyring_read",
+                format!("The platform keyring is unavailable for {variable} : {detail}. Set {variable} in the environment or repository .env."),
+            ),
+            KeyringError::Timeout => error("secrets.keyring_timeout", format!("OS keychain did not answer for {variable}; it may be waiting for approval. Approve access or set {variable} in the environment or .env.")),
+        })
+}
+
+fn validated(variable: &str, value: String) -> Result<String, Error> {
     if value.is_empty() {
         return Err(error(
             "secrets.key_missing",
@@ -109,6 +166,140 @@ pub fn key(
         ));
     }
     Ok(value)
+}
+
+pub fn key(
+    variable: &str,
+    environment: &[(OsString, OsString)],
+    root: &Path,
+    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
+) -> Result<String, Error> {
+    let (value, _) = lookup(variable, environment, root, keyring)?;
+    validated(variable, value)
+}
+
+/// Where a usable key for `variable` comes from; `None` when no source holds one.
+pub fn key_source(
+    variable: &str,
+    environment: &[(OsString, OsString)],
+    root: &Path,
+    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
+) -> Result<Option<KeySource>, Error> {
+    let (value, source) = lookup(variable, environment, root, keyring)?;
+    match validated(variable, value) {
+        Ok(_) => Ok(Some(source)),
+        Err(failure) => {
+            let Error::Failure { id, .. } = &failure;
+            if *id == "secrets.key_missing" {
+                Ok(None)
+            } else {
+                Err(failure)
+            }
+        }
+    }
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Serialize)]
+pub enum KeySource {
+    Environment,
+    DotEnv,
+    Keyring,
+}
+/// A key that was found, by provider and variable name; never the key value.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct DetectedKey {
+    pub provider: String,
+    pub variable: String,
+    pub source: KeySource,
+}
+/// The providers that hold a key, in the order of `providers` (the order `select` tries them).
+pub fn detected_keys(
+    providers: &[ProviderEntry],
+    environment: &[(OsString, OsString)],
+    root: &Path,
+    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
+) -> Result<Vec<DetectedKey>, Error> {
+    let mut found = Vec::new();
+    for provider in providers {
+        let Some(variable) = provider.key.as_deref() else {
+            continue;
+        };
+        if let Some(source) = key_source(variable, environment, root, keyring)? {
+            found.push(DetectedKey {
+                provider: provider.name.clone(),
+                variable: variable.to_owned(),
+                source,
+            });
+        }
+    }
+    Ok(found)
+}
+/// The model ids one provider's models endpoint returned.
+#[derive(Clone, Debug)]
+pub struct ProviderModels {
+    pub provider: String,
+    pub models: Vec<String>,
+}
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub struct MissingModel {
+    pub provider: String,
+    pub model: String,
+}
+/// Every listed model that no model-table row names for that provider.
+pub fn missing_models(listed: &[ProviderModels], models: &[ModelEntry]) -> Vec<MissingModel> {
+    listed
+        .iter()
+        .flat_map(|list| {
+            list.models
+                .iter()
+                .filter(|model| {
+                    !models
+                        .iter()
+                        .any(|row| row.provider == list.provider && row.id == **model)
+                })
+                .map(|model| MissingModel {
+                    provider: list.provider.clone(),
+                    model: model.clone(),
+                })
+        })
+        .collect()
+}
+
+/// REQ-SAG-0503: for every keyed provider, fetch its model list and warn about each listed model
+/// that no model row names. Returns `(warnings, unchecked)`.
+///
+/// `fetch` resolves the provider's key itself. `secrets.key_missing` from it means the key is set
+/// nowhere: the provider is skipped, not reported. Any other `secrets.*` failure (keyring
+/// unavailable, timeout, malformed key) puts the provider in `unchecked` as
+/// `{"provider", "id", "message"}`. Every other failure is returned. Providers with no key
+/// variable are skipped.
+///
+/// # Errors
+/// The first non-`secrets.*` failure `fetch` returns.
+pub fn doctor_warnings(
+    providers: &[ProviderEntry],
+    models: &[ModelEntry],
+    fetch: &dyn Fn(&ProviderEntry) -> Result<Vec<String>, Error>,
+) -> Result<(Vec<MissingModel>, Vec<Value>), Error> {
+    let mut listed = Vec::new();
+    let mut unchecked = Vec::new();
+    for provider in providers.iter().filter(|p| p.key.is_some()) {
+        match fetch(provider) {
+            Ok(ids) => listed.push(ProviderModels {
+                provider: provider.name.clone(),
+                models: ids,
+            }),
+            Err(Error::Failure {
+                id: "secrets.key_missing",
+                ..
+            }) => {}
+            Err(Error::Failure { id, message, .. }) if id.starts_with("secrets.") => {
+                unchecked.push(json!({"provider": provider.name, "id": id, "message": message}));
+            }
+            Err(failure) => return Err(failure),
+        }
+    }
+    Ok((missing_models(&listed, models), unchecked))
 }
 
 #[cfg(test)]
@@ -189,132 +380,1470 @@ mod dotenv_error_tests {
     }
 }
 
-#[derive(Clone, Copy, Debug, Serialize)]
-pub enum Wire {
-    #[serde(rename = "systemone")]
-    Jev,
-    #[serde(rename = "chat/completions")]
-    Chat,
-    #[serde(rename = "messages")]
-    Messages,
-}
-#[derive(Debug, Serialize)]
-pub struct Provider {
-    pub name: &'static str,
-    pub url: &'static str,
-    pub key: &'static str,
-    pub wire: Wire,
-    pub models: &'static [(&'static str, &'static str, &'static str)],
-    pub open: bool,
-}
-const CLAUDE: &[(&str, &str, &str)] = &[
-    ("fable", "claude-fable-5-2", "2026-11-09"),
-    ("haiku", "claude-haiku-5-5", "2026-10-07"),
-    ("sonnet", "claude-sonnet-5-5", "2026-09-28"),
-    ("opus", "claude-opus-5-5", "2026-09-22"),
-];
-const GPT: &[(&str, &str, &str)] = &[
-    ("terra", "gpt-6.1-terra", "2026-10-26"),
-    ("sol", "gpt-6.1-sol", "2026-09-29"),
-    ("luna", "gpt-6-luna", "2026-09-22"),
-    ("astra", "gpt-6-astra", "2026-09-03"),
-];
 pub const TYPESAFE: &str = "typesafe";
-pub static PROVIDERS: &[Provider] = &[
-    Provider {
-        name: TYPESAFE,
-        url: "https://api.typesafe.ai/v1",
-        key: "TYPESAFE_API_KEY",
-        wire: Wire::Jev,
-        models: &[("jev", "jev-latest", "2026-10-14")],
-        open: false,
-    },
-    Provider {
-        name: "anthropic",
-        url: "https://api.anthropic.com/v1",
-        key: "ANTHROPIC_API_KEY",
-        wire: Wire::Messages,
-        models: CLAUDE,
-        open: false,
-    },
-    Provider {
-        name: "openai",
-        url: "https://api.openai.com/v1",
-        key: "OPENAI_API_KEY",
-        wire: Wire::Chat,
-        models: GPT,
-        open: false,
-    },
-    Provider {
-        name: "openrouter",
-        url: "https://openrouter.ai/api/v1",
-        key: "OPENROUTER_API_KEY",
-        wire: Wire::Chat,
-        models: &[
-            ("fable", "anthropic/claude-fable-5.2", "2026-11-09"),
-            ("terra", "openai/gpt-6.1-terra", "2026-10-26"),
-            ("haiku", "anthropic/claude-haiku-5.5", "2026-10-07"),
-            ("sol", "openai/gpt-6.1-sol", "2026-09-29"),
-            ("sonnet", "anthropic/claude-sonnet-5.5", "2026-09-28"),
-            ("opus", "anthropic/claude-opus-5.5", "2026-09-22"),
-            ("luna", "openai/gpt-6-luna", "2026-09-22"),
-            ("astra", "openai/gpt-6-astra", "2026-09-03"),
-        ],
-        open: true,
-    },
-    Provider {
-        name: "together",
-        url: "https://api.together.ai/v1",
-        key: "TOGETHER_API_KEY",
-        wire: Wire::Chat,
-        models: &[
-            ("fable", "anthropic/claude-fable-5-2", "2026-11-09"),
-            ("terra", "openai/gpt-6.1-terra", "2026-10-26"),
-            ("haiku", "anthropic/claude-haiku-5-5", "2026-10-07"),
-            ("sol", "openai/gpt-6.1-sol", "2026-09-29"),
-            ("sonnet", "anthropic/claude-sonnet-5-5", "2026-09-28"),
-            ("opus", "anthropic/claude-opus-5-5", "2026-09-22"),
-            ("luna", "openai/gpt-6-luna", "2026-09-22"),
-            ("astra", "openai/gpt-6-astra", "2026-09-03"),
-        ],
-        open: true,
-    },
-    Provider {
-        name: "nous",
-        url: "https://inference-api.nousresearch.com/v1",
-        key: "NOUS_API_KEY",
-        wire: Wire::Chat,
-        models: &[
-            ("haiku", "anthropic/claude-haiku-5.5", "2026-10-07"),
-            ("luna", "openai/gpt-6-luna", "2026-09-22"),
-        ],
-        open: true,
-    },
-    Provider {
-        name: "laya",
-        url: "",
-        key: "",
-        wire: Wire::Jev,
-        models: &[("laya", "laya:en", "2026-09-23")],
-        open: false,
-    },
-    Provider {
-        name: "decider_4b",
-        url: "",
-        key: "",
-        wire: Wire::Jev,
-        models: &[("decider", "decider-4b-v2.1", "2026-09-24")],
-        open: false,
-    },
-    Provider {
-        name: "decider_2b",
-        url: "",
-        key: "",
-        wire: Wire::Jev,
-        models: &[("decider", "decider-2b-v11", "2026-09-24")],
-        open: false,
-    },
-];
+
+type Models = BTreeMap<String, ModelEntry>;
+type Providers = BTreeMap<String, ProviderEntry>;
+type Prompts = BTreeMap<String, String>;
+/// A setting's accepted key, default and Rust type, declared together.
+#[derive(Clone)]
+pub struct Setting {
+    key: String,
+    default: Option<Value>,
+    validate: fn(&Value) -> Result<(), serde_json::Error>,
+}
+impl Setting {
+    pub fn new<T: DeserializeOwned>(key: impl Into<String>, default: Option<Value>) -> Self {
+        Self {
+            key: key.into(),
+            default,
+            validate: |v| T::deserialize(v).map(drop),
+        }
+    }
+}
+#[derive(Clone, Debug, Serialize)]
+pub struct Settings {
+    pub values: Value,
+    #[serde(skip)]
+    pub tool: String,
+}
+fn prefix(tool: &str) -> String {
+    format!("{}_", tool.to_uppercase().replace('-', "_"))
+}
+fn layers(tool: &str) -> String {
+    format!(
+        "local {tool}.local.json, local {tool}.json, local sc-agent.json, global {tool}.local.json, global {tool}.json, or global sc-agent.json"
+    )
+}
+fn missing_setting(tool: &str, path: &str) -> Error {
+    let prefix = prefix(tool);
+    let key = path.to_uppercase().replace('.', "__");
+    let files = layers(tool);
+    error(
+        "config.missing_setting",
+        format!("Set {path} through {prefix}{key}, {files}"),
+    )
+}
+fn at<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
+    path.split('.').try_fold(value, |value, key| value.get(key))
+}
+impl Settings {
+    pub fn get<'a, T: Deserialize<'a>>(&'a self, path: &str) -> Result<T, Error> {
+        T::deserialize(at(&self.values, path).unwrap_or(&Value::Null))
+            .map_err(|e| error("config.invalid", format!("{path}: {e}")))
+    }
+    pub fn project_required(&self) -> Result<&str, Error> {
+        self.get::<Option<&str>>("project")?
+            .filter(|s| !s.is_empty())
+            .ok_or_else(|| {
+                let files = layers(&self.tool);
+                error(
+                    "config.missing_project",
+                    format!("Set project/phase through --project, SC_PROJECT, {files}"),
+                )
+            })
+    }
+}
+pub struct Configuration {
+    pub config: Settings,
+    pub rows: Vec<Value>,
+    pub files: Vec<Value>,
+}
+fn config_error(failure: ConfigError) -> Error {
+    error("config.invalid", failure)
+}
+fn has_environment_source(resolved: &Resolved, path: &str) -> bool {
+    let path = path.split('.').collect::<Vec<_>>();
+    resolved.rows().iter().any(|row| {
+        row.source.kind == SourceKind::Env
+            && row.path.len() >= path.len()
+            && row
+                .path
+                .iter()
+                .zip(&path)
+                .all(|(segment, expected)| segment == expected)
+    })
+}
+fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> Error {
+    let rows = resolved
+        .rows()
+        .into_iter()
+        .filter(|row| {
+            let key = row.path.join(".");
+            key == path || key.starts_with(&format!("{path}."))
+        })
+        .collect::<Vec<_>>();
+    let sources = rows
+        .into_iter()
+        .map(|row| row.source.name)
+        .collect::<Vec<_>>()
+        .join(", ");
+    error(
+        "config.invalid",
+        format!("{path} from {sources}: {}", failure.to_string()),
+    )
+}
+pub fn config(
+    tool: &str,
+    local: Option<&Path>,
+    global: Option<&Path>,
+    environment: &[(OsString, OsString)],
+    project: Option<&str>,
+    extra: &[Setting],
+) -> Result<Configuration, Error> {
+    let mut schema = vec![
+        Setting::new::<Option<String>>("project", Some(Value::Null)),
+        Setting::new::<NonZeroUsize>("workers", Some(json!(8))),
+        Setting::new::<Models>("models", Some(json!({}))),
+        Setting::new::<Providers>("providers", Some(json!({}))),
+        Setting::new::<NonZeroU32>("max_sends", Some(json!(DEFAULT_MAX_SENDS))),
+        Setting::new::<Prompts>("decidr", Some(json!({}))),
+        Setting::new::<String>("model", Some(json!("jev"))),
+        Setting::new::<f64>("timeout_secs", Some(json!(120))),
+        Setting::new::<bool>("cache", Some(json!(true))),
+    ];
+    let seeds = seed_providers();
+    for provider in seeds.iter().filter(|p| p.base_url.is_empty()) {
+        schema.extend([
+            Setting::new::<String>(format!("{}.host", provider.name), None),
+            Setting::new::<u16>(format!("{}.port", provider.name), None),
+        ]);
+    }
+    schema.extend_from_slice(extra);
+    let env_prefix = prefix(tool);
+    let variables = environment
+        .iter()
+        .filter(|(name, _)| {
+            let key = name
+                .to_str()
+                .and_then(|name| name.strip_prefix(env_prefix.as_str()))
+                .and_then(|key| key.split("__").next())
+                .unwrap_or("")
+                .to_ascii_lowercase();
+            !matches!(key.as_str(), "log_root" | "project")
+        })
+        .cloned()
+        .collect();
+    let global = global
+        .map(Path::to_path_buf)
+        .or_else(|| {
+            environment
+                .iter()
+                .find(|(name, value)| name == "SC_AGENT_HOME" && !value.is_empty())
+                .map(|(_, value)| PathBuf::from(value))
+        })
+        .map_or_else(home_root, Ok)?;
+    let mut layers = Layers::new();
+    for Setting { key, default, .. } in &schema {
+        if let Some(value) = default {
+            let keys = key.rsplit('.');
+            let value = keys.fold(value.clone(), |value, key| json!({key:value}));
+            let source = ValueSource::new(Source::default("default"), value);
+            layers = layers.push(source);
+        }
+    }
+    let mut files = Vec::new();
+    for folder in [Some(global.as_path()), local].into_iter().flatten() {
+        for name in [
+            "sc-agent.json".into(),
+            format!("{tool}.json"),
+            format!("{tool}.local.json"),
+        ] {
+            let path = folder.join(name);
+            files.push(path.clone());
+            layers = layers.push(
+                FileSource::new(path)
+                    .optional()
+                    .accepts(schema.iter().map(|d| d.key.split('.').collect::<Vec<_>>())),
+            );
+        }
+    }
+    let flags = project.map_or(json!({}), |project| json!({"project":project}));
+    let flags = ValueSource::new(Source::flag("--project"), flags);
+    let resolved = layers
+        .push(EnvSource::new(env_prefix, variables).alias("SC_PROJECT", ["project"]))
+        .push(flags)
+        .resolve()
+        .map_err(config_error)?;
+    for declaration in &schema {
+        let path = &declaration.key;
+        if let Some(value) = at(&resolved.value, path) {
+            (declaration.validate)(value).map_err(|e| {
+                let detail = if has_environment_source(&resolved, path) {
+                    "invalid value".to_owned()
+                } else {
+                    e.to_string()
+                };
+                invalid_setting(&resolved, path, detail)
+            })?;
+        } else if let Some((parent, _)) = path.rsplit_once('.')
+            && at(&resolved.value, parent).is_some()
+            && seeds
+                .iter()
+                .any(|p| p.name == parent && p.base_url.is_empty())
+        {
+            let failure = missing_setting(tool, path);
+            return Err(invalid_setting(&resolved, parent, failure));
+        }
+    }
+    let config = Settings {
+        values: resolved.value.clone(),
+        tool: tool.into(),
+    };
+    Duration::try_from_secs_f64(config.get("timeout_secs")?)
+        .map_err(|e| invalid_setting(&resolved, "timeout_secs", e))?;
+    let providers = provider_table(&config)?;
+    let models = config.get::<Models>("models")?;
+    for entry in models.values() {
+        provider_named(&providers, &entry.provider)?;
+    }
+    let prompt_start = schema.len();
+    let builtin = seed_models();
+    let names = builtin
+        .iter()
+        .flat_map(|(short, entry)| [short.as_str(), entry.id.as_str()]);
+    for model in names.chain(models.keys().map(String::as_str)) {
+        let key = format!("decidr.{model}-system-prompt");
+        schema.push(Setting::new::<String>(key, None));
+    }
+    let mut prompt_sources = vec![resolved.clone()];
+    for path in &files {
+        let input = Layers::new().push(FileSource::new(path).optional());
+        prompt_sources.push(input.resolve().map_err(config_error)?);
+    }
+    for source in prompt_sources {
+        let prompts = at(&source.value, "decidr").and_then(Value::as_object);
+        for (prompt, _) in prompts.into_iter().flatten() {
+            let path = format!("decidr.{prompt}");
+            if !schema.iter().skip(prompt_start).any(|d| d.key == path) {
+                return Err(invalid_setting(&source, &path, "unknown setting"));
+            }
+        }
+    }
+    let mut rows = schema
+        .iter()
+        .filter(|d| at(&resolved.value, &d.key).is_none())
+        .map(|d| (d.key.clone(), (Value::Null, Source::default("default"))))
+        .collect::<BTreeMap<_, _>>();
+    let declared = schema
+        .iter()
+        .map(|declaration| {
+            declaration
+                .key
+                .split('.')
+                .map(str::to_owned)
+                .collect::<Vec<_>>()
+        })
+        .collect::<std::collections::BTreeSet<Vec<String>>>();
+    for row in resolved.rows() {
+        let path = row.path.join(".");
+        let model_row = row.path.len() > 1
+            && row
+                .path
+                .first()
+                .is_some_and(|part| matches!(part.as_str(), "models" | "providers"));
+        let value = if declared.contains(&row.path) || model_row {
+            row.value
+        } else {
+            Value::String("redacted".into())
+        };
+        rows.insert(path, (value, row.source));
+    }
+    let rows = rows
+        .into_iter()
+        .map(|(path, (value, source))| {
+            let value = match value {
+                Value::Null => "unset".into(),
+                Value::String(text) => text,
+                other => other.to_string(),
+            };
+            json!({"path":path,"value":value,"source":source.name})
+        })
+        .collect();
+    files.reverse();
+    let files = files
+        .into_iter()
+        .map(|path| json!({"exists":path.exists(),"path":path}))
+        .collect();
+    Ok(Configuration {
+        config,
+        rows,
+        files,
+    })
+}
+fn home_root() -> Result<PathBuf, Error> {
+    std::env::home_dir()
+        .map(|home| home.join(".sc-agent"))
+        .ok_or_else(|| error("config.home", "Home directory unavailable"))
+}
+pub fn log_root(name: &str) -> Result<PathBuf, Error> {
+    std::env::var_os(format!("{}LOG_ROOT", prefix(name)))
+        .filter(|s| !s.is_empty())
+        .map(PathBuf::from)
+        .map_or_else(home_root, Ok)
+}
+fn keyring_wait(
+    reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
+    timeout: Duration,
+) -> Result<String, KeyringError> {
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    std::thread::spawn(move || {
+        let _ = sender.send(reader());
+    });
+    keyring_result(receiver.recv_timeout(timeout))
+}
+fn keyring_result(
+    received: Result<Result<String, keyring::Error>, RecvTimeoutError>,
+) -> Result<String, KeyringError> {
+    match received {
+        Ok(Err(keyring::Error::NoEntry)) => Ok(String::new()),
+        Ok(value) => value.map_err(|error| KeyringError::Read(error.to_string())),
+        Err(RecvTimeoutError::Timeout) => Err(KeyringError::Timeout),
+        Err(error) => Err(KeyringError::Read(error.to_string())),
+    }
+}
+
+/// The keyring account (the user name), or `None` when the environment names no user: a key
+/// can only have been stored under a user name, so with none there is no entry.
+fn keyring_account(
+    var: &dyn Fn(&str) -> Result<String, std::env::VarError>,
+) -> Result<Option<String>, KeyringError> {
+    match var("USER").or_else(|_| var("USERNAME")) {
+        Ok(account) => Ok(Some(account)),
+        Err(std::env::VarError::NotPresent) => Ok(None),
+        Err(e) => Err(KeyringError::Read(e.to_string())),
+    }
+}
+
+pub fn os_keyring(variable: &str) -> Result<String, KeyringError> {
+    let variable = variable.to_owned();
+    let Some(account) = keyring_account(&|name| std::env::var(name))? else {
+        return Ok(String::new());
+    };
+    keyring_wait(
+        move || keyring::Entry::new(&variable, &account).and_then(|entry| entry.get_password()),
+        Duration::from_secs(15),
+    )
+}
+
+#[cfg(test)]
+mod keyring_timeout_test {
+    use super::*;
+    #[test]
+    fn nonresponding_reader_is_a_typed_timeout() -> Result<(), Box<dyn std::error::Error>> {
+        let value = keyring_result(Err(RecvTimeoutError::Timeout));
+        let result = key(
+            "TYPESAFE_API_KEY",
+            &[],
+            Path::new("/nonexistent"),
+            &|_| match value {
+                Err(KeyringError::Timeout) => Err(KeyringError::Timeout),
+                _ => Err(KeyringError::Read("unexpected".into())),
+            },
+        );
+        let error = serde_json::to_value(result.err()).ok();
+        assert_eq!(
+            error
+                .as_ref()
+                .and_then(|e| e.get("category"))
+                .and_then(Value::as_str),
+            Some("auth")
+        );
+        assert!(
+            error
+                .as_ref()
+                .and_then(|e| e.get("action"))
+                .and_then(Value::as_str)
+                .is_some_and(|s| s.contains("Approve"))
+        );
+        assert_eq!(
+            error
+                .as_ref()
+                .and_then(|e| e.get("id"))
+                .and_then(Value::as_str),
+            Some("secrets.keyring_timeout")
+        );
+        assert!(
+            error
+                .as_ref()
+                .and_then(|e| e.get("action"))
+                .and_then(Value::as_str)
+                .is_some_and(|s| s.contains(".env"))
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn keyring_wait_zero_timeout_does_not_wait_for_reader() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let (release, reader_gate) = std::sync::mpsc::channel();
+        let watchdog_release = release.clone();
+        let (done, watchdog_done) = std::sync::mpsc::channel();
+        let watchdog = std::thread::spawn(move || {
+            if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
+                let _ = watchdog_release.send(());
+                true
+            } else {
+                false
+            }
+        });
+        let value = keyring_wait(
+            move || {
+                let _ = reader_gate.recv();
+                Ok("released".into())
+            },
+            Duration::ZERO,
+        );
+        let _ = release.send(());
+        let _ = done.send(());
+        let fired = watchdog.join().map_err(|_| "keyring watchdog panicked")?;
+        assert!(!fired, "keyring watchdog fired");
+        assert!(matches!(value, Err(KeyringError::Timeout)), "{value:?}");
+        Ok(())
+    }
+
+    #[test]
+    fn reader_failure_keeps_read_error() -> Result<(), Box<dyn std::error::Error>> {
+        let value = keyring_result(Ok(Err(keyring::Error::PlatformFailure(Box::new(
+            std::io::Error::other("controlled refusal"),
+        )))));
+        let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
+            Err(match &value {
+                Err(KeyringError::Read(message)) => KeyringError::Read(message.clone()),
+                _ => KeyringError::Timeout,
+            })
+        });
+        let error = serde_json::to_value(result.err()).ok();
+        assert_eq!(
+            error
+                .as_ref()
+                .and_then(|e| e.get("id"))
+                .and_then(Value::as_str),
+            Some("secrets.keyring_read")
+        );
+        let message = error
+            .as_ref()
+            .and_then(|e| e.get("message"))
+            .and_then(Value::as_str)
+            .ok_or("keyring read message absent")?;
+        assert!(message.contains("platform keyring is unavailable"));
+        assert!(message.contains("TYPESAFE_API_KEY"));
+        assert!(message.contains(".env"));
+        assert!(message.contains("controlled refusal"));
+        Ok(())
+    }
+
+    #[test]
+    fn missing_key_names_environment_dotenv_and_keyring() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let value =
+            keyring_result(Ok(Err(keyring::Error::NoEntry))).map_err(|e| format!("{e:?}"))?;
+        assert!(value.is_empty());
+        let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
+            Ok(value.clone())
+        });
+        let error = serde_json::to_value(result.err()).ok();
+        assert_eq!(
+            error
+                .as_ref()
+                .and_then(|e| e.get("id"))
+                .and_then(Value::as_str),
+            Some("secrets.key_missing")
+        );
+        let message = error
+            .as_ref()
+            .and_then(|e| e.get("message"))
+            .and_then(Value::as_str)
+            .ok_or("missing-key message absent")?;
+        assert!(message.contains("TYPESAFE_API_KEY"));
+        assert!(message.contains("environment"));
+        assert!(message.contains(".env"));
+        assert!(message.contains("keyring"));
+        Ok(())
+    }
+
+    #[test]
+    fn unavailable_platform_keyring_has_env_and_dotenv_fallbacks()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let errors = [
+            keyring::Error::NoStorageAccess(Box::new(std::io::Error::other("denied"))),
+            keyring::Error::PlatformFailure(Box::new(std::io::Error::other("missing service"))),
+        ];
+        for cause in errors {
+            let detail = match keyring_result(Ok(Err(cause))) {
+                Err(KeyringError::Read(detail)) => detail,
+                other => return Err(format!("keyring error lost: {other:?}").into()),
+            };
+            let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
+                Err(KeyringError::Read(detail.clone()))
+            });
+            let error = serde_json::to_value(result.err())?;
+            assert_eq!(error["id"], "secrets.keyring_read");
+            let message = error["message"].as_str().ok_or("keyring message absent")?;
+            assert!(message.contains("platform keyring is unavailable"));
+            assert!(message.contains("TYPESAFE_API_KEY"));
+            assert!(message.contains(".env"));
+            assert!(message.contains(&detail), "{message}");
+            assert!(
+                error["action"]
+                    .as_str()
+                    .is_some_and(|action| action.contains(".env"))
+            );
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn production_timeout_is_fifteen_seconds() {
+        let source = include_str!("lib.rs");
+        let production = source
+            .split("pub fn os_keyring(")
+            .nth(1)
+            .and_then(|s| s.split("#[cfg(test)]").next());
+        assert!(production.is_some_and(|s| s.contains("Duration::from_secs(15)")));
+    }
+}
+
+#[derive(Clone)]
+pub struct Options {
+    pub environment: Vec<(OsString, OsString)>,
+    pub settings: Settings,
+    pub model: String,
+    pub agent_role: String,
+    /// A per-run override (`--timeout-secs`, `Run(timeout_secs=)`): used as given, never clamped.
+    /// `None` selects the model row's timeout, else the provider row's.
+    pub timeout: Option<Duration>,
+    pub base_url: Option<String>,
+    pub root: PathBuf,
+    pub log_root: PathBuf,
+    pub repo: String,
+    /// The `cache` setting: serve repeated requests from the session store.
+    pub cache: bool,
+}
+pub type KeyringFn = dyn Fn(&str) -> Result<String, KeyringError> + Send + Sync;
+
+fn provider_named(providers: &[ProviderEntry], name: &str) -> Result<ProviderEntry, Error> {
+    providers
+        .iter()
+        .find(|p| p.name == name)
+        .cloned()
+        .ok_or_else(|| error("types.unknown_provider", name))
+}
+/// The seed providers with the configured `providers` rows replacing same-named seeds or added after them.
+fn provider_table(settings: &Settings) -> Result<Vec<ProviderEntry>, Error> {
+    let configured = settings
+        .get::<Option<Providers>>("providers")?
+        .unwrap_or_default();
+    let mut table = seed_providers();
+    for (name, mut entry) in configured {
+        entry.name.clone_from(&name);
+        match table.iter_mut().find(|p| p.name == name) {
+            Some(slot) => *slot = entry,
+            None => table.push(entry),
+        }
+    }
+    Ok(table)
+}
+/// The seed and configured provider rows, a configured row replacing a seed of the same name.
+pub fn provider_rows(configuration: &Configuration) -> Result<Vec<ProviderEntry>, Error> {
+    provider_table(&configuration.config)
+}
+/// The seed and configured model rows, a configured row replacing every seed of the same name.
+pub fn model_rows(configuration: &Configuration) -> Result<Vec<ModelEntry>, Error> {
+    let configured = configuration.config.get::<Models>("models")?;
+    let mut rows = seed_models()
+        .into_iter()
+        .filter(|(short, _)| !configured.contains_key(short))
+        .map(|(_, entry)| entry)
+        .collect::<Vec<_>>();
+    rows.extend(configured.into_values());
+    Ok(rows)
+}
+/// Every provider row that serves `name`, newest release first, equal dates in table order;
+/// a configured model entry for `name` replaces them all.
+fn candidates(
+    name: &str,
+    configured: &Models,
+    providers: &[ProviderEntry],
+    seeds: &[(String, ModelEntry)],
+) -> Result<Vec<(ProviderEntry, ModelEntry)>, Error> {
+    if let Some(entry) = configured.get(name) {
+        return Ok(vec![(
+            provider_named(providers, &entry.provider)?,
+            entry.clone(),
+        )]);
+    }
+    let mut rows = Vec::new();
+    for provider in providers {
+        for (short, entry) in seeds.iter().filter(|(_, e)| e.provider == provider.name) {
+            if short == name || entry.id == name {
+                rows.push((entry.released.as_deref().unwrap_or(""), provider, entry));
+            }
+        }
+    }
+    rows.sort_by_key(|row| std::cmp::Reverse(row.0));
+    if rows.is_empty() {
+        return Err(error("types.unknown_short_name", name));
+    }
+    Ok(rows
+        .into_iter()
+        .map(|(_, provider, entry)| (provider.clone(), entry.clone()))
+        .collect())
+}
+fn endpoint(provider: &ProviderEntry, options: &Options) -> Result<String, Error> {
+    if let Some(base) = &options.base_url {
+        return Ok(base.clone());
+    }
+    if !provider.base_url.is_empty() {
+        return Ok(provider.base_url.clone());
+    }
+    match options.settings.get::<Option<Runner>>(&provider.name)? {
+        Some(runner) => Ok(format!("http://{}:{}/v1", runner.host, runner.port)),
+        None => Err(missing_setting(
+            &options.settings.tool,
+            &format!("{}.host", provider.name),
+        )),
+    }
+}
+/// REQ-SAG-0013: a plain-http endpoint on a non-loopback host must not carry a key.
+fn check_key_destination(variable: &str, endpoint: &str) -> Result<(), Error> {
+    let (scheme, rest) = endpoint
+        .split_once("://")
+        .ok_or_else(|| error("http.network", format!("endpoint {endpoint} has no scheme")))?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let authority = authority.rsplit('@').next().unwrap_or("");
+    let host = match authority.strip_prefix('[') {
+        Some(inner) => inner.split(']').next().unwrap_or(""),
+        None => authority.split(':').next().unwrap_or(""),
+    };
+    if host.is_empty() {
+        return Err(error("http.network", "endpoint has no host"));
+    }
+    let host = host.to_ascii_lowercase();
+    let loopback = host == "localhost"
+        || host
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback());
+    if !scheme.eq_ignore_ascii_case("https") && !loopback {
+        return Err(error(
+            "http.key_on_plain_http",
+            format!("{variable} is never sent to the plain-http host {host}"),
+        ));
+    }
+    Ok(())
+}
+struct Resolution {
+    provider: ProviderEntry,
+    row: ModelEntry,
+    endpoint: String,
+    key: Option<String>,
+}
+/// Pick the candidate to send to: a keyless provider first, else the first whose key is held.
+/// The endpoint check precedes the one key lookup for a candidate.
+fn resolve(
+    found: Vec<(ProviderEntry, ModelEntry)>,
+    options: &Options,
+    keyring: &KeyringFn,
+) -> Result<Resolution, Error> {
+    if let Some((provider, row)) = found.iter().find(|(p, _)| p.key.is_none()) {
+        return Ok(Resolution {
+            endpoint: endpoint(provider, options)?,
+            provider: provider.clone(),
+            row: row.clone(),
+            key: None,
+        });
+    }
+    let mut last = None;
+    for (provider, row) in &found {
+        let Some(variable) = provider.key.as_deref() else {
+            continue;
+        };
+        let endpoint = endpoint(provider, options)?;
+        check_key_destination(variable, &endpoint)?;
+        match key(variable, &options.environment, &options.root, keyring) {
+            Ok(value) => {
+                return Ok(Resolution {
+                    provider: provider.clone(),
+                    row: row.clone(),
+                    endpoint,
+                    key: Some(value),
+                });
+            }
+            Err(mut failure) => {
+                if let Some(mut previous) = last.take() {
+                    // Missing keys add context without replacing an earlier failure.
+                    let Error::Failure { id, .. } = &failure;
+                    if *id == "secrets.key_missing" {
+                        std::mem::swap(&mut previous, &mut failure);
+                    }
+                    failure = contextual(failure, previous, None);
+                }
+                last = Some(failure);
+            }
+        }
+    }
+    Err(last.unwrap_or_else(|| error("types.unknown_short_name", &options.model)))
+}
+fn retry_policy(
+    provider: &ProviderEntry,
+    row: &ModelEntry,
+    settings: &Settings,
+) -> Result<RetryPolicy, Error> {
+    let model = row.retry.clone().unwrap_or_else(crate::no_retry);
+    let provider = provider.retry.clone();
+    let max_sends = match model.max_sends.or(provider.max_sends) {
+        Some(count) => count,
+        None => settings
+            .get::<Option<u32>>("max_sends")?
+            .unwrap_or(DEFAULT_MAX_SENDS),
+    };
+    if max_sends == 0 {
+        return Err(error("config.invalid", "max_sends: must be positive"));
+    }
+    Ok(RetryPolicy {
+        max_sends,
+        rules: model.rules.or(provider.rules).unwrap_or_else(default_rules),
+        backoff: model
+            .backoff
+            .or(provider.backoff)
+            .unwrap_or_else(default_backoff),
+    })
+}
+/// The `decidr.<model>-system-prompt` setting for the requested name, else for the short name
+/// of the selected row; `None` when neither is set (legacy `ask`).
+fn system_prompt(
+    settings: &Settings,
+    name: &str,
+    provider: &str,
+    id: &str,
+) -> Result<Option<String>, Error> {
+    let prompts = settings.get::<Prompts>("decidr")?;
+    let seeds = seed_models();
+    let short = seeds
+        .iter()
+        .find(|(_, e)| e.provider == provider && e.id == id)
+        .map_or(name, |(short, _)| short.as_str());
+    Ok(prompts
+        .get(&format!("{name}-system-prompt"))
+        .or_else(|| prompts.get(&format!("{short}-system-prompt")))
+        .cloned())
+}
+/// Resolve the model and provider (REQ-SAG-0102, REQ-SAG-0103), check where the key may go
+/// (REQ-SAG-0013), look the key up once and return the values a runtime needs.
+pub fn select(options: &Options, keyring: &KeyringFn) -> Result<Selected, Error> {
+    let providers = provider_table(&options.settings)?;
+    let configured = options
+        .settings
+        .get::<Option<Models>>("models")?
+        .unwrap_or_default();
+    let found = candidates(&options.model, &configured, &providers, &seed_models())?;
+    let Resolution {
+        provider,
+        row,
+        endpoint,
+        key,
+    } = resolve(found, options, keyring)?;
+    let timeout = match options.timeout {
+        Some(timeout) => timeout,
+        None => Duration::try_from_secs_f64(row.timeout_secs.unwrap_or(provider.timeout_secs))
+            .map_err(|e| error("decidr.invalid_request_timeout", e))?,
+    };
+    let system = system_prompt(&options.settings, &options.model, &provider.name, &row.id)?;
+    let policy = retry_policy(&provider, &row, &options.settings)?;
+    let target = Target::from_preflight(endpoint, || Ok(key))?;
+    Ok(Selected {
+        provider: provider.name,
+        wire: provider.wire,
+        target,
+        model: row.id,
+        system,
+        timeout,
+        policy,
+    })
+}
+
+pub struct Loaded {
+    pub configuration: Configuration,
+    pub repository: Repository,
+    pub environment: Vec<(OsString, OsString)>,
+}
+fn load_with(
+    tool: &str,
+    config_dir: Option<&Path>,
+    project: Option<&str>,
+    repository: &Repository,
+    environment: Vec<(OsString, OsString)>,
+) -> Result<Loaded, Error> {
+    let local = repository.root.join(".sc/sc-agent");
+    let local = repository
+        .root
+        .join(".git")
+        .exists()
+        .then_some(local.as_path());
+    Ok(Loaded {
+        configuration: config(tool, local, config_dir, &environment, project, &[])?,
+        repository: Repository {
+            root: repository.root.clone(),
+            identity: repository.identity.clone(),
+        },
+        environment,
+    })
+}
+pub fn load(
+    tool: &str,
+    config_dir: Option<&Path>,
+    project: Option<&str>,
+    repository: &Repository,
+) -> Result<Loaded, Error> {
+    let environment = std::env::vars_os().collect::<Vec<_>>();
+    load_with(tool, config_dir, project, repository, environment)
+}
+fn catalog(settings: &Settings) -> Result<Value, Error> {
+    let configured = settings
+        .get::<Option<Models>>("models")?
+        .unwrap_or_default();
+    let seeds = seed_models();
+    let mut catalog = Vec::new();
+    for provider in provider_table(settings)? {
+        let seeded = seeds.iter().map(|(alias, entry)| (alias, entry));
+        let added = configured.iter();
+        let models = seeded
+            .chain(added)
+            .filter(|(_, entry)| entry.provider == provider.name)
+            .map(|(alias, entry)| json!([alias, entry.id, entry.released]))
+            .collect::<Vec<_>>();
+        catalog.push(json!({
+            "name": provider.name,
+            "url": provider.base_url,
+            "key": provider.key.as_deref().unwrap_or(""),
+            "wire": provider.wire,
+            "timeout_secs": provider.timeout_secs,
+            "open": OPEN_PROVIDERS.contains(&provider.name.as_str()),
+            "models": models,
+        }));
+    }
+    Ok(json!(catalog))
+}
+pub fn model_catalog(
+    tool: &str,
+    config_dir: Option<&Path>,
+    project: Option<&str>,
+    repository: &Repository,
+) -> Result<Value, Error> {
+    let loaded = load(tool, config_dir, project, repository)?;
+    catalog(&loaded.configuration.config)
+}
+fn doctor_report(
+    tool: &str,
+    loaded: &Loaded,
+    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
+) -> Result<Value, Error> {
+    let providers = provider_rows(&loaded.configuration)?;
+    let keys = detected_keys(
+        &providers,
+        &loaded.environment,
+        &loaded.repository.root,
+        keyring,
+    )?;
+    Ok(json!({
+        "settings": loaded.configuration.rows,
+        "files": loaded.configuration.files,
+        "log_root": log_root(tool)?,
+        "keys": keys,
+    }))
+}
+pub fn doctor(
+    tool: &str,
+    config_dir: Option<&Path>,
+    project: Option<&str>,
+    repository: &Repository,
+) -> Result<Value, Error> {
+    let loaded = load(tool, config_dir, project, repository)?;
+    doctor_report(tool, &loaded, &os_keyring)
+}
+
+#[cfg(test)]
+mod selection_tests {
+    use super::*;
+    use std::{
+        fs, io,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+
+    type Test = Result<(), Box<dyn std::error::Error>>;
+
+    struct TempRoot(PathBuf);
+    impl TempRoot {
+        fn new() -> io::Result<Self> {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            loop {
+                let path = std::env::temp_dir().join(format!(
+                    "sc-agent-config-select-{}-{}",
+                    std::process::id(),
+                    NEXT.fetch_add(1, Ordering::Relaxed)
+                ));
+                match fs::create_dir(&path) {
+                    Ok(()) => return Ok(Self(path)),
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => return Err(error),
+                }
+            }
+        }
+    }
+    impl Drop for TempRoot {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+
+    fn env(pairs: &[(&str, &str)]) -> Vec<(OsString, OsString)> {
+        pairs
+            .iter()
+            .map(|(name, value)| ((*name).into(), (*value).into()))
+            .collect()
+    }
+    fn nothing(_: &str) -> Result<String, KeyringError> {
+        Ok(String::new())
+    }
+    /// Options over a temp config directory holding `sc-agent.json` with `file`.
+    fn options(
+        root: &TempRoot,
+        file: &Value,
+        model: &str,
+        environment: Vec<(OsString, OsString)>,
+        base_url: Option<&str>,
+    ) -> Result<Options, Box<dyn std::error::Error>> {
+        fs::write(root.0.join("sc-agent.json"), file.to_string())?;
+        let configuration = config("sc-test", None, Some(&root.0), &environment, None, &[])?;
+        Ok(Options {
+            environment,
+            settings: configuration.config,
+            model: model.into(),
+            agent_role: "tester".into(),
+            timeout: None,
+            base_url: base_url.map(str::to_owned),
+            root: root.0.clone(),
+            log_root: root.0.clone(),
+            repo: "repo".into(),
+            cache: true,
+        })
+    }
+    fn parts(selected: &Selected) -> (String, Option<String>) {
+        selected
+            .target
+            .with_send_parts(|endpoint, key| {
+                Ok::<_, Error>((endpoint.to_owned(), key.map(str::to_owned)))
+            })
+            .unwrap_or_default()
+    }
+    fn failure_id(failure: &Error) -> &'static str {
+        let Error::Failure { id, .. } = failure;
+        id
+    }
+    fn row(provider: &str, id: &str, released: &str) -> ModelEntry {
+        ModelEntry {
+            provider: provider.into(),
+            id: id.into(),
+            released: Some(released.into()),
+            timeout_secs: None,
+            retry: None,
+        }
+    }
+
+    #[test]
+    fn a_short_name_resolves_to_its_newest_row_and_a_configured_row_overrides() -> Test {
+        let providers = seed_providers();
+        let seeds = vec![
+            ("jev".to_owned(), row("typesafe", "jev-old", "2026-01-01")),
+            ("jev".to_owned(), row("openrouter", "jev-new", "2026-06-01")),
+            ("jev".to_owned(), row("together", "jev-mid", "2026-03-01")),
+        ];
+        let found = candidates("jev", &Models::new(), &providers, &seeds)?;
+        let ids = found.iter().map(|(_, r)| r.id.as_str()).collect::<Vec<_>>();
+        assert_eq!(ids, ["jev-new", "jev-mid", "jev-old"]);
+        let by_id = candidates("jev-mid", &Models::new(), &providers, &seeds)?;
+        assert_eq!(by_id.len(), 1);
+
+        let configured = Models::from([("jev".to_owned(), row("anthropic", "mine", "2026-11-01"))]);
+        let found = candidates("jev", &configured, &providers, &seeds)?;
+        assert_eq!(found.len(), 1);
+        assert!(matches!(found.first(), Some((p, r)) if p.name == "anthropic" && r.id == "mine"));
+        Ok(())
+    }
+
+    #[test]
+    fn equal_release_dates_keep_provider_table_order() -> Test {
+        let found = candidates("haiku", &Models::new(), &seed_providers(), &seed_models())?;
+        let names = found
+            .iter()
+            .map(|(p, _)| p.name.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(names, ["anthropic", "openrouter", "together", "nous"]);
+        let unknown = candidates("nope", &Models::new(), &seed_providers(), &seed_models());
+        assert!(unknown.is_err_and(|e| failure_id(&e) == "types.unknown_short_name"));
+        Ok(())
+    }
+
+    #[test]
+    fn jev_selects_the_seed_row_and_looks_its_key_up_once() -> Test {
+        let root = TempRoot::new()?;
+        let options = options(
+            &root,
+            &json!({}),
+            "jev",
+            env(&[("TYPESAFE_API_KEY", "k1")]),
+            None,
+        )?;
+        static LOOKUPS: AtomicUsize = AtomicUsize::new(0);
+        LOOKUPS.store(0, Ordering::Relaxed);
+        let selected = select(&options, &|_| {
+            LOOKUPS.fetch_add(1, Ordering::Relaxed);
+            Ok(String::new())
+        })?;
+        assert_eq!(selected.provider, "typesafe");
+        assert_eq!(selected.model, "jev-latest");
+        assert!(matches!(selected.wire, Wire::Jev));
+        assert_eq!(selected.timeout, Duration::from_secs(120));
+        assert_eq!(selected.policy.max_sends, 5);
+        assert_eq!(
+            parts(&selected),
+            (
+                "https://api.typesafe.ai/v1".to_owned(),
+                Some("k1".to_owned())
+            )
+        );
+        assert_eq!(
+            LOOKUPS.load(Ordering::Relaxed),
+            0,
+            "the environment answered; the keyring was not asked"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_configured_model_row_overrides_jev_and_its_row_sets_timeout_and_retry() -> Test {
+        let root = TempRoot::new()?;
+        let file = json!({"models": {"jev": {"provider": "openrouter", "id": "x/jev", "timeout_secs": 7.5,
+            "retry": {"max_sends": 2}}}});
+        let options = options(
+            &root,
+            &file,
+            "jev",
+            env(&[("OPENROUTER_API_KEY", "k2")]),
+            None,
+        )?;
+        let selected = select(&options, &nothing)?;
+        assert_eq!(selected.provider, "openrouter");
+        assert_eq!(selected.model, "x/jev");
+        assert_eq!(selected.timeout, Duration::from_secs_f64(7.5));
+        assert_eq!(selected.policy.max_sends, 2);
+        assert_eq!(selected.policy.backoff, default_backoff());
+        Ok(())
+    }
+
+    #[test]
+    fn the_first_provider_whose_key_is_held_wins_and_missing_keys_keep_context() -> Test {
+        let root = TempRoot::new()?;
+        let held = options(
+            &root,
+            &json!({}),
+            "haiku",
+            env(&[("TOGETHER_API_KEY", "t")]),
+            None,
+        )?;
+        let selected = select(&held, &nothing)?;
+        assert_eq!(selected.provider, "together");
+        assert_eq!(selected.model, "anthropic/claude-haiku-5-5");
+
+        let none = options(&root, &json!({}), "haiku", env(&[]), None)?;
+        let failure = select(&none, &nothing).err().ok_or("no key must fail")?;
+        assert_eq!(failure_id(&failure), "secrets.key_missing");
+        assert!(
+            failure.to_string().contains("ANTHROPIC_API_KEY"),
+            "{failure}"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn a_keyless_candidate_beats_a_keyed_one_and_is_never_looked_up() -> Test {
+        let root = TempRoot::new()?;
+        let options = options(
+            &root,
+            &json!({}),
+            "x",
+            env(&[("ANTHROPIC_API_KEY", "held")]),
+            None,
+        )?;
+        let providers = seed_providers();
+        let pick = |name: &str| providers.iter().find(|p| p.name == name).cloned();
+        let (Some(keyed), Some(keyless)) = (pick("anthropic"), pick("decider_4b")) else {
+            return Err("seed providers missing".into());
+        };
+        let runner = json!({"decider_4b": {"host": "localhost", "port": 9}});
+        let options = Options {
+            settings: Settings {
+                values: runner,
+                tool: "sc-test".into(),
+            },
+            ..options
+        };
+        let seam = |_: &str| -> Result<String, KeyringError> { Err(KeyringError::Timeout) };
+        let found = vec![
+            (keyed.clone(), row("anthropic", "keyed", "2026-01-01")),
+            (keyless, row("decider_4b", "keyless", "2026-01-01")),
+        ];
+        let picked = resolve(found, &options, &seam)?;
+        assert!(picked.key.is_none());
+        assert_eq!(picked.row.id, "keyless");
+        assert_eq!(picked.endpoint, "http://localhost:9/v1");
+        Ok(())
+    }
+
+    #[test]
+    fn a_provider_added_purely_by_configuration_is_selectable() -> Test {
+        let root = TempRoot::new()?;
+        let file = json!({
+            "providers": {"acme": {"base_url": "https://acme.test/v1", "wire": "chat/completions",
+                "key": "ACME_KEY", "timeout_secs": 30, "retry": {"max_sends": 4}}},
+            "models": {"zed": {"provider": "acme", "id": "acme/zed", "retry": {"max_sends": 3}}},
+        });
+        let options = options(&root, &file, "zed", env(&[("ACME_KEY", "ak")]), None)?;
+        let selected = select(&options, &nothing)?;
+        assert_eq!(selected.provider, "acme");
+        assert_eq!(selected.model, "acme/zed");
+        assert!(matches!(selected.wire, Wire::Chat));
+        assert_eq!(selected.timeout, Duration::from_secs(30));
+        assert_eq!(selected.policy.max_sends, 3);
+        assert_eq!(
+            parts(&selected),
+            ("https://acme.test/v1".to_owned(), Some("ak".to_owned()))
+        );
+        let table = provider_table(&options.settings)?;
+        assert!(table.iter().any(|p| p.name == "acme"));
+        assert!(table.iter().any(|p| p.name == "typesafe"), "seeds remain");
+        Ok(())
+    }
+
+    #[test]
+    fn a_model_naming_an_unknown_provider_is_a_configuration_error() -> Test {
+        let root = TempRoot::new()?;
+        fs::write(
+            root.0.join("sc-agent.json"),
+            json!({"models": {"zed": {"provider": "ghost", "id": "g"}}}).to_string(),
+        )?;
+        let result = config("sc-test", None, Some(&root.0), &[], None, &[]);
+        assert!(result.is_err_and(|e| failure_id(&e) == "types.unknown_provider"));
+        Ok(())
+    }
+
+    #[test]
+    fn a_plain_http_remote_endpoint_never_gets_a_key_but_loopback_does() -> Test {
+        let root = TempRoot::new()?;
+        let held = env(&[("TYPESAFE_API_KEY", "k")]);
+        static LOOKUPS: AtomicUsize = AtomicUsize::new(0);
+        LOOKUPS.store(0, Ordering::Relaxed);
+        let counting = |_: &str| {
+            LOOKUPS.fetch_add(1, Ordering::Relaxed);
+            Ok(String::new())
+        };
+        let remote = options(
+            &root,
+            &json!({}),
+            "jev",
+            held.clone(),
+            Some("http://example.test/v1"),
+        )?;
+        let failure = select(&remote, &counting)
+            .err()
+            .ok_or("plain http must fail")?;
+        assert_eq!(failure_id(&failure), "http.key_on_plain_http");
+        assert!(!failure.to_string().contains("\"k\""));
+        for allowed in [
+            "http://127.0.0.1:9/v1",
+            "http://localhost:9/v1",
+            "http://[::1]:9/v1",
+            "https://example.test/v1",
+        ] {
+            let options = options(&root, &json!({}), "jev", held.clone(), Some(allowed))?;
+            let selected = select(&options, &counting)?;
+            assert_eq!(parts(&selected), (allowed.to_owned(), Some("k".to_owned())));
+        }
+        assert_eq!(LOOKUPS.load(Ordering::Relaxed), 0);
+        Ok(())
+    }
+
+    #[test]
+    fn key_source_follows_environment_then_dotenv_then_keyring() -> Test {
+        let root = TempRoot::new()?;
+        let ring = |_: &str| Ok::<_, KeyringError>("from-ring".to_owned());
+        let source = |environment: &[(OsString, OsString)],
+                      keyring: &dyn Fn(&str) -> Result<String, KeyringError>| {
+            key_source("SOME_KEY", environment, &root.0, keyring)
+        };
+        assert_eq!(source(&[], &nothing)?, None);
+        assert_eq!(source(&[], &ring)?, Some(KeySource::Keyring));
+        fs::write(root.0.join(".env"), "SOME_KEY=from-file\n")?;
+        assert_eq!(source(&[], &ring)?, Some(KeySource::DotEnv));
+        let held = env(&[("SOME_KEY", "from-env")]);
+        assert_eq!(source(&held, &ring)?, Some(KeySource::Environment));
+        let malformed = env(&[("SOME_KEY", "has space")]);
+        assert!(
+            source(&malformed, &ring).is_err_and(|e| failure_id(&e) == "secrets.key_malformed")
+        );
+        let timeout = |_: &str| Err(KeyringError::Timeout);
+        fs::remove_file(root.0.join(".env"))?;
+        assert!(source(&[], &timeout).is_err_and(|e| failure_id(&e) == "secrets.keyring_timeout"));
+        Ok(())
+    }
+
+    #[test]
+    fn detected_keys_list_holders_in_table_order_with_source_and_no_value() -> Test {
+        let root = TempRoot::new()?;
+        fs::write(root.0.join(".env"), "ANTHROPIC_API_KEY=file-secret\n")?;
+        let environment = env(&[("OPENAI_API_KEY", "env-secret")]);
+        let ring = |variable: &str| {
+            Ok::<_, KeyringError>(if variable == "NOUS_API_KEY" {
+                "ring-secret".into()
+            } else {
+                String::new()
+            })
+        };
+        let found = detected_keys(&seed_providers(), &environment, &root.0, &ring)?;
+        let listed = found
+            .iter()
+            .map(|d| (d.provider.as_str(), d.variable.as_str(), d.source))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            listed,
+            [
+                ("anthropic", "ANTHROPIC_API_KEY", KeySource::DotEnv),
+                ("openai", "OPENAI_API_KEY", KeySource::Environment),
+                ("nous", "NOUS_API_KEY", KeySource::Keyring),
+            ]
+        );
+        let text = serde_json::to_string(&found)?;
+        assert!(!text.contains("secret"), "{text}");
+        Ok(())
+    }
+
+    #[test]
+    fn missing_models_reports_listed_models_in_no_table_row() {
+        let table = [
+            row("openrouter", "a/one", "2026-01-01"),
+            row("together", "a/two", "2026-01-01"),
+        ];
+        let listed = [
+            ProviderModels {
+                provider: "openrouter".into(),
+                models: vec!["a/one".into(), "a/new".into(), "a/two".into()],
+            },
+            ProviderModels {
+                provider: "together".into(),
+                models: vec!["a/two".into()],
+            },
+        ];
+        assert_eq!(
+            missing_models(&listed, &table),
+            [
+                MissingModel {
+                    provider: "openrouter".into(),
+                    model: "a/new".into()
+                },
+                MissingModel {
+                    provider: "openrouter".into(),
+                    model: "a/two".into()
+                },
+            ]
+        );
+        assert!(missing_models(&[], &table).is_empty());
+    }
+
+    #[test]
+    fn doctor_reports_settings_files_log_root_and_detected_keys() -> Test {
+        let root = TempRoot::new()?;
+        let repository = Repository {
+            root: root.0.clone(),
+            identity: "repo".into(),
+        };
+        let environment = env(&[("TYPESAFE_API_KEY", "doctor-secret")]);
+        let loaded = load_with("sc-test", Some(&root.0), None, &repository, environment)?;
+        assert_eq!(loaded.repository.identity, "repo");
+        let report = doctor_report("sc-test", &loaded, &nothing)?;
+        for field in ["settings", "files", "log_root", "keys"] {
+            assert!(report.get(field).is_some(), "{field}");
+        }
+        assert_eq!(
+            report["keys"],
+            json!([{"provider": "typesafe", "variable": "TYPESAFE_API_KEY", "source": "Environment"}])
+        );
+        assert!(!report.to_string().contains("doctor-secret"));
+        Ok(())
+    }
+
+    #[test]
+    fn the_model_catalog_lists_seed_and_configured_rows_per_provider() -> Test {
+        let root = TempRoot::new()?;
+        let file = json!({"models": {"zed": {"provider": "nous", "id": "n/zed", "released": "2026-11-20"}}});
+        let options = options(&root, &file, "jev", env(&[]), None)?;
+        let catalog = catalog(&options.settings)?;
+        let nous = catalog
+            .as_array()
+            .and_then(|rows| rows.iter().find(|r| r["name"] == "nous"))
+            .ok_or("nous row absent")?;
+        assert_eq!(nous["key"], "NOUS_API_KEY");
+        assert_eq!(nous["open"], true);
+        assert_eq!(catalog[0]["open"], false);
+        assert_eq!(nous["models"].as_array().map(Vec::len), Some(3));
+        assert_eq!(nous["models"][2], json!(["zed", "n/zed", "2026-11-20"]));
+        Ok(())
+    }
+    #[test]
+    fn the_per_model_system_prompt_is_found_by_requested_name_or_short_name() -> Test {
+        let root = TempRoot::new()?;
+        let keys = env(&[("OPENAI_API_KEY", "k")]);
+        let file = json!({"decidr": {"luna-system-prompt": "be brief", "gpt-6-luna-system-prompt": "exact"}});
+        let by_short = select(
+            &options(&root, &file, "luna", keys.clone(), None)?,
+            &nothing,
+        )?;
+        assert_eq!(by_short.system.as_deref(), Some("be brief"));
+        let by_id = select(
+            &options(&root, &file, "gpt-6-luna", keys.clone(), None)?,
+            &nothing,
+        )?;
+        assert_eq!(by_id.system.as_deref(), Some("exact"));
+        let unset = select(&options(&root, &json!({}), "luna", keys, None)?, &nothing)?;
+        assert_eq!(unset.system, None);
+        Ok(())
+    }
+
+    #[test]
+    fn a_caller_timeout_is_used_unclamped_else_the_model_then_provider_row() -> Test {
+        let root = TempRoot::new()?;
+        let keys = env(&[("OPENAI_API_KEY", "k")]);
+        let file = json!({"models": {"luna": {"provider": "openai", "id": "gpt-6-luna", "timeout_secs": 7.5}}});
+        let mut chosen = options(&root, &file, "luna", keys, None)?;
+        assert_eq!(
+            select(&chosen, &nothing)?.timeout,
+            Duration::from_secs_f64(7.5)
+        );
+        chosen.timeout = Some(Duration::from_secs(900));
+        assert_eq!(select(&chosen, &nothing)?.timeout, Duration::from_secs(900));
+        chosen.timeout = Some(Duration::ZERO);
+        assert_eq!(select(&chosen, &nothing)?.timeout, Duration::ZERO);
+        Ok(())
+    }
+
+    #[test]
+    fn provider_and_model_rows_are_seeds_overridden_by_configuration()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let root = TempRoot::new()?;
+        let file = json!({
+            "providers": {"openai": {"base_url": "https://o.example/v1", "wire": "chat/completions", "timeout_secs": 9}},
+            "models": {"luna": {"provider": "openai", "id": "my-luna"}}});
+        fs::write(root.0.join("sc-agent.json"), file.to_string())?;
+        let configuration = config("sc-test", None, Some(&root.0), &[], None, &[])?;
+        let providers = provider_rows(&configuration)?;
+        let openai = providers
+            .iter()
+            .find(|p| p.name == "openai")
+            .ok_or("openai absent")?;
+        assert_eq!(
+            (openai.base_url.as_str(), openai.timeout_secs),
+            ("https://o.example/v1", 9.0)
+        );
+        assert_eq!(providers.len(), seed_providers().len());
+        let models = model_rows(&configuration)?;
+        assert!(models.iter().any(|m| m.id == "my-luna"));
+        assert!(
+            !models
+                .iter()
+                .any(|m| m.id == "gpt-6-luna" || m.id == "openai/gpt-6-luna")
+        );
+        assert_eq!(models.len(), seed_models().len() - 4 + 1);
+        Ok(())
+    }
+
+    #[test]
+    fn a_key_set_nowhere_is_not_detected() -> Test {
+        use std::env::VarError;
+        assert_eq!(
+            keyring_account(&|_| Err(VarError::NotPresent)).map_err(|e| format!("{e:?}"))?,
+            None
+        );
+        let username = |name: &str| {
+            if name == "USERNAME" {
+                Ok("u".to_owned())
+            } else {
+                Err(VarError::NotPresent)
+            }
+        };
+        assert_eq!(
+            keyring_account(&username).map_err(|e| format!("{e:?}"))?,
+            Some("u".to_owned())
+        );
+        assert!(keyring_account(&|_| Err(VarError::NotUnicode("x".into()))).is_err());
+        let providers = seed_providers();
+        let root = TempRoot::new()?;
+        let no_entry = |_: &str| -> Result<String, KeyringError> { Ok(String::new()) };
+        assert!(detected_keys(&providers, &[], &root.0, &no_entry)?.is_empty());
+        let denied =
+            |_: &str| -> Result<String, KeyringError> { Err(KeyringError::Read("denied".into())) };
+        assert!(detected_keys(&providers, &[], &root.0, &denied).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn cache_defaults_to_true_and_a_file_can_set_false() -> Test {
+        let root = TempRoot::new()?;
+        let default = options(&root, &json!({}), "jev", Vec::new(), None)?;
+        assert!(default.settings.get::<bool>("cache")?);
+        let off = options(&root, &json!({"cache": false}), "jev", Vec::new(), None)?;
+        assert!(!off.settings.get::<bool>("cache")?);
+        Ok(())
+    }
+
+    #[test]
+    fn doctor_warnings_lists_unlisted_models_and_separates_unchecked_providers() -> Test {
+        let mut providers = Vec::new();
+        let entry = |name: &str, key: Option<&str>| ProviderEntry {
+            name: name.into(),
+            key: key.map(str::to_owned),
+            ..seed_providers()[0].clone()
+        };
+        providers.extend([
+            entry("a", Some("A_KEY")),
+            entry("none", Some("NONE_KEY")),
+            entry("keyless", None),
+            entry("locked", Some("LOCKED_KEY")),
+        ]);
+        let models = vec![row("a", "known", "2026-01-01")];
+        let fetch = |p: &ProviderEntry| match p.name.as_str() {
+            "a" => Ok(vec!["known".to_owned(), "new".to_owned()]),
+            "none" => Err(error("secrets.key_missing", "absent")),
+            "locked" => Err(error("secrets.keyring_timeout", "waiting")),
+            other => Err(error("test.unexpected", other)),
+        };
+        let (warnings, unchecked) = doctor_warnings(&providers, &models, &fetch)?;
+        assert_eq!(
+            warnings,
+            vec![MissingModel {
+                provider: "a".into(),
+                model: "new".into()
+            }]
+        );
+        assert_eq!(
+            unchecked,
+            vec![
+                json!({"provider": "locked", "id": "secrets.keyring_timeout", "message": "waiting"})
+            ]
+        );
+        let broken = |_: &ProviderEntry| Err(error("http.network", "down"));
+        assert!(doctor_warnings(&providers, &models, &broken).is_err());
+        Ok(())
+    }
+}
 
 pub fn workers(value: impl TryInto<usize>) -> Result<usize, Error> {
     NonZeroUsize::new(value.try_into().unwrap_or(0))

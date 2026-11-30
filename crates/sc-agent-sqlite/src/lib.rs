@@ -2,6 +2,11 @@
 //!
 //! Lock retries use caller-provided time and wait controls, capped at five seconds.
 //! Public operations return typed errors with SQLite diagnostic details.
+mod log;
+#[cfg(test)]
+mod upgrade_tests;
+pub use log::{session_log, session_reader};
+
 use rusqlite::{
     Connection, ErrorCode,
     types::{ToSqlOutput, Value as SqlValue, ValueRef},
@@ -53,6 +58,18 @@ pub struct RegisterSchema<'a> {
     pub create: &'a [Statement],
     /// Version insertion SQL that binds owner as `?1` and version as `?2`.
     pub write_version_sql: &'a str,
+    /// Ordered forward upgrades for a tool owner; core registration passes none.
+    pub upgrades: &'a [UpgradeStep<'a>],
+}
+/// One forward upgrade from a stored version to the next version.
+#[derive(Debug)]
+pub struct UpgradeStep<'a> {
+    /// Stored version this step upgrades from.
+    pub from_version: &'a str,
+    /// Version stored after this step.
+    pub to_version: &'a str,
+    /// Statements run in the step's transaction.
+    pub statements: &'a [Statement],
 }
 /// A database connection with serialized access.
 #[derive(Debug)]
@@ -183,6 +200,61 @@ impl OperationError {
     }
 }
 
+fn mismatch(spec: &RegisterSchema<'_>, stored: Option<&str>) -> Error {
+    error(
+        "log.sqlite_schema",
+        format!(
+            "owner {}: schema version {} does not match {}",
+            spec.owner,
+            stored.unwrap_or("(none)"),
+            spec.version
+        ),
+    )
+}
+/// The ordered steps from `stored` to the requested version, or the version-mismatch error.
+fn upgrade_path<'s, 'a>(
+    spec: &'s RegisterSchema<'a>,
+    stored: &str,
+) -> Result<Vec<&'s UpgradeStep<'a>>, Error> {
+    let mut at = stored;
+    let mut path = Vec::new();
+    while at != spec.version && path.len() < spec.upgrades.len() {
+        let Some(step) = spec.upgrades.iter().find(|s| s.from_version == at) else {
+            break;
+        };
+        at = step.to_version;
+        path.push(step);
+    }
+    if at == spec.version {
+        Ok(path)
+    } else {
+        Err(mismatch(spec, Some(stored)))
+    }
+}
+fn stored_version(
+    c: &Connection,
+    spec: &RegisterSchema<'_>,
+    ctx: &Context<'_>,
+    end: Instant,
+) -> Result<Option<String>, OperationError> {
+    check(ctx, end)?;
+    let mut q = c.prepare(spec.read_version_sql)?;
+    let mut rows = q.query([spec.owner])?;
+    let Some(r) = rows.next()? else {
+        return Ok(None);
+    };
+    let v: String = r
+        .get(0)
+        .map_err(|e| error("log.sqlite_schema", format!("owner {}: {e}", spec.owner)))?;
+    if rows.next()?.is_some() {
+        return Err(error(
+            "log.sqlite_schema",
+            format!("owner {}: multiple schema version rows", spec.owner),
+        )
+        .into());
+    }
+    Ok(Some(v))
+}
 fn run(
     conn: &Connection,
     s: &Statement,
@@ -328,64 +400,72 @@ impl Db {
         spec: &RegisterSchema<'_>,
         ctx: &Context<'_>,
     ) -> Result<(), Error> {
-        self.atomic(ctx, |c, ctx, end| {
+        let stored = self.atomic(ctx, |c, ctx, end| {
             for s in spec.bootstrap {
                 run(c, s, ctx, end)?;
             }
-            let version = (|| -> Result<Option<String>, OperationError> {
-                check(ctx, end)?;
-                let mut q = c.prepare(spec.read_version_sql)?;
-                let mut rows = q.query([spec.owner])?;
-                let first = rows.next()?;
-                if let Some(r) = first {
-                    let v: String = r.get(0).map_err(|e| {
-                        error("log.sqlite_schema", format!("owner {}: {e}", spec.owner))
-                    })?;
-                    if rows.next()?.is_some() {
-                        return Err(error(
-                            "log.sqlite_schema",
-                            format!("owner {}: multiple schema version rows", spec.owner),
-                        )
-                        .into());
-                    }
-                    Ok(Some(v))
-                } else {
-                    Ok(None)
+            let Some(v) = stored_version(c, spec, ctx, end)? else {
+                for s in spec.create {
+                    run(c, s, ctx, end)?;
                 }
-            })()?;
-            if let Some(v) = version {
-                if v != spec.version {
+                check(ctx, end)?;
+                if c.execute(
+                    spec.write_version_sql,
+                    rusqlite::params![spec.owner, spec.version],
+                )? != 1
+                {
                     return Err(error(
                         "log.sqlite_schema",
                         format!(
-                            "owner {}: schema version {v} does not match {}",
-                            spec.owner, spec.version
+                            "owner {}: schema version registration did not insert one row",
+                            spec.owner
                         ),
                     )
                     .into());
                 }
-                return Ok(());
+                return Ok(None);
+            };
+            if v == spec.version {
+                return Ok(None);
             }
-            for s in spec.create {
-                run(c, s, ctx, end)?;
+            // Verify a complete path before anything changes (ADR-SAG-0023).
+            upgrade_path(spec, &v)?;
+            Ok(Some(v))
+        })?;
+        if let Some(from) = stored {
+            let steps = upgrade_path(spec, &from)?;
+            for step in steps {
+                self.atomic(ctx, |c, ctx, end| {
+                    let now = stored_version(c, spec, ctx, end)?;
+                    if now.as_deref() == Some(step.to_version) {
+                        return Ok(());
+                    }
+                    if now.as_deref() != Some(step.from_version) {
+                        return Err(mismatch(spec, now.as_deref()).into());
+                    }
+                    for s in step.statements {
+                        run(c, s, ctx, end)?;
+                    }
+                    check(ctx, end)?;
+                    let changed = c.execute(
+                        sc_agent_schema::UPDATE_VERSION_SQL,
+                        rusqlite::params![spec.owner, step.to_version, step.from_version],
+                    )?;
+                    if changed != 1 {
+                        return Err(error(
+                            "log.sqlite_schema",
+                            format!(
+                                "owner {}: schema version update did not change one row",
+                                spec.owner
+                            ),
+                        )
+                        .into());
+                    }
+                    Ok(())
+                })?;
             }
-            check(ctx, end)?;
-            if c.execute(
-                spec.write_version_sql,
-                rusqlite::params![spec.owner, spec.version],
-            )? != 1
-            {
-                return Err(error(
-                    "log.sqlite_schema",
-                    format!(
-                        "owner {}: schema version registration did not insert one row",
-                        spec.owner
-                    ),
-                )
-                .into());
-            }
-            Ok(())
-        })
+        }
+        Ok(())
     }
     fn atomic<T>(
         &mut self,
@@ -860,6 +940,7 @@ mod tests {
             read_version_sql: "SELECT version FROM versions WHERE owner=?1",
             create,
             write_version_sql: "INSERT INTO versions(owner,version) VALUES(?1,?2)",
+            upgrades: &[],
         }
     }
     #[test]
@@ -996,6 +1077,7 @@ mod tests {
             read_version_sql: "SELECT version FROM versions WHERE owner=?1",
             create: &ddl,
             write_version_sql: "INSERT INTO versions(owner,version) VALUES(?1,?2)",
+            upgrades: &[],
         };
         let failure = db
             .register_schema(&spec, &context)
@@ -1292,6 +1374,7 @@ mod tests {
             read_version_sql: "SELECT version FROM versions WHERE owner=?1",
             create: &create,
             write_version_sql: "INSERT INTO versions VALUES(?1,?2)",
+            upgrades: &[],
         };
         let err = db
             .register_schema(&spec, &context)

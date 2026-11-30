@@ -1,5 +1,5 @@
-use sc_agent_types::{Error, after_failure, error, result};
-use sc_observability::v2::Logger;
+use sc_agent_types::{Error, Repository, after_failure, error, result, slug};
+use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -10,7 +10,7 @@ pub fn log(logger: &Logger, action: &str, fields: Value) -> Result<(), Error> {
     logger.log(event).map_err(|e| error("log.write", e))
 }
 
-pub fn repository() -> Result<(PathBuf, String), Error> {
+pub fn repository() -> Result<Repository, Error> {
     let cwd = std::env::current_dir().map_err(|e| error("config.repo", e))?;
     let git = |args: &[&str]| {
         std::process::Command::new("git")
@@ -26,7 +26,10 @@ pub fn repository() -> Result<(PathBuf, String), Error> {
     let origin = git(&["remote", "get-url", "origin"]);
     let host = hostname(std::process::Command::new("hostname").output())?;
     let name = repository_identity(origin.as_deref(), &host, &root)?;
-    Ok((root, name))
+    Ok(Repository {
+        root,
+        identity: name,
+    })
 }
 fn hostname(output: std::io::Result<std::process::Output>) -> Result<String, Error> {
     let output =
@@ -77,6 +80,16 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
     Ok(name)
 }
 
+pub fn default_logger(name: &str, root: &Path) -> Result<Logger, Error> {
+    slug(name)?;
+    let mut config = LoggerConfig::default_for(
+        ServiceName::new(name).map_err(|e| error("config.logger", e))?,
+        root.to_path_buf(),
+    );
+    config.enable_console_sink = false;
+    Logger::new(config).map_err(|e| error("config.logger", e))
+}
+
 pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
     let logged = match &outcome {
         Err(original) => log(logger, "error", json!(original)),
@@ -89,6 +102,18 @@ pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
 mod tests {
     use sc_agent_types::result;
     type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;
+
+    #[test]
+    fn default_logger_rejects_an_invalid_name_before_touching_the_root() -> Test {
+        let root = std::env::temp_dir().join("sc-agent-log-never-created");
+        let failure = super::default_logger("../bad", &root)
+            .err()
+            .ok_or("invalid logger name accepted")?;
+        let value = result(Err(failure));
+        assert_eq!(value["error"]["id"], "log.invalid_slug");
+        assert!(!root.exists());
+        Ok(())
+    }
 
     #[test]
     fn hostname_command_failure_is_a_typed_config_error() -> Test {

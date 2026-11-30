@@ -16,6 +16,8 @@ serde.workspace = true
 serde_json.workspace = true
 sc-observability.workspace = true
 dotenvy = "0.15"
+sc-config = "0.3.0"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "vendored"] }
 sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
 
 [lints]
