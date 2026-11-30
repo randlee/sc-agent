@@ -2,7 +2,8 @@ use super::*;
 use sc_agent_schema::{RunEndRow, RunEntryRow, RunRow, SuccessfulQuery};
 use sc_agent_types::{
     BackoffSettings, Cancel, Decoded, Failure, Holdoffs, Method, ReadRows, Reply, Request,
-    ResponseRules, Resolved, ResolvedMemo, RetryPolicy, RunIdentity, Selected, SendEffects, SessionLog, Target, Wire,
+    Resolved, ResolvedMemo, ResponseRules, RetryPolicy, RunIdentity, Selected, SendEffects,
+    SessionLog, Target, Wire,
 };
 use sc_observability::{LoggerConfig, ServiceName};
 use std::{

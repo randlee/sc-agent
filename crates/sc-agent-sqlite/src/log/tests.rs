@@ -404,8 +404,13 @@ fn version_changed_between_check_and_query_is_not_observed() -> Test {
         .lock()
         .map_err(|e| e.to_string())?
         .authorizer(Some(move |context: AuthContext<'_>| {
-            if matches!(context.action, AuthAction::Read { table_name: "messages", .. })
-                && !seen.swap(true, Ordering::SeqCst)
+            if matches!(
+                context.action,
+                AuthAction::Read {
+                    table_name: "messages",
+                    ..
+                }
+            ) && !seen.swap(true, Ordering::SeqCst)
             {
                 let bumped = Connection::open(&path).and_then(|writer| {
                     writer.execute("UPDATE schema_versions SET schema_version = '9.9.9'", [])

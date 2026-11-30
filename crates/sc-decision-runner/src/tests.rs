@@ -1,8 +1,8 @@
 use super::*;
 use sc_agent_schema::{NewResponseRow, ResponseRow, RunEndRow, RunRow, SuccessfulQuery};
 use sc_agent_types::{
-    BackoffSettings, Cancel, Failure, Holdoffs, Method, Reply, Request, ResponseRules, RetryPolicy,
-    Resolved, ResolvedMemo, Selected, SendEffects, SessionLog, Target, Wire,
+    BackoffSettings, Cancel, Failure, Holdoffs, Method, Reply, Request, Resolved, ResolvedMemo,
+    ResponseRules, RetryPolicy, Selected, SendEffects, SessionLog, Target, Wire,
 };
 use std::{
     path::PathBuf,
@@ -630,7 +630,13 @@ fn the_first_send_returns_the_resolver_error_logs_it_once_and_the_run_has_no_end
         assert_eq!((got, attempts), (id, None));
         assert_eq!(f.calls.load(Ordering::SeqCst), 0);
         assert!(f.log.successes().is_empty());
-        assert!(f.log.keys.lock().map_err(|e| error("test.lock", e))?.is_empty());
+        assert!(
+            f.log
+                .keys
+                .lock()
+                .map_err(|e| error("test.lock", e))?
+                .is_empty()
+        );
         f.run.close()?;
         assert!(!f.log.events().iter().any(|e| matches!(e, Event::End(_))));
         let events = logged_events(&f)?;
@@ -666,6 +672,12 @@ fn the_cache_cannot_answer_before_the_project_check() -> Test {
         answer(),
     ));
     assert!(f.run.send(&request(1)).is_err());
-    assert!(f.log.keys.lock().map_err(|e| error("test.lock", e))?.is_empty());
+    assert!(
+        f.log
+            .keys
+            .lock()
+            .map_err(|e| error("test.lock", e))?
+            .is_empty()
+    );
     Ok(())
 }
