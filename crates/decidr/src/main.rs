@@ -1,42 +1,25 @@
 use clap::Parser;
 use cli::{Cli, Command};
-use sc_agent_config::{Options, ProviderEntry, os_keyring};
-use sc_agent_types::{
-    Cancel, Decision, Error, Failure, Holdoffs, Reply, Repository, Request, RunIdentity,
-    RuntimeParts, SendContext, SendEffects, Target, Wire, error,
+use sc_agent_config::{
+    CheckOrder, DoctorInput, Probe, ResolveInput, RunArgs, os_keyring, resolve_run,
 };
-use serde_json::{Value, json};
+use sc_agent_types::{
+    Cancel, Decision, Error, Failure, Holdoffs, Repository, RuntimeParts, SendEffects, Wire, error,
+};
+use serde_json::Value;
 use std::{
-    collections::BTreeMap,
     io::{Read, Write},
     path::PathBuf,
     sync::{Arc, mpsc},
-    time::Duration,
 };
 mod cli;
 const TOOL: &str = "decidr";
-type Sender = Arc<dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync>;
-/// The one sender: a closure over the run's cancel token, calling the HTTP crate.
-fn sender(cancel: &Arc<Cancel>) -> Sender {
-    let cancel = cancel.clone();
-    Arc::new(move |request, target, timeout| {
-        let cancelled = || cancel.is_cancelled();
-        sc_agent_http::send_once(
-            request,
-            target,
-            &SendContext {
-                cancelled: &cancelled,
-                timeout,
-            },
-        )
-    })
-}
 fn failure(failure: Failure) -> Error {
     match failure {
         Failure::Timeout(error) | Failure::Other(error) => error,
     }
 }
-fn models_of(wire: Wire) -> Request {
+fn models_of(wire: Wire) -> sc_agent_types::Request {
     match wire {
         Wire::Jev => sc_decision_systemone::models_request(),
         Wire::Chat => sc_openai::models_request(),
@@ -50,40 +33,23 @@ fn shape(wire: Wire) -> Box<dyn Decision> {
         Wire::Messages => sc_anthropic::decision(),
     }
 }
-/// REQ-SAG-0503: the configured doctor report plus a warning for every listed model in no model row.
+/// REQ-SAG-0503: the doctor report plus a warning for every listed model in no model row.
 fn doctor(cli: &Cli, repository: &Repository, cancel: &Arc<Cancel>) -> Result<Value, Error> {
-    let (dir, project) = (cli.config_dir.as_deref(), cli.project.as_deref());
-    let mut report = sc_agent_config::doctor(TOOL, dir, project, repository)?;
-    let loaded = sc_agent_config::load(TOOL, dir, project, repository)?;
-    let settings = &loaded.configuration.config;
-    let providers = settings
-        .get::<BTreeMap<String, ProviderEntry>>("providers")?
-        .into_iter()
-        .map(|(name, entry)| ProviderEntry { name, ..entry })
-        .collect::<Vec<_>>();
-    let root = &loaded.repository.root;
-    let send = sender(cancel);
-    let models = settings
-        .get::<BTreeMap<String, sc_agent_config::ModelEntry>>("models")?
-        .into_values()
-        .collect::<Vec<_>>();
-    let (warnings, unchecked) =
-        sc_agent_config::doctor_warnings(&providers, &models, &|provider| {
-            let variable = provider.key.as_deref().unwrap_or_default();
-            let target = Target::from_preflight(provider.base_url.clone(), || {
-                sc_agent_config::key(variable, &loaded.environment, root, &os_keyring).map(Some)
-            })?;
-            let timeout = Duration::try_from_secs_f64(provider.timeout_secs)
-                .map_err(|e| error("decidr.invalid_provider_timeout", e))?;
-            let reply = send(&models_of(provider.wire), &target, timeout).map_err(failure)?;
+    let send = sc_agent_http::sender(cancel);
+    sc_agent_config::doctor_with_warnings(
+        &DoctorInput {
+            tool: TOOL,
+            config_dir: cli.config_dir.as_deref(),
+            project: cli.project.as_deref(),
+            repository,
+            keyring: &os_keyring,
+        },
+        &|probe: &Probe| {
+            let reply =
+                send(&models_of(probe.wire), &probe.target, probe.timeout).map_err(failure)?;
             sc_agent_types::model_ids(&reply)
-        })?;
-    let report_object = report
-        .as_object_mut()
-        .ok_or_else(|| error("decidr.doctor_shape", "doctor report is not an object"))?;
-    report_object.insert("warnings".into(), json!(warnings));
-    report_object.insert("unchecked".into(), json!(unchecked));
-    Ok(report)
+        },
+    )
 }
 struct SendArgs {
     model: Option<String>,
@@ -98,63 +64,42 @@ fn parts(
     repository: &Repository,
     cancel: &Arc<Cancel>,
 ) -> Result<RuntimeParts<dyn Decision>, Error> {
-    let loaded = sc_agent_config::load(
-        TOOL,
-        cli.config_dir.as_deref(),
-        cli.project.as_deref(),
+    let resolved = resolve_run(ResolveInput {
+        args: RunArgs {
+            tool: TOOL.into(),
+            agent_role: args.agent_role,
+            model: args.model,
+            project: cli.project.clone(),
+            config_dir: cli.config_dir.clone(),
+            timeout_secs: args.timeout_secs,
+            workers: args.workers,
+            base_url: None,
+        },
         repository,
-    )?;
-    let Repository { root, identity } = loaded.repository;
-    let mut settings = loaded.configuration.config;
-    if let Some(count) = args.workers
-        && let Some(value) = settings.values.get_mut("workers")
-    {
-        *value = json!(sc_agent_config::workers(count)?);
-    }
-    let model = match args.model {
-        Some(model) => model,
-        None => settings.get("model")?,
-    };
-    let timeout = args
-        .timeout_secs
-        .map(Duration::try_from_secs_f64)
-        .transpose()
-        .map_err(|e| error("decidr.invalid_request_timeout", e))?;
-    let workers = sc_agent_config::workers(settings.get::<usize>("workers")?)?;
-    let cache = settings.get::<bool>("cache")?;
-    let project = settings.project_required()?.to_string();
-    let options = Options {
-        environment: loaded.environment,
-        settings,
-        model,
-        agent_role: args.agent_role.clone(),
-        timeout,
-        base_url: None,
-        root: root.clone(),
-        log_root: sc_agent_config::log_root(TOOL)?,
-        repo: identity.clone(),
-        cache,
-    };
-    let selected = sc_agent_config::select(&options, &os_keyring)?;
-    let effects = SendEffects::standard(sender(cancel), cancel.clone(), &selected.policy.backoff);
-    let session = sc_agent_sqlite::session_log(&root.join(sc_agent_schema::SESSION_DB_PATH))?;
+        keyring: &os_keyring,
+        tool_version: env!("CARGO_PKG_VERSION").into(),
+        mode: "send".into(),
+        cache: None,
+        check_order: CheckOrder::BeforeSelect,
+    })?;
+    let effects = SendEffects::standard(
+        sc_agent_http::sender(cancel),
+        cancel.clone(),
+        &resolved.selected.policy.backoff,
+    );
+    let session =
+        sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
     Ok(RuntimeParts {
-        shape: shape(selected.wire),
-        selected,
+        shape: shape(resolved.selected.wire),
+        selected: resolved.selected,
         effects,
         session,
         cancel: cancel.clone(),
-        identity: RunIdentity {
-            repo: identity,
-            project,
-            agent_role: args.agent_role,
-            tool: TOOL.into(),
-            tool_version: env!("CARGO_PKG_VERSION").into(),
-            mode: "send".into(),
-        },
+        identity: resolved.identity,
         holdoffs: Arc::new(Holdoffs::default()),
-        workers,
-        cache: options.cache,
+        workers: resolved.workers,
+        cache: resolved.cache,
+        new_id: Arc::new(|| ulid::Ulid::new().to_string()),
     })
 }
 fn main() {

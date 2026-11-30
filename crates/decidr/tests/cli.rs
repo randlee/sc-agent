@@ -219,3 +219,177 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
     }
     Ok(())
 }
+
+/// Run `decidr` with `args` and `stdin_text` in an isolated environment.
+fn run_decidr(
+    root: &Path,
+    args: &[&std::ffi::OsStr],
+    envs: &[(&str, &str)],
+    stdin_text: &str,
+) -> Result<std::process::Output, Box<dyn std::error::Error>> {
+    use std::io::Write;
+    let mut command = Command::new(env!("CARGO_BIN_EXE_decidr"));
+    command.args(args);
+    isolated_command(&mut command, root);
+    for (name, value) in envs {
+        command.env(name, value);
+    }
+    let mut child = command
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()?;
+    child
+        .stdin
+        .take()
+        .ok_or("no stdin")?
+        .write_all(stdin_text.as_bytes())?;
+    Ok(child.wait_with_output()?)
+}
+
+#[test]
+fn send_without_a_project_is_refused_before_any_network_send()
+-> Result<(), Box<dyn std::error::Error>> {
+    use std::net::TcpListener;
+    let root = fresh_temp_dir("sc-agent-decidr-no-project")?;
+    let _cleanup = Cleanup(root.clone());
+    // A listener the provider points at: nothing may connect to it.
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    listener.set_nonblocking(true)?;
+    let port = listener.local_addr()?.port();
+    let config = root.join("config");
+    fs::create_dir(&config)?;
+    fs::write(
+        config.join("decidr.json"),
+        serde_json::json!({
+            "providers": {"loop": {"base_url": format!("http://127.0.0.1:{port}"),
+                "wire": "systemone", "key": "LOOP_KEY", "timeout_secs": 5}},
+            "models": {"loop-model": {"provider": "loop", "id": "loop-model"}},
+        })
+        .to_string(),
+    )?;
+    let output = run_decidr(
+        &root,
+        &[
+            "--config-dir".as_ref(),
+            config.as_os_str(),
+            "send".as_ref(),
+            "--agent-role".as_ref(),
+            "test".as_ref(),
+            "--model".as_ref(),
+            "loop-model".as_ref(),
+        ],
+        &[("LOOP_KEY", "sk-loop-marker")],
+        r#"{"questions":{"q":{"type":"noul"}}}"#,
+    )?;
+    assert!(!output.status.success(), "send without a project succeeded");
+    let stdout = String::from_utf8(output.stdout)?;
+    let envelope: serde_json::Value = serde_json::from_str(stdout.trim())?;
+    assert_eq!(envelope["ok"], false, "{stdout}");
+    assert_eq!(
+        envelope["error"]["id"], "config.missing_project",
+        "{stdout}"
+    );
+    assert!(!stdout.contains("sk-loop-marker"));
+    let accepted = listener.accept();
+    assert!(
+        matches!(&accepted, Err(e) if e.kind() == std::io::ErrorKind::WouldBlock),
+        "a connection reached the provider: {accepted:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer()
+-> Result<(), Box<dyn std::error::Error>> {
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+    };
+    const ANSWER: &str = r#"{"answers":{"q":{"type":"noul","noul":0.5}}}"#;
+    let root = fresh_temp_dir("sc-agent-decidr-loopback")?;
+    let _cleanup = Cleanup(root.clone());
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let port = listener.local_addr()?.port();
+    let server = std::thread::spawn(move || -> Result<String, std::io::Error> {
+        let (mut stream, _) = listener.accept()?;
+        let mut received = Vec::new();
+        let mut buffer = [0u8; 4096];
+        loop {
+            let count = stream.read(&mut buffer)?;
+            received.extend_from_slice(buffer.get(..count).unwrap_or_default());
+            let text = String::from_utf8_lossy(&received).into_owned();
+            let complete = text.split_once("\r\n\r\n").is_some_and(|(head, body)| {
+                let length = head
+                    .lines()
+                    .filter_map(|l| {
+                        l.to_ascii_lowercase()
+                            .strip_prefix("content-length:")
+                            .map(str::to_owned)
+                    })
+                    .find_map(|v| v.trim().parse::<usize>().ok())
+                    .unwrap_or(0);
+                body.len() >= length
+            });
+            if complete || count == 0 {
+                break;
+            }
+        }
+        let response = format!(
+            "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{ANSWER}",
+            ANSWER.len()
+        );
+        stream.write_all(response.as_bytes())?;
+        Ok(String::from_utf8_lossy(&received).into_owned())
+    });
+    let config = root.join("config");
+    fs::create_dir(&config)?;
+    fs::write(
+        config.join("decidr.json"),
+        serde_json::json!({
+            "providers": {"loop": {"base_url": format!("http://127.0.0.1:{port}"),
+                "wire": "systemone", "key": "LOOP_KEY", "timeout_secs": 10}},
+            "models": {"loop-model": {"provider": "loop", "id": "loop-model"}},
+        })
+        .to_string(),
+    )?;
+    let output = run_decidr(
+        &root,
+        &[
+            "--config-dir".as_ref(),
+            config.as_os_str(),
+            "--project".as_ref(),
+            "loopback".as_ref(),
+            "send".as_ref(),
+            "--agent-role".as_ref(),
+            "test".as_ref(),
+            "--model".as_ref(),
+            "loop-model".as_ref(),
+        ],
+        &[("LOOP_KEY", "sk-loop-marker")],
+        r#"{"questions":{"q":{"type":"noul"}}}"#,
+    )?;
+    let stdout = String::from_utf8(output.stdout)?;
+    assert!(
+        output.status.success(),
+        "send failed: {stdout} {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let received = server
+        .join()
+        .map_err(|_| "server thread panicked")??
+        .to_ascii_lowercase();
+    assert!(
+        received.starts_with("post /systemone http/1.1\r\n"),
+        "{received}"
+    );
+    assert!(
+        received.contains("authorization: bearer sk-loop-marker"),
+        "{received}"
+    );
+    let envelope: serde_json::Value = serde_json::from_str(stdout.trim())?;
+    assert_eq!(envelope["ok"], true, "{stdout}");
+    assert_eq!(envelope["value"]["answers"]["q"]["noul"], 0.5, "{stdout}");
+    assert!(!stdout.contains("sk-loop-marker"));
+    Ok(())
+}

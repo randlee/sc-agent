@@ -20,6 +20,7 @@ sc-decision-systemone = { path = "../sc-decision-systemone", version = "0.4.1" }
 sc-openai = { path = "../sc-openai", version = "0.4.1" }
 sc-anthropic = { path = "../sc-anthropic", version = "0.4.1" }
 serde_json.workspace = true
+ulid = "1"
 clap = { version = "4", features = ["derive"] }
 ctrlc = { version = "3", features = ["termination"] }
 [lints]
