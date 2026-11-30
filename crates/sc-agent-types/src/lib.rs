@@ -121,39 +121,116 @@ pub fn after_failure(
 }
 /// The id of a failure caused by a poisoned lock.
 pub const LOCK_POISONED: &str = "internal.lock_poisoned";
+
+const ERROR_ACTION: &str = "Fix the named input or provider response.";
+const ERROR_RETRY: &str = "Retry later.";
+const ERROR_IDS: &[(&str, Category, &str)] = &[
+    ("config.dotenv", Category::Config, ERROR_ACTION),
+    ("config.home", Category::Config, ERROR_ACTION),
+    ("config.identity", Category::Config, ERROR_ACTION),
+    ("config.invalid", Category::Config, ERROR_ACTION),
+    ("config.logger", Category::Config, ERROR_ACTION),
+    ("config.missing_project", Category::Config, ERROR_ACTION),
+    ("config.repo", Category::Config, ERROR_ACTION),
+    ("decidr.input_read", Category::Validation, ERROR_ACTION),
+    (
+        "decidr.invalid_provider_timeout",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
+    (
+        "decidr.invalid_request_timeout",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
+    ("decidr.invalid_workers", Category::Validation, ERROR_ACTION),
+    ("decidr.signal", Category::Validation, ERROR_ACTION),
+    ("decidr.usage", Category::Validation, ERROR_ACTION),
+    ("decision.api_status", Category::Other, ERROR_ACTION),
+    ("decision.cancelled", Category::Cancelled, ERROR_ACTION),
+    ("decision.encode", Category::Validation, ERROR_ACTION),
+    ("decision.request_parse", Category::Validation, ERROR_ACTION),
+    (
+        "decision.response_parse",
+        Category::ResponseInvalid,
+        ERROR_ACTION,
+    ),
+    (
+        "decision.schema_mismatch",
+        Category::ResponseInvalid,
+        ERROR_ACTION,
+    ),
+    ("http.auth", Category::Auth, "Check the provider API key."),
+    ("http.network", Category::Network, ERROR_RETRY),
+    ("http.provider_busy", Category::Busy, ERROR_RETRY),
+    ("http.quota_exhausted", Category::Quota, ERROR_ACTION),
+    (
+        LOCK_POISONED,
+        Category::Other,
+        "A thread panicked while holding a lock; restart the run.",
+    ),
+    ("llm.request_invalid", Category::Validation, ERROR_ACTION),
+    ("llm.resume_unavailable", Category::Validation, ERROR_ACTION),
+    ("llm.session_unknown", Category::Validation, ERROR_ACTION),
+    ("log.flush", Category::Log, ERROR_ACTION),
+    ("log.invalid_event", Category::Log, ERROR_ACTION),
+    ("log.sqlite", Category::Log, ERROR_ACTION),
+    ("log.sqlite_lock", Category::Log, ERROR_ACTION),
+    ("log.sqlite_open", Category::Log, ERROR_ACTION),
+    ("log.sqlite_read", Category::Log, ERROR_ACTION),
+    ("log.sqlite_schema", Category::Log, ERROR_ACTION),
+    ("log.sqlite_value", Category::Log, ERROR_ACTION),
+    ("log.sqlite_write", Category::Log, ERROR_ACTION),
+    ("log.write", Category::Log, ERROR_ACTION),
+    ("sc_agent_py.callback", Category::Validation, ERROR_ACTION),
+    (
+        "sc_agent_py.invalid_option",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
+    ("sc_agent_py.not_found", Category::Validation, ERROR_ACTION),
+    (
+        "secrets.key_malformed",
+        Category::Auth,
+        "Check the provider API key.",
+    ),
+    (
+        "secrets.key_missing",
+        Category::Auth,
+        "Set the key in the environment, repository .env, or platform keyring.",
+    ),
+    (
+        "secrets.keyring_read",
+        Category::Auth,
+        "Restore platform keyring access, or set the key in the environment or repository .env.",
+    ),
+    (
+        "secrets.keyring_timeout",
+        Category::Auth,
+        "Approve keychain access, or set the environment variable or .env key.",
+    ),
+    ("treesitter.capture", Category::Validation, ERROR_ACTION),
+    ("treesitter.parse", Category::Validation, ERROR_ACTION),
+    (
+        "treesitter.query_compile",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
+    ("treesitter.usage", Category::Validation, ERROR_ACTION),
+    ("types.unknown_provider", Category::Validation, ERROR_ACTION),
+    (
+        "types.unknown_short_name",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
+];
+
 pub fn error(id: &'static str, message: impl ToString) -> Error {
-    let fix_input = "Fix the named input or provider response.";
-    let retry = "Retry later.";
-    let (category, action) = match id {
-        "secrets.keyring_timeout" => (
-            Category::Auth,
-            "Approve keychain access, or set the environment variable or .env key.",
-        ),
-        "secrets.keyring_read" => (
-            Category::Auth,
-            "Restore platform keyring access, or set the key in the environment or repository .env.",
-        ),
-        "secrets.key_missing" => (
-            Category::Auth,
-            "Set the key in the environment, repository .env, or platform keyring.",
-        ),
-        "secrets.key_malformed" | "http.auth" => (Category::Auth, "Check the provider API key."),
-        "http.network" => (Category::Network, retry),
-        "internal.lock_poisoned" => (
-            Category::Other,
-            "A thread panicked while holding a lock; restart the run.",
-        ),
-        "http.provider_busy" => (Category::Busy, retry),
-        "decision.api_status" => (Category::Other, fix_input),
-        "http.quota_exhausted" => (Category::Quota, fix_input),
-        "decision.cancelled" => (Category::Cancelled, fix_input),
-        "decision.response_parse" | "decision.schema_mismatch" => {
-            (Category::ResponseInvalid, fix_input)
-        }
-        s if s.starts_with("log.") => (Category::Log, fix_input),
-        s if s.starts_with("config.") => (Category::Config, fix_input),
-        _ => (Category::Validation, fix_input),
-    };
+    let (category, action) = ERROR_IDS
+        .iter()
+        .find(|(known_id, _, _)| *known_id == id)
+        .map(|(_, category, action)| (*category, *action))
+        .unwrap_or((Category::Other, ERROR_ACTION));
     Error::Failure {
         id,
         message: message.to_string(),
@@ -2633,7 +2710,7 @@ mod tests {
     }
 
     #[test]
-    fn error_json_keeps_the_category_strings() {
+    fn error_json_uses_the_known_id_table_and_other_for_unknown_ids() {
         assert_eq!(
             json!(error("http.network", "m")),
             json!({"id":"http.network","message":"m","action":"Retry later.","category":"network"})
@@ -2648,7 +2725,15 @@ mod tests {
         );
         assert_eq!(
             json!(error("something.unlisted", "m")),
-            json!({"id":"something.unlisted","message":"m","action":"Fix the named input or provider response.","category":"validation"})
+            json!({"id":"something.unlisted","message":"m","action":"Fix the named input or provider response.","category":"other"})
+        );
+        assert_eq!(
+            json!(error("llm.request_invalid", "m")),
+            json!({"id":"llm.request_invalid","message":"m","action":"Fix the named input or provider response.","category":"validation"})
+        );
+        assert_eq!(
+            json!(error("log.sqlite_lock", "m")),
+            json!({"id":"log.sqlite_lock","message":"m","action":"Fix the named input or provider response.","category":"log"})
         );
     }
 
