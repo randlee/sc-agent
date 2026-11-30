@@ -21,6 +21,7 @@ use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
+    ffi::OsString,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError, mpsc},
     time::{Duration, Instant},
@@ -445,6 +446,7 @@ fn virtual_clock(base: Instant) -> (Clock, Advance) {
 /// What the composition root is handed: the repository, the sender and the key lookup.
 struct Deps {
     repository: Repository,
+    environment: Vec<(OsString, OsString)>,
     send: Arc<SendFn>,
     keyring: Arc<sc_agent_config::KeyringFn>,
 }
@@ -459,6 +461,7 @@ fn compose(
 ) -> Result<Live, Error> {
     let Deps {
         repository,
+        environment,
         send,
         keyring,
     } = deps;
@@ -466,6 +469,7 @@ fn compose(
     let plan = sc_agent_config::plan_run(PlanInput {
         args,
         repository: &repository,
+        environment,
         tool_version: stamp
             .tool_version
             .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned()),
@@ -660,6 +664,7 @@ impl PyRun {
             py.detach(move || {
                 let send = sc_agent_http::sender(&cancel);
                 let deps = Deps {
+                    environment: std::env::vars_os().collect(),
                     repository: sc_agent_log::repository()?,
                     send,
                     keyring,
@@ -1772,6 +1777,7 @@ mod tests {
         };
         let deps = Deps {
             repository: f.repository.clone(),
+            environment: Vec::new(),
             send,
             keyring,
         };
