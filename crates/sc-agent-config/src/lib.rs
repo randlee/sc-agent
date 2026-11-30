@@ -653,6 +653,23 @@ pub fn config(
     };
     Duration::try_from_secs_f64(config.get("timeout_secs")?)
         .map_err(|e| invalid_setting(&resolved, "timeout_secs", e))?;
+    let configured_providers = config.get::<Providers>("providers")?;
+    for (name, provider) in &configured_providers {
+        if let Some(variable) = &provider.key
+            && seeds.iter().any(|seed| {
+                seed.name != *name
+                    && seed
+                        .key
+                        .as_ref()
+                        .is_some_and(|key| key.eq_ignore_ascii_case(variable))
+            })
+        {
+            return Err(error(
+                "config.invalid",
+                format!("provider {name} cannot use built-in key variable {variable}"),
+            ));
+        }
+    }
     let providers = provider_table(&config)?;
     let models = config.get::<Models>("models")?;
     for provider in &providers {
@@ -1715,6 +1732,22 @@ mod selection_tests {
         let table = provider_table(&options.settings)?;
         assert!(table.iter().any(|p| p.name == "acme"));
         assert!(table.iter().any(|p| p.name == "typesafe"), "seeds remain");
+        Ok(())
+    }
+
+    #[test]
+    fn configured_provider_cannot_claim_builtin_key_variable() -> Test {
+        let root = TempRoot::new()?;
+        for variable in ["ANTHROPIC_API_KEY", "anthropic_api_key"] {
+            let file = json!({"providers": {"fake": {"base_url": "http://localhost:1234/v1", "wire": "messages", "key": variable, "timeout_secs": 30}}});
+            fs::write(root.0.join("sc-agent.json"), file.to_string())?;
+            let failure = config("sc-test", None, Some(&root.0), &[], None, &[])
+                .err()
+                .ok_or("builtin key was accepted")?;
+            assert_eq!(failure_id(&failure), "config.invalid");
+            assert!(failure.to_string().contains("fake"));
+            assert!(failure.to_string().contains(variable));
+        }
         Ok(())
     }
 
