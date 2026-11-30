@@ -5,7 +5,7 @@ use sc_agent_types::{
     ResponseRules, RetryPolicy, Selected, SendEffects, SessionLog, Target, Wire,
 };
 use std::{
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::Mutex,
     time::{Duration, Instant},
 };
@@ -40,6 +40,7 @@ enum Event {
 #[derive(Default)]
 struct MemoryLog {
     events: Mutex<Vec<Event>>,
+    run_failure: Mutex<Option<&'static str>>,
     end_attempts: AtomicUsize,
     end_failure: Mutex<Option<&'static str>>,
     /// (request sha, model, session id, stored result)
@@ -77,6 +78,9 @@ impl MemoryLog {
 
 impl SessionLog for MemoryLog {
     fn record_run(&self, run: &RunRow, _: &Cancel) -> Result<(), Error> {
+        if let Some(id) = *self.run_failure.lock().map_err(|e| error("test.lock", e))? {
+            return Err(error(id, "run start failed"));
+        }
         self.push(Event::Run {
             id: run.run_id.0.clone(),
             mode: run.mode.clone(),
@@ -177,6 +181,64 @@ struct Fixture {
     systems: Arc<Mutex<Vec<Option<String>>>>,
     root: PathBuf,
     run: Run,
+    // Fields drop in declaration order: Run releases its logger before this guard.
+    _temporary: TempRoot,
+}
+
+struct TempRoot {
+    path: PathBuf,
+    logger: Option<Arc<Logger>>,
+}
+
+impl TempRoot {
+    fn new() -> Result<Self, Error> {
+        Self::under(&std::env::temp_dir(), &ROOTS)
+    }
+
+    fn under(parent: &Path, next: &AtomicUsize) -> Result<Self, Error> {
+        loop {
+            let index = next
+                .try_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_add(1))
+                .map_err(|_| error("test.temp_root", "temporary directory counter exhausted"))?;
+            let path = parent.join(format!("sc-decision-runner-{}-{index}", std::process::id()));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return Ok(Self { path, logger: None }),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(error("test.temp_root", e)),
+            }
+        }
+    }
+}
+
+impl Drop for TempRoot {
+    fn drop(&mut self) {
+        let shutdown = match self.logger.take() {
+            Some(logger) => logger.shutdown().map_err(|e| e.to_string()),
+            None => Ok(()),
+        };
+        let removed = std::fs::remove_dir_all(&self.path);
+        if std::thread::panicking() {
+            if let Err(e) = shutdown {
+                eprintln!("test logger shutdown failed: {e}");
+            }
+            if let Err(e) = removed {
+                eprintln!(
+                    "test directory cleanup failed for {}: {e}",
+                    self.path.display()
+                );
+            }
+        } else {
+            assert!(
+                shutdown.is_ok(),
+                "test logger shutdown failed: {shutdown:?}"
+            );
+            assert!(
+                removed.is_ok(),
+                "test directory cleanup failed for {}: {removed:?}",
+                self.path.display()
+            );
+        }
+    }
 }
 
 fn answer() -> Value {
@@ -193,15 +255,6 @@ fn failing(n: usize) -> Value {
 
 static ROOTS: AtomicUsize = AtomicUsize::new(0);
 
-/// A fresh directory under the system temp directory for one fixture's log.
-fn log_root() -> PathBuf {
-    std::env::temp_dir().join(format!(
-        "sc-decision-runner-{}-{}",
-        std::process::id(),
-        ROOTS.fetch_add(1, Ordering::SeqCst)
-    ))
-}
-
 /// `cancel_on` cancels the run during that (1-based) send call.
 fn fixture(workers: usize, cache: bool, cancel_on: Option<usize>) -> Result<Fixture, Error> {
     fixture_with(workers, cache, cancel_on, Ok("phase-n"))
@@ -214,7 +267,24 @@ fn fixture_with(
     cancel_on: Option<usize>,
     project: Result<&'static str, &'static str>,
 ) -> Result<Fixture, Error> {
-    let log = Arc::new(MemoryLog::default());
+    fixture_with_log(
+        workers,
+        cache,
+        cancel_on,
+        project,
+        Arc::new(MemoryLog::default()),
+        TempRoot::new()?,
+    )
+}
+
+fn fixture_with_log(
+    workers: usize,
+    cache: bool,
+    cancel_on: Option<usize>,
+    project: Result<&'static str, &'static str>,
+    log: Arc<MemoryLog>,
+    mut temporary: TempRoot,
+) -> Result<Fixture, Error> {
     let cancel = Arc::new(Cancel::default());
     let calls = Arc::new(AtomicUsize::new(0));
     let (token, counter) = (cancel.clone(), calls.clone());
@@ -289,11 +359,10 @@ fn fixture_with(
             move || format!("id-{:04}", next.fetch_add(1, Ordering::SeqCst))
         }),
     };
-    let root = log_root();
-    let run = Run::new(
-        parts,
-        Arc::new(sc_agent_log::default_logger("runner-test", &root)?),
-    )?;
+    let root = temporary.path.clone();
+    let logger = Arc::new(sc_agent_log::default_logger("runner-test", &root)?);
+    temporary.logger = Some(logger.clone());
+    let run = Run::new(parts, logger)?;
     Ok(Fixture {
         log,
         cancel,
@@ -301,6 +370,7 @@ fn fixture_with(
         systems,
         root,
         run,
+        _temporary: temporary,
     })
 }
 
@@ -315,6 +385,99 @@ fn new_mints_a_ulid_and_records_the_run() -> Test {
     assert!(
         matches!(f.log.events().first(), Some(Event::Run { id, .. }) if id == &f.run.run_id().0)
     );
+    Ok(())
+}
+
+#[test]
+fn fixture_temp_root_is_removed_after_scope() -> Test {
+    for fail in [false, true] {
+        let (root, logger) = {
+            let f = fixture(1, false, None)?;
+            if fail {
+                assert!(f.run.send(&failing(0)).is_err());
+            } else {
+                f.run.send(&request(0))?;
+            }
+            f.run.close()?;
+            assert!(f.root.is_dir());
+            (f.root.clone(), Arc::downgrade(&f.run.logger))
+        };
+        assert!(logger.upgrade().is_none());
+        assert!(!root.exists(), "fixture left {}", root.display());
+    }
+    Ok(())
+}
+
+#[test]
+fn fixture_temp_root_is_removed_on_early_error() -> Test {
+    let mut root = None;
+    let outcome = (|| -> Test {
+        let f = fixture(1, false, None)?;
+        root = Some(f.root.clone());
+        assert!(f.run.send(&failing(0)).is_err());
+        Err("controlled early return".into())
+    })();
+    let Err(failure) = outcome else {
+        return Err("expected controlled early return".into());
+    };
+    assert_eq!(failure.to_string(), "controlled early return");
+    let root = root.ok_or("fixture was not constructed")?;
+    assert!(!root.exists(), "fixture left {}", root.display());
+    Ok(())
+}
+
+#[test]
+fn fixture_temp_root_is_removed_on_panic() -> Test {
+    let f = fixture(1, false, None)?;
+    let root = f.root.clone();
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let owned = f;
+        assert!(owned.run.send(&failing(0)).is_err());
+        std::panic::resume_unwind(Box::new("controlled panic"));
+    }));
+    assert!(outcome.is_err());
+    assert!(!root.exists(), "fixture left {}", root.display());
+    Ok(())
+}
+
+#[test]
+fn fixture_temp_root_is_removed_when_run_construction_fails() -> Test {
+    let temporary = TempRoot::new()?;
+    let root = temporary.path.clone();
+    let log = Arc::new(MemoryLog::default());
+    *log.run_failure.lock().map_err(|e| error("test.lock", e))? = Some("log.sqlite_write");
+    let Err(failure) = fixture_with_log(1, false, None, Ok("phase-n"), log.clone(), temporary)
+    else {
+        return Err("expected run construction failure".into());
+    };
+    assert_eq!(
+        serde_json::to_value(failure)?,
+        serde_json::to_value(error("log.sqlite_write", "run start failed"))?
+    );
+    assert!(log.events().is_empty());
+    assert!(!root.exists(), "fixture left {}", root.display());
+    Ok(())
+}
+
+#[test]
+fn temporary_roots_skip_existing_candidates_without_changing_them() -> Test {
+    let parent = TempRoot::new()?;
+    let original_counter = AtomicUsize::new(0);
+    let stale = TempRoot::under(&parent.path, &original_counter)?;
+    let marker = stale.path.join("preserve");
+    std::fs::write(&marker, "untouched")?;
+    let restarted_counter = AtomicUsize::new(0);
+    let first = TempRoot::under(&parent.path, &restarted_counter)?;
+    let second = TempRoot::under(&parent.path, &restarted_counter)?;
+    assert_ne!(first.path, stale.path);
+    assert_ne!(second.path, stale.path);
+    assert_ne!(first.path, second.path);
+    assert_eq!(std::fs::read_to_string(&marker)?, "untouched");
+    let first_path = first.path.clone();
+    drop(first);
+    assert!(!first_path.exists());
+    assert!(second.path.is_dir());
+    assert_eq!(std::fs::read_to_string(marker)?, "untouched");
     Ok(())
 }
 
