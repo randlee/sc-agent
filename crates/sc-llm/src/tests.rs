@@ -53,6 +53,7 @@ impl Llm for Shape {
 #[derive(Default)]
 struct Recorder {
     runs: Mutex<Vec<String>>,
+    run_failure: Mutex<Option<&'static str>>,
     successes: Mutex<Vec<(Value, String, String, i64)>>,
     extras: Mutex<Vec<Extra>>,
     ends: Mutex<usize>,
@@ -67,6 +68,9 @@ struct Recorder {
 }
 impl SessionLog for Recorder {
     fn record_run(&self, run: &RunRow, _: &Cancel) -> Result<(), Error> {
+        if let Some(id) = *lock(&self.run_failure).map_err(|e| error("test", e))? {
+            return Err(error(id, "run start failed"));
+        }
         lock(&self.runs)
             .map_err(|e| error("test", e))?
             .push(run.run_id.0.clone());
@@ -168,6 +172,64 @@ struct Fixture {
     log: Arc<Recorder>,
     bodies: Arc<Mutex<Vec<Value>>>,
     root: PathBuf,
+    // Fields drop in declaration order: the run releases its logger before this guard.
+    _temporary: TempRoot,
+}
+
+struct TempRoot {
+    path: PathBuf,
+    logger: Option<Arc<Logger>>,
+}
+
+impl TempRoot {
+    fn new() -> Result<Self, String> {
+        Self::under(&std::env::temp_dir(), &ROOTS)
+    }
+
+    fn under(parent: &Path, next: &AtomicUsize) -> Result<Self, String> {
+        loop {
+            let index = next
+                .try_update(Order::SeqCst, Order::SeqCst, |n| n.checked_add(1))
+                .map_err(|_| "temporary directory counter exhausted".to_owned())?;
+            let path = parent.join(format!("sc-llm-{}-{index}", std::process::id()));
+            match std::fs::create_dir(&path) {
+                Ok(()) => return Ok(Self { path, logger: None }),
+                Err(e) if e.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                Err(e) => return Err(s(e)),
+            }
+        }
+    }
+}
+
+impl Drop for TempRoot {
+    fn drop(&mut self) {
+        let shutdown = match self.logger.take() {
+            Some(logger) => logger.shutdown().map_err(s),
+            None => Ok(()),
+        };
+        let removed = std::fs::remove_dir_all(&self.path);
+        if std::thread::panicking() {
+            if let Err(e) = shutdown {
+                eprintln!("test logger shutdown failed: {e}");
+            }
+            if let Err(e) = removed {
+                eprintln!(
+                    "test directory cleanup failed for {}: {e}",
+                    self.path.display()
+                );
+            }
+        } else {
+            assert!(
+                shutdown.is_ok(),
+                "test logger shutdown failed: {shutdown:?}"
+            );
+            assert!(
+                removed.is_ok(),
+                "test directory cleanup failed for {}: {removed:?}",
+                self.path.display()
+            );
+        }
+    }
 }
 
 static ROOTS: AtomicUsize = AtomicUsize::new(0);
@@ -182,7 +244,22 @@ fn fixture_resolving(
     reader: Option<Arc<dyn SessionLogReader>>,
     resolver_fails: Option<&'static str>,
 ) -> Result<Fixture, String> {
-    let log = Arc::new(Recorder::default());
+    fixture_with_log(
+        fail,
+        reader,
+        resolver_fails,
+        Arc::new(Recorder::default()),
+        TempRoot::new()?,
+    )
+}
+
+fn fixture_with_log(
+    fail: bool,
+    reader: Option<Arc<dyn SessionLogReader>>,
+    resolver_fails: Option<&'static str>,
+    log: Arc<Recorder>,
+    mut temporary: TempRoot,
+) -> Result<Fixture, String> {
     let bodies = Arc::new(Mutex::new(vec![]));
     let seen = bodies.clone();
     let ids = AtomicUsize::new(0);
@@ -252,21 +329,19 @@ fn fixture_resolving(
         cache: false,
         new_id: Arc::new(move || format!("id-{}", ids.fetch_add(1, Order::SeqCst))),
     };
-    let root = std::env::temp_dir().join(format!(
-        "sc-llm-{}-{}",
-        std::process::id(),
-        ROOTS.fetch_add(1, Order::SeqCst)
-    ));
+    let root = temporary.path.clone();
     let mut config =
         LoggerConfig::default_for(ServiceName::new("sc-llm-test").map_err(s)?, root.clone());
     config.enable_console_sink = false;
     let logger = Arc::new(Logger::new(config).map_err(s)?);
+    temporary.logger = Some(logger.clone());
     let run = LlmRun::new(parts, logger, reader).map_err(s)?;
     Ok(Fixture {
         run,
         log,
         bodies,
         root,
+        _temporary: temporary,
     })
 }
 
@@ -1075,5 +1150,91 @@ fn refused_identity_reserves_a_position_before_a_later_resume() -> Check {
     assert_eq!(lock(&f.log.successes)?[0].3, 1);
     f.run.close().map_err(s)?;
     assert_eq!(*lock(&f.log.ends)?, 0);
+    Ok(())
+}
+
+#[test]
+fn fixture_temp_root_is_removed_after_scope() -> Check {
+    for fail in [false, true] {
+        let (root, logger) = {
+            let f = fixture(fail, None)?;
+            if fail {
+                assert!(f.run.call(&request()).is_err());
+            } else {
+                assert_eq!(f.run.call(&request()).map_err(s)?, json!("hello"));
+            }
+            f.run.close().map_err(s)?;
+            assert!(f.root.is_dir());
+            (f.root.clone(), Arc::downgrade(&f.run.logger))
+        };
+        assert!(logger.upgrade().is_none());
+        assert!(!root.exists(), "fixture left {}", root.display());
+    }
+    Ok(())
+}
+
+#[test]
+fn fixture_temp_root_is_removed_on_early_error() -> Check {
+    let mut root = None;
+    let outcome = (|| -> Check {
+        let f = fixture(true, None)?;
+        root = Some(f.root.clone());
+        assert!(f.run.call(&request()).is_err());
+        Err("controlled early return".into())
+    })();
+    assert_eq!(outcome, Err("controlled early return".into()));
+    let root = root.ok_or("fixture was not constructed")?;
+    assert!(!root.exists(), "fixture left {}", root.display());
+    Ok(())
+}
+
+#[test]
+fn fixture_temp_root_is_removed_on_panic() -> Check {
+    let f = fixture(true, None)?;
+    let root = f.root.clone();
+    let outcome = std::panic::catch_unwind(std::panic::AssertUnwindSafe(move || {
+        let owned = f;
+        assert!(owned.run.call(&request()).is_err());
+        std::panic::resume_unwind(Box::new("controlled panic"));
+    }));
+    assert!(outcome.is_err());
+    assert!(!root.exists(), "fixture left {}", root.display());
+    Ok(())
+}
+
+#[test]
+fn fixture_temp_root_is_removed_when_run_construction_fails() -> Check {
+    let temporary = TempRoot::new()?;
+    let root = temporary.path.clone();
+    let log = Arc::new(Recorder::default());
+    *lock(&log.run_failure)? = Some("log.sqlite_write");
+    let Err(failure) = fixture_with_log(false, None, None, log.clone(), temporary) else {
+        return Err("expected run construction failure".into());
+    };
+    assert!(failure.contains("log.sqlite_write"), "{failure}");
+    assert!(lock(&log.runs)?.is_empty());
+    assert!(!root.exists(), "fixture left {}", root.display());
+    Ok(())
+}
+
+#[test]
+fn temporary_roots_skip_existing_candidates_without_changing_them() -> Check {
+    let parent = TempRoot::new()?;
+    let original_counter = AtomicUsize::new(0);
+    let stale = TempRoot::under(&parent.path, &original_counter)?;
+    let marker = stale.path.join("preserve");
+    std::fs::write(&marker, "untouched").map_err(s)?;
+    let restarted_counter = AtomicUsize::new(0);
+    let first = TempRoot::under(&parent.path, &restarted_counter)?;
+    let second = TempRoot::under(&parent.path, &restarted_counter)?;
+    assert_ne!(first.path, stale.path);
+    assert_ne!(second.path, stale.path);
+    assert_ne!(first.path, second.path);
+    assert_eq!(std::fs::read_to_string(&marker).map_err(s)?, "untouched");
+    let first_path = first.path.clone();
+    drop(first);
+    assert!(!first_path.exists());
+    assert!(second.path.is_dir());
+    assert_eq!(std::fs::read_to_string(marker).map_err(s)?, "untouched");
     Ok(())
 }
