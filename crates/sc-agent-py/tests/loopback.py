@@ -176,7 +176,12 @@ class RenderedWheelLoopback(unittest.TestCase):
 
     def config(self, root, address):
         host, port = address
-        config = {"project": "phase-i-loopback", "laya": {"host": host, "port": port}}
+        config = {
+            "project": "phase-i-loopback",
+            "providers": {"fake": {"base_url": f"http://{host}:{port}/v1", "wire": "systemone",
+                                   "key": "FAKE_PROVIDER_KEY", "timeout_secs": 5}},
+            "models": {"laya": {"provider": "fake", "id": "laya:en"}},
+        }
         (root / "sc-agent.json").write_text(json.dumps(config))
 
     def load_clients(self, root):
@@ -202,6 +207,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                     with self.subTest(client=client.CLIENT_NAME, injected=injected), tempfile.TemporaryDirectory() as work:
                         root = Path(work)
                         env = {"PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+                               "FAKE_PROVIDER_KEY": "loopback-secret",
                                "DECIDR_LOG_ROOT": str(root / "wrong-root"), "SITR_LOG_ROOT": str(root / "wrong-root"),
                                "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
                                "PLAN_ANCHOR_LOG_ROOT": work, "JUDGE_JEV_LOG_ROOT": work, "CONSUMER_TEST_LOG_ROOT": work}
@@ -325,6 +331,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                     with Runner(2) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
                         os.environ,
                         {
+                            "FAKE_PROVIDER_KEY": "loopback-secret",
                             "DECIDR_LOG_ROOT": str(root),
                             "CONSUMER_TEST_LOG_ROOT": str(root),
                     "PLAN_ANCHOR_LOG_ROOT": str(root), "JUDGE_JEV_LOG_ROOT": str(root),
@@ -375,6 +382,7 @@ class RenderedWheelLoopback(unittest.TestCase):
             with Runner(1) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
                 os.environ,
                 {
+                    "FAKE_PROVIDER_KEY": "loopback-secret",
                     "DECIDR_LOG_ROOT": str(root),
                     "CONSUMER_TEST_LOG_ROOT": str(root),
                     "PLAN_ANCHOR_LOG_ROOT": str(root), "JUDGE_JEV_LOG_ROOT": str(root),
@@ -421,6 +429,7 @@ class RenderedWheelLoopback(unittest.TestCase):
             with Runner(2) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
                 os.environ,
                 {
+                    "FAKE_PROVIDER_KEY": "loopback-secret",
                     "DECIDR_LOG_ROOT": str(root),
                     "CONSUMER_TEST_LOG_ROOT": str(root),
                     "PLAN_ANCHOR_LOG_ROOT": str(root), "JUDGE_JEV_LOG_ROOT": str(root),
@@ -463,6 +472,7 @@ class RenderedWheelLoopback(unittest.TestCase):
             with allow_local_runner(client.CLIENT_NAME, root), patch.dict(
                 os.environ,
                 {
+                    "FAKE_PROVIDER_KEY": "loopback-secret",
                     "DECIDR_LOG_ROOT": str(root),
                     "CONSUMER_TEST_LOG_ROOT": str(root),
                     "PLAN_ANCHOR_LOG_ROOT": str(root), "JUDGE_JEV_LOG_ROOT": str(root),
