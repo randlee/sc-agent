@@ -4,7 +4,7 @@
 //! configuration, HTTP, SQLite or wire-format crate.
 mod constants;
 
-use constants::{LOG_ERROR, LOG_RESULT};
+use constants::LOG_RESULT;
 use sc_agent_schema::{
     CacheKey, MessageRow, NewResponseRow, RequestDigest, RunEndRow, RunEntryRow, RunId, RunRow,
     SessionId, SuccessfulQuery,
@@ -222,7 +222,7 @@ impl Run {
         }
         let logged = match &outcome {
             Ok(value) => sc_agent_log::log(&self.logger, LOG_RESULT, json!({"response":value})),
-            Err(failure) => sc_agent_log::log(&self.logger, LOG_ERROR, json!(failure)),
+            Err(failure) => sc_agent_log::log_failure(&self.logger, failure),
         };
         for failure in [
             logged,

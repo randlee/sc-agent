@@ -12,6 +12,7 @@ publish = false
 [dependencies]
 sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
 sc-agent-schema = { path = "../sc-agent-schema", version = "0.4.1" }
+sc-agent-log = { path = "../sc-agent-log" }
 sc-observability.workspace = true
 serde_json.workspace = true
 ulid = "1"

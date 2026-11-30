@@ -2,8 +2,7 @@
 mod constants;
 
 use constants::{
-    ASSISTANT, ENCODE_ID, ERROR_ACTION, FLUSH_ID, LOG_EVENT_ID, LOG_TARGET, LOG_WRITE_ID,
-    RESUME_UNAVAILABLE_ID, SCHEMA_ID, SESSION_UNKNOWN_ID, USER,
+    ASSISTANT, ENCODE_ID, FLUSH_ID, RESUME_UNAVAILABLE_ID, SCHEMA_ID, SESSION_UNKNOWN_ID, USER,
 };
 use sc_agent_schema::{
     CORE_OWNER, CORE_SCHEMA_VERSION, LlmRequest, MessageRow, NewResponseRow, RunEndRow,
@@ -13,7 +12,7 @@ use sc_agent_types::{
     Error, Llm, PrepareContext, ReadQuery, ResendState, RuntimeParts, SessionLogReader, contextual,
     error, request_digest, resend, session_record,
 };
-use sc_observability::{Level, ProcessIdentity, Timestamp, v2::Logger};
+use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::sync::{
     Arc,
@@ -197,33 +196,11 @@ impl LlmRun {
     fn logged(&self, outcome: Result<Value, Error>) -> Result<Value, Error> {
         match outcome {
             Ok(value) => Ok(value),
-            Err(failure) => match self.log_error(&failure) {
+            Err(failure) => match sc_agent_log::log_failure(&self.logger, &failure) {
                 Ok(()) => Err(failure),
                 Err(logging) => Err(contextual(failure, logging, None)),
             },
         }
-    }
-
-    fn log_error(&self, failure: &Error) -> Result<(), Error> {
-        let Error::Failure {
-            id,
-            message,
-            action,
-            category,
-            ..
-        } = failure;
-        let event = serde_json::from_value(json!({
-            "version": "v1",
-            "timestamp": Timestamp::now_utc(),
-            "level": Level::Error,
-            "service": self.logger.service_name(),
-            "target": LOG_TARGET,
-            "action": ERROR_ACTION,
-            "identity": ProcessIdentity::default(),
-            "fields": {"error": {"id": id, "message": message, "action": action, "category": category}},
-        }))
-        .map_err(|e| error(LOG_EVENT_ID, e))?;
-        self.logger.log(event).map_err(|e| error(LOG_WRITE_ID, e))
     }
 }
 

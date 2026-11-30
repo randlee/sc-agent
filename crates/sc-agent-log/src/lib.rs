@@ -10,6 +10,11 @@ pub fn log(logger: &Logger, action: &str, fields: Value) -> Result<(), Error> {
     logger.log(event).map_err(|e| error("log.write", e))
 }
 
+/// Log a failed send as the one shared event: target "sc-agent", action "error", the error's fields flat.
+pub fn log_failure(logger: &Logger, failure: &Error) -> Result<(), Error> {
+    log(logger, "error", json!(failure))
+}
+
 pub fn repository() -> Result<Repository, Error> {
     let cwd = std::env::current_dir().map_err(|e| error("config.repo", e))?;
     let git = |args: &[&str]| {
@@ -112,6 +117,42 @@ mod tests {
         let value = result(Err(failure));
         assert_eq!(value["error"]["id"], "log.invalid_slug");
         assert!(!root.exists());
+        Ok(())
+    }
+
+    fn failure(attempts: Option<u32>, session_id: Option<String>) -> sc_agent_types::Error {
+        sc_agent_types::Error::Failure {
+            id: "http.network",
+            message: "refused".into(),
+            action: "retry",
+            category: "transient",
+            attempts,
+            session_id,
+        }
+    }
+
+    #[test]
+    fn failure_event_fields_are_flat_with_optional_attempts_and_session() -> Test {
+        let set = serde_json::json!(failure(Some(3), Some("S1".into())));
+        assert_eq!(
+            set,
+            serde_json::json!({"id":"http.network","message":"refused","action":"retry","category":"transient","attempts":3,"session_id":"S1"})
+        );
+        assert!(set.get("error").is_none());
+        let unset = serde_json::json!(failure(None, None));
+        assert!(unset.get("attempts").is_none() && unset.get("session_id").is_none());
+        assert_eq!(unset["id"], "http.network");
+        Ok(())
+    }
+
+    #[test]
+    fn log_failure_writes_through_a_real_logger() -> Test {
+        let root =
+            std::env::temp_dir().join(format!("sc-agent-log-failure-{}", std::process::id()));
+        let logger = super::default_logger("sc-agent-log-test", &root)?;
+        super::log_failure(&logger, &failure(Some(3), Some("S1".into())))?;
+        logger.flush()?;
+        let _ = std::fs::remove_dir_all(&root);
         Ok(())
     }
 
