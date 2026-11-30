@@ -431,15 +431,21 @@ struct Stamp {
 /// The clock of a run whose waits are the caller's `sleep` callback: a fixed `base` plus the sum of
 /// the delays handed to `advance`, shared by every worker. Nothing else moves it, so the holdoff
 /// loop in `resend` sees each wait end exactly at its deadline.
-type Clock = Arc<dyn Fn() -> Instant + Send + Sync>;
-type Advance = Arc<dyn Fn(Duration) + Send + Sync>;
-fn virtual_clock(base: Instant) -> (Clock, Advance) {
-    let elapsed = Arc::new(Mutex::new(Duration::ZERO));
-    let read = elapsed.clone();
-    let now: Clock = Arc::new(move || base + *read.lock().unwrap_or_else(PoisonError::into_inner));
+type NowFn = Arc<dyn Fn() -> Instant + Send + Sync>;
+type Advance = Arc<dyn Fn(Duration) -> Result<(), Error> + Send + Sync>;
+fn virtual_clock(base: Instant) -> (NowFn, Advance) {
+    let current = Arc::new(Mutex::new(base));
+    let read = current.clone();
+    let now: NowFn = Arc::new(move || *read.lock().unwrap_or_else(PoisonError::into_inner));
     let advance: Advance = Arc::new(move |delay| {
-        let mut total = elapsed.lock().unwrap_or_else(PoisonError::into_inner);
-        *total = total.saturating_add(delay);
+        let mut current = current.lock().unwrap_or_else(PoisonError::into_inner);
+        *current = current.checked_add(delay).ok_or_else(|| {
+            error(
+                "sc_agent_py.callback",
+                "sleep duration exceeds the supported clock range",
+            )
+        })?;
+        Ok(())
     });
     (now, advance)
 }
@@ -504,8 +510,7 @@ fn compose(
                     Err(e) if e.is_instance_of::<PyKeyboardInterrupt>(py) => {}
                     Err(e) => return Err(error("sc_agent_py.callback", e)),
                 }
-                advance(delay);
-                Ok(())
+                advance(delay)
             })
         });
     }
@@ -1675,16 +1680,32 @@ mod tests {
         let (now, advance) = virtual_clock(base);
         assert_eq!(now(), base);
         assert_eq!(now(), base);
-        advance(Duration::from_millis(125));
-        advance(Duration::from_millis(125));
+        assert!(advance(Duration::from_millis(125)).is_ok());
+        assert!(advance(Duration::from_millis(125)).is_ok());
         assert_eq!(now(), base + Duration::from_millis(250));
         let shared = now.clone();
         std::thread::scope(|scope| {
             for _ in 0..4 {
-                scope.spawn(|| advance(Duration::from_millis(10)));
+                scope.spawn(|| assert!(advance(Duration::from_millis(10)).is_ok()));
             }
         });
         assert_eq!(shared(), base + Duration::from_millis(290));
+    }
+    #[test]
+    fn virtual_clock_rejects_an_unrepresentable_advance_without_moving() {
+        let base = Instant::now();
+        let (now, advance) = virtual_clock(base);
+        let failure = advance(Duration::MAX);
+        assert!(matches!(
+            failure,
+            Err(Error::Failure {
+                id: "sc_agent_py.callback",
+                ..
+            })
+        ));
+        assert_eq!(now(), base);
+        assert!(advance(Duration::from_millis(1)).is_ok());
+        assert_eq!(now(), base + Duration::from_millis(1));
     }
     #[test]
     fn parser_errors_keep_the_original_tagged_output() -> Result<(), Box<dyn std::error::Error>> {
