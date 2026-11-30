@@ -460,9 +460,11 @@ class RenderedWheelLoopback(unittest.TestCase):
                 self.assertTrue(batch["value"][0]["ok"], batch["value"][0])
                 self.assertEqual([item["error"].code for item in batch["value"][1:]], ["CANCELED", "CANCELED"])
 
-                later = client.call_result(REQUEST, **self.call_options(client, root, logger["value"]))
+                later_request = {**REQUEST, "state": "later-run"}
+                later = client.call_result(later_request, **self.call_options(client, root, logger["value"]))
                 self.assertTrue(later["ok"], later)
                 self.assertEqual(len(runner.received), 2)
+                self.assertEqual(runner.received[1], ("/v1/systemone", {**later_request, "model": "laya:en"}))
                 self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
     def test_wheel_keyboard_interrupt_reaches_each_consumer_cancel_handler(self):
