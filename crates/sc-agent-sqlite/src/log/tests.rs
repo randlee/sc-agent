@@ -389,33 +389,47 @@ fn version_changed_between_check_and_query_is_not_observed() -> Test {
     let store = Store::new();
     let _log = session_log(&store.file())?;
     let reader = open_reader(&store.file())?;
-    // `bump` runs while the query executes, after the version check, and commits a new version
-    // through a separate writer connection. One read transaction keeps the query on the snapshot
-    // the check saw; two separate statements would read the new version.
+    // The reader's authorizer is replaced by one that behaves the same and, when the query
+    // statement is prepared, commits a new version through a separate connection. The query is
+    // the only statement that reads `messages`, and it is prepared after `check_versions` has
+    // finished, so the commit lands exactly between the check and the query. One read
+    // transaction keeps the query on the snapshot the check saw; without it the query reads
+    // the new version.
     let path = store.file();
+    let own = Arc::clone(&reader.own);
+    let fired = Arc::new(AtomicBool::new(false));
+    let seen = Arc::clone(&fired);
     reader
         .conn
         .lock()
         .map_err(|e| e.to_string())?
-        .create_scalar_function(
-            "bump",
-            0,
-            rusqlite::functions::FunctionFlags::SQLITE_UTF8,
-            move |_| {
-                Connection::open(&path)?
-                    .execute("UPDATE schema_versions SET schema_version = '9.9.9'", [])?;
-                Ok(1)
-            },
-        )?;
+        .authorizer(Some(move |context: AuthContext<'_>| {
+            if matches!(context.action, AuthAction::Read { table_name: "messages", .. })
+                && !seen.swap(true, Ordering::SeqCst)
+            {
+                let bumped = Connection::open(&path).and_then(|writer| {
+                    writer.execute("UPDATE schema_versions SET schema_version = '9.9.9'", [])
+                });
+                if bumped.is_err() {
+                    return Authorization::Deny;
+                }
+            }
+            read_only(&context.action, &own)
+        }))?;
     let rows = reader.query(
         &ReadQuery {
-            sql: "SELECT schema_version FROM schema_versions WHERE bump() = 1".into(),
+            sql: "SELECT schema_version, (SELECT count(*) FROM messages) FROM schema_versions"
+                .into(),
             params: vec![],
             versions: core(),
         },
         &Cancel::default(),
     )?;
-    assert_eq!(rows.rows, vec![vec![json!(CORE_SCHEMA_VERSION)]]);
+    assert!(
+        fired.load(Ordering::SeqCst),
+        "the version change was committed between the check and the query"
+    );
+    assert_eq!(rows.rows, vec![vec![json!(CORE_SCHEMA_VERSION), json!(0)]]);
     // The transaction is over: the next read sees the committed change and the check refuses it.
     assert!(
         reader

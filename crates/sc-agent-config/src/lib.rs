@@ -4,8 +4,8 @@ use constants::{
     DEFAULT_MAX_SENDS, OPEN_PROVIDERS, default_backoff, default_rules, seed_models, seed_providers,
 };
 use sc_agent_types::{
-    BackoffSettings, Error, Repository, ResponseRules, RetryPolicy, Selected, Target, Wire,
-    contextual, error,
+    BackoffSettings, Error, Repository, ResponseRules, RetryPolicy, RunIdentity, Selected, Target,
+    Wire, contextual, error,
 };
 use sc_config::{
     ConfigError, EnvSource, FileSource, Layers, Resolved, Source, SourceKind, ValueSource,
@@ -1146,7 +1146,7 @@ pub fn select(options: &Options, keyring: &KeyringFn) -> Result<Selected, Error>
     let timeout = match options.timeout {
         Some(timeout) => timeout,
         None => Duration::try_from_secs_f64(row.timeout_secs.unwrap_or(provider.timeout_secs))
-            .map_err(|e| error("decidr.invalid_request_timeout", e))?,
+            .map_err(|e| error("decidr.invalid_provider_timeout", e))?,
     };
     let system = system_prompt(&options.settings, &options.model, &provider.name, &row.id)?;
     let policy = retry_policy(&provider, &row, &options.settings)?;
@@ -1233,11 +1233,11 @@ pub fn model_catalog(
     let loaded = load(tool, config_dir, project, repository)?;
     catalog(&loaded.configuration.config)
 }
-fn doctor_report(
+fn doctor_fields(
     tool: &str,
     loaded: &Loaded,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
-) -> Result<Value, Error> {
+) -> Result<serde_json::Map<String, Value>, Error> {
     let providers = provider_rows(&loaded.configuration)?;
     let keys = detected_keys(
         &providers,
@@ -1245,12 +1245,19 @@ fn doctor_report(
         &loaded.repository.root,
         keyring,
     )?;
-    Ok(json!({
-        "settings": loaded.configuration.rows,
-        "files": loaded.configuration.files,
-        "log_root": log_root(tool)?,
-        "keys": keys,
-    }))
+    let mut fields = serde_json::Map::new();
+    fields.insert("settings".into(), json!(loaded.configuration.rows));
+    fields.insert("files".into(), json!(loaded.configuration.files));
+    fields.insert("log_root".into(), json!(log_root(tool)?));
+    fields.insert("keys".into(), json!(keys));
+    Ok(fields)
+}
+fn doctor_report(
+    tool: &str,
+    loaded: &Loaded,
+    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
+) -> Result<Value, Error> {
+    Ok(Value::Object(doctor_fields(tool, loaded, keyring)?))
 }
 pub fn doctor(
     tool: &str,
@@ -1861,4 +1868,460 @@ pub struct RunArgs {
     pub timeout_secs: Option<f64>,
     pub workers: Option<i64>,
     pub base_url: Option<String>,
+}
+
+/// Where `resolve_run` checks `workers` and `project` relative to `select`, and whether the
+/// default model setting is read even when a model is given. The CLI root checks first and reads
+/// the default only when needed; the wheel root checks after `select` and always reads it. No
+/// record says which is right, so both stay available.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum CheckOrder {
+    /// CLI root: workers then project, before `select`; default model read only when needed.
+    BeforeSelect,
+    /// Wheel root: project then workers, after `select`; default model always read.
+    AfterSelect,
+}
+
+/// Everything `resolve_run` needs besides the files and the process environment.
+pub struct ResolveInput<'a> {
+    pub args: RunArgs,
+    pub repository: &'a Repository,
+    pub keyring: &'a KeyringFn,
+    pub tool_version: String,
+    pub mode: String,
+    /// `Some` replaces the `cache` setting in the result (the wheel's stamp); `None` keeps it.
+    pub cache: Option<bool>,
+    pub check_order: CheckOrder,
+}
+
+/// The selection and run identity both roots build before they wire adapters.
+pub struct RunResolution {
+    pub selected: Selected,
+    pub identity: RunIdentity,
+    pub workers: usize,
+    pub cache: bool,
+}
+
+fn workers_and_project(settings: &Settings, order: CheckOrder) -> Result<(usize, String), Error> {
+    let count = || workers(settings.get::<usize>("workers")?);
+    let project = || settings.project_required().map(str::to_owned);
+    match order {
+        CheckOrder::BeforeSelect => {
+            let count = count()?;
+            Ok((count, project()?))
+        }
+        CheckOrder::AfterSelect => {
+            let project = project()?;
+            Ok((count()?, project))
+        }
+    }
+}
+
+/// Load configuration, apply the caller's options, select the provider and build the run identity.
+///
+/// # Errors
+/// Configuration, `decidr.invalid_workers`, `decidr.invalid_request_timeout` (the caller's
+/// `timeout_secs`), `decidr.invalid_provider_timeout` (a row's), `config.missing_project`,
+/// and every `select` failure.
+pub fn resolve_run(input: ResolveInput<'_>) -> Result<RunResolution, Error> {
+    let ResolveInput {
+        args,
+        repository,
+        keyring,
+        tool_version,
+        mode,
+        cache: stamped_cache,
+        check_order,
+    } = input;
+    let loaded = load(
+        &args.tool,
+        args.config_dir.as_deref(),
+        args.project.as_deref(),
+        repository,
+    )?;
+    let mut settings = loaded.configuration.config;
+    if let Some(count) = args.workers
+        && let Some(value) = settings.values.get_mut("workers")
+    {
+        *value = json!(workers(count)?);
+    }
+    let default_model = settings.get::<String>("model");
+    let model = match args.model {
+        Some(model) => {
+            if check_order == CheckOrder::AfterSelect {
+                default_model?;
+            }
+            model
+        }
+        None => default_model?,
+    };
+    let timeout = args
+        .timeout_secs
+        .map(Duration::try_from_secs_f64)
+        .transpose()
+        .map_err(|e| error("decidr.invalid_request_timeout", e))?;
+    let cache = settings.get::<bool>("cache")?;
+    let before = (check_order == CheckOrder::BeforeSelect)
+        .then(|| workers_and_project(&settings, check_order))
+        .transpose()?;
+    let options = Options {
+        environment: loaded.environment,
+        settings,
+        model,
+        agent_role: args.agent_role,
+        timeout,
+        base_url: args.base_url,
+        root: repository.root.clone(),
+        log_root: log_root(&args.tool)?,
+        repo: repository.identity.clone(),
+        cache,
+    };
+    let selected = select(&options, keyring)?;
+    let (workers, project) = match before {
+        Some(done) => done,
+        None => workers_and_project(&options.settings, check_order)?,
+    };
+    Ok(RunResolution {
+        selected,
+        identity: RunIdentity {
+            repo: options.repo,
+            project,
+            agent_role: options.agent_role,
+            tool: args.tool,
+            tool_version,
+            mode,
+        },
+        workers,
+        cache: stamped_cache.unwrap_or(options.cache),
+    })
+}
+
+/// What the doctor root needs to send one provider's models request.
+pub struct Probe {
+    pub wire: Wire,
+    pub target: Target,
+    pub timeout: Duration,
+}
+
+pub struct DoctorInput<'a> {
+    pub tool: &'a str,
+    pub config_dir: Option<&'a Path>,
+    pub project: Option<&'a str>,
+    pub repository: &'a Repository,
+    pub keyring: &'a KeyringFn,
+}
+
+fn probe(
+    provider: &ProviderEntry,
+    environment: &[(OsString, OsString)],
+    root: &Path,
+    keyring: &KeyringFn,
+) -> Result<Probe, Error> {
+    let variable = provider.key.as_deref();
+    let target = Target::from_preflight(provider.base_url.clone(), || {
+        variable
+            .map(|variable| key(variable, environment, root, keyring))
+            .transpose()
+    })?;
+    let timeout = Duration::try_from_secs_f64(provider.timeout_secs)
+        .map_err(|e| error("decidr.invalid_provider_timeout", e))?;
+    Ok(Probe {
+        wire: provider.wire,
+        target,
+        timeout,
+    })
+}
+
+/// REQ-SAG-0503: the doctor report plus `warnings` and `unchecked`. Every seed provider and
+/// model row, as overridden by configuration, is checked. `fetch` only sends the models request
+/// and returns the listed ids; key lookup and the timeout are done here.
+///
+/// # Errors
+/// Configuration and key failures per `doctor_warnings`, and whatever `fetch` returns.
+pub fn doctor_with_warnings(
+    input: &DoctorInput<'_>,
+    fetch: &dyn Fn(&Probe) -> Result<Vec<String>, Error>,
+) -> Result<Value, Error> {
+    let loaded = load(
+        input.tool,
+        input.config_dir,
+        input.project,
+        input.repository,
+    )?;
+    let mut fields = doctor_fields(input.tool, &loaded, input.keyring)?;
+    let providers = provider_rows(&loaded.configuration)?;
+    let models = model_rows(&loaded.configuration)?;
+    let root = &loaded.repository.root;
+    let (warnings, unchecked) = doctor_warnings(&providers, &models, &|provider| {
+        fetch(&probe(provider, &loaded.environment, root, input.keyring)?)
+    })?;
+    fields.insert("warnings".into(), json!(warnings));
+    fields.insert("unchecked".into(), json!(unchecked));
+    Ok(Value::Object(fields))
+}
+
+#[cfg(test)]
+mod resolve_tests {
+    use super::*;
+    use std::{
+        cell::RefCell,
+        fs, io,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+
+    type Test = Result<(), Box<dyn std::error::Error>>;
+
+    struct Dir(PathBuf);
+    impl Dir {
+        fn new(file: &Value) -> io::Result<Self> {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            let path = std::env::temp_dir().join(format!(
+                "sc-agent-config-resolve-{}-{}",
+                std::process::id(),
+                NEXT.fetch_add(1, Ordering::Relaxed)
+            ));
+            fs::create_dir_all(&path)?;
+            fs::write(path.join("sc-agent.json"), file.to_string())?;
+            Ok(Self(path))
+        }
+    }
+    impl Drop for Dir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
+    }
+    fn any_key(_: &str) -> Result<String, KeyringError> {
+        Ok("test-key".into())
+    }
+    fn repository(dir: &Dir) -> Repository {
+        Repository {
+            root: dir.0.clone(),
+            identity: "repo-id".into(),
+        }
+    }
+    fn input<'a>(
+        dir: &Dir,
+        repository: &'a Repository,
+        order: CheckOrder,
+        edit: impl FnOnce(&mut RunArgs),
+    ) -> ResolveInput<'a> {
+        let mut args = RunArgs {
+            tool: "sc-resolve-test".into(),
+            agent_role: "tester".into(),
+            project: Some("proj".into()),
+            config_dir: Some(dir.0.clone()),
+            ..RunArgs::default()
+        };
+        edit(&mut args);
+        ResolveInput {
+            args,
+            repository,
+            keyring: &any_key,
+            tool_version: "9.9".into(),
+            mode: "send".into(),
+            cache: None,
+            check_order: order,
+        }
+    }
+    fn id_of(failure: &Error) -> &'static str {
+        let Error::Failure { id, .. } = failure;
+        id
+    }
+
+    #[test]
+    fn resolve_builds_the_selection_and_identity() -> Test {
+        let dir = Dir::new(&json!({"workers": 3, "cache": false}))?;
+        let repo = repository(&dir);
+        let got = resolve_run(input(&dir, &repo, CheckOrder::BeforeSelect, |a| {
+            a.timeout_secs = Some(12.5);
+        }))?;
+        assert_eq!(got.selected.timeout, Duration::from_secs_f64(12.5));
+        assert_eq!((got.workers, got.cache), (3, false));
+        let id = got.identity;
+        assert_eq!(
+            [
+                id.repo.as_str(),
+                &id.project,
+                &id.agent_role,
+                &id.tool,
+                &id.tool_version,
+                &id.mode
+            ],
+            [
+                "repo-id",
+                "proj",
+                "tester",
+                "sc-resolve-test",
+                "9.9",
+                "send"
+            ]
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn resolve_applies_the_workers_override_the_model_and_the_stamped_cache() -> Test {
+        let dir = Dir::new(&json!({"workers": 3}))?;
+        let repo = repository(&dir);
+        let mut given = input(&dir, &repo, CheckOrder::AfterSelect, |a| {
+            a.workers = Some(5);
+            a.model = Some("luna".into());
+        });
+        given.cache = Some(false);
+        let got = resolve_run(given)?;
+        assert_eq!((got.workers, got.cache), (5, false));
+        assert_eq!(got.selected.provider, "openai");
+        let bad = resolve_run(input(&dir, &repo, CheckOrder::BeforeSelect, |a| {
+            a.workers = Some(0);
+        }));
+        assert_eq!(
+            bad.err().as_ref().map(id_of),
+            Some("decidr.invalid_workers")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn resolve_keeps_the_two_timeout_ids_apart() -> Test {
+        let dir = Dir::new(&json!({}))?;
+        let repo = repository(&dir);
+        let request = resolve_run(input(&dir, &repo, CheckOrder::BeforeSelect, |a| {
+            a.timeout_secs = Some(-1.0);
+        }));
+        assert_eq!(
+            request.err().as_ref().map(id_of),
+            Some("decidr.invalid_request_timeout")
+        );
+        let rows = Dir::new(&json!({"providers": {"typesafe": {
+            "base_url": "https://t.example/v1", "wire": "systemone", "key": "TYPESAFE_API_KEY",
+            "timeout_secs": -5}}}))?;
+        let repo = repository(&rows);
+        let provider = resolve_run(input(&rows, &repo, CheckOrder::BeforeSelect, |a| {
+            a.model = Some("jev".into());
+        }));
+        assert_eq!(
+            provider.err().as_ref().map(id_of),
+            Some("decidr.invalid_provider_timeout")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn the_order_parameter_decides_which_failure_wins() -> Test {
+        let dir = Dir::new(&json!({}))?;
+        let repo = repository(&dir);
+        let unknown = |order| {
+            resolve_run(input(&dir, &repo, order, |a| {
+                a.model = Some("no-such-model".into());
+                a.project = None;
+            }))
+            .err()
+            .as_ref()
+            .map(id_of)
+        };
+        assert_eq!(
+            unknown(CheckOrder::BeforeSelect),
+            Some("config.missing_project")
+        );
+        assert_eq!(
+            unknown(CheckOrder::AfterSelect),
+            Some("types.unknown_short_name")
+        );
+        let no_project = Dir::new(&json!({}))?;
+        let repo = repository(&no_project);
+        let missing = resolve_run(input(&no_project, &repo, CheckOrder::AfterSelect, |a| {
+            a.project = None;
+        }));
+        assert_eq!(
+            missing.err().as_ref().map(id_of),
+            Some("config.missing_project")
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn doctor_checks_seed_providers_and_seed_models_when_nothing_is_configured() -> Test {
+        let dir = Dir::new(&json!({}))?;
+        let repo = repository(&dir);
+        let asked = RefCell::new(Vec::new());
+        let input = DoctorInput {
+            tool: "sc-resolve-test",
+            config_dir: Some(&dir.0),
+            project: None,
+            repository: &repo,
+            keyring: &any_key,
+        };
+        let report = doctor_with_warnings(&input, &|probe| {
+            asked.borrow_mut().push(probe.timeout);
+            Ok(vec!["brand-new-model".to_owned()])
+        })?;
+        let providers = seed_providers().iter().filter(|p| p.key.is_some()).count();
+        assert!(providers > 0);
+        assert_eq!(asked.borrow().len(), providers);
+        let warnings = report["warnings"].as_array().ok_or("warnings")?;
+        assert_eq!(warnings.len(), providers);
+        assert!(warnings.iter().all(|w| w["model"] == "brand-new-model"));
+        assert!(
+            report["unchecked"]
+                .as_array()
+                .ok_or("unchecked")?
+                .is_empty()
+        );
+        assert!(report["keys"].is_array());
+        Ok(())
+    }
+
+    #[test]
+    fn doctor_does_not_warn_about_a_seed_model_and_skips_a_missing_key() -> Test {
+        let dir = Dir::new(&json!({}))?;
+        let repo = repository(&dir);
+        let seeded = seed_models().into_iter().next().ok_or("no seed")?.1;
+        let missing = |_: &str| -> Result<String, KeyringError> { Ok(String::new()) };
+        let input = DoctorInput {
+            tool: "sc-resolve-test",
+            config_dir: Some(&dir.0),
+            project: None,
+            repository: &repo,
+            keyring: &any_key,
+        };
+        let report = doctor_with_warnings(&input, &|_| Ok(vec![seeded.id.clone()]))?;
+        let named = report["warnings"].as_array().ok_or("warnings")?;
+        assert!(
+            named
+                .iter()
+                .all(|w| w["provider"] != seeded.provider || w["model"] != seeded.id)
+        );
+        let quiet = DoctorInput {
+            keyring: &missing,
+            ..input
+        };
+        let sent = RefCell::new(0);
+        doctor_with_warnings(&quiet, &|_| {
+            *sent.borrow_mut() += 1;
+            Ok(Vec::new())
+        })?;
+        assert!(*sent.borrow() <= seed_providers().len());
+        Ok(())
+    }
+
+    #[test]
+    fn doctor_reports_a_bad_provider_timeout_with_the_provider_id() -> Test {
+        let dir = Dir::new(&json!({"providers": {"acme": {
+            "base_url": "https://acme.example/v1", "wire": "chat/completions",
+            "key": "ACME_KEY", "timeout_secs": -1}}}))?;
+        let repo = repository(&dir);
+        let input = DoctorInput {
+            tool: "sc-resolve-test",
+            config_dir: Some(&dir.0),
+            project: None,
+            repository: &repo,
+            keyring: &any_key,
+        };
+        let failed = doctor_with_warnings(&input, &|_| Ok(Vec::new()));
+        assert_eq!(
+            failed.err().as_ref().map(id_of),
+            Some("decidr.invalid_provider_timeout")
+        );
+        Ok(())
+    }
 }

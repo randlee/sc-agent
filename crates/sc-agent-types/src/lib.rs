@@ -52,6 +52,8 @@ pub fn after_failure(
         result(Err(error(id, failure)))
     }
 }
+/// The id of a failure caused by a poisoned lock.
+pub const LOCK_POISONED: &str = "internal.lock_poisoned";
 pub fn error(id: &'static str, message: impl ToString) -> Error {
     let fix_input = "Fix the named input or provider response.";
     let retry = "Retry later.";
@@ -70,6 +72,10 @@ pub fn error(id: &'static str, message: impl ToString) -> Error {
         ),
         "secrets.key_malformed" | "http.auth" => ("auth", "Check the provider API key."),
         "http.network" => ("network", retry),
+        "internal.lock_poisoned" => (
+            "internal",
+            "A thread panicked while holding a lock; restart the run.",
+        ),
         "http.provider_busy" => ("busy", retry),
         "decision.api_status" => ("other", fix_input),
         "http.quota_exhausted" => ("quota", fix_input),
@@ -160,6 +166,21 @@ pub struct AuthTemplate {
     pub header_name: String,
     pub value_prefix: String,
 }
+impl AuthTemplate {
+    /// `Authorization: Bearer <key>`.
+    #[must_use]
+    pub fn bearer() -> Self {
+        Self::header("Authorization", "Bearer ")
+    }
+    /// The key sent in header `name` after `prefix`.
+    #[must_use]
+    pub fn header(name: &str, prefix: &str) -> Self {
+        Self {
+            header_name: name.into(),
+            value_prefix: prefix.into(),
+        }
+    }
+}
 
 /// An endpoint and credential already checked by the caller's preflight.
 pub struct Target {
@@ -214,6 +235,39 @@ pub struct Request {
     pub body: Value,
     pub auth: Option<AuthTemplate>,
 }
+impl Request {
+    /// A body-less GET of `path` (which starts with "/").
+    #[must_use]
+    pub fn get(path: &str, auth: AuthTemplate) -> Self {
+        Self {
+            method: Method::Get,
+            path: path.into(),
+            headers: Vec::new(),
+            body: Value::Null,
+            auth: Some(auth),
+        }
+    }
+    /// A POST of `path` (which starts with "/") carrying `body` as JSON.
+    #[must_use]
+    pub fn post_json(path: &str, body: Value, auth: AuthTemplate) -> Self {
+        Self {
+            method: Method::Post,
+            path: path.into(),
+            headers: Vec::new(),
+            body,
+            auth: Some(auth),
+        }
+        .with_header(CONTENT_TYPE_HEADER, JSON_CONTENT_TYPE)
+    }
+    /// This request with one more header.
+    #[must_use]
+    pub fn with_header(mut self, name: &str, value: &str) -> Self {
+        self.headers.push((name.into(), value.into()));
+        self
+    }
+}
+const CONTENT_TYPE_HEADER: &str = "Content-Type";
+const JSON_CONTENT_TYPE: &str = "application/json";
 /// A received HTTP status, headers, and text body.
 #[derive(Debug)]
 pub struct Reply {
@@ -319,6 +373,8 @@ type SendFn = dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Se
 type WaitFn = dyn Fn(Duration) -> Result<(), Error> + Send + Sync;
 type NowFn = dyn Fn() -> Instant + Send + Sync;
 type DelayFn = dyn Fn(u32) -> Duration + Send + Sync;
+/// Mints one fresh id (a run id or a session id) per call.
+pub type NewIdFn = dyn Fn() -> String + Send + Sync;
 /// The four effects of a send, all injectable.
 #[derive(Clone)]
 pub struct SendEffects {
@@ -375,6 +431,8 @@ pub struct RuntimeParts<P: ?Sized> {
     pub holdoffs: Arc<Holdoffs>,
     pub workers: usize,
     pub cache: bool,
+    /// Mints run ids and session ids; the composition root supplies it.
+    pub new_id: Arc<NewIdFn>,
 }
 /// A read statement with its parameters and expected schema versions.
 #[derive(Clone, Debug)]
@@ -449,7 +507,7 @@ impl Cancel {
                 Err(TryLockError::WouldBlock) => {
                     std::thread::park_timeout(Duration::from_millis(20))
                 }
-                Err(TryLockError::Poisoned(e)) => return Err(error("http.network", e)),
+                Err(TryLockError::Poisoned(e)) => return Err(error(LOCK_POISONED, e)),
             }
         }
     }
@@ -600,6 +658,130 @@ impl Holdoffs {
         let deadline = deadlines.entry(provider.to_owned()).or_insert(until);
         *deadline = (*deadline).max(until);
         Ok(())
+    }
+}
+
+/// A reply and the number of sends it took.
+pub struct Sent {
+    pub reply: Reply,
+    pub attempts: u32,
+}
+/// One successful exchange, as the session log records it.
+pub struct Exchange<'a> {
+    pub run_id: &'a RunId,
+    pub entry_seq: i64,
+    pub session_id: &'a SessionId,
+    pub request: &'a Value,
+    pub sha: &'a RequestDigest,
+    pub decoded: &'a Decoded<Value>,
+}
+impl Error {
+    /// The number of sends made before this failure, when known.
+    #[must_use]
+    pub fn attempts(&self) -> Option<u32> {
+        let Self::Failure { attempts, .. } = self;
+        *attempts
+    }
+}
+impl<P: ?Sized> RuntimeParts<P> {
+    /// Mint a run id and write its run row.
+    ///
+    /// # Errors
+    /// The session log's error.
+    pub fn start_run(&self) -> Result<RunId, Error> {
+        let run_id = RunId((self.new_id)());
+        let row = RunRow {
+            run_id: run_id.clone(),
+            tool: self.identity.tool.clone(),
+            mode: self.identity.mode.clone(),
+        };
+        self.session.record_run(&row, &self.cancel)?;
+        Ok(run_id)
+    }
+    /// A fresh session id.
+    #[must_use]
+    pub fn new_session_id(&self) -> SessionId {
+        SessionId((self.new_id)())
+    }
+    /// Send `request` with the selected target, policy and holdoffs.
+    ///
+    /// # Errors
+    /// The `resend` failure, with `attempts` set whenever a send was made.
+    pub fn send(&self, request: &Request) -> Result<Sent, Error> {
+        let mut state = ResendState {
+            cancel: &self.cancel,
+            attempts: 0,
+            holdoffs: &self.holdoffs,
+            provider: &self.selected.provider,
+            timeout: self.selected.timeout,
+        };
+        let sent = resend(
+            request,
+            &self.selected.target,
+            &self.selected.policy,
+            &mut state,
+            &self.effects,
+        );
+        match sent {
+            Ok(reply) => Ok(Sent {
+                reply,
+                attempts: state.attempts,
+            }),
+            Err(failure) if state.attempts > 0 && failure.attempts().is_none() => {
+                Err(attempted(failure, state.attempts))
+            }
+            Err(failure) => Err(failure),
+        }
+    }
+    /// Record one successful exchange: message, response and run entry.
+    ///
+    /// # Errors
+    /// The session log's error.
+    pub fn record_call(&self, call: &Exchange<'_>) -> Result<(), Error> {
+        let identity = &self.identity;
+        let message = MessageRow {
+            request_sha256: call.sha.clone(),
+            request_json: call.request.clone(),
+        };
+        let response = NewResponseRow {
+            session_id: call.session_id.clone(),
+            request_sha256: call.sha.clone(),
+            model_requested: self.selected.model.clone(),
+            model_answered: call.decoded.model_answered.clone(),
+            provider: self.selected.provider.clone(),
+            repo: identity.repo.clone(),
+            project: identity.project.clone(),
+            agent_role: identity.agent_role.clone(),
+            tool: identity.tool.clone(),
+            tool_version: identity.tool_version.clone(),
+            usage_json: call.decoded.usage.clone(),
+            result_json: call.decoded.value.clone(),
+        };
+        let entry = RunEntryRow {
+            run_id: call.run_id.clone(),
+            entry_seq: call.entry_seq,
+            request_sha256: call.sha.clone(),
+            session_id: call.session_id.clone(),
+            cached: false,
+        };
+        self.session.record_success(
+            SuccessfulQuery {
+                request: &message,
+                response: &response,
+                entry: &entry,
+            },
+            &self.cancel,
+        )
+    }
+    /// Write the run end row (the caller decides whether a run may end).
+    ///
+    /// # Errors
+    /// The session log's error.
+    pub fn end_run(&self, run_id: &RunId) -> Result<(), Error> {
+        let end = RunEndRow {
+            run_id: run_id.clone(),
+        };
+        self.session.record_run_end(&end, &self.cancel)
     }
 }
 
@@ -1573,7 +1755,10 @@ mod tests {
     #[test]
     fn model_ids_and_json_body() {
         let ok = reply(200, r#"{"data":[{"id":"m1"},{"id":"m2"}]}"#);
-        assert_eq!(model_ids(&ok).unwrap(), vec!["m1".to_string(), "m2".to_string()]);
+        assert_eq!(
+            model_ids(&ok).unwrap(),
+            vec!["m1".to_string(), "m2".to_string()]
+        );
         for bad in [r#"{"nope":1}"#, r#"{"data":[{"x":1}]}"#, "not json"] {
             let Error::Failure { id, .. } = model_ids(&reply(200, bad)).unwrap_err();
             assert_eq!(id, "decision.response_parse");
@@ -1593,7 +1778,10 @@ mod tests {
         assert_eq!(out.usage, Some(json!({"total_tokens":5})));
         let blocks = reply(200, r#"{"content":[{"type":"text","text":"{\"b\":2}"}]}"#);
         let out = decoded_text(&blocks, "/content").unwrap();
-        assert_eq!((out.value, out.model_answered, out.usage), (json!({"b":2}), None, None));
+        assert_eq!(
+            (out.value, out.model_answered, out.usage),
+            (json!({"b":2}), None, None)
+        );
         let Error::Failure { id, .. } = decoded_text(&blocks, "/missing").unwrap_err();
         assert_eq!(id, "decision.response_parse");
         let Error::Failure { id, .. } =
@@ -1612,7 +1800,10 @@ mod tests {
         assert_eq!(custom.system.as_deref(), Some("be brief"));
         let default = decision_llm_request(&req, &ctx(None));
         assert_eq!(default.system.as_deref(), Some(DEFAULT_SYSTEM_PROMPT));
-        assert_eq!(default.messages, json!([{"role":"user","content":req.to_string()}]));
+        assert_eq!(
+            default.messages,
+            json!([{"role":"user","content":req.to_string()}])
+        );
         let schema = default.schema.unwrap();
         assert_eq!(schema["required"], json!(["answers"]));
         assert_eq!(schema["properties"]["answers"]["required"], json!(["q1"]));
@@ -1637,5 +1828,176 @@ mod tests {
         cancel.cancel();
         assert!((effects.wait)(Duration::from_secs(60)).is_ok());
         assert!(cancel.check().is_err());
+    }
+
+    #[derive(Default)]
+    struct Log {
+        calls: Mutex<Vec<String>>,
+    }
+    impl SessionLog for Log {
+        fn record_run(&self, run: &RunRow, _: &Cancel) -> Result<(), Error> {
+            let line = format!("run {} {} {}", run.run_id.0, run.tool, run.mode);
+            self.calls.lock().unwrap().push(line);
+            Ok(())
+        }
+        fn record_success(&self, query: SuccessfulQuery<'_>, _: &Cancel) -> Result<(), Error> {
+            let (r, e) = (query.response, query.entry);
+            let line = format!(
+                "success {} {} {} {} {:?} {} {} {}",
+                e.run_id.0,
+                e.entry_seq,
+                e.session_id.0,
+                r.model_requested,
+                r.model_answered,
+                r.provider,
+                r.result_json,
+                query.request.request_json
+            );
+            self.calls.lock().unwrap().push(line);
+            Ok(())
+        }
+        fn record_cached_entry(&self, _: &RunEntryRow, _: &Cancel) -> Result<(), Error> {
+            Ok(())
+        }
+        fn lookup_cached(&self, _: CacheKey<'_>, _: &Cancel) -> Result<Option<ResponseRow>, Error> {
+            Ok(None)
+        }
+        fn record_run_end(&self, end: &RunEndRow, _: &Cancel) -> Result<(), Error> {
+            self.calls
+                .lock()
+                .unwrap()
+                .push(format!("end {}", end.run_id.0));
+            Ok(())
+        }
+    }
+    fn parts(script: &Script, log: &Arc<Log>, max_sends: u32) -> RuntimeParts<()> {
+        let counter = Arc::new(Mutex::new(0u32));
+        RuntimeParts {
+            selected: Selected {
+                provider: "p".into(),
+                wire: Wire::Chat,
+                target: target(),
+                model: "m".into(),
+                system: None,
+                timeout: Duration::from_secs(5),
+                policy: policy(max_sends),
+            },
+            shape: Box::new(()),
+            effects: script.effects.clone(),
+            session: log.clone(),
+            cancel: Arc::new(Cancel::default()),
+            identity: RunIdentity {
+                repo: "r".into(),
+                project: "proj".into(),
+                agent_role: "role".into(),
+                tool: "tool".into(),
+                tool_version: "1".into(),
+                mode: "mode".into(),
+            },
+            holdoffs: Arc::new(Holdoffs::default()),
+            workers: 1,
+            cache: false,
+            new_id: Arc::new(move || {
+                let mut n = counter.lock().unwrap();
+                *n += 1;
+                format!("id{n}")
+            }),
+        }
+    }
+    fn calls(log: &Log) -> Vec<String> {
+        log.calls.lock().unwrap().clone()
+    }
+
+    #[test]
+    fn start_run_uses_injected_ids_and_records_the_row() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        let p = parts(&s, &log, 1);
+        assert_eq!(p.start_run().unwrap(), RunId("id1".into()));
+        assert_eq!(p.new_session_id(), SessionId("id2".into()));
+        assert_eq!(calls(&log), vec!["run id1 tool mode"]);
+    }
+
+    #[test]
+    fn send_reports_attempts_on_success_and_on_failure() {
+        let log = Arc::new(Log::default());
+        let s = script(vec![Ok(reply(503, "x")), Ok(reply(200, "{}"))]);
+        let sent = parts(&s, &log, 3).send(&request()).unwrap();
+        assert_eq!((sent.reply.status, sent.attempts), (200, 2));
+        let s = script(vec![Ok(reply(401, "no"))]);
+        let failure = parts(&s, &log, 3).send(&request()).err().unwrap();
+        assert_eq!((id(&failure), failure.attempts()), ("http.auth", Some(1)));
+        let p = parts(&s, &log, 3);
+        p.cancel.cancel();
+        assert_eq!(p.send(&request()).err().unwrap().attempts(), Some(0));
+    }
+
+    #[test]
+    fn record_call_writes_one_success_row_with_every_field() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        let p = parts(&s, &log, 1);
+        let decoded = Decoded {
+            value: json!({"a": 1}),
+            model_answered: Some("m2".into()),
+            usage: None,
+        };
+        p.record_call(&Exchange {
+            run_id: &RunId("R".into()),
+            entry_seq: 4,
+            session_id: &SessionId("S".into()),
+            request: &json!({"q": 1}),
+            sha: &RequestDigest("sha".into()),
+            decoded: &decoded,
+        })
+        .unwrap();
+        assert_eq!(
+            calls(&log),
+            vec![r#"success R 4 S m Some("m2") p {"a":1} {"q":1}"#]
+        );
+    }
+
+    #[test]
+    fn end_run_writes_the_run_end_row() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        parts(&s, &log, 1).end_run(&RunId("R".into())).unwrap();
+        assert_eq!(calls(&log), vec!["end R"]);
+    }
+
+    #[test]
+    #[allow(clippy::panic)]
+    fn poisoned_lock_has_its_own_id() {
+        let mutex = Arc::new(Mutex::new(0));
+        let held = mutex.clone();
+        let _ = std::thread::spawn(move || {
+            let _guard = held.lock();
+            panic!("poison the lock");
+        })
+        .join();
+        let failure = Cancel::default().lock(&mutex).err().unwrap();
+        assert_eq!(id(&failure), "internal.lock_poisoned");
+        assert_eq!(id(&failure), LOCK_POISONED);
+    }
+
+    #[test]
+    fn request_builders_set_method_path_auth_and_headers() {
+        let get = Request::get("/models", AuthTemplate::bearer());
+        assert_eq!((get.method, get.path.as_str()), (Method::Get, "/models"));
+        assert!(get.headers.is_empty() && get.body.is_null());
+        let auth = get.auth.unwrap();
+        assert_eq!(
+            (auth.header_name.as_str(), auth.value_prefix.as_str()),
+            ("Authorization", "Bearer ")
+        );
+        let post = Request::post_json("/x", json!({"k": 1}), AuthTemplate::header("x-api-key", ""))
+            .with_header("v", "2");
+        assert_eq!(post.method, Method::Post);
+        assert_eq!(post.body, json!({"k": 1}));
+        assert_eq!(
+            post.headers,
+            vec![
+                ("Content-Type".to_string(), "application/json".to_string()),
+                ("v".to_string(), "2".to_string())
+            ]
+        );
+        assert_eq!(post.auth.unwrap().header_name, "x-api-key");
     }
 }

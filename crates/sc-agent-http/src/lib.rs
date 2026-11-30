@@ -1,8 +1,8 @@
 //! A single blocking HTTP send with caller-supplied preflight and cancellation.
-use sc_agent_types::{Error, Failure, Method, Reply, Request, SendContext, Target, error};
+use sc_agent_types::{Cancel, Error, Failure, Method, Reply, Request, SendContext, Target, error};
 use std::{
     net::IpAddr,
-    sync::mpsc,
+    sync::{Arc, mpsc},
     time::{Duration, Instant},
 };
 
@@ -290,6 +290,29 @@ pub fn send_once(
     dispatch(request, target, ctx, start_worker)
 }
 
+/// The type of `SendEffects::send`'s target, as `sc-agent-types` declares it.
+type SendFn = dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync;
+/// The production sender for `SendEffects::send`: each call runs `send_once`
+/// with the given timeout and `cancel` as its cancellation signal.
+///
+/// A key stays inside the `Target` passed to each call and is used exactly as
+/// `send_once` uses it; the sender holds no key.
+#[must_use]
+pub fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
+    let cancel = cancel.clone();
+    Arc::new(move |request, target, timeout| {
+        let cancelled = || cancel.is_cancelled();
+        send_once(
+            request,
+            target,
+            &SendContext {
+                cancelled: &cancelled,
+                timeout,
+            },
+        )
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -308,9 +331,7 @@ mod tests {
                     value_prefix: "Bearer ".into(),
                 }),
             },
-            Target::from_preflight("https://example.test".into(), || {
-                Ok(key.map(str::to_owned))
-            })?,
+            Target::from_preflight("https://example.test".into(), || Ok(key.map(str::to_owned)))?,
         ))
     }
     fn prepared(path: &str, key: Option<&str>) -> Result<Prepared, Error> {
@@ -436,15 +457,10 @@ mod tests {
             timeout: Duration::from_secs(1),
         };
         let (req, target) = request("/v1/SkTopSecret\n#bad", Some("SkTopSecret"))?;
-        let result = dispatch(
-            &req,
-            &target,
-            &ctx,
-            |_, _| {
-                started.set(true);
-                Err(network("worker started"))
-            },
-        );
+        let result = dispatch(&req, &target, &ctx, |_, _| {
+            started.set(true);
+            Err(network("worker started"))
+        });
         let Err(failure) = result else {
             panic!("accepted an invalid path")
         };
