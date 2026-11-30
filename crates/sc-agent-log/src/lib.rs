@@ -25,10 +25,16 @@ pub fn repository() -> Result<Repository, Error> {
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
     };
-    let root = git(&["rev-parse", "--show-toplevel"])
-        .map(PathBuf::from)
-        .unwrap_or(cwd);
-    let origin = git(&["remote", "get-url", "origin"]);
+    let git_root = git(&["rev-parse", "--show-toplevel"]);
+    let origin = if git_root.is_some() {
+        Some(
+            git(&["remote", "get-url", "origin"])
+                .ok_or_else(|| error("config.repo", "git repository has no readable origin"))?,
+        )
+    } else {
+        None
+    };
+    let root = git_root.map(PathBuf::from).unwrap_or(cwd);
     let host = hostname(std::process::Command::new("hostname").output())?;
     let name = repository_identity(origin.as_deref(), &host, &root)?;
     Ok(Repository {
@@ -70,12 +76,14 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
             };
             (!host.is_empty() && !path.contains('@')).then(|| format!("{host}/{path}"))
         });
-    let name = remote.unwrap_or_else(|| {
-        format!(
+    let name = match (origin, remote) {
+        (_, Some(name)) => name,
+        (Some(_), None) => return Err(error("config.repo", "invalid repository origin")),
+        (None, None) => format!(
             "local/{host}/{}",
             root.file_name().unwrap_or_default().to_string_lossy()
-        )
-    });
+        ),
+    };
     if name
         .split('/')
         .any(|part| part.is_empty() || part == "." || part == "..")
@@ -107,6 +115,30 @@ pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
 mod tests {
     use sc_agent_types::result;
     type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;
+
+    #[test]
+    fn invalid_git_origin_is_an_error_not_a_local_identity() -> Test {
+        for origin in ["not-a-url", "ssh://host:bad/repo", "https:///repo"] {
+            let failure =
+                super::repository_identity(Some(origin), "host", std::path::Path::new("work"))
+                    .err()
+                    .ok_or("invalid origin accepted")?;
+            assert_eq!(result(Err(failure))["error"]["id"], "config.repo");
+        }
+        assert_eq!(
+            super::repository_identity(None, "host", std::path::Path::new("work"))?,
+            "local/host/work"
+        );
+        assert_eq!(
+            super::repository_identity(
+                Some("https://github.com/randlee/sc-agent.git"),
+                "host",
+                std::path::Path::new("work")
+            )?,
+            "github.com/randlee/sc-agent"
+        );
+        Ok(())
+    }
 
     #[test]
     fn default_logger_rejects_an_invalid_name_before_touching_the_root() -> Test {
