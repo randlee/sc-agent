@@ -19,7 +19,7 @@ use std::{
 };
 
 /// Five-second cap on accumulated lock waiting (ADR-SAG-0023).
-const SQLITE_LOCK_WAIT_LIMIT: Duration = Duration::from_secs(5);
+pub const SQLITE_LOCK_WAIT_LIMIT: Duration = Duration::from_secs(5);
 
 /// SQL and scalar JSON parameters to bind in order.
 #[derive(Debug)]
