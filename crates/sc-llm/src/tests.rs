@@ -56,6 +56,8 @@ struct Recorder {
     successes: Mutex<Vec<(Value, String, String, i64)>>,
     extras: Mutex<Vec<Extra>>,
     ends: Mutex<usize>,
+    end_attempts: Mutex<usize>,
+    end_failure: Mutex<Option<&'static str>>,
     cached_response: Mutex<Option<ResponseRow>>,
     cache_keys: Mutex<Vec<(RequestDigest, String)>>,
     cached_entries: Mutex<Vec<RunEntryRow>>,
@@ -119,6 +121,10 @@ impl SessionLog for Recorder {
             }))
     }
     fn record_run_end(&self, _: &RunEndRow, _: &Cancel) -> Result<(), Error> {
+        *lock(&self.end_attempts).map_err(|e| error("test", e))? += 1;
+        if let Some(id) = *lock(&self.end_failure).map_err(|e| error("test", e))? {
+            return Err(error(id, "run end failed"));
+        }
         *lock(&self.ends).map_err(|e| error("test", e))? += 1;
         Ok(())
     }
@@ -957,6 +963,38 @@ fn resume_malformed_sql_rows_keep_the_shared_schema_error() -> Check {
         );
         assert!(lock(&f.bodies)?.is_empty());
         assert!(lock(&f.log.successes)?.is_empty());
+    }
+    Ok(())
+}
+
+#[test]
+fn close_retries_failed_run_end_until_success_then_remains_idempotent() -> Check {
+    for completed_call in [false, true] {
+        let f = fixture(false, None)?;
+        if completed_call {
+            f.run.call(&request()).map_err(s)?;
+        }
+        *lock(&f.log.end_failure)? = Some("log.sqlite_write");
+        for expected_attempts in 1..=2 {
+            let Err(failure) = f.run.close() else {
+                return Err(format!(
+                    "close hid run-end failure on attempt {expected_attempts}"
+                ));
+            };
+            assert_eq!(
+                serde_json::to_value(failure).map_err(s)?,
+                serde_json::to_value(error("log.sqlite_write", "run end failed")).map_err(s)?
+            );
+            assert_eq!(*lock(&f.log.end_attempts)?, expected_attempts);
+            assert_eq!(*lock(&f.log.ends)?, 0);
+        }
+        *lock(&f.log.end_failure)? = None;
+        f.run.close().map_err(s)?;
+        assert_eq!(*lock(&f.log.end_attempts)?, 3);
+        assert_eq!(*lock(&f.log.ends)?, 1);
+        f.run.close().map_err(s)?;
+        assert_eq!(*lock(&f.log.end_attempts)?, 3);
+        assert_eq!(*lock(&f.log.ends)?, 1);
     }
     Ok(())
 }

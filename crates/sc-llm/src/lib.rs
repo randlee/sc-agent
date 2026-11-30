@@ -10,13 +10,13 @@ use sc_agent_schema::{
     SESSION_BY_ID_SQL, SchemaVersionRow, SessionId,
 };
 use sc_agent_types::{
-    Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RunIdentity, RuntimeParts,
-    SessionLogReader, contextual, error, request_digest, session_record, slug,
+    Decoded, Error, Exchange, LOCK_POISONED, Llm, PrepareContext, ReadQuery, RunIdentity,
+    RuntimeParts, SessionLogReader, contextual, error, request_digest, session_record, slug,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::sync::{
-    Arc,
+    Arc, Mutex,
     atomic::{AtomicBool, AtomicI64, Ordering},
 };
 
@@ -27,7 +27,7 @@ pub struct LlmRun {
     run_id: RunId,
     entries: AtomicI64,
     failed: AtomicBool,
-    ended: AtomicBool,
+    ended: Mutex<bool>,
 }
 
 fn valid_identity(identity: &RunIdentity) -> Result<(), Error> {
@@ -58,7 +58,7 @@ impl LlmRun {
             run_id,
             entries: AtomicI64::new(0),
             failed: AtomicBool::new(false),
-            ended: AtomicBool::new(false),
+            ended: Mutex::new(false),
         })
     }
 
@@ -76,11 +76,19 @@ impl LlmRun {
     /// Flushes the logger and writes the run end when every submitted call succeeded.
     pub fn close(&self) -> Result<(), Error> {
         let flushed = self.logger.flush().map_err(|e| error(FLUSH_ID, e));
-        let ended = if self.failed.load(Ordering::SeqCst) || self.ended.swap(true, Ordering::SeqCst)
-        {
+        let ended = if self.failed.load(Ordering::SeqCst) {
             Ok(())
         } else {
-            self.parts.end_run(&self.run_id)
+            self.ended
+                .lock()
+                .map_err(|e| error(LOCK_POISONED, e))
+                .and_then(|mut ended| {
+                    if !*ended {
+                        self.parts.end_run(&self.run_id)?;
+                        *ended = true;
+                    }
+                    Ok(())
+                })
         };
         match (flushed, ended) {
             (Err(original), Err(later)) => Err(contextual(original, later, None)),
