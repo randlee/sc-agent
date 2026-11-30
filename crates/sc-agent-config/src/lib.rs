@@ -2249,7 +2249,9 @@ mod resolve_tests {
             plan.resolve(&no_key).err().as_ref().map(id_of),
             Some("config.missing_project")
         );
-        let with_project = plan_run(input(&dir, &repo, |_| {}))?;
+        let mut with_project = plan_run(input(&dir, &repo, |_| {}))?;
+        // This case has no credentials in any source, including the caller's environment.
+        with_project.options.environment.clear();
         assert_eq!(
             with_project.resolve(&no_key).err().as_ref().map(id_of),
             Some("secrets.key_missing")
