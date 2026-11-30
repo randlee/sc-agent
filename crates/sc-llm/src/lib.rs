@@ -1,12 +1,12 @@
-//! Layer 5 LLM runtime: JSON in, JSON out, non-streaming, one session row per successful call.
+//! Layer 5 LLM runtime: JSON in, JSON out, non-streaming, one run entry per successful call.
 mod constants;
 
 use constants::{
     ASSISTANT, ENCODE_ID, FLUSH_ID, RESUME_UNAVAILABLE_ID, SCHEMA_ID, SESSION_UNKNOWN_ID, USER,
 };
 use sc_agent_schema::{
-    CORE_OWNER, CORE_SCHEMA_VERSION, LlmRequest, RunId, SESSION_BY_ID_SQL, SchemaVersionRow,
-    SessionId,
+    CORE_OWNER, CORE_SCHEMA_VERSION, CacheKey, LlmRequest, RequestDigest, RunEntryRow, RunId,
+    SESSION_BY_ID_SQL, SchemaVersionRow, SessionId,
 };
 use sc_agent_types::{
     Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RunIdentity, RuntimeParts,
@@ -98,6 +98,26 @@ impl LlmRun {
         valid_identity(&parts.identity)?;
         let resolved = parts.resolved()?;
         slug(&resolved.project)?;
+        let request_json = serde_json::to_value(req).map_err(|e| error(ENCODE_ID, e))?;
+        let sha = request_digest(&request_json)?;
+        if parts.cache {
+            let key = CacheKey {
+                request_sha256: &sha,
+                model_requested: &resolved.selected.model,
+            };
+            if let Some(hit) = parts.session.lookup_cached(key, &parts.cancel)? {
+                parts.cancel.check()?;
+                let entry = RunEntryRow {
+                    run_id: self.run_id.clone(),
+                    entry_seq: self.entries.fetch_add(1, Ordering::SeqCst),
+                    request_sha256: sha,
+                    session_id: hit.row.session_id,
+                    cached: true,
+                };
+                parts.session.record_cached_entry(&entry, &parts.cancel)?;
+                return Ok(hit.row.result_json);
+            }
+        }
         let context = PrepareContext {
             model: resolved.selected.model.clone(),
             system: req
@@ -108,21 +128,24 @@ impl LlmRun {
         let request = resolved.shape.prepare(req, &context)?;
         let sent = parts.send(&request)?;
         let decoded = resolved.shape.decode(&sent.reply)?;
-        self.record(req, &decoded)?;
+        self.record(&request_json, &sha, &decoded)?;
         Ok(decoded.value)
     }
 
-    fn record(&self, req: &LlmRequest, decoded: &Decoded<Value>) -> Result<(), Error> {
-        let request_json = serde_json::to_value(req).map_err(|e| error(ENCODE_ID, e))?;
-        let sha = request_digest(&request_json)?;
+    fn record(
+        &self,
+        request: &Value,
+        sha: &RequestDigest,
+        decoded: &Decoded<Value>,
+    ) -> Result<(), Error> {
         let session_id = self.parts.new_session_id();
         let entry_seq = self.entries.fetch_add(1, Ordering::SeqCst);
         self.parts.record_call(&Exchange {
             run_id: &self.run_id,
             entry_seq,
             session_id: &session_id,
-            request: &request_json,
-            sha: &sha,
+            request,
+            sha,
             decoded,
         })
     }

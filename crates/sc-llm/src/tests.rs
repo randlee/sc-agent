@@ -1,5 +1,7 @@
 use super::*;
-use sc_agent_schema::{RunEndRow, RunEntryRow, RunRow, SuccessfulQuery};
+use sc_agent_schema::{
+    CacheKey, RequestDigest, ResponseRow, RunEndRow, RunEntryRow, RunRow, SuccessfulQuery,
+};
 use sc_agent_types::{
     BackoffSettings, Cancel, Decoded, Failure, Holdoffs, Method, ReadRows, Reply, Request,
     Resolved, ResolvedMemo, ResponseRules, RetryPolicy, RunIdentity, Selected, SendEffects,
@@ -54,6 +56,12 @@ struct Recorder {
     successes: Mutex<Vec<(Value, String, String, i64)>>,
     extras: Mutex<Vec<Extra>>,
     ends: Mutex<usize>,
+    cached_response: Mutex<Option<ResponseRow>>,
+    cache_keys: Mutex<Vec<(RequestDigest, String)>>,
+    cached_entries: Mutex<Vec<RunEntryRow>>,
+    lookup_failure: Mutex<Option<&'static str>>,
+    cached_entry_failure: Mutex<Option<&'static str>>,
+    cancel_on_lookup: Mutex<Option<Arc<Cancel>>>,
 }
 impl SessionLog for Recorder {
     fn record_run(&self, run: &RunRow, _: &Cancel) -> Result<(), Error> {
@@ -74,17 +82,41 @@ impl SessionLog for Recorder {
             query.response.session_id.0.clone(),
             query.entry.entry_seq,
         ));
+        *lock(&self.cached_response).map_err(|e| error("test", e))? = Some(ResponseRow {
+            insert_seq: 1,
+            row: query.response.clone(),
+        });
         Ok(())
     }
-    fn record_cached_entry(&self, _: &RunEntryRow, _: &Cancel) -> Result<(), Error> {
+    fn record_cached_entry(&self, entry: &RunEntryRow, _: &Cancel) -> Result<(), Error> {
+        if let Some(id) = *lock(&self.cached_entry_failure).map_err(|e| error("test", e))? {
+            return Err(error(id, "cached entry failed"));
+        }
+        lock(&self.cached_entries)
+            .map_err(|e| error("test", e))?
+            .push(entry.clone());
         Ok(())
     }
-    fn lookup_cached(
-        &self,
-        _: sc_agent_schema::CacheKey<'_>,
-        _: &Cancel,
-    ) -> Result<Option<sc_agent_schema::ResponseRow>, Error> {
-        Ok(None)
+    fn lookup_cached(&self, key: CacheKey<'_>, _: &Cancel) -> Result<Option<ResponseRow>, Error> {
+        lock(&self.cache_keys)
+            .map_err(|e| error("test", e))?
+            .push((key.request_sha256.clone(), key.model_requested.into()));
+        if let Some(id) = *lock(&self.lookup_failure).map_err(|e| error("test", e))? {
+            return Err(error(id, "cache lookup failed"));
+        }
+        if let Some(cancel) = lock(&self.cancel_on_lookup)
+            .map_err(|e| error("test", e))?
+            .as_ref()
+        {
+            cancel.cancel();
+        }
+        Ok(lock(&self.cached_response)
+            .map_err(|e| error("test", e))?
+            .clone()
+            .filter(|hit| {
+                &hit.row.request_sha256 == key.request_sha256
+                    && hit.row.model_requested == key.model_requested
+            }))
     }
     fn record_run_end(&self, _: &RunEndRow, _: &Cancel) -> Result<(), Error> {
         *lock(&self.ends).map_err(|e| error("test", e))? += 1;
@@ -650,5 +682,173 @@ fn valid_identity_accepts_all_slug_characters() -> Check {
     assert_eq!(f.run.call(&request()).map_err(s)?, json!("hello"));
     assert_eq!(lock(&f.bodies)?.len(), 1);
     assert_eq!(lock(&f.log.successes)?.len(), 1);
+    Ok(())
+}
+
+#[test]
+fn cache_hit_returns_the_stored_result_and_records_only_its_entry() -> Check {
+    let mut f = fixture(false, None)?;
+    f.run.parts.cache = true;
+    f.run.call(&request()).map_err(s)?;
+    let stored = json!({"cached": "answer"});
+    {
+        let mut hit = lock(&f.log.cached_response)?;
+        let row = &mut hit.as_mut().ok_or("missing response")?.row;
+        row.result_json = stored.clone();
+        row.agent_role = "original-role".into();
+        row.repo = "original-repo".into();
+        row.tool = "original-tool".into();
+        row.project = "original-project".into();
+        row.provider = "original-provider".into();
+    }
+    let original = lock(&f.log.cached_response)?.clone();
+    assert_eq!(f.run.call(&request()).map_err(s)?, stored);
+    assert_eq!(lock(&f.bodies)?.len(), 1);
+    assert_eq!(lock(&f.log.successes)?.len(), 1);
+    assert_eq!(*lock(&f.log.cached_response)?, original);
+    let sha = request_digest(&serde_json::to_value(request()).map_err(s)?).map_err(s)?;
+    assert_eq!(
+        *lock(&f.log.cache_keys)?,
+        vec![(sha.clone(), "m".into()); 2]
+    );
+    assert_eq!(
+        *lock(&f.log.cached_entries)?,
+        vec![RunEntryRow {
+            run_id: f.run.run_id.clone(),
+            entry_seq: 1,
+            request_sha256: sha,
+            session_id: SessionId("id-1".into()),
+            cached: true,
+        }]
+    );
+    let mut next = request();
+    next.messages = json!([{"role": "user", "content": "different"}]);
+    f.run.call(&next).map_err(s)?;
+    assert_eq!(lock(&f.bodies)?.len(), 2);
+    assert_eq!(lock(&f.log.successes)?[1].3, 2);
+    f.run.close().map_err(s)?;
+    assert_eq!(*lock(&f.log.ends)?, 1);
+    assert!(errors(&f.root)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn cache_disabled_never_looks_up_an_existing_answer() -> Check {
+    let f = fixture(false, None)?;
+    f.run.call(&request()).map_err(s)?;
+    f.run.call(&request()).map_err(s)?;
+    assert!(lock(&f.log.cache_keys)?.is_empty());
+    assert!(lock(&f.log.cached_entries)?.is_empty());
+    assert_eq!(lock(&f.bodies)?.len(), 2);
+    assert_eq!(lock(&f.log.successes)?.len(), 2);
+    Ok(())
+}
+
+#[test]
+fn cache_misses_when_the_cached_model_differs() -> Check {
+    let mut f = fixture(false, None)?;
+    f.run.parts.cache = true;
+    f.run.call(&request()).map_err(s)?;
+    lock(&f.log.cached_response)?
+        .as_mut()
+        .ok_or("missing response")?
+        .row
+        .model_requested = "other-model".into();
+    f.run.call(&request()).map_err(s)?;
+    assert_eq!(lock(&f.bodies)?.len(), 2);
+    assert_eq!(lock(&f.log.successes)?.len(), 2);
+    assert!(lock(&f.log.cached_entries)?.is_empty());
+    assert_eq!(lock(&f.log.cache_keys)?[1].1, "m");
+    Ok(())
+}
+
+#[test]
+fn cache_errors_are_returned_without_sending_or_ending_the_run() -> Check {
+    for lookup in [true, false] {
+        let mut f = fixture(false, None)?;
+        f.run.parts.cache = true;
+        f.run.call(&request()).map_err(s)?;
+        if lookup {
+            *lock(&f.log.lookup_failure)? = Some("log.sqlite_read");
+        } else {
+            *lock(&f.log.cached_entry_failure)? = Some("log.sqlite_write");
+        }
+        let Err(failure) = f.run.call(&request()) else {
+            return Err("expected cache error".into());
+        };
+        let expected = if lookup {
+            error("log.sqlite_read", "cache lookup failed")
+        } else {
+            error("log.sqlite_write", "cached entry failed")
+        };
+        assert_eq!(
+            serde_json::to_value(failure).map_err(s)?,
+            serde_json::to_value(expected).map_err(s)?
+        );
+        assert_eq!(lock(&f.bodies)?.len(), 1);
+        assert_eq!(lock(&f.log.successes)?.len(), 1);
+        assert!(lock(&f.log.cached_entries)?.is_empty());
+        f.run.close().map_err(s)?;
+        assert_eq!(*lock(&f.log.ends)?, 0);
+        assert_eq!(errors(&f.root)?.len(), 1);
+    }
+    Ok(())
+}
+
+#[test]
+fn cancellation_during_cache_lookup_refuses_the_cached_entry() -> Check {
+    let mut f = fixture(false, None)?;
+    f.run.parts.cache = true;
+    f.run.call(&request()).map_err(s)?;
+    *lock(&f.log.cancel_on_lookup)? = Some(f.run.parts.cancel.clone());
+    let Err(Error::Failure { id, .. }) = f.run.call(&request()) else {
+        return Err("expected cancellation".into());
+    };
+    assert_eq!(id, "decision.cancelled");
+    assert_eq!(lock(&f.bodies)?.len(), 1);
+    assert_eq!(lock(&f.log.successes)?.len(), 1);
+    assert!(lock(&f.log.cached_entries)?.is_empty());
+    Ok(())
+}
+
+#[test]
+fn cache_lookup_follows_cancellation_identity_and_resolution_checks() -> Check {
+    for stage in ["cancel", "identity", "resolve", "project"] {
+        let mut f = fixture_resolving(
+            false,
+            None,
+            (stage == "resolve").then_some("secrets.key_missing"),
+        )?;
+        f.run.parts.cache = true;
+        let expected = match stage {
+            "cancel" => {
+                f.run.parts.cancel.cancel();
+                "decision.cancelled"
+            }
+            "identity" => {
+                f.run.parts.identity.repo.clear();
+                "config.identity"
+            }
+            "resolve" => "secrets.key_missing",
+            "project" => {
+                let resolve = f.run.parts.resolve.clone();
+                f.run.parts.resolve = Arc::new(move || {
+                    let mut resolved = resolve()?;
+                    resolved.project = "Phase B".into();
+                    Ok(resolved)
+                });
+                "log.invalid_slug"
+            }
+            _ => return Err(format!("unknown stage {stage}")),
+        };
+        let Err(Error::Failure { id, .. }) = f.run.call(&request()) else {
+            return Err(format!("expected refusal at {stage}"));
+        };
+        assert_eq!(id, expected);
+        assert!(lock(&f.log.cache_keys)?.is_empty());
+        assert!(lock(&f.bodies)?.is_empty());
+        assert!(lock(&f.log.successes)?.is_empty());
+        assert!(lock(&f.log.cached_entries)?.is_empty());
+    }
     Ok(())
 }
