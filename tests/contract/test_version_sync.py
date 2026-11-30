@@ -14,9 +14,10 @@ ROOT = Path(__file__).resolve().parents[2]
 class VersionSync(unittest.TestCase):
     def test_checked_in_cli_versions_match_workspace(self):
         version = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
+        agent_package = tomllib.loads((ROOT / "crates/sc-agent/Cargo.toml").read_text())["package"]
+        self.assertEqual(agent_package["version"], {"workspace": True})
         checks = {
-            "Cargo.toml": [r'sc-agent\s*=.*?version\s*=\s*"([^"]+)"',
-                           r'sc-treesitter\s*=.*?version\s*=\s*"([^"]+)"'],
+            "Cargo.toml": [r'sc-treesitter\s*=.*?version\s*=\s*"([^"]+)"'],
             # The release kit (sync-python-version) rewrites a literal
             # [project].version, so the wheel version stays a literal, not dynamic.
             "crates/sc-agent-py/pyproject.toml": [r'^version\s*=\s*"([^"]+)"'],

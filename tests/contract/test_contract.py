@@ -483,7 +483,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         def completed(index, value):
             raise ValueError("controlled caller failure")
         with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url) as run_3:
+            with self.api.Run(tool="decidr", model="laya", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url) as run_3:
                 got = run_3.send_batch([REQUEST] * 3, on_result=completed)
         error = self.error(got)
         self.assertEqual(error["id"], "sc_agent_py.callback")
@@ -621,6 +621,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         initialized = subprocess.run(["git", "init", "--quiet"], capture_output=True, text=True, timeout=20)
         self.assertEqual(initialized.returncode, 0, initialized.stderr)
         root = Path.cwd()
+        subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/example/project.git"], check=True, timeout=20)
         local = root / ".sc/sc-agent"
         global_dir = root / "global"
         local.mkdir(parents=True)
@@ -859,7 +860,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             entered.set()
             completed_during_holdoff.append(finished.wait(10))
         def send(url, wait):
-            with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, sleep=wait) as run_9:
+            with self.api.Run(tool="decidr", model="laya", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, sleep=wait) as run_9:
                 return run_9.send(json.dumps(REQUEST))
         def diagnostics():
             sessions = session_diagnostics(self.directory.name)
@@ -961,7 +962,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                 release_first.set()
 
         with server([None, None], respond) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", workers=2, project="contract", agent_role="contract", config_dir=self.directory.name, base_url=url, general_log=self.api.logger("decidr")["value"]) as run_11:
+            with self.api.Run(tool="decidr", model="laya", workers=2, project="contract", agent_role="contract", config_dir=self.directory.name, base_url=url, general_log=self.api.logger("decidr")["value"]) as run_11:
                 got = run_11.send_batch([json.dumps({**REQUEST, "state": str(i)}) for i in range(2)], on_result=completed)
         sessions = session_diagnostics(self.directory.name)
         diagnostics = (f"got={got!r}; received={received!r}; callbacks={callbacks!r}; "
@@ -1134,6 +1135,7 @@ class Cli(Isolated):
         global_config.mkdir()
         initialized = subprocess.run(["git", "init", "--quiet", str(root)], env=dict(os.environ), text=True, capture_output=True, timeout=20)
         self.assertEqual(initialized.returncode, 0, initialized.stderr)
+        subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/example/project.git"], check=True, timeout=20)
         (local / "sc-agent.json").write_text('{"project":"local"}')
         (global_config / "decidr.json").write_text('{"workers":3}')
         got = subprocess.run([str(binary), "--config-dir", str(global_config), "doctor"], cwd=root,
@@ -1165,6 +1167,7 @@ class Cli(Isolated):
     def test_doctor_local_worker_precedence_and_source(self):
         root = Path(self.directory.name).resolve()
         subprocess.run(["git", "init", "--quiet", str(root)], check=True, env=dict(os.environ), timeout=20)
+        subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/example/project.git"], check=True, timeout=20)
         (root / ".sc/sc-agent").mkdir(parents=True)
         (root / "global").mkdir()
         (root / "global/decidr.json").write_text('{"workers":4}')
@@ -1234,6 +1237,7 @@ class Cli(Isolated):
     def test_local_load_errors_name_full_path_and_key(self):
         root = Path(self.directory.name).resolve()
         subprocess.run(["git", "init", "--quiet", str(root)], check=True, env=dict(os.environ), timeout=20)
+        subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/example/project.git"], check=True, timeout=20)
         (root / ".sc/sc-agent").mkdir(parents=True)
         file = root / ".sc/sc-agent/decidr.json"
         for text in ("bad-json", '{"workers":0}'):
