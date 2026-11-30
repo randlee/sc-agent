@@ -27,6 +27,14 @@ SESSION_SQL = ("SELECT r.session_id, r.repo, r.project, r.agent_role, r.result_j
                "FROM responses r JOIN messages m ON m.request_sha256 = r.request_sha256 ORDER BY r.insert_seq")
 
 
+def configure_fake_provider(directory, url, wire="systemone", model_id="jev-latest", filename="decidr.json"):
+    path = Path(directory) / filename
+    config = json.loads(path.read_text()) if path.exists() else {}
+    config.setdefault("providers", {})["fake"] = {"base_url": url, "wire": wire, "key": "FAKE_PROVIDER_KEY", "timeout_secs": 30}
+    config.setdefault("models", {})["fake-model"] = {"provider": "fake", "id": model_id}
+    path.write_text(json.dumps(config))
+
+
 def stored_sessions(root):
     """Stored session rows, one dict per `responses` row (one per successful reply), oldest first.
 
@@ -205,8 +213,9 @@ class Wheel(Isolated):
         return value["error"]
 
     def test_run_sends_through_loopback_and_closes(self):
-        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY":"contract-secret"}):
-            with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name, base_url=url) as run:
+        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY":"contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, base_url=url) as run:
                 value = run.send(REQUEST)
                 self.assertTrue(value["ok"], value)
             self.assertEqual(len(received), 1)
@@ -228,8 +237,9 @@ class Wheel(Isolated):
         self.assertIn("log.flush", str(events[0].exc_value))
 
     def test_run_cancel_from_on_result_cancels_the_rest(self):
-        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY":"contract-secret"}):
-            with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name,
+        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY":"contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name,
                               base_url=url, workers=1) as run:
                 def completed(index, value):
                     if index == 0:
@@ -355,8 +365,9 @@ class Wheel(Isolated):
         user.mkdir()
         (user / "decidr.local.json").write_text('{"project":"from-home","workers":2}')
         with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {
-                "SC_AGENT_HOME": str(user), "TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", agent_role="contract", base_url=url, general_log=self.api.logger("decidr")["value"]) as run_2:
+                "SC_AGENT_HOME": str(user), "FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(user, url)
+            with self.api.Run(tool="decidr", model="fake-model", agent_role="contract", base_url=url, general_log=self.api.logger("decidr")["value"]) as run_2:
                 got = run_2.send(REQUEST)
         self.assertTrue(got["ok"], got)
         self.assertEqual(len(received), 1)
@@ -526,8 +537,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             return 200, {}, ANSWER
         results = []
         expired_backstops = []
-        with server([None], respond) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name,
+        with server([None], respond) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name,
                               general_log=self.api.logger("decidr")["value"], base_url=url, timeout_secs=60.0) as run:
                 def send():
                     results.append(run.send(json.dumps(REQUEST)))
@@ -590,21 +602,22 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             return "keyring-key"
         logger = self.api.logger("decidr")["value"]
         dotenv = Path.cwd() / ".env"
-        dotenv.write_text("TYPESAFE_API_KEY=dotenv-key\n")
+        dotenv.write_text("FAKE_PROVIDER_KEY=dotenv-key\n")
         for source, expected in (("env", "env-key"), ("dotenv", "dotenv-key"), ("keyring", "keyring-key")):
             if source == "env":
-                os.environ["TYPESAFE_API_KEY"] = expected
+                os.environ["FAKE_PROVIDER_KEY"] = expected
             else:
-                os.environ.pop("TYPESAFE_API_KEY", None)
+                os.environ.pop("FAKE_PROVIDER_KEY", None)
             if source == "keyring":
                 dotenv.unlink()
             with server([(200, {}, ANSWER)]) as (url, received):
-                with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, keyring_lookup=keyring, cache=False) as run_16:
+                configure_fake_provider(self.directory.name, url)
+                with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, keyring_lookup=keyring, cache=False) as run_16:
                     value = run_16.send(json.dumps(REQUEST))
             self.assertTrue(value["ok"], value)
             self.assertEqual(received[0][1]["authorization"], "Bearer " + expected)
             self.assertNotIn(expected, json.dumps(value))
-        self.assertEqual(keyring_calls, ["TYPESAFE_API_KEY"])
+        self.assertEqual(keyring_calls, ["FAKE_PROVIDER_KEY"])
         for log in Path.cwd().rglob("*.jsonl"):
             for secret in ("env-key", "dotenv-key", "keyring-key"):
                 self.assertNotIn(secret, log.read_text())
@@ -630,15 +643,16 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                   (global_dir / "decidr.json", "global-cli"), (global_dir / "sc-agent.json", "global-shared")]
         for path, project in places:
             path.write_text(json.dumps({"project": project}))
-        os.environ["TYPESAFE_API_KEY"] = "contract-secret"
+        os.environ["FAKE_PROVIDER_KEY"] = "contract-secret"
         logger = self.api.logger("decidr")["value"]
         observed = []
         with server([(200, {}, ANSWER)] * 6) as (url, received):
+            configure_fake_provider(global_dir, url, filename="sc-agent.json")
             for i, project in enumerate(("flag", "environment", "local-cli", "local-shared", "global-cli", "global-shared")):
                 if i < 2: os.environ["SC_PROJECT"] = "environment"
                 else: os.environ.pop("SC_PROJECT", None)
                 if i >= 3: places[i - 3][0].unlink()
-                with self.api.Run(tool="decidr", project="flag" if i == 0 else None, agent_role="contract", config_dir=str(global_dir), general_log=logger, base_url=url, cache=False) as run_17:
+                with self.api.Run(tool="decidr", model="fake-model", project="flag" if i == 0 else None, agent_role="contract", config_dir=str(global_dir), general_log=logger, base_url=url, cache=False) as run_17:
                     result = run_17.send(json.dumps(REQUEST))
                 self.assertTrue(result["ok"], result)
                 observed.append(project)
@@ -693,8 +707,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                  ({"type": "score", "criteria": ["low", "high"]}, {"type": "score", "score": 0.73123456789, "confidence": 0.8123456789, "legend": {"0": "low", "1": "high"}, "probabilities": {"0": 0.3, "1": 0.7}}),
                  ({"type": "box"}, {"type": "box", "box": {"top": 0.123456789, "bottom": 0.9, "left": 0.2, "right": 0.8}, "confidence": None}))
         for question, answer in cases:
-            with self.subTest(question=question), server([(200, {}, {"answers": {"q": answer}})]) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-                with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url) as run_21:
+            with self.subTest(question=question), server([(200, {}, {"answers": {"q": answer}})]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+                configure_fake_provider(self.directory.name, url)
+                with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url) as run_21:
                     got = run_21.send(json.dumps({"state": "evidence", "questions": {"q": question}}))
                 self.assertTrue(got["ok"], got)
                 self.assertEqual(got["value"]["answers"]["q"], answer)
@@ -769,9 +784,12 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                  ("nous", "custom-id", {"choices": [{"message": {"content": json.dumps(ANSWER)}}]}, "/v1/chat/completions"))
         for provider, model, answer, path in cases:
             with self.subTest(provider=provider), tempfile.TemporaryDirectory() as directory, server([(200, {}, answer)]) as (url, received):
-                with patch.dict(os.environ, {"DECIDR_LOG_ROOT": directory, provider.upper() + "_API_KEY": "contract-secret"}):
+                variable = "FAKE_PROVIDER_KEY"
+                with patch.dict(os.environ, {"DECIDR_LOG_ROOT": directory, variable: "contract-secret"}):
                     expected_id = {"typesafe": "jev-latest", "anthropic": "claude-haiku-5-5", "openai": "gpt-6-luna", "openrouter": "anthropic/claude-haiku-5.5", "together": "openai/gpt-6-luna", "nous": "custom-id"}[provider]
-                    (Path(directory) / "decidr.json").write_text(json.dumps({"models": {model: {"provider": provider, "id": expected_id}}}))
+                    wire = "systemone" if provider == "typesafe" else "messages" if provider == "anthropic" else "chat/completions"
+                    configure_fake_provider(directory, url, wire=wire, model_id=expected_id)
+                    model = "fake-model"
                     with self.api.Run(tool="decidr", model=model, project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"], base_url=url) as run:
                         result = run.send(json.dumps(REQUEST))
                 self.assertTrue(result["ok"], result)
@@ -791,8 +809,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
     def test_busy_retry_and_auth_quota_redaction(self):
         for status, body, expected in ((429, {"error": {"type": "insufficient_quota"}}, "http.quota_exhausted"),
                                        (401, {"error": "bad contract-secret"}, "http.auth")):
-            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory, server([(status, {}, body)]) as (url, received), patch.dict(os.environ, {"DECIDR_LOG_ROOT": directory, "TYPESAFE_API_KEY": "contract-secret"}):
-                with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"], base_url=url) as run_22:
+            with self.subTest(status=status), tempfile.TemporaryDirectory() as directory, server([(status, {}, body)]) as (url, received), patch.dict(os.environ, {"DECIDR_LOG_ROOT": directory, "FAKE_PROVIDER_KEY": "contract-secret"}):
+                configure_fake_provider(directory, url)
+                with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"], base_url=url) as run_22:
                     result = run_22.send(json.dumps(REQUEST))
                 error = self.error(result)
                 self.assertEqual(error["id"], expected)
@@ -800,8 +819,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                 self.assertEqual(len(received), 1)
                 self.assertNotIn("contract-secret", json.dumps(result))
         waits = []
-        with tempfile.TemporaryDirectory() as directory, server([(429, {"Retry-After": "0.125"}, {"error": "busy"}), (200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"DECIDR_LOG_ROOT": directory, "TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"], base_url=url, sleep=waits.append) as run_8:
+        with tempfile.TemporaryDirectory() as directory, server([(429, {"Retry-After": "0.125"}, {"error": "busy"}), (200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"DECIDR_LOG_ROOT": directory, "FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(directory, url)
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"], base_url=url, sleep=waits.append) as run_8:
                 got = run_8.send(json.dumps(REQUEST))
             self.assertTrue(got["ok"], got)
             self.assertEqual(waits, [0.125])
@@ -814,8 +834,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             raise ValueError("controlled sleep callback refusal")
         replies = [(429, {"Retry-After": "0"}, {"error": "provider busy lower body"}),
                    (200, {}, ANSWER)]
-        with server(replies) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", workers=1, project="contract", agent_role="contract",
+        with server(replies) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract",
                               config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"],
                               base_url=url, sleep=rejected) as run:
                 result = run.send_batch([REQUEST, REQUEST])
@@ -837,8 +858,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         def rejected(_):
             raise ValueError("controlled sleep callback refusal")
         with server([(429, {"Retry-After": "0"}, {"error": "provider busy lower body"})]) as (url, received), \
-                patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", project="contract", agent_role="contract",
+                patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract",
                               config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"],
                               base_url=url, sleep=rejected) as run:
                 result = run.send(REQUEST)
@@ -924,8 +946,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                     return
                 if any(row["request"]["state"] == "finished" for row in rows):
                     persisted.set()
-        with patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}), server([None] * 3, respond) as (url, received):
-            with self.api.Run(tool="decidr", workers=2, project="contract", agent_role="contract", config_dir=self.directory.name, base_url=url, sleep=sleep, general_log=self.api.logger("decidr")["value"]) as run_10:
+        with patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}), server([None] * 3, respond) as (url, received):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", workers=2, project="contract", agent_role="contract", config_dir=self.directory.name, base_url=url, sleep=sleep, general_log=self.api.logger("decidr")["value"]) as run_10:
                 got = run_10.send_batch([json.dumps({**REQUEST, "state": state}) for state in ("finished", "busy")], on_result=completed)
         sessions = session_diagnostics(self.directory.name)
         diagnostics = (f"got={got!r}; received={received!r}; observed={observed!r}; "
@@ -990,8 +1013,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
     def test_cancel_stops_new_requests_and_keeps_finished(self):
         def completed(index, value):
             run.cancel()
-        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name,
+        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name,
                               general_log=self.api.logger("decidr")["value"], base_url=url) as run:
                 got = run.send_batch([json.dumps(REQUEST)] * 3, on_result=completed)
         self.assertTrue(got["ok"], got)
@@ -1010,8 +1034,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         def completed(index, result):
             if index == 0:
                 raise KeyboardInterrupt
-        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url) as run_12:
+        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url) as run_12:
                 got = run_12.send_batch([REQUEST] * 3, on_result=completed)
         self.assertTrue(got["ok"], got)
         self.assertEqual(len(received), 1)
@@ -1040,8 +1065,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                 release.set()
                 return 500, {}, {"error": "send_batch did not return while reply was withheld"}
             return 200, {}, ANSWER
-        with server([None], respond) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name,
+        with server([None], respond) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name,
                               general_log=self.api.logger("decidr")["value"], base_url=url) as run_13:
                 try:
                     got = run_13.send_batch([REQUEST] * 3)
@@ -1058,10 +1084,11 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
     def test_repository_identity_uses_origin_and_real_host(self):
         logger = self.api.logger("decidr")["value"]
         def send(url):
-            with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, cache=False) as run_14:
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, cache=False) as run_14:
                 got = run_14.send(REQUEST)
             self.assertTrue(got["ok"], got)
-        with patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret", "HOSTNAME": "not-the-host"}), server([(200, {}, ANSWER)] * 5) as (url, _):
+        with patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret", "HOSTNAME": "not-the-host"}), server([(200, {}, ANSWER)] * 5) as (url, _):
+            configure_fake_provider(self.directory.name, url)
             send(url)
             subprocess.run(["git", "init", "--quiet"], check=True, timeout=20)
             subprocess.run(["git", "remote", "add", "origin", "https://github.com/example/project.git"], check=True, timeout=20)
@@ -1075,8 +1102,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
 
     def test_network_errors_are_returned_and_attempts_bounded(self):
         waits = []
-        with server([(None, {}, None)] * 5) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url, sleep=waits.append) as run_15:
+        with server([(None, {}, None)] * 5) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url, sleep=waits.append) as run_15:
                 got = run_15.send(json.dumps(REQUEST))
         error = self.error(got)
         self.assertEqual(error["id"], "http.network")
@@ -1216,14 +1244,14 @@ class Cli(Isolated):
                                     ("laya.port", "9000", "DECIDR_LAYA__PORT")]:
             self.assertEqual((rows[path]["value"], rows[path]["source"]), (value, source))
 
-    def test_other_cli_and_decidr_project_are_ignored(self):
+    def test_other_cli_settings_are_ignored_and_decidr_project_is_read(self):
         root = Path(self.directory.name).resolve()
         (root / "global").mkdir()
         (root / "global/sitr.json").write_text("invalid JSON must not be read")
         got = self.doctor(root, {"SITR_WORKERS": "0", "DECIDR_PROJECT": "wrong"})
         self.assertEqual(got.returncode, 0, got.stdout)
         rows = {row["path"]: row for row in json.loads(got.stdout)["value"]["settings"]}
-        self.assertEqual((rows["project"]["value"], rows["project"]["source"]), ("unset", "default"))
+        self.assertEqual((rows["project"]["value"], rows["project"]["source"]), ("wrong", "DECIDR_PROJECT"))
         self.assertEqual((rows["workers"]["value"], rows["workers"]["source"]), ("8", "default"))
 
     def test_outside_git_ignores_planted_local_file(self):
