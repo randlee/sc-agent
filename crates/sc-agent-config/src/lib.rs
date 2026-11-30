@@ -754,6 +754,16 @@ pub fn log_root(name: &str) -> Result<PathBuf, Error> {
         .map(PathBuf::from)
         .map_or_else(home_root, Ok)
 }
+fn log_root_from(name: &str, environment: &[(OsString, OsString)]) -> Result<PathBuf, Error> {
+    let variable = format!("{}LOG_ROOT", prefix(name));
+    environment
+        .iter()
+        .find(|(name, _)| name == variable.as_str())
+        .map(|(_, value)| value)
+        .filter(|value| !value.is_empty())
+        .map(PathBuf::from)
+        .map_or_else(home_root, Ok)
+}
 fn keyring_wait(
     reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
     timeout: Duration,
@@ -2158,12 +2168,13 @@ pub struct RunArgs {
     pub base_url: Option<String>,
 }
 
-/// Everything `plan_run` needs besides the files and the process environment.
+/// Everything `plan_run` needs besides the files.
 pub struct PlanInput<'a> {
     pub args: RunArgs,
     pub repository: &'a Repository,
     pub tool_version: String,
     pub mode: String,
+    pub environment: Vec<(OsString, OsString)>,
     /// `Some` replaces the `cache` setting in the plan (the wheel's stamp); `None` keeps it.
     pub cache: Option<bool>,
 }
@@ -2201,14 +2212,17 @@ pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
         repository,
         tool_version,
         mode,
+        environment,
         cache: stamped_cache,
     } = input;
-    let loaded = load(
+    let loaded = load_with(
         &args.tool,
         args.config_dir.as_deref(),
         args.project.as_deref(),
         repository,
+        environment,
     )?;
+    let log_root = log_root_from(&args.tool, &loaded.environment)?;
     let mut settings = loaded.configuration.config;
     if let Some(count) = args.workers
         && let Some(value) = settings.values.get_mut("workers")
@@ -2235,7 +2249,7 @@ pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
         timeout,
         base_url: args.base_url,
         root: repository.root.clone(),
-        log_root: log_root(&args.tool)?,
+        log_root,
         repo: repository.identity.clone(),
         cache,
     };
@@ -2400,6 +2414,7 @@ mod resolve_tests {
             repository,
             tool_version: "9.9".into(),
             mode: "send".into(),
+            environment: Vec::new(),
             cache: None,
         }
     }
@@ -2409,6 +2424,44 @@ mod resolve_tests {
     }
     fn plan_id(plan: Result<RunPlan, Error>) -> Option<&'static str> {
         plan.err().as_ref().map(id_of)
+    }
+
+    #[test]
+    fn plan_uses_injected_environment_not_process_credentials() -> Test {
+        const CHILD: &str = "SC_PLAN_ENV_TEST_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let output = std::process::Command::new(std::env::current_exe()?)
+                .args([
+                    "--exact",
+                    "resolve_tests::plan_uses_injected_environment_not_process_credentials",
+                ])
+                .env(CHILD, "1")
+                .env("TYPESAFE_API_KEY", "ambient-secret")
+                .env("SC_RESOLVE_TEST_LOG_ROOT", "ambient-log-root")
+                .output()?;
+            assert!(
+                output.status.success(),
+                "{}{}",
+                String::from_utf8_lossy(&output.stdout),
+                String::from_utf8_lossy(&output.stderr)
+            );
+            return Ok(());
+        }
+        let dir = Dir::new(&json!({}))?;
+        let repo = repository(&dir);
+        let mut given = input(&dir, &repo, |_| {});
+        given.environment = vec![(
+            "SC_RESOLVE_TEST_LOG_ROOT".into(),
+            dir.0.as_os_str().to_owned(),
+        )];
+        let plan = plan_run(given)?;
+        assert_eq!(plan.options.log_root, dir.0);
+        let missing = |_: &str| -> Result<String, KeyringError> { Ok(String::new()) };
+        assert_eq!(
+            plan.resolve(&missing).err().as_ref().map(id_of),
+            Some("secrets.key_missing")
+        );
+        Ok(())
     }
 
     #[test]
