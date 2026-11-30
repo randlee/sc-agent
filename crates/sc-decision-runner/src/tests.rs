@@ -413,6 +413,58 @@ fn cache_key_and_message_key_are_the_request_digest() -> Test {
 }
 
 #[test]
+fn entries_follow_submissions_across_refusals_failures_cache_and_batches() -> Test {
+    let mut f = fixture(2, true, None)?;
+    f.run.parts.identity.agent_role = "invalid role".into();
+    assert!(f.run.send(&request(0)).is_err());
+    assert_eq!(f.calls.load(Ordering::SeqCst), 0);
+    f.run.parts.identity.agent_role = "tester".into();
+    assert!(f.run.send(&failing(1)).is_err());
+    *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
+        request_digest(&request(2))?.0,
+        "m".into(),
+        "01SEEDEDSESSION".into(),
+        answer(),
+    ));
+    f.run.send(&request(2))?;
+    f.run.send(&request(3))?;
+    let report = f
+        .run
+        .send_batch(&[request(4), failing(5), request(6)], &|_, _| {})?;
+    let flags = report
+        .as_array()
+        .ok_or("batch is not an array")?
+        .iter()
+        .map(|line| line["result"]["ok"].clone())
+        .collect::<Vec<_>>();
+    assert_eq!(flags, vec![json!(true), json!(false), json!(true)]);
+    f.run.send(&request(7))?;
+
+    let events = f.log.events();
+    let cached = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Cached { session, seq } => Some((session.as_str(), *seq)),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    assert_eq!(cached, vec![("01SEEDEDSESSION", 2)]);
+    let mut fresh = events
+        .iter()
+        .filter_map(|event| match event {
+            Event::Success(row) => Some((row.seq, row.n.clone())),
+            _ => None,
+        })
+        .collect::<Vec<_>>();
+    fresh.sort_by_key(|(seq, _)| *seq);
+    assert_eq!(
+        fresh,
+        vec![(3, json!(3)), (4, json!(4)), (6, json!(6)), (7, json!(7))]
+    );
+    Ok(())
+}
+
+#[test]
 fn mode_and_system_flow_through() -> Test {
     let f = fixture(1, false, None)?;
     f.run.send(&request(0))?;
