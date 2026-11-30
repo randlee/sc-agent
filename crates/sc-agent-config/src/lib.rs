@@ -1264,7 +1264,22 @@ fn doctor_fields(
     loaded: &Loaded,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<serde_json::Map<String, Value>, Error> {
-    let providers = provider_rows(&loaded.configuration)?;
+    let mut providers = provider_rows(&loaded.configuration)?;
+    let model = loaded.configuration.config.get::<String>("model")?;
+    let configured = loaded.configuration.config.get::<Models>("models")?;
+    match candidates(&model, &configured, &providers, &seed_models()) {
+        Ok(ordered) => providers.sort_by_key(|provider| {
+            ordered
+                .iter()
+                .position(|(candidate, _)| candidate.name == provider.name)
+                .unwrap_or(usize::MAX)
+        }),
+        Err(Error::Failure {
+            id: "types.unknown_short_name",
+            ..
+        }) => {}
+        Err(failure) => return Err(failure),
+    }
     let keys = detected_keys(
         &providers,
         &loaded.environment,
@@ -1744,6 +1759,34 @@ mod selection_tests {
             json!([{"provider": "typesafe", "variable": "TYPESAFE_API_KEY", "source": "Environment"}])
         );
         assert!(!report.to_string().contains("doctor-secret"));
+        Ok(())
+    }
+
+    #[test]
+    fn doctor_lists_keys_in_default_model_candidate_order_then_remaining() -> Test {
+        let root = TempRoot::new()?;
+        fs::write(
+            root.0.join("sc-agent.json"),
+            json!({"model": "custom", "models": {"custom": {"provider": "openrouter", "id": "vendor/custom"}}}).to_string(),
+        )?;
+        let repository = Repository {
+            root: root.0.clone(),
+            identity: "repo".into(),
+        };
+        let environment = env(&[
+            ("ANTHROPIC_API_KEY", "a"),
+            ("OPENROUTER_API_KEY", "o"),
+            ("TYPESAFE_API_KEY", "t"),
+        ]);
+        let loaded = load_with("sc-test", Some(&root.0), None, &repository, environment)?;
+        let report = doctor_report("sc-test", &loaded, &nothing)?;
+        let names = report["keys"]
+            .as_array()
+            .ok_or("missing keys")?
+            .iter()
+            .filter_map(|key| key["provider"].as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(names, ["openrouter", "typesafe", "anthropic"]);
         Ok(())
     }
 
