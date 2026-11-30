@@ -80,11 +80,67 @@ fn valid_path(path: &str) -> Result<(), Failure> {
         Err(network("invalid origin-relative request path"))
     }
 }
+fn json_escaped(value: &str) -> Option<String> {
+    let serialized = serde_json::to_string(value).ok()?;
+    Some(serialized.strip_prefix('"')?.strip_suffix('"')?.to_owned())
+}
+fn hex_digit(nibble: u8, lowercase: bool) -> char {
+    let digit = if nibble < 10 {
+        b'0' + nibble
+    } else {
+        (if lowercase { b'a' } else { b'A' }) + (nibble - 10)
+    };
+    char::from(digit)
+}
+fn url_encoded(value: &str, form: bool, lowercase: bool) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            encoded.push(char::from(byte));
+        } else if form && byte == b' ' {
+            encoded.push('+');
+        } else {
+            encoded.push('%');
+            encoded.push(hex_digit(byte >> 4, lowercase));
+            encoded.push(hex_digit(byte & 0x0f, lowercase));
+        }
+    }
+    encoded
+}
 fn redact(text: &mut String, key: Option<&str>) {
-    if let Some(key) = key.filter(|key| !key.is_empty())
-        && text.contains(key)
-    {
-        *text = text.replace(key, "[redacted]");
+    let Some(key) = key.filter(|key| !key.is_empty()) else {
+        return;
+    };
+    let mut variants = vec![key.to_owned()];
+    let mut escaped = key.to_owned();
+    // Response text may be JSON and then escaped again while the provider error is formatted.
+    for _ in 0..2 {
+        let Some(next) = json_escaped(&escaped) else {
+            break;
+        };
+        if next == escaped {
+            break;
+        }
+        variants.push(next.clone());
+        escaped = next;
+    }
+    for value in variants.clone() {
+        for form in [false, true] {
+            for lowercase in [false, true] {
+                let encoded = url_encoded(&value, form, lowercase);
+                if encoded != value {
+                    variants.push(encoded);
+                }
+            }
+        }
+    }
+    variants.sort();
+    variants.dedup();
+    variants.sort_by_key(|value| std::cmp::Reverse(value.len()));
+    for variant in variants {
+        if text.contains(&variant) {
+            *text = text.replace(&variant, "[redacted]");
+        }
     }
 }
 fn redact_failure(mut failure: Failure, key: Option<&str>) -> Failure {
@@ -653,6 +709,64 @@ mod tests {
                 "before [redacted] after"
             )
         );
+        Ok(())
+    }
+    #[test]
+    fn json_escaped_key_in_reply_is_redacted() -> Result<(), Error> {
+        let key = r#"secret"quoted\path"#;
+        let serialized = serde_json::to_string(key).map_err(|source| error("test.json", source))?;
+        let escaped = &serialized[1..serialized.len() - 1];
+        let reply = perform_with(prepared("/v1", Some(key))?, |_| {
+            Ok(Reply {
+                status: 401,
+                headers: vec![],
+                body: format!(r#"{{"error":"{escaped}"}}"#),
+            })
+        })
+        .map_err(|failure| match failure {
+            Failure::Timeout(error) | Failure::Other(error) => error,
+        })?;
+        assert_eq!(reply.body, r#"{"error":"[redacted]"}"#);
+        assert!(!reply.body.contains(escaped));
+        Ok(())
+    }
+    #[test]
+    fn url_encoded_key_in_reply_is_redacted() -> Result<(), Error> {
+        let key = "secret/path with space";
+        let reply = perform_with(prepared("/v1", Some(key))?, |_| {
+            Ok(Reply {
+                status: 401,
+                headers: vec![],
+                body: r#"{"error":"secret%2Fpath%20with%20space"}"#.into(),
+            })
+        })
+        .map_err(|failure| match failure {
+            Failure::Timeout(error) | Failure::Other(error) => error,
+        })?;
+        assert_eq!(reply.body, r#"{"error":"[redacted]"}"#);
+        assert!(!reply.body.contains("secret%2Fpath%20with%20space"));
+        Ok(())
+    }
+    #[test]
+    fn escaped_error_body_key_is_redacted() -> Result<(), Error> {
+        let key = r#"secret"quoted\path"#;
+        let serialized = serde_json::to_string(key).map_err(|source| error("test.json", source))?;
+        let escaped = &serialized[1..serialized.len() - 1];
+        let body = format!(r#"{{"error":"{escaped}"}}"#);
+        let failure = perform_with(prepared("/v1", Some(key))?, |_| {
+            Err(Failure::Other(error(
+                "http.network",
+                format!("provider error body: {body:?}"),
+            )))
+        });
+        let Err(failure) = failure else {
+            panic!("expected provider failure")
+        };
+        assert_eq!(failure_fields(&failure).0, "http.network");
+        let message = failure_fields(&failure).3;
+        assert!(message.contains("[redacted]"), "{message}");
+        assert!(!message.contains(key), "{message}");
+        assert!(!message.contains(escaped), "{message}");
         Ok(())
     }
     #[test]
