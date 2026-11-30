@@ -1,8 +1,8 @@
-# Layer 1. Allowed edges are the phase-m layer arrows (sprint m-0).
+# Layer 3, core services.
 boundary_id = "BOUNDARY-PHASE-M-sc-agent-config"
 owner_package = "sc-agent-config"
 owner_crate_path = "sc_agent_config"
-name = "sc-agent-config layer 1"
+name = "sc-agent-config layer 3, core services"
 
 [public]
 facade = "sc_agent_config"
@@ -18,7 +18,7 @@ roots = []
 
 [dependencies]
 allowed_dependencies = ["sc-agent-types"]
-allowed_dependents = ["sc-agent", "decidr", "sc-agent-py"]
+allowed_dependents = ["sc-agent", "decidr", "sc-agent-py", "sitr"]
 allowed_dev_dependencies = []
 allowed_dev_dependents = []
 forbidden_edges = []

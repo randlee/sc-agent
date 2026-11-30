@@ -1,8 +1,8 @@
-# Layer 2. Allowed edges are the phase-m layer arrows (sprint m-0).
+# Layer 4, one crate per API shape.
 boundary_id = "BOUNDARY-PHASE-M-sc-anthropic"
 owner_package = "sc-anthropic"
 owner_crate_path = "sc_anthropic"
-name = "sc-anthropic layer 2"
+name = "sc-anthropic layer 4, one crate per API shape"
 
 [public]
 facade = "sc_anthropic"
@@ -18,7 +18,7 @@ roots = []
 
 [dependencies]
 allowed_dependencies = ["sc-agent-types", "sc-agent-schema"]
-allowed_dependents = []
+allowed_dependents = ["decidr", "sc-agent-py"]
 allowed_dev_dependencies = []
 allowed_dev_dependents = []
 forbidden_edges = []
