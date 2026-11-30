@@ -24,7 +24,6 @@ sc-openai = 120
 sitr = 120
 sc-decision-systemone = 84
 sc-treesitter = 84
-sc-agent = 1171
 
 # Only the boundary analyzer is on (phase-m sprint m-0). Portability, runtime,
 # line-count and function-length checks stay off.
@@ -33,7 +32,7 @@ enabled = true
 reason = "Phase-m layering: each new crate depends only on the layers its boundaries/ record allows."
 # The existing crates have no boundaries/ record and m-0 does not edit them. exclude_paths leaves them out of
 # manifest and source findings, including the rusqlite rule below; package-edge rules still see them.
-exclude_paths = ["crates/sc-agent/**", "crates/decidr/**", "crates/sc-agent-py/**", "crates/sc-treesitter/**", "crates/sitr/**"]
+exclude_paths = ["crates/decidr/**", "crates/sc-agent-py/**", "crates/sc-treesitter/**", "crates/sitr/**"]
 
 [[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
 dependency = "rusqlite"
