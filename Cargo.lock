@@ -68,6 +68,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "backon"
+version = "1.6.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "cffb0e931875b666fc4fcb20fee52e9bbd1ef836fd9e9e04ec21555f9f85f7ef"
+dependencies = [
+ "fastrand",
+]
+
+[[package]]
 name = "base64"
 version = "0.23.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -339,11 +348,17 @@ version = "0.4.1"
 dependencies = [
  "clap",
  "ctrlc",
- "sc-agent",
  "sc-agent-config",
+ "sc-agent-http",
  "sc-agent-log",
+ "sc-agent-schema",
+ "sc-agent-sqlite",
  "sc-agent-types",
+ "sc-anthropic",
+ "sc-decision-runner",
+ "sc-decision-systemone",
  "sc-docli",
+ "sc-openai",
  "serde_json",
 ]
 
@@ -432,6 +447,12 @@ name = "fallible-streaming-iterator"
 version = "0.1.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7360491ce676a36bf9bb3c56c1aa791658183a54d2744120f27285738d90465a"
+
+[[package]]
+name = "fastrand"
+version = "2.5.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
 name = "find-msvc-tools"
@@ -1209,7 +1230,9 @@ name = "sc-agent-config"
 version = "0.4.1"
 dependencies = [
  "dotenvy",
+ "keyring",
  "sc-agent-types",
+ "sc-config",
  "sc-observability",
  "serde",
  "serde_json",
@@ -1238,11 +1261,17 @@ name = "sc-agent-py"
 version = "0.4.1"
 dependencies = [
  "pyo3",
- "sc-agent",
  "sc-agent-config",
+ "sc-agent-http",
  "sc-agent-log",
+ "sc-agent-schema",
+ "sc-agent-sqlite",
  "sc-agent-types",
+ "sc-anthropic",
+ "sc-decision-runner",
+ "sc-decision-systemone",
  "sc-observability",
+ "sc-openai",
  "sc-treesitter",
  "serde_json",
 ]
@@ -1260,6 +1289,7 @@ name = "sc-agent-sqlite"
 version = "0.4.1"
 dependencies = [
  "rusqlite",
+ "sc-agent-schema",
  "sc-agent-types",
  "serde_json",
 ]
@@ -1268,6 +1298,7 @@ dependencies = [
 name = "sc-agent-types"
 version = "0.4.1"
 dependencies = [
+ "backon",
  "sc-agent-schema",
  "sc-sha",
  "serde",
@@ -1281,6 +1312,7 @@ version = "0.4.1"
 dependencies = [
  "sc-agent-schema",
  "sc-agent-types",
+ "serde_json",
 ]
 
 [[package]]
@@ -1297,7 +1329,12 @@ dependencies = [
 name = "sc-decision-runner"
 version = "0.4.1"
 dependencies = [
+ "sc-agent-log",
+ "sc-agent-schema",
  "sc-agent-types",
+ "sc-observability",
+ "serde_json",
+ "ulid",
 ]
 
 [[package]]
@@ -1306,6 +1343,7 @@ version = "0.4.1"
 dependencies = [
  "sc-agent-schema",
  "sc-agent-types",
+ "serde_json",
 ]
 
 [[package]]
@@ -1348,7 +1386,11 @@ dependencies = [
 name = "sc-llm"
 version = "0.4.1"
 dependencies = [
+ "sc-agent-schema",
  "sc-agent-types",
+ "sc-observability",
+ "serde_json",
+ "ulid",
 ]
 
 [[package]]
@@ -1383,6 +1425,7 @@ version = "0.4.1"
 dependencies = [
  "sc-agent-schema",
  "sc-agent-types",
+ "serde_json",
 ]
 
 [[package]]
@@ -1533,7 +1576,7 @@ name = "sitr"
 version = "0.4.1"
 dependencies = [
  "clap",
- "sc-agent",
+ "sc-agent-config",
  "sc-agent-log",
  "sc-agent-types",
  "sc-docli",

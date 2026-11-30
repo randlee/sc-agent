@@ -12,7 +12,13 @@ readme.workspace = true
 sc-agent-types.workspace = true
 sc-agent-config.workspace = true
 sc-agent-log.workspace = true
-sc-agent.workspace = true
+sc-agent-schema.workspace = true
+sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.4.1" }
+sc-agent-http = { path = "../sc-agent-http", version = "0.4.1" }
+sc-decision-runner = { path = "../sc-decision-runner", version = "0.4.1" }
+sc-decision-systemone = { path = "../sc-decision-systemone", version = "0.4.1" }
+sc-openai = { path = "../sc-openai", version = "0.4.1" }
+sc-anthropic = { path = "../sc-anthropic", version = "0.4.1" }
 serde_json.workspace = true
 clap = { version = "4", features = ["derive"] }
 ctrlc = { version = "3", features = ["termination"] }

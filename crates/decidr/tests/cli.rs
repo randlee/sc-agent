@@ -153,23 +153,35 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
             assert_eq!(model, None);
             assert_eq!(timeout_secs, None);
             assert_eq!(agent_role, "test");
-            let resolved =
-                sc_agent::config("decidr", None, Some(&config_dir), &[], Some("phase-b"), &[])?;
+            let resolved = sc_agent_config::config(
+                "decidr",
+                None,
+                Some(&config_dir),
+                &[],
+                Some("phase-b"),
+                &[],
+            )?;
             assert_eq!(resolved.config.get::<String>("model")?, "jev");
             assert_eq!(resolved.config.get::<f64>("timeout_secs")?, 120.0);
             fs::write(
                 config_dir.join("decidr.json"),
                 r#"{"model":"haiku","timeout_secs":37.0}"#,
             )?;
-            let configured =
-                sc_agent::config("decidr", None, Some(&config_dir), &[], Some("phase-b"), &[])?;
+            let configured = sc_agent_config::config(
+                "decidr",
+                None,
+                Some(&config_dir),
+                &[],
+                Some("phase-b"),
+                &[],
+            )?;
             assert_eq!(configured.config.get::<String>("model")?, "haiku");
             assert_eq!(configured.config.get::<f64>("timeout_secs")?, 37.0);
             let overrides = [
                 ("DECIDR_MODEL".into(), "jev".into()),
                 ("DECIDR_TIMEOUT_SECS".into(), "19".into()),
             ];
-            let overridden = sc_agent::config(
+            let overridden = sc_agent_config::config(
                 "decidr",
                 None,
                 Some(&config_dir),
