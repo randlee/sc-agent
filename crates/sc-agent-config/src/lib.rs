@@ -93,6 +93,18 @@ pub(crate) fn no_retry() -> RetrySettings {
         rules: None,
     }
 }
+fn validate_retry(retry: &RetrySettings) -> Result<(), &'static str> {
+    if retry.max_sends == Some(0) {
+        return Err("max_sends must be positive");
+    }
+    if retry
+        .backoff
+        .is_some_and(|backoff| !backoff.factor.is_finite() || backoff.factor < 1.0)
+    {
+        return Err("backoff.factor must be finite and at least 1");
+    }
+    Ok(())
+}
 /// A configured provider; `key` is the credential variable name, never a key value.
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -643,6 +655,17 @@ pub fn config(
         .map_err(|e| invalid_setting(&resolved, "timeout_secs", e))?;
     let providers = provider_table(&config)?;
     let models = config.get::<Models>("models")?;
+    for provider in &providers {
+        validate_retry(&provider.retry).map_err(|e| {
+            invalid_setting(&resolved, &format!("providers.{}.retry", provider.name), e)
+        })?;
+    }
+    for (name, model) in &models {
+        if let Some(retry) = &model.retry {
+            validate_retry(retry)
+                .map_err(|e| invalid_setting(&resolved, &format!("models.{name}.retry"), e))?;
+        }
+    }
     for entry in models.values() {
         provider_named(&providers, &entry.provider)?;
     }
@@ -1456,6 +1479,49 @@ mod selection_tests {
                 .iter()
                 .any(|(range, _)| range.contains(&500))
         );
+    }
+
+    #[test]
+    fn invalid_retry_settings_are_rejected_at_load() -> Test {
+        let root = TempRoot::new()?;
+        for factor in [-2.0, 0.5] {
+            for section in ["providers", "models"] {
+                let retry =
+                    json!({"backoff": {"initial_secs": 1.0, "factor": factor, "jitter": false}});
+                let row = if section == "providers" {
+                    json!({"base_url": "https://example.test/v1", "wire": "systemone", "timeout_secs": 1, "retry": retry})
+                } else {
+                    json!({"provider": "typesafe", "id": "model", "retry": retry})
+                };
+                fs::write(
+                    root.0.join("sc-agent.json"),
+                    json!({section: {"bad": row}}).to_string(),
+                )?;
+                let failure = config("sc-test", None, Some(&root.0), &[], None, &[])
+                    .err()
+                    .ok_or("invalid factor accepted")?;
+                assert_eq!(failure_id(&failure), "config.invalid");
+                assert!(failure.to_string().contains("backoff.factor"));
+            }
+        }
+        fs::write(
+            root.0.join("sc-agent.json"),
+            r#"{"providers":{"bad":{"base_url":"https://example.test","wire":"systemone","timeout_secs":1,"retry":{"backoff":{"initial_secs":1,"factor":NaN,"jitter":false}}}}}"#,
+        )?;
+        assert!(config("sc-test", None, Some(&root.0), &[], None, &[]).is_err());
+        let retry = RetrySettings {
+            max_sends: None,
+            backoff: Some(BackoffSettings {
+                initial: Duration::from_secs(1),
+                factor: f64::NAN,
+                jitter: false,
+            }),
+            rules: None,
+        };
+        assert!(validate_retry(&retry).is_err());
+        fs::write(root.0.join("sc-agent.json"), json!({"providers":{"bad":{"base_url":"https://example.test", "wire":"systemone", "timeout_secs":1,"retry":{"max_sends":0}}}}).to_string())?;
+        assert!(config("sc-test", None, Some(&root.0), &[], None, &[]).is_err());
+        Ok(())
     }
     fn row(provider: &str, id: &str, released: &str) -> ModelEntry {
         ModelEntry {
