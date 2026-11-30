@@ -24,6 +24,7 @@ sc-treesitter.workspace = true
 sc-observability.workspace = true
 serde_json.workspace = true
 ulid = "1"
-pyo3 = { version = "=0.29.2", features = ["abi3-py311", "extension-module"] }
+# Cargo tests embed Python; maturin enables extension-module for wheel builds.
+pyo3 = { version = "=0.29.2", features = ["abi3-py311"] }
 [lints]
 workspace = true
