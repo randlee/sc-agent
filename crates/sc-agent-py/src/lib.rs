@@ -6,19 +6,19 @@ use pyo3::{
     prelude::*,
     types::{PyCFunction, PyDict, PyTuple},
 };
-use sc_agent_config::{DoctorInput, KeyringError, ResolveInput, RunArgs, RunResolution};
+use sc_agent_config::{DoctorInput, KeyringError, PlanInput, RunArgs, RunPlan};
 use sc_agent_schema as schema;
 use sc_agent_sqlite::{Context, Db, RegisterSchema, Statement, UpgradeStep};
 use sc_agent_types::{
-    Cancel, Error, Failure, ReadQuery, ReadRows, RuntimeParts, SendEffects, SessionLogReader, Wire,
-    error,
+    BackoffSettings, Cancel, Decision, Error, Failure, ReadQuery, ReadRows, Repository, ResolveFn,
+    Resolved, ResolvedMemo, RunIdentity, RuntimeParts, SendEffects, SessionLogReader, Wire, error,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     path::{Path, PathBuf},
-    sync::{Arc, Mutex, PoisonError, mpsc},
+    sync::{Arc, Mutex, OnceLock, PoisonError, mpsc},
     time::{Duration, Instant},
 };
 
@@ -356,7 +356,8 @@ struct Live {
     logger: Arc<Logger>,
     owned: bool,
     cancel: Arc<Cancel>,
-    provider: String,
+    plan: RunPlan,
+    keyring: Arc<sc_agent_config::KeyringFn>,
     run_id: String,
 }
 /// What the tool says about itself, beyond the configuration (ADR-SAG-0019 decision 14, ADR-SAG-0023).
@@ -368,6 +369,13 @@ struct Stamp {
 /// The clock of a run whose waits are the caller's `sleep` callback: a fixed `base` plus the sum of
 /// the delays handed to `advance`, shared by every worker. Nothing else moves it, so the holdoff
 /// loop in `resend` sees each wait end exactly at its deadline.
+type SendFn = dyn Fn(
+        &sc_agent_types::Request,
+        &sc_agent_types::Target,
+        Duration,
+    ) -> Result<sc_agent_types::Reply, Failure>
+    + Send
+    + Sync;
 type Clock = Arc<dyn Fn() -> Instant + Send + Sync>;
 type Advance = Arc<dyn Fn(Duration) + Send + Sync>;
 fn virtual_clock(base: Instant) -> (Clock, Advance) {
@@ -380,44 +388,69 @@ fn virtual_clock(base: Instant) -> (Clock, Advance) {
     });
     (now, advance)
 }
+/// What the composition root is handed: the repository, the sender and the key lookup.
+struct Deps {
+    repository: Repository,
+    send: Arc<SendFn>,
+    keyring: Arc<sc_agent_config::KeyringFn>,
+}
 /// The composition root of one run: the same wiring as the CLI root, with the Python callbacks.
 fn compose(
+    deps: Deps,
     args: RunArgs,
     injected: Option<Arc<Logger>>,
     sleep: Option<Py<PyAny>>,
-    keyring: &sc_agent_config::KeyringFn,
     cancel: Arc<Cancel>,
     stamp: Stamp,
 ) -> Result<Live, Error> {
-    let repository = sc_agent_log::repository()?;
+    let Deps {
+        repository,
+        send,
+        keyring,
+    } = deps;
     let tool = args.tool.clone();
-    let RunResolution {
-        selected,
-        identity,
-        workers,
-        cache,
-    } = sc_agent_config::resolve_run(ResolveInput {
+    let plan = sc_agent_config::plan_run(PlanInput {
         args,
         repository: &repository,
-        keyring,
         tool_version: stamp
             .tool_version
             .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned()),
         mode: stamp.mode.unwrap_or_else(|| RUN_MODE.to_owned()),
         cache: stamp.cache,
     })?;
-    let provider = selected.provider.clone();
-    let shape = match &selected.wire {
-        Wire::Jev => sc_decision_systemone::decision(),
-        Wire::Chat => sc_openai::decision(),
-        Wire::Messages => sc_anthropic::decision(),
+    // The backoff belongs to the provider chosen at the first send; the holdoff loop runs only after it.
+    let backoff = Arc::new(OnceLock::<BackoffSettings>::new());
+    let resolve: Arc<ResolveFn<dyn Decision>> = {
+        let (plan, keyring, backoff) = (plan.clone(), keyring.clone(), backoff.clone());
+        Arc::new(move || {
+            let resolved = plan.resolve(&*keyring)?;
+            let _ = backoff.set(resolved.selected.policy.backoff);
+            let shape = match &resolved.selected.wire {
+                Wire::Jev => sc_decision_systemone::decision(),
+                Wire::Chat => sc_openai::decision(),
+                Wire::Messages => sc_anthropic::decision(),
+            };
+            Ok(Resolved {
+                shape,
+                selected: resolved.selected,
+                project: resolved.project,
+            })
+        })
     };
     let waiting = cancel.clone();
-    let mut effects = SendEffects::standard(
-        sc_agent_http::sender(&cancel),
-        cancel.clone(),
-        &selected.policy.backoff,
-    );
+    let mut effects = SendEffects {
+        send,
+        wait: {
+            let cancel = cancel.clone();
+            Arc::new(move |delay| cancel.wait(delay))
+        },
+        now: Arc::new(Instant::now),
+        next_delay: Arc::new(move |attempt| {
+            backoff
+                .get()
+                .map_or(Duration::ZERO, |b| (sc_agent_types::next_delay(b))(attempt))
+        }),
+    };
     if let Some(callback) = sleep {
         let (now, advance) = virtual_clock(Instant::now());
         effects.now = now;
@@ -435,15 +468,21 @@ fn compose(
     }
     let session = sc_agent_sqlite::session_log(&repository.root.join(schema::SESSION_DB_PATH))?;
     let parts = RuntimeParts {
-        selected,
-        shape,
+        resolve,
+        memo: ResolvedMemo::default(),
         effects,
         session,
         cancel: cancel.clone(),
-        identity,
+        identity: RunIdentity {
+            repo: plan.repo.clone(),
+            agent_role: plan.agent_role.clone(),
+            tool: plan.tool.clone(),
+            tool_version: plan.tool_version.clone(),
+            mode: plan.mode.clone(),
+        },
         holdoffs: Arc::default(),
-        workers,
-        cache,
+        workers: plan.workers,
+        cache: plan.cache,
         new_id: Arc::new(|| ulid::Ulid::new().to_string()),
     };
     let owned = injected.is_none();
@@ -458,7 +497,8 @@ fn compose(
             logger,
             owned,
             cancel,
-            provider,
+            plan,
+            keyring,
         }),
         Err(failure) => match owned.then(|| logger.shutdown()) {
             Some(Err(later)) => Err(sc_agent_types::contextual(failure, later, None)),
@@ -477,6 +517,28 @@ impl PyRun {
                     &live.logger,
                     false,
                     sc_agent_log::report(&live.logger, f(live)),
+                ),
+                Err(e) => e.clone(),
+            },
+        )
+    }
+    /// Like `with`, for a call whose run failures the runner has already logged: only the argument
+    /// failures (the outer `Err`) are logged here, so a failed request is logged once.
+    fn with_run(
+        &self,
+        py: Python<'_>,
+        f: impl FnOnce(&Live) -> Result<Result<Value, Error>, Error>,
+    ) -> Py<PyAny> {
+        raw(
+            py,
+            match &self.0 {
+                Ok(live) => finish(
+                    &live.logger,
+                    false,
+                    match f(live) {
+                        Ok(sent) => sc_agent_types::result(sent),
+                        Err(refused) => sc_agent_log::report(&live.logger, Err(refused)),
+                    },
                 ),
                 Err(e) => e.clone(),
             },
@@ -548,14 +610,23 @@ impl PyRun {
             };
             let cancel = Arc::new(Cancel::default());
             let waiting = cancel.clone();
-            let keyring = move |name: &str| match &lookup {
-                Some(callback) => call_back(callback, name.to_owned(), &waiting)
-                    .map_err(|e| KeyringError::Read(e.to_string())),
-                None => sc_agent_config::os_keyring(name),
-            };
+            let keyring: Arc<sc_agent_config::KeyringFn> =
+                Arc::new(move |name: &str| match &lookup {
+                    Some(callback) => call_back(callback, name.to_owned(), &waiting)
+                        .map_err(|e| KeyringError::Read(e.to_string())),
+                    None => sc_agent_config::os_keyring(name),
+                });
             // Repository subprocesses, the keychain read and the sqlite open touch no Python object;
             // the callbacks re-attach themselves.
-            py.detach(move || compose(args, logger, sleep, &keyring, cancel, stamp))
+            py.detach(move || {
+                let send = sc_agent_http::sender(&cancel);
+                let deps = Deps {
+                    repository: sc_agent_log::repository()?,
+                    send,
+                    keyring,
+                };
+                compose(deps, args, logger, sleep, cancel, stamp)
+            })
         })();
         Self(created.map_err(|e| rejected(Some(&tool), e)))
     }
@@ -609,7 +680,9 @@ impl PyRun {
             let mut values = bind(args, kwargs, &["provider"], &[])?.into_iter();
             let provider = arg::<String>(values.next().flatten().as_ref(), "provider")?
                 .ok_or_else(|| invalid("provider is required"))?;
-            Ok(Value::Bool(live.provider == provider))
+            // The key lookup may call back into Python: release the GIL around it.
+            py.detach(|| live.plan.sends_to(&provider, &*live.keyring))
+                .map(Value::Bool)
         })
     }
     #[pyo3(signature=(*args, **kwargs))]
@@ -619,10 +692,10 @@ impl PyRun {
         args: &Bound<'_, PyTuple>,
         kwargs: Option<&Bound<'_, PyDict>>,
     ) -> Py<PyAny> {
-        self.with(py, |live| {
+        self.with_run(py, |live| {
             let mut values = bind(args, kwargs, &["request"], &[])?.into_iter();
             let value = self::request(values.next().flatten().as_ref())?;
-            interruptible(py, &live.cancel, || live.run.send(&value))
+            Ok(interruptible(py, &live.cancel, || live.run.send(&value)))
         })
     }
     #[pyo3(signature=(*args, **kwargs))]
@@ -1469,6 +1542,7 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::atomic::{AtomicUsize, Ordering};
     #[test]
     fn virtual_clock_moves_only_by_the_delays_it_is_given() {
         let base = Instant::now();
@@ -1522,45 +1596,129 @@ mod tests {
             let _ = std::fs::remove_dir_all(&self.0);
         }
     }
-    #[test]
-    fn a_run_without_a_project_is_refused() -> Result<(), Box<dyn std::error::Error>> {
+    struct Fixture {
+        _cleanup: Cleanup,
+        repository: Repository,
+        logger: Arc<Logger>,
+        project: Option<String>,
+    }
+    impl Fixture {
+        fn args(&self) -> RunArgs {
+            RunArgs {
+                tool: "decidr".into(),
+                model: Some("jev".into()),
+                project: self.project.clone(),
+                agent_role: "test".into(),
+                config_dir: Some(self.repository.root.join("config")),
+                timeout_secs: None,
+                workers: None,
+                base_url: None,
+            }
+        }
+    }
+    fn fixture(tag: &str, project: Option<&str>) -> Result<Fixture, Box<dyn std::error::Error>> {
         let root = (0..1000)
             .map(|counter| {
-                std::env::temp_dir().join(format!("wheel-project-{}-{counter}", std::process::id()))
+                std::env::temp_dir().join(format!("wheel-{tag}-{}-{counter}", std::process::id()))
             })
             .find(|path| std::fs::create_dir(path).is_ok())
-            .ok_or("cannot create config directory")?;
-        let _cleanup = Cleanup(root.clone());
-        let args = RunArgs {
-            tool: "decidr".into(),
-            model: Some("jev".into()),
-            project: None,
-            agent_role: "test".into(),
-            config_dir: Some(root),
-            timeout_secs: None,
-            workers: None,
-            base_url: None,
-        };
+            .ok_or("cannot create test directory")?;
+        let cleanup = Cleanup(root.clone());
+        let mut config = sc_observability::LoggerConfig::default_for(
+            sc_observability::ServiceName::new("wheel-test")?,
+            root.join("logs"),
+        );
+        config.enable_console_sink = false;
+        Ok(Fixture {
+            _cleanup: cleanup,
+            repository: Repository {
+                root: root.clone(),
+                identity: "example.invalid/o/r".into(),
+            },
+            logger: Arc::new(Logger::new(config)?),
+            project: project.map(str::to_owned),
+        })
+    }
+    fn live(
+        f: &Fixture,
+        send: Arc<SendFn>,
+        keyring: Arc<sc_agent_config::KeyringFn>,
+    ) -> Result<Live, Error> {
         let stamp = Stamp {
             tool_version: None,
             mode: None,
-            cache: None,
+            cache: Some(false),
         };
-        let keyring = |_: &str| Ok::<_, KeyringError>("test-key-value".to_owned());
-        let failure = compose(
-            args,
+        let deps = Deps {
+            repository: f.repository.clone(),
+            send,
+            keyring,
+        };
+        compose(
+            deps,
+            f.args(),
+            Some(f.logger.clone()),
             None,
-            None,
-            &keyring,
             Arc::new(Cancel::default()),
             stamp,
         )
-        .err()
-        .ok_or("a run without a project was composed")?;
+    }
+    fn failure_id(result: Result<Value, Error>) -> Result<String, Box<dyn std::error::Error>> {
+        let failure = result.err().ok_or("the send must fail")?;
+        Ok(serde_json::to_value(failure)?["id"]
+            .as_str()
+            .ok_or("no id")?
+            .to_owned())
+    }
+    fn counted() -> (Arc<AtomicUsize>, Arc<sc_agent_config::KeyringFn>) {
+        let calls = Arc::new(AtomicUsize::new(0));
+        let seen = calls.clone();
+        let keyring: Arc<sc_agent_config::KeyringFn> = Arc::new(move |_: &str| {
+            seen.fetch_add(1, Ordering::SeqCst);
+            Err(KeyringError::Read("must not be called".into()))
+        });
+        (calls, keyring)
+    }
+    #[test]
+    fn construction_reads_no_key_and_no_project() -> Result<(), Box<dyn std::error::Error>> {
+        let (calls, keyring) = counted();
+        let sent = Arc::new(AtomicUsize::new(0));
+        let counter = sent.clone();
+        let send: Arc<SendFn> = Arc::new(move |_, _, _| {
+            counter.fetch_add(1, Ordering::SeqCst);
+            Err(Failure::Other(error("test.never", "sender called")))
+        });
+        let composed = live(&fixture("construct", None)?, send, keyring)?;
+        assert!(!composed.run_id.is_empty());
         assert_eq!(
-            serde_json::to_value(failure)?["id"],
-            "config.missing_project"
+            (calls.load(Ordering::SeqCst), sent.load(Ordering::SeqCst)),
+            (0, 0)
         );
+        Ok(())
+    }
+    #[test]
+    fn the_first_send_without_a_project_or_a_key_fails_before_the_sender()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let request = json!({"state":"evidence","n":0,"questions":{"q":{"type":"noul"}}});
+        for (project, empty_key, expected) in [
+            (None, false, "config.missing_project"),
+            (Some("phase-n"), true, "secrets.key_missing"),
+        ] {
+            let sent = Arc::new(AtomicUsize::new(0));
+            let counter = sent.clone();
+            let send: Arc<SendFn> = Arc::new(move |_, _, _| {
+                counter.fetch_add(1, Ordering::SeqCst);
+                Err(Failure::Other(error("test.never", "sender called")))
+            });
+            let keyring: Arc<sc_agent_config::KeyringFn> = if empty_key {
+                Arc::new(|_: &str| Ok(String::new()))
+            } else {
+                counted().1
+            };
+            let composed = live(&fixture("first-send", project)?, send, keyring)?;
+            assert_eq!(failure_id(composed.run.send(&request))?, expected);
+            assert_eq!(sent.load(Ordering::SeqCst), 0);
+        }
         Ok(())
     }
     #[test]

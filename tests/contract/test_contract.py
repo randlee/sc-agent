@@ -293,7 +293,7 @@ class Wheel(Isolated):
         self.assertIn(["luna", "openai/gpt-6.1-luna", "2026-11-20"], providers["nous"])
 
     def test_module_exports_only_the_run_api(self):
-        self.assertEqual(set(self.api.__all__), {"Logger", "Run", "TYPESAFE", "digest", "flush", "log", "logger", "models", "provider_keys", "sitr"})
+        self.assertEqual(set(self.api.__all__), {"Database", "Logger", "MessageRow", "Reader", "ResponseRow", "Run", "RunEntryRecord", "RunEntryRow", "RunRecord", "RunRow", "SessionRecord", "TYPESAFE", "database", "digest", "doctor", "flush", "log", "logger", "models", "provider_keys", "reader", "sitr"})
         for old in ("Cancel", "send", "send_batch", "_new_cancel", "_cancel"):
             self.assertFalse(hasattr(self.api, old), old)
         logger = self.api.logger("decidr")["value"]
@@ -311,7 +311,7 @@ class Wheel(Isolated):
         self.assertLessEqual(exports, declared)
         run = next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "Run")
         self.assertEqual({node.name for node in run.body if isinstance(node, ast.FunctionDef)},
-                         {"__init__", "__enter__", "__exit__", "sends_to", "cancel", "send", "send_batch"})
+                         {"__init__", "__enter__", "__exit__", "run_id", "sends_to", "cancel", "send", "send_batch"})
 
     def test_sc_agent_home_supplies_wheel_config_and_project(self):
         root = Path(self.directory.name)
@@ -562,7 +562,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             if source == "keyring":
                 dotenv.unlink()
             with server([(200, {}, ANSWER)]) as (url, received):
-                with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, keyring_lookup=keyring) as run_16:
+                with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, keyring_lookup=keyring, cache=False) as run_16:
                     value = run_16.send(json.dumps(REQUEST))
             self.assertTrue(value["ok"], value)
             self.assertEqual(received[0][1]["authorization"], "Bearer " + expected)
