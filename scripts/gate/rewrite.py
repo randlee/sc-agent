@@ -71,10 +71,11 @@ except subprocess.TimeoutExpired:
 else:
     if size_report.returncode:
         print("WARNING crate-size report failed; size results unavailable", flush=True)
-check("forbidden architecture", (
-    f"{p.relative_to(ROOT)}:{i}: {match.group()}"
-    for p in rust for i, line in enumerate(p.read_text().splitlines(), 1)
-    for match in re.finditer(r"\b(?:Transport|Clock|CancelToken|Catalog)\b|\btrait\s+(?!(?:Decision|Llm)\b)|\bpub\s+use\b", line)
+from reexports import reexports  # noqa: E402  (scripts/gate is on sys.path when this script runs)
+check("no re-exports of another crate", (
+    f"{p.relative_to(ROOT)}:{i}: pub use {name}"
+    for p in rust for i, name in reexports(mask_rust(p.read_text()),
+                                           {n.replace("-", "_") for n in ALLOWED | PACKAGES} | {"std", "core", "alloc"})
 ))
 check("data-only constants", (
     f"{p.relative_to(ROOT)}:{i}: {match.group()}"
