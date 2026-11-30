@@ -852,3 +852,111 @@ fn cache_lookup_follows_cancellation_identity_and_resolution_checks() -> Check {
     }
     Ok(())
 }
+
+fn stored_request_reader(request_cell: Value) -> Reader {
+    Reader {
+        rows: vec![vec![
+            json!(1),
+            json!("stored-row-42"),
+            json!("sha"),
+            json!("m"),
+            Value::Null,
+            json!("test"),
+            json!("r"),
+            json!("p"),
+            json!("a"),
+            json!("t"),
+            json!("1"),
+            Value::Null,
+            json!("\"earlier answer\""),
+            request_cell,
+        ]],
+        seen: Mutex::new(vec![]),
+    }
+}
+
+#[test]
+fn resume_invalid_stored_request_names_the_session_and_validation_failure() -> Check {
+    for (stored, detail) in [
+        (json!([]), "invalid length"),
+        (Value::Null, "invalid type"),
+        (json!({"system": 17, "messages": []}), "invalid type"),
+        (json!({"messages": {}}), "messages is not an array"),
+        (json!({"messages": null}), "messages is not an array"),
+    ] {
+        let reader = Arc::new(stored_request_reader(json!(stored.to_string())));
+        let mut f = fixture(false, Some(reader.clone()))?;
+        f.run.parts.cache = true;
+        let Err(failure) = f.run.resume(&SessionId("stored-row-42".into()), "more") else {
+            return Err(format!("expected stored request refusal for {stored}"));
+        };
+        let failure = serde_json::to_value(failure).map_err(s)?;
+        assert_eq!(failure["id"], "llm.request_invalid");
+        assert_eq!(failure["category"], "validation");
+        let message = failure["message"].as_str().ok_or("missing message")?;
+        assert!(message.contains("stored-row-42"), "{message}");
+        assert!(message.contains(detail), "{message}");
+        assert_eq!(lock(&reader.seen)?.len(), 1);
+        assert!(lock(&f.bodies)?.is_empty());
+        assert!(lock(&f.log.cache_keys)?.is_empty());
+        assert!(lock(&f.log.successes)?.is_empty());
+        assert!(lock(&f.log.cached_entries)?.is_empty());
+        f.run.close().map_err(s)?;
+        assert_eq!(*lock(&f.log.ends)?, 0);
+        let found = errors(&f.root)?;
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["fields"]["id"], failure["id"]);
+        assert_eq!(found[0]["fields"]["message"], failure["message"]);
+        assert_eq!(found[0]["fields"]["category"], "validation");
+    }
+    Ok(())
+}
+
+#[test]
+fn resume_malformed_sql_rows_keep_the_shared_schema_error() -> Check {
+    for malformed in [
+        "request_json_text",
+        "request_json_null",
+        "short_row",
+        "insert_seq",
+    ] {
+        let mut reader = stored_request_reader(json!(
+            serde_json::to_value(request()).map_err(s)?.to_string()
+        ));
+        let column = match malformed {
+            "request_json_text" => {
+                reader.rows[0][13] = json!("{");
+                "request_json"
+            }
+            "request_json_null" => {
+                reader.rows[0][13] = Value::Null;
+                "request_json"
+            }
+            "short_row" => {
+                reader.rows[0].pop();
+                "request_json"
+            }
+            "insert_seq" => {
+                reader.rows[0][0] = json!("not an integer");
+                "insert_seq"
+            }
+            _ => return Err(format!("unknown malformed row {malformed}")),
+        };
+        let f = fixture(false, Some(Arc::new(reader)))?;
+        let Err(failure) = f.run.resume(&SessionId("stored-row-42".into()), "more") else {
+            return Err(format!("expected SQL schema refusal for {malformed}"));
+        };
+        let failure = serde_json::to_value(failure).map_err(s)?;
+        assert_eq!(failure["id"], "log.sqlite_schema");
+        assert_eq!(failure["category"], "log");
+        assert!(
+            failure["message"]
+                .as_str()
+                .ok_or("missing message")?
+                .contains(&format!("column {column}:"))
+        );
+        assert!(lock(&f.bodies)?.is_empty());
+        assert!(lock(&f.log.successes)?.is_empty());
+    }
+    Ok(())
+}

@@ -2,7 +2,8 @@
 mod constants;
 
 use constants::{
-    ASSISTANT, ENCODE_ID, FLUSH_ID, RESUME_UNAVAILABLE_ID, SCHEMA_ID, SESSION_UNKNOWN_ID, USER,
+    ASSISTANT, ENCODE_ID, FLUSH_ID, REQUEST_INVALID_ID, RESUME_UNAVAILABLE_ID, SESSION_UNKNOWN_ID,
+    USER,
 };
 use sc_agent_schema::{
     CORE_OWNER, CORE_SCHEMA_VERSION, CacheKey, LlmRequest, RequestDigest, RunEntryRow, RunId,
@@ -170,18 +171,25 @@ impl LlmRun {
         )?;
         let record = session_record(&rows)?
             .ok_or_else(|| error(SESSION_UNKNOWN_ID, format!("no session {}", session.0)))?;
+        let session_id = &record.response.row.session_id.0;
         let stored: LlmRequest =
-            serde_json::from_value(record.message.request_json).map_err(|e| error(SCHEMA_ID, e))?;
+            serde_json::from_value(record.message.request_json).map_err(|e| {
+                error(
+                    REQUEST_INVALID_ID,
+                    format!("stored request for session {session_id}: {e}"),
+                )
+            })?;
         let answer = record.response.row.result_json;
         let content = match &answer {
             Value::String(text) => text.clone(),
             other => other.to_string(),
         };
-        let mut messages = stored
-            .messages
-            .as_array()
-            .cloned()
-            .ok_or_else(|| error(SCHEMA_ID, "stored request messages is not an array"))?;
+        let mut messages = stored.messages.as_array().cloned().ok_or_else(|| {
+            error(
+                REQUEST_INVALID_ID,
+                format!("stored request for session {session_id}: messages is not an array"),
+            )
+        })?;
         messages.push(json!({"role": ASSISTANT, "content": content}));
         messages.push(json!({"role": USER, "content": message}));
         Ok(LlmRequest {
