@@ -784,6 +784,7 @@ pub fn answer_schema(question: &Value) -> Value {
     json!({"type":"object","properties":fields,"required":required,"additionalProperties":false})
 }
 const RETRY_AFTER: &str = "retry-after";
+const MAX_RETRY_AFTER: Duration = Duration::from_secs(30);
 
 impl Holdoffs {
     fn deadline(&self, cancel: &Cancel, provider: &str) -> Result<Option<Instant>, Error> {
@@ -1093,8 +1094,13 @@ fn retry_after(reply: &Reply) -> Option<Duration> {
         .headers
         .iter()
         .find(|(name, _)| name.eq_ignore_ascii_case(RETRY_AFTER))
-        .and_then(|(_, value)| value.trim().parse::<f64>().ok())
-        .and_then(|seconds| Duration::try_from_secs_f64(seconds).ok())
+        .and_then(|(_, value)| {
+            let seconds = value.trim().parse::<f64>().ok()?;
+            if !seconds.is_finite() {
+                return None;
+            }
+            Duration::try_from_secs_f64(seconds.clamp(0.0, MAX_RETRY_AFTER.as_secs_f64())).ok()
+        })
 }
 
 fn reply_error(reply: &Reply, kind: Option<ProviderErrorKind>) -> Error {
@@ -1175,7 +1181,13 @@ pub fn resend(
             return Err(failure);
         }
         let delay = after.unwrap_or_else(|| next_delay(&policy.backoff)(attempt));
-        let until = (effects.now)() + delay;
+        let Some(until) = (effects.now)().checked_add(delay) else {
+            return Err(contextual(
+                failure,
+                "retry deadline exceeds the supported clock range",
+                None,
+            ));
+        };
         if let Err(e) = state.holdoffs.defer(state.cancel, state.provider, until) {
             return Err(if state.cancel.is_cancelled() || is_cancelled_error(&e) {
                 e
@@ -1557,6 +1569,96 @@ mod tests {
         assert_eq!(*s.waits.lock().unwrap(), vec![Duration::from_secs(7)]);
         let deadline = holdoffs.deadline(&Cancel::default(), "p").unwrap().unwrap();
         assert_eq!(deadline, start + Duration::from_secs(7));
+    }
+
+    #[test]
+    fn huge_retry_after_is_capped_at_thirty_seconds() {
+        let mut limited = reply(429, "");
+        limited
+            .headers
+            .push(("Retry-After".into(), "1.8e19".into()));
+        let s = script(vec![Ok(limited), Ok(reply(200, "ok"))]);
+        let (out, sends) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        assert!(out.is_ok());
+        assert_eq!(sends, 2);
+        assert_eq!(*s.waits.lock().unwrap(), vec![Duration::from_secs(30)]);
+    }
+
+    #[test]
+    fn non_finite_retry_after_values_fall_back_within_the_cap() {
+        for value in ["NaN", "inf", "-inf"] {
+            let mut limited = reply(429, "");
+            limited.headers.push(("Retry-After".into(), value.into()));
+            let s = script(vec![Ok(limited), Ok(reply(200, "ok"))]);
+            let (out, sends) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+            assert!(out.is_ok(), "{value}");
+            assert_eq!(sends, 2, "{value}");
+            assert_eq!(
+                *s.waits.lock().unwrap(),
+                vec![Duration::from_secs(10)],
+                "{value}"
+            );
+            assert!(
+                s.waits
+                    .lock()
+                    .unwrap()
+                    .iter()
+                    .all(|wait| *wait <= Duration::from_secs(30))
+            );
+        }
+    }
+
+    #[test]
+    fn negative_retry_after_is_clamped_to_zero() {
+        let mut limited = reply(429, "");
+        limited.headers.push(("Retry-After".into(), "-1".into()));
+        let s = script(vec![Ok(limited), Ok(reply(200, "ok"))]);
+        let (out, sends) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        assert!(out.is_ok());
+        assert_eq!(sends, 2);
+        assert_eq!(*s.waits.lock().unwrap(), vec![Duration::ZERO]);
+    }
+
+    fn duration_from_nanos(nanos: u128) -> Duration {
+        Duration::new(
+            (nanos / 1_000_000_000) as u64,
+            (nanos % 1_000_000_000) as u32,
+        )
+    }
+
+    fn latest_addable_instant(now: Instant) -> Instant {
+        let (mut low, mut high) = (0, Duration::MAX.as_nanos());
+        while low < high {
+            let middle = low + (high - low).div_ceil(2);
+            if now.checked_add(duration_from_nanos(middle)).is_some() {
+                low = middle;
+            } else {
+                high = middle - 1;
+            }
+        }
+        now.checked_add(duration_from_nanos(low)).unwrap()
+    }
+
+    #[test]
+    fn retry_deadline_overflow_returns_the_busy_error_without_waiting() {
+        let mut limited = reply(429, "");
+        limited.headers.push(("Retry-After".into(), "30".into()));
+        let s = script(vec![Ok(limited), Ok(reply(200, "ok"))]);
+        let latest = latest_addable_instant(Instant::now());
+        let mut effects = s.effects.clone();
+        effects.now = Arc::new(move || latest);
+        let s = Script { effects, ..s };
+        let (out, sends) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        let failure = out.unwrap_err();
+        assert_eq!(id(&failure), "http.provider_busy");
+        assert_eq!(attempts(&failure), Some(1));
+        assert!(
+            failure
+                .to_string()
+                .contains("retry deadline exceeds the supported clock range")
+        );
+        assert_eq!(sends, 1);
+        assert!(s.waits.lock().unwrap().is_empty());
     }
 
     #[test]
