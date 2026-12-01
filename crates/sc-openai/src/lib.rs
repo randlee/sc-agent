@@ -23,12 +23,6 @@ pub fn llm() -> Box<dyn Llm> {
     Box::new(Chat)
 }
 
-/// The model-list request for this wire format.
-#[must_use]
-pub fn models_request() -> Request {
-    Request::get(MODELS_PATH, AuthTemplate::bearer())
-}
-
 fn chat(req: &LlmRequest, ctx: &PrepareContext) -> Request {
     let system = req
         .system
@@ -62,6 +56,9 @@ impl Decision for Chat {
     }
     fn decode(&self, reply: &Reply) -> Result<Decoded<DecisionResult>, Error> {
         decoded_text(reply, REPLY_TEXT)
+    }
+    fn models(&self) -> Request {
+        Request::get(MODELS_PATH, AuthTemplate::bearer())
     }
 }
 
@@ -197,8 +194,8 @@ mod tests {
     }
 
     #[test]
-    fn models_request_is_get_models() {
-        let req = models_request();
+    fn models_is_get_models() {
+        let req = Decision::models(&Chat);
         assert_eq!((req.method, req.path.as_str()), (Method::Get, "/models"));
     }
 
@@ -215,7 +212,7 @@ mod tests {
             Decision::prepare(&Chat, &decision, &ctx(None))
                 .unwrap()
                 .path,
-            models_request().path,
+            Decision::models(&Chat).path,
         ];
         for path in paths {
             assert!(path.starts_with('/') && !path.starts_with("//"), "{path}");
