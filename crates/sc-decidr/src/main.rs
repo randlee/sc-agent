@@ -67,9 +67,13 @@ fn parts(
         environment: environment.clone(),
         cache: None,
     })?;
-    sc_agent_root::runtime::<dyn Decision>(plan, environment, repository, cancel, |api| {
-        Ok(api.decision)
-    })
+    sc_agent_root::runtime::<dyn Decision>(
+        plan,
+        repository,
+        cancel,
+        |api| Ok(api.decision),
+        sc_agent_root::keyring(environment, cancel),
+    )
 }
 fn main() {
     let cancelled = Arc::new(Cancel::default());
