@@ -35,3 +35,7 @@ a:local-model-REQ-SAG-0801 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent
 a:local-model-REQ-SAG-0814 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0814> .
 
 a:provider-REQ-SAG-0815 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0815> .
+
+d:product-naming a jj:Definition ; jj:term "product" ; jj:text "A product is one of decidr, agent and sitr." ; jj:source "docs/requirements/REQ-SAG-0816.md" ; jj:attachedTo a:product-naming-0816 .
+a:product-naming-0816 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0816> .
+
