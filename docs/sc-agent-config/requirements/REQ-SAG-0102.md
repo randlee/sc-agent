@@ -19,7 +19,7 @@ Definitions: `sc-agent` is the program this record governs. The model table is t
 **MUST statements:**
 
 - Every model row MUST carry a release date.
-- A short name MUST resolve to the newest row with that name, by release date.
+- A model request MUST select a row with the newest release date among rows whose short name or model id matches the request.
 
 **MUST NOT statements:**
 
@@ -34,7 +34,7 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 **Acceptance Criteria:**
 
 - [ ] A unit test verifies that model rows are sorted by release date, newest first.
-- [ ] A unit test verifies that a short name resolves to the first row with that name.
+- [ ] A unit test verifies that a request by short name or model id selects a matching row with the newest release date.
 - [ ] A unit test verifies that a model row with no release date fails to load.
 
 ### Dependencies

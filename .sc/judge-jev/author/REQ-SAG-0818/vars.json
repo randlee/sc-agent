@@ -1,0 +1,21 @@
+{
+  "id": "REQ-SAG-0818",
+  "title": "Python API submodule names",
+  "status": "Draft",
+  "version": "0.1.0",
+  "created": "2026-12-01",
+  "last_updated": "2026-12-01",
+  "owner": "Rand Lee",
+  "definitions": "A product is one of decidr, agent and sitr.",
+  "must": [
+    "A product\u2019s Python API MUST be the submodule of `sc_agent` whose name is the product\u2019s name."
+  ],
+  "rationale": "Each product has its own Python submodule in the shared wheel.",
+  "acceptance_criteria": [
+    "Inspect the wheel: the Python APIs of decidr, agent and sitr are available as `sc_agent.decidr`, `sc_agent.agent` and `sc_agent.sitr`, respectively."
+  ],
+  "related": [
+    "REQ-SAG-0816",
+    "REQ-SAG-0817"
+  ]
+}
