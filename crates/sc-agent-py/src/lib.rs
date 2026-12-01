@@ -317,6 +317,14 @@ fn log(
                               "service":logger.service_name(), "identity":sc_observability::ProcessIdentity::default(),
                               "target":"sc-agent", "level":sc_observability::Level::Info, "fields":{}});
         if let (Some(event), Some(supplied)) = (event.as_object_mut(), supplied.as_object()) {
+            for field in ["service", "identity", "version", "timestamp"] {
+                if supplied.contains_key(field) {
+                    return Err(error(
+                        "log.write",
+                        format!("event field {field} is set by the wheel"),
+                    ));
+                }
+            }
             event.extend(supplied.clone());
         } else {
             return Err(invalid("event must be an object"));
@@ -1826,6 +1834,85 @@ mod tests {
             Err(KeyringError::Read("must not be called".into()))
         });
         (calls, keyring)
+    }
+    fn wheel_log(logger: Arc<Logger>, event: Value) -> Result<Value, Error> {
+        Python::initialize();
+        Python::attach(|py| {
+            let logger = Py::new(py, PyLogger(logger)).map_err(invalid)?;
+            let event = raw(py, event);
+            let result = log(
+                py,
+                Some(logger.bind(py).as_any()),
+                Some(event.bind(py)),
+                "decidr",
+            );
+            decode(result.bind(py))
+        })
+    }
+    #[test]
+    fn log_refuses_wheel_owned_fields_by_presence() -> Result<(), Box<dyn std::error::Error>> {
+        let f = fixture("reserved-log-fields", None)?;
+        for (field, valid) in [
+            ("service", json!("wheel-test")),
+            (
+                "identity",
+                json!(sc_observability::ProcessIdentity::default()),
+            ),
+            ("version", json!("v1")),
+            ("timestamp", json!(sc_observability::Timestamp::now_utc())),
+        ] {
+            for value in [valid, Value::Null, json!(["invalid"])] {
+                let mut event = json!({"action":"caller.event", "fields":{"marker":"refused"}});
+                event[field] = value;
+                let result = wheel_log(f.logger.clone(), event)?;
+                assert_eq!(result["ok"], false, "{field}: {result}");
+                assert_eq!(result["error"]["id"], "log.write", "{field}: {result}");
+                assert!(
+                    result["error"]["message"]
+                        .as_str()
+                        .ok_or("missing message")?
+                        .contains(field),
+                    "{result}"
+                );
+            }
+        }
+        let logged =
+            std::fs::read_to_string(f.repository.root.join("logs/logs/wheel-test.log.jsonl"))?;
+        let events = logged
+            .lines()
+            .map(serde_json::from_str::<Value>)
+            .collect::<Result<Vec<_>, _>>()?;
+        assert_eq!(events.len(), 12);
+        assert!(
+            events.iter().all(|event| event["action"] == "error"),
+            "{logged}"
+        );
+        Ok(())
+    }
+    #[test]
+    fn log_preserves_allowed_caller_fields() -> Result<(), Box<dyn std::error::Error>> {
+        let f = fixture("allowed-log-fields", None)?;
+        let supplied = json!({"action":"caller.event", "level":sc_observability::Level::Warn,
+                              "target":"caller", "fields":{"marker":"allowed"}});
+        assert_eq!(
+            wheel_log(f.logger.clone(), supplied.clone())?,
+            json!({"ok":true,"value":null})
+        );
+        let logged =
+            std::fs::read_to_string(f.repository.root.join("logs/logs/wheel-test.log.jsonl"))?;
+        let events = logged
+            .lines()
+            .map(serde_json::from_str::<Value>)
+            .collect::<Result<Vec<_>, _>>()?;
+        assert_eq!(events.len(), 1, "{logged}");
+        for field in ["action", "level", "target", "fields"] {
+            assert_eq!(events[0][field], supplied[field]);
+        }
+        assert_eq!(events[0]["service"], "wheel-test");
+        assert_eq!(events[0]["version"], "v1");
+        assert!(events[0]["identity"].is_object());
+        assert!(events[0]["timestamp"].is_string());
+        Ok(())
     }
     #[test]
     fn construction_reads_no_key_and_no_project() -> Result<(), Box<dyn std::error::Error>> {
