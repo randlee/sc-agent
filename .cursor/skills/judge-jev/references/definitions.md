@@ -1,6 +1,6 @@
 ---
 name: definitions
-version: 0.10.0
+version: 0.11.1
 description: The one place that says how definitions work in judge-jev - where a term is defined, how to look one up, add one and test one, and what a request carries.
 ---
 
@@ -8,21 +8,24 @@ description: The one place that says how definitions work in judge-jev - where a
 
 Jev's `term` question asks whether every term in a statement is "common usage, defined in this record, or defined in a linked record". Jev sees only the record and the definitions its request carries, so a term defined anywhere else is undefined to Jev.
 
+Jev credits a term reliably only when it arrives as an entry in the request's `definitions`, one term per entry, spelled exactly as the statement uses it. A term defined in a prose `Definitions:` paragraph is read as a weak definition at best (issue #170: the same statement and the same definitions scored a `term` confidence of 0.26 with the record-only terms in the paragraph and 0.58 with them as attached entries). So every project term a statement uses, shared or not, goes in a definitions file.
+
 ## Where a term is defined
 
 | The term is used by | Define it in |
 | --- | --- |
-| more than one record (a shared term) | the repository's definitions file, `.sc/judge-jev/definitions.ttl`, and nowhere else |
-| this record only | the record's own `Definitions:` paragraph, the first paragraph under `### Requirement Statement` (create it if absent) |
+| more than one record (a shared term) | the repository's definitions file, `.sc/judge-jev/definitions.ttl`, attached to every record that uses it |
+| this record only | a definitions file (`.sc/judge-jev/definitions.ttl` or `<name>.definitions.ttl`), attached to this record only |
+| another repository, which defines it | that repository's definition, attached to this record by an attachment in your own definitions file when your judge-jev version supports consumer-side attachments; otherwise copy the wording into your file, citing the source |
 | everyone, in its plain meaning | nowhere: it is common usage |
 
-A shared term is defined exactly once, in a definitions file: `definitions.ttl` or `<name>.definitions.ttl` in `.sc/judge-jev/`.
+A term is defined exactly once, in a definitions file: `definitions.ttl` or `<name>.definitions.ttl` in `.sc/judge-jev/`. Write `jj:term` exactly as the statements use it (`next bead`, not `next ready bead` when the statement says `next bead`); if two statements use two forms, change the statements to one form. Do not add a `Definitions:` paragraph to a new record; an existing paragraph may stay until the record is next reworked, but its terms do not count until they are in a definitions file.
 
 ## Look a term up
 
 1. Search the definitions file: `grep -n 'jj:term "<term>"' .sc/judge-jev/definitions.ttl`.
 2. Search the records' `Definitions:` paragraphs: `grep -rn '<term>' docs/` (or the record roots in `.raptor/sources.toml`).
-3. If a record's paragraph already defines a term another record now uses, the term is shared: add it to the definitions file (next section) and attach every record that uses it, the original one included. Then remove it from the original record's paragraph only if that record is not accepted (not in `.sc/judge-jev/accepted.jsonl`); an accepted record is frozen, so leave its paragraph until it is next reworked, then re-verify and re-freeze it.
+3. If a record's `Definitions:` paragraph defines the term, move it to a definitions file (next section) with the paragraph's wording and attach every record that uses it. Remove it from the paragraph only if that record is not accepted (not in `.sc/judge-jev/accepted.jsonl`); an accepted record is frozen, so leave its paragraph until it is next reworked, then re-verify and re-freeze it.
 
 Reuse the existing wording; never write a second definition of a term.
 
@@ -47,7 +50,9 @@ Then run `doctor --index <index>`. `DEFINITION.REPOSITORY_UNKNOWN` means the ind
 
 Authors working in parallel who attach to the same definition edit the same `jj:attachedTo` line: expect a merge conflict and merge those branches one at a time.
 
-Record-only term: one sentence in the record's `Definitions:` paragraph, built from facts already in the record or the repository.
+Record-only term: the same, with one attachment to this record only.
+
+Either way the definition text is one or two sentences in common words or other defined terms; a definition that leans on undefined words fails `term` just as a missing one does.
 
 In both cases nothing is invented: take the meaning from the repository and cite its file and line in your report, never in the record.
 
@@ -63,7 +68,7 @@ uv run -q --script "$J" compare-definition --req REQ-ABC-0001 --index index.json
 - Keep a definition only when `data.material` is `true`: an answer's choice flips, or its confidence crosses the threshold (default 0.6, at or above decides). Moving between failing choices, or from 0.90 to 0.95, is not material. Jev is noisy below 0.5: confirm a material result with a second comparison. Remove a definition that changes nothing.
 - A candidate no request reaches is `DEFINITIONS.NOT_ATTACHED`; an unknown IRI is `DEFINITIONS.NOT_FOUND`.
 
-A record-only term is tested by judging the record (`quality`): its `term` answer is the test.
+Judging the record (`quality`, three runs, `references/fix-strategy.md`) is the final test of every term.
 
 ## What a request carries
 
