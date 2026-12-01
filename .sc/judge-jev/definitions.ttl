@@ -2,7 +2,7 @@
 @prefix d: <urn:judge-jev:definition:> .
 @prefix a: <urn:judge-jev:attachment:> .
 
-d:provider a jj:Definition ; jj:term "provider" ; jj:text "The service a request is sent to, such as OpenRouter, Nous, Together, OpenAI or Anthropic." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0103.md" ; jj:attachedTo a:provider-ADR-SAG-0001, a:provider-ADR-SAG-0004, a:provider-ADR-SAG-0019, a:provider-ADR-SAG-0023, a:provider-REQ-SAG-0002, a:provider-REQ-SAG-0019, a:provider-REQ-SAG-0102, a:provider-REQ-SAG-0103, a:provider-REQ-SAG-0401, a:provider-REQ-SAG-0503, a:provider-REQ-SAG-0601, a:provider-REQ-SAG-0611, a:provider-REQ-SAG-0702, a:provider-REQ-SAG-0801, a:provider-REQ-SAG-0901, a:provider-REQ-SAG-0511 .
+d:provider a jj:Definition ; jj:term "provider" ; jj:text "The service a request is sent to, such as OpenRouter, Nous, Together, OpenAI or Anthropic." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0103.md" ; jj:attachedTo a:provider-ADR-SAG-0001, a:provider-ADR-SAG-0004, a:provider-ADR-SAG-0019, a:provider-ADR-SAG-0023, a:provider-REQ-SAG-0002, a:provider-REQ-SAG-0019, a:provider-REQ-SAG-0102, a:provider-REQ-SAG-0103, a:provider-REQ-SAG-0401, a:provider-REQ-SAG-0503, a:provider-REQ-SAG-0601, a:provider-REQ-SAG-0611, a:provider-REQ-SAG-0702, a:provider-REQ-SAG-0801, a:provider-REQ-SAG-0901 .
 a:provider-ADR-SAG-0001 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#ADR-SAG-0001> .
 a:provider-ADR-SAG-0004 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#ADR-SAG-0004> .
 a:provider-ADR-SAG-0019 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#ADR-SAG-0019> .
@@ -26,4 +26,3 @@ a:endpoint-REQ-SAG-0401 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#RE
 a:endpoint-REQ-SAG-0503 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0503> .
 a:endpoint-REQ-SAG-0601 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0601> .
 a:endpoint-REQ-SAG-0801 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0801> .
-a:provider-REQ-SAG-0511 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0511> .
