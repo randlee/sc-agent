@@ -131,6 +131,7 @@ const ERROR_IDS: &[(&str, Category, &str)] = &[
     ("config.invalid", Category::Config, ERROR_ACTION),
     ("config.logger", Category::Config, ERROR_ACTION),
     ("config.missing_project", Category::Config, ERROR_ACTION),
+    ("config.missing_setting", Category::Config, ERROR_ACTION),
     ("config.repo", Category::Config, ERROR_ACTION),
     ("decidr.input_read", Category::Validation, ERROR_ACTION),
     (
@@ -161,6 +162,7 @@ const ERROR_IDS: &[(&str, Category, &str)] = &[
         ERROR_ACTION,
     ),
     ("http.auth", Category::Auth, "Check the provider API key."),
+    ("http.key_on_plain_http", Category::Validation, ERROR_ACTION),
     ("http.network", Category::Network, ERROR_RETRY),
     ("http.provider_busy", Category::Busy, ERROR_RETRY),
     ("http.quota_exhausted", Category::Quota, ERROR_ACTION),
@@ -174,6 +176,8 @@ const ERROR_IDS: &[(&str, Category, &str)] = &[
     ("llm.session_unknown", Category::Validation, ERROR_ACTION),
     ("log.flush", Category::Log, ERROR_ACTION),
     ("log.invalid_event", Category::Log, ERROR_ACTION),
+    ("log.invalid_slug", Category::Log, ERROR_ACTION),
+    ("log.shutdown", Category::Log, ERROR_ACTION),
     ("log.sqlite", Category::Log, ERROR_ACTION),
     ("log.sqlite_lock", Category::Log, ERROR_ACTION),
     ("log.sqlite_open", Category::Log, ERROR_ACTION),
@@ -189,6 +193,16 @@ const ERROR_IDS: &[(&str, Category, &str)] = &[
         ERROR_ACTION,
     ),
     ("sc_agent_py.not_found", Category::Validation, ERROR_ACTION),
+    (
+        "sc_agent_py.read_decode",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
+    (
+        "sc_agent_py.result_load",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
     (
         "secrets.key_malformed",
         Category::Auth,
@@ -210,9 +224,20 @@ const ERROR_IDS: &[(&str, Category, &str)] = &[
         "Approve keychain access, or set the environment variable or .env key.",
     ),
     ("treesitter.capture", Category::Validation, ERROR_ACTION),
+    ("treesitter.file_read", Category::Validation, ERROR_ACTION),
     ("treesitter.parse", Category::Validation, ERROR_ACTION),
     (
         "treesitter.query_compile",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
+    (
+        "treesitter.unknown_language",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
+    (
+        "treesitter.unknown_query",
         Category::Validation,
         ERROR_ACTION,
     ),
@@ -2730,6 +2755,10 @@ mod tests {
         assert_eq!(
             json!(error("llm.request_invalid", "m")),
             json!({"id":"llm.request_invalid","message":"m","action":"Fix the named input or provider response.","category":"validation"})
+        );
+        assert_eq!(
+            json!(error("treesitter.unknown_language", "m")),
+            json!({"id":"treesitter.unknown_language","message":"m","action":"Fix the named input or provider response.","category":"validation"})
         );
         assert_eq!(
             json!(error("log.sqlite_lock", "m")),
