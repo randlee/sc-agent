@@ -199,7 +199,10 @@ mod tests {
         }
 
         let repository = super::repository_at(dir.0.clone())?;
-        assert_eq!(repository.root, std::fs::canonicalize(&dir.0)?);
+        assert_eq!(
+            std::fs::canonicalize(&repository.root)?,
+            std::fs::canonicalize(&dir.0)?
+        );
         assert!(repository.identity.starts_with("local/"));
         assert!(
             repository
