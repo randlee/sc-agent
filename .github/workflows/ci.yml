@@ -165,8 +165,8 @@ jobs:
         run: cargo test --locked -p sc-treesitter -p sc-sitr
 
   # Product contracts exercise the installed wheel and built CLIs over loopback HTTP.
-  sc-agent-py:
-    name: sc-decidr wheel and CLI contracts
+  wheel:
+    name: sc-agent wheel and CLI contracts
     needs: [detect, fmt]
     if: ${{ needs.detect.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
@@ -192,7 +192,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ubuntu-sc-agent-py-${{ hashFiles('**/Cargo.lock') }}
+          key: ubuntu-wheel-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Install Python
         uses: actions/setup-python@v5
@@ -269,7 +269,7 @@ jobs:
   ci-result:
     name: CI result
     if: ${{ always() }}
-    needs: [detect, fmt, clippy, test, treesitter, sc-agent-py, deny, boundary]
+    needs: [detect, fmt, clippy, test, treesitter, wheel, deny, boundary]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
