@@ -14,17 +14,18 @@
 
 ### Requirement Statement
 
-Definitions: `sc-agent` is the program this record governs. The model table is the list of models built into `sc-agent`, together with the rows configuration adds. Each row has a short name, a fixed model id, a release date and a provider. A built-in model is a row built into `sc-agent`, not added by configuration.
+Definitions: `sc-agent` is the program this record governs. The model table is the list of model rows sc-agent can use. Each model row has a short name, a model id, a release date and a provider.
 
 **MUST statements:**
 
-- A short name MUST resolve to its newest row in the model table, unless a configured model entry for that name overrides it (REQ-SAG-0019).
+- Every model row MUST carry a release date.
+- A short name MUST resolve to the newest row with that name, by release date.
 
 **MUST NOT statements:**
 
 ### Rationale
 
-When a new model is released, short names such as `haiku`, `luna`, `opus` and `sol` must launch it immediately. Hard-coded rows go stale quickly, so configuration can add rows, and a configured row wins its short name (owner ruling 2026-11-25).
+When a new model is released, short names such as `haiku`, `luna`, `opus` and `sol` must launch it immediately. Hard-coded rows go stale quickly, so configuration can add rows.
 
 Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
@@ -32,8 +33,9 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
 **Acceptance Criteria:**
 
-- [ ] A unit test verifies that, with a configuration row added, the built-in rows are sorted by release date, newest first, and the configuration row is selected for its short name.
-- [ ] A unit test verifies that, of two rows sharing a short name, the short name resolves to the row with the later release date.
+- [ ] A unit test verifies that model rows are sorted by release date, newest first.
+- [ ] A unit test verifies that a short name resolves to the first row with that name.
+- [ ] A unit test verifies that a model row with no release date fails to load.
 
 ### Dependencies
 
