@@ -2959,3 +2959,6 @@ mod tests {
         assert!(rule_check(bounds, json!({"type":"box","box":sides,"confidence":1.01})).is_err());
     }
 }
+
+#[cfg(test)]
+mod error_id_coverage;
