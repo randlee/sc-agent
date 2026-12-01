@@ -24,6 +24,12 @@ serde_json.workspace = true
 ulid = "1"
 clap = { version = "4", features = ["derive"] }
 ctrlc = { version = "3", features = ["termination"] }
+pyo3 = { version = "=0.29.2", features = ["abi3-py311"], optional = true }
+sc-observability = { workspace = true, optional = true }
+[features]
+python = ["dep:pyo3", "dep:sc-observability", "sc-agent-log/python"]
+[lib]
+crate-type = ["rlib"]
 [lints]
 workspace = true
 
