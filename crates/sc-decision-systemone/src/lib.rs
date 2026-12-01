@@ -16,12 +16,6 @@ pub fn decision() -> Box<dyn Decision> {
     Box::new(SystemOne)
 }
 
-/// The model-list request for this wire format.
-#[must_use]
-pub fn models_request() -> Request {
-    Request::get(MODELS_PATH, AuthTemplate::bearer())
-}
-
 impl Decision for SystemOne {
     fn prepare(&self, req: &DecisionRequest, ctx: &PrepareContext) -> Result<Request, Error> {
         let mut body = req.clone();
@@ -44,6 +38,9 @@ impl Decision for SystemOne {
             usage: value.get("usage").cloned(),
             value,
         })
+    }
+    fn models(&self) -> Request {
+        Request::get(MODELS_PATH, AuthTemplate::bearer())
     }
 }
 
@@ -114,8 +111,8 @@ mod tests {
     }
 
     #[test]
-    fn models_request_is_get_models() {
-        let req = models_request();
+    fn models_is_get_models() {
+        let req = Decision::models(&SystemOne);
         assert_eq!((req.method, req.path.as_str()), (Method::Get, "/models"));
     }
 
@@ -124,7 +121,7 @@ mod tests {
         let req = json!({"questions":{}});
         let paths = [
             Decision::prepare(&SystemOne, &req, &ctx()).unwrap().path,
-            models_request().path,
+            Decision::models(&SystemOne).path,
         ];
         for path in paths {
             assert!(path.starts_with('/') && !path.starts_with("//"), "{path}");
