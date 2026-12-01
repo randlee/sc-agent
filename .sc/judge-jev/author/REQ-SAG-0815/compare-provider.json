@@ -1,0 +1,233 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "record": {
+      "id": "REQ-SAG-0815",
+      "kind": "req",
+      "source": {
+        "raptor_index": ".sc/judge-jev/author/REQ-SAG-0815/index.json"
+      }
+    },
+    "tree": {
+      "id": "quality-req",
+      "sha256": "36c00a0d3d318e065ececdb6d1fae1a291dd833552ae93a662802ab02769081c",
+      "source": "shipped",
+      "path": "/Users/randlee/github/sc-agent-worktrees/records/phase-n-wave8/.codex/skills/judge-jev/assets/questions/quality-req.json"
+    },
+    "definitions": [
+      {
+        "iri": "urn:judge-jev:definition:provider",
+        "term": "provider",
+        "digest": "7ed21e8b73bb7bee9a856938eb5f93c9a07ee425b27d31db0699578860c21e66",
+        "source": "docs/sc-agent-config/requirements/REQ-SAG-0103.md"
+      }
+    ],
+    "threshold": 0.6,
+    "material": true,
+    "answers_compared": 10,
+    "answers_material": 1,
+    "answers": [
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "obligations",
+        "without": {
+          "choice": "1",
+          "confidence": 0.95
+        },
+        "with": {
+          "choice": "1",
+          "confidence": 0.96
+        },
+        "choice_changed": false,
+        "confidence_change": 0.01,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "term",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.58
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.38
+        },
+        "choice_changed": false,
+        "confidence_change": -0.2,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "checkable",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.92
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.92
+        },
+        "choice_changed": false,
+        "confidence_change": 0.0,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_term_kind",
+        "without": {
+          "choice": "none",
+          "confidence": 0.32
+        },
+        "with": {
+          "choice": "none",
+          "confidence": 0.22
+        },
+        "choice_changed": false,
+        "confidence_change": -0.1,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_check_method",
+        "without": {
+          "choice": "unit test",
+          "confidence": 1.0
+        },
+        "with": {
+          "choice": "unit test",
+          "confidence": 0.99
+        },
+        "choice_changed": false,
+        "confidence_change": -0.01,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "obligations",
+        "without": {
+          "choice": "1",
+          "confidence": 0.97
+        },
+        "with": {
+          "choice": "1",
+          "confidence": 0.97
+        },
+        "choice_changed": false,
+        "confidence_change": 0.0,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "term",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.68
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.58
+        },
+        "choice_changed": false,
+        "confidence_change": -0.1,
+        "crosses_threshold": true,
+        "material": true
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "checkable",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.97
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.97
+        },
+        "choice_changed": false,
+        "confidence_change": 0.0,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "d_term_kind",
+        "without": {
+          "choice": "none",
+          "confidence": 0.41
+        },
+        "with": {
+          "choice": "none",
+          "confidence": 0.32
+        },
+        "choice_changed": false,
+        "confidence_change": -0.09,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "d_check_method",
+        "without": {
+          "choice": "unit test",
+          "confidence": 1.0
+        },
+        "with": {
+          "choice": "unit test",
+          "confidence": 1.0
+        },
+        "choice_changed": false,
+        "confidence_change": 0.0,
+        "crosses_threshold": false,
+        "material": false
+      }
+    ],
+    "arms": {
+      "without": {
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "run": "20261201T073545Z.without",
+        "definitions": []
+      },
+      "with": {
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "run": "20261201T073545Z.with",
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:provider",
+            "term": "provider",
+            "digest": "7ed21e8b73bb7bee9a856938eb5f93c9a07ee425b27d31db0699578860c21e66"
+          }
+        ]
+      }
+    },
+    "log": {
+      "run": "20261201T073545Z"
+    }
+  }
+}

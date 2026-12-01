@@ -1,0 +1,639 @@
+{
+  "data": {
+    "failed": 1,
+    "passed": 0,
+    "records": [
+      {
+        "answers": [
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.98,
+              0.97,
+              0.98
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.98,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.01
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.97,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "and-list",
+            "confidences": [
+              0.39,
+              0.45,
+              0.54
+            ],
+            "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+            "gating": true,
+            "median": 0.45,
+            "question": "joined_by",
+            "runner_up": {
+              "choice": "none",
+              "criterion": "One obligation; nothing is joined.",
+              "probability": 0.49
+            },
+            "runs": [
+              {
+                "choice": "and-list",
+                "confidence": 0.39,
+                "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+                "runner_up": {
+                  "choice": "none",
+                  "criterion": "One obligation; nothing is joined.",
+                  "probability": 0.49
+                }
+              },
+              {
+                "choice": "and-list",
+                "confidence": 0.45,
+                "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+                "runner_up": {
+                  "choice": "none",
+                  "criterion": "One obligation; nothing is joined.",
+                  "probability": 0.43
+                }
+              },
+              {
+                "choice": "none",
+                "confidence": 0.54,
+                "criterion": "One obligation; nothing is joined.",
+                "runner_up": {
+                  "choice": "and-list",
+                  "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+                  "probability": 0.36
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "2",
+            "confidences": [
+              0.55,
+              0.61,
+              0.47
+            ],
+            "criterion": "Two independent obligations.",
+            "gating": true,
+            "median": 0.55,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "1",
+              "criterion": "One obligation.",
+              "probability": 0.16
+            },
+            "runs": [
+              {
+                "choice": "2",
+                "confidence": 0.55,
+                "criterion": "Two independent obligations.",
+                "runner_up": {
+                  "choice": "1",
+                  "criterion": "One obligation.",
+                  "probability": 0.16
+                }
+              },
+              {
+                "choice": "2",
+                "confidence": 0.61,
+                "criterion": "Two independent obligations.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.15
+                }
+              },
+              {
+                "choice": "2",
+                "confidence": 0.47,
+                "criterion": "Two independent obligations.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.19
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.62,
+              0.64,
+              0.66
+            ],
+            "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+            "gating": true,
+            "median": 0.64,
+            "question": "term",
+            "runner_up": {
+              "choice": "no",
+              "criterion": "At least one term is none of these.",
+              "probability": 0.18
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.62,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.19
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.64,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.18
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.66,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.17
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.98,
+              0.98,
+              0.98
+            ],
+            "criterion": "Yes, by a test, a command run, or reading files.",
+            "gating": true,
+            "median": 0.98,
+            "question": "checkable",
+            "runner_up": {
+              "choice": "needs a measure",
+              "criterion": "A check exists only once a measure is stated.",
+              "probability": 0.01
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.98,
+                "criterion": "Yes, by a test, a command run, or reading files.",
+                "runner_up": {
+                  "choice": "needs a measure",
+                  "criterion": "A check exists only once a measure is stated.",
+                  "probability": 0.01
+                }
+              }
+            ],
+            "statement": 2
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              0.61,
+              0.55,
+              0.59
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 0.59,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "3",
+              "criterion": "Three independent obligations.",
+              "probability": 0.25
+            },
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 0.61,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.25
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.55,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.3
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.59,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.25
+                }
+              }
+            ],
+            "statement": 2
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.52,
+              0.52,
+              0.44
+            ],
+            "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+            "gating": true,
+            "median": 0.52,
+            "question": "term",
+            "runner_up": {
+              "choice": "no",
+              "criterion": "At least one term is none of these.",
+              "probability": 0.24
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.52,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.24
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.52,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.24
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.44,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.28
+                }
+              }
+            ],
+            "statement": 2
+          }
+        ],
+        "comparable": true,
+        "id": "REQ-SAG-0816",
+        "kind": "req",
+        "low": [
+          {
+            "asked": 3,
+            "choice": "and-list",
+            "confidences": [
+              0.39,
+              0.45,
+              0.54
+            ],
+            "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+            "gating": true,
+            "median": 0.45,
+            "question": "joined_by",
+            "runner_up": {
+              "choice": "none",
+              "criterion": "One obligation; nothing is joined.",
+              "probability": 0.49
+            },
+            "runs": [
+              {
+                "choice": "and-list",
+                "confidence": 0.39,
+                "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+                "runner_up": {
+                  "choice": "none",
+                  "criterion": "One obligation; nothing is joined.",
+                  "probability": 0.49
+                }
+              },
+              {
+                "choice": "and-list",
+                "confidence": 0.45,
+                "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+                "runner_up": {
+                  "choice": "none",
+                  "criterion": "One obligation; nothing is joined.",
+                  "probability": 0.43
+                }
+              },
+              {
+                "choice": "none",
+                "confidence": 0.54,
+                "criterion": "One obligation; nothing is joined.",
+                "runner_up": {
+                  "choice": "and-list",
+                  "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+                  "probability": 0.36
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "2",
+            "confidences": [
+              0.55,
+              0.61,
+              0.47
+            ],
+            "criterion": "Two independent obligations.",
+            "gating": true,
+            "median": 0.55,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "1",
+              "criterion": "One obligation.",
+              "probability": 0.16
+            },
+            "runs": [
+              {
+                "choice": "2",
+                "confidence": 0.55,
+                "criterion": "Two independent obligations.",
+                "runner_up": {
+                  "choice": "1",
+                  "criterion": "One obligation.",
+                  "probability": 0.16
+                }
+              },
+              {
+                "choice": "2",
+                "confidence": 0.61,
+                "criterion": "Two independent obligations.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.15
+                }
+              },
+              {
+                "choice": "2",
+                "confidence": 0.47,
+                "criterion": "Two independent obligations.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.19
+                }
+              }
+            ],
+            "statement": 1
+          },
+          {
+            "asked": 3,
+            "choice": "1",
+            "confidences": [
+              0.61,
+              0.55,
+              0.59
+            ],
+            "criterion": "One obligation.",
+            "gating": true,
+            "median": 0.59,
+            "question": "obligations",
+            "runner_up": {
+              "choice": "3",
+              "criterion": "Three independent obligations.",
+              "probability": 0.25
+            },
+            "runs": [
+              {
+                "choice": "1",
+                "confidence": 0.61,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.25
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.55,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.3
+                }
+              },
+              {
+                "choice": "1",
+                "confidence": 0.59,
+                "criterion": "One obligation.",
+                "runner_up": {
+                  "choice": "3",
+                  "criterion": "Three independent obligations.",
+                  "probability": 0.25
+                }
+              }
+            ],
+            "statement": 2
+          },
+          {
+            "asked": 3,
+            "choice": "yes",
+            "confidences": [
+              0.52,
+              0.52,
+              0.44
+            ],
+            "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+            "gating": true,
+            "median": 0.52,
+            "question": "term",
+            "runner_up": {
+              "choice": "no",
+              "criterion": "At least one term is none of these.",
+              "probability": 0.24
+            },
+            "runs": [
+              {
+                "choice": "yes",
+                "confidence": 0.52,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.24
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.52,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.24
+                }
+              },
+              {
+                "choice": "yes",
+                "confidence": 0.44,
+                "criterion": "Every term is common usage, defined in this record, or defined in a linked record.",
+                "runner_up": {
+                  "choice": "no",
+                  "criterion": "At least one term is none of these.",
+                  "probability": 0.28
+                }
+              }
+            ],
+            "statement": 2
+          }
+        ],
+        "lowest": {
+          "asked": 3,
+          "choice": "and-list",
+          "confidences": [
+            0.39,
+            0.45,
+            0.54
+          ],
+          "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+          "gating": true,
+          "median": 0.45,
+          "question": "joined_by",
+          "runner_up": {
+            "choice": "none",
+            "criterion": "One obligation; nothing is joined.",
+            "probability": 0.49
+          },
+          "runs": [
+            {
+              "choice": "and-list",
+              "confidence": 0.39,
+              "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+              "runner_up": {
+                "choice": "none",
+                "criterion": "One obligation; nothing is joined.",
+                "probability": 0.49
+              }
+            },
+            {
+              "choice": "and-list",
+              "confidence": 0.45,
+              "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+              "runner_up": {
+                "choice": "none",
+                "criterion": "One obligation; nothing is joined.",
+                "probability": 0.43
+              }
+            },
+            {
+              "choice": "none",
+              "confidence": 0.54,
+              "criterion": "One obligation; nothing is joined.",
+              "runner_up": {
+                "choice": "and-list",
+                "criterion": "A list of items joined by and or commas. Fix: split into one statement per item.",
+                "probability": 0.36
+              }
+            }
+          ],
+          "statement": 1
+        },
+        "pass": false,
+        "verdicts": [
+          "no",
+          "no",
+          "yes"
+        ]
+      }
+    ],
+    "runs": 3,
+    "threshold": 0.6
+  },
+  "error": null,
+  "success": true
+}

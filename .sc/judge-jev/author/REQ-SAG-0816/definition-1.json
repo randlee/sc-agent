@@ -1,0 +1,233 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "record": {
+      "id": "REQ-SAG-0816",
+      "kind": "req",
+      "source": {
+        "raptor_index": ".sc/judge-jev/author/REQ-SAG-0816/index2.json"
+      }
+    },
+    "tree": {
+      "id": "quality-req",
+      "sha256": "36c00a0d3d318e065ececdb6d1fae1a291dd833552ae93a662802ab02769081c",
+      "source": "shipped",
+      "path": "/Users/randlee/github/sc-agent-worktrees/records/phase-n-wave8/.codex/skills/judge-jev/assets/questions/quality-req.json"
+    },
+    "definitions": [
+      {
+        "iri": "urn:judge-jev:definition:product-naming",
+        "term": "product",
+        "digest": "9ee6414fb8b617dd594af3f5d60fd72bed9cece51945476a8be6aef20853a759",
+        "source": "docs/requirements/REQ-SAG-0816.md"
+      }
+    ],
+    "threshold": 0.6,
+    "material": false,
+    "answers_compared": 10,
+    "answers_material": 0,
+    "answers": [
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "obligations",
+        "without": {
+          "choice": "1",
+          "confidence": 0.97
+        },
+        "with": {
+          "choice": "1",
+          "confidence": 0.77
+        },
+        "choice_changed": false,
+        "confidence_change": -0.2,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "term",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.62
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.68
+        },
+        "choice_changed": false,
+        "confidence_change": 0.06,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "checkable",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.97
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.96
+        },
+        "choice_changed": false,
+        "confidence_change": -0.01,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_term_kind",
+        "without": {
+          "choice": "none",
+          "confidence": 0.8
+        },
+        "with": {
+          "choice": "none",
+          "confidence": 0.82
+        },
+        "choice_changed": false,
+        "confidence_change": 0.02,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_check_method",
+        "without": {
+          "choice": "inspection or grep",
+          "confidence": 1.0
+        },
+        "with": {
+          "choice": "inspection or grep",
+          "confidence": 0.99
+        },
+        "choice_changed": false,
+        "confidence_change": -0.01,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "obligations",
+        "without": {
+          "choice": "1",
+          "confidence": 0.97
+        },
+        "with": {
+          "choice": "1",
+          "confidence": 0.97
+        },
+        "choice_changed": false,
+        "confidence_change": 0.0,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "term",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.62
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.64
+        },
+        "choice_changed": false,
+        "confidence_change": 0.02,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "checkable",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.98
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.97
+        },
+        "choice_changed": false,
+        "confidence_change": -0.01,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "d_term_kind",
+        "without": {
+          "choice": "none",
+          "confidence": 0.92
+        },
+        "with": {
+          "choice": "none",
+          "confidence": 0.82
+        },
+        "choice_changed": false,
+        "confidence_change": -0.1,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "d_check_method",
+        "without": {
+          "choice": "inspection or grep",
+          "confidence": 0.95
+        },
+        "with": {
+          "choice": "inspection or grep",
+          "confidence": 0.91
+        },
+        "choice_changed": false,
+        "confidence_change": -0.04,
+        "crosses_threshold": false,
+        "material": false
+      }
+    ],
+    "arms": {
+      "without": {
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "run": "REQ-SAG-0816-product-1.without",
+        "definitions": []
+      },
+      "with": {
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "run": "REQ-SAG-0816-product-1.with",
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:product-naming",
+            "term": "product",
+            "digest": "9ee6414fb8b617dd594af3f5d60fd72bed9cece51945476a8be6aef20853a759"
+          }
+        ]
+      }
+    },
+    "log": {
+      "run": "REQ-SAG-0816-product-1"
+    }
+  }
+}
