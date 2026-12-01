@@ -1241,128 +1241,13 @@ fn reader(
     made.unwrap_or_else(|e| raw(py, respond_error(general_log, tool, e)))
 }
 
-/// One result row read by column name, never by position.
-struct Row<'a> {
-    columns: &'a [String],
-    values: &'a [Value],
-}
-impl Row<'_> {
-    fn get(&self, name: &str) -> Result<&Value, Error> {
-        self.columns
-            .iter()
-            .position(|column| column == name)
-            .and_then(|at| self.values.get(at))
-            .ok_or_else(|| {
-                error(
-                    "sc_agent_py.read_decode",
-                    format!("column {name} is missing"),
-                )
-            })
-    }
-    fn bad(name: &str, expected: &str) -> Error {
-        error(
-            "sc_agent_py.read_decode",
-            format!("column {name} is not {expected}"),
-        )
-    }
-    fn text(&self, name: &str) -> Result<String, Error> {
-        self.get(name)?
-            .as_str()
-            .map(str::to_owned)
-            .ok_or_else(|| Self::bad(name, "text"))
-    }
-    fn optional_text(&self, name: &str) -> Result<Option<String>, Error> {
-        match self.get(name)? {
-            Value::Null => Ok(None),
-            _ => self.text(name).map(Some),
-        }
-    }
-    fn int(&self, name: &str) -> Result<i64, Error> {
-        self.get(name)?
-            .as_i64()
-            .ok_or_else(|| Self::bad(name, "an integer"))
-    }
-    fn flag(&self, name: &str) -> Result<bool, Error> {
-        self.int(name).map(|value| value != 0)
-    }
-    fn json(&self, name: &str) -> Result<Value, Error> {
-        serde_json::from_str(&self.text(name)?).map_err(|_| Self::bad(name, "JSON text"))
-    }
-    fn optional_json(&self, name: &str) -> Result<Option<Value>, Error> {
-        match self.get(name)? {
-            Value::Null => Ok(None),
-            _ => self.json(name).map(Some),
-        }
-    }
-}
-fn rows_of(rows: &ReadRows) -> impl Iterator<Item = Row<'_>> {
-    rows.rows.iter().map(|values| Row {
-        columns: &rows.columns,
-        values,
-    })
-}
-fn session_of(row: &Row<'_>, tool: &str) -> Result<schema::SessionRecord, Error> {
-    let request_sha256 = schema::RequestDigest(row.text("request_sha256")?);
-    Ok(schema::SessionRecord {
-        message: schema::MessageRow {
-            request_sha256: request_sha256.clone(),
-            request_json: row.json("request_json")?,
-        },
-        response: schema::ResponseRow {
-            insert_seq: row.int("insert_seq")?,
-            row: schema::NewResponseRow {
-                session_id: schema::SessionId(row.text("session_id")?),
-                request_sha256,
-                model_requested: row.text("model_requested")?,
-                model_answered: row.optional_text("model_answered")?,
-                provider: row.text("provider")?,
-                repo: row.text("repo")?,
-                project: row.text("project")?,
-                agent_role: row.text("agent_role")?,
-                tool: row.text(tool)?,
-                tool_version: row.text("tool_version")?,
-                usage_json: row.optional_json("usage_json")?,
-                result_json: row.json("result_json")?,
-            },
-        },
-    })
-}
 fn session_record(rows: &ReadRows, id: &str) -> Result<schema::SessionRecord, Error> {
-    let row = rows_of(rows)
-        .next()
-        .ok_or_else(|| error("sc_agent_py.not_found", format!("no session {id}")))?;
-    session_of(&row, "tool")
+    sc_agent_types::session_record(rows)?
+        .ok_or_else(|| error("sc_agent_py.not_found", format!("no session {id}")))
 }
 fn run_record(rows: &ReadRows, id: &str) -> Result<schema::RunRecord, Error> {
-    let mut found = rows_of(rows).peekable();
-    let first = found
-        .peek()
-        .ok_or_else(|| error("sc_agent_py.not_found", format!("no run {id}")))?;
-    let run = schema::RunRow {
-        run_id: schema::RunId(first.text("run_id")?),
-        tool: first.text("run_tool")?,
-        mode: first.text("mode")?,
-    };
-    let ended = first.flag("ended")?;
-    let mut entries = Vec::new();
-    for row in found.filter(|row| !matches!(row.get("entry_seq"), Ok(Value::Null))) {
-        let session = session_of(&row, "response_tool")?;
-        entries.push(schema::RunEntryRecord {
-            entry: schema::RunEntryRow {
-                run_id: run.run_id.clone(),
-                entry_seq: row.int("entry_seq")?,
-                request_sha256: session.message.request_sha256.clone(),
-                session_id: session.response.row.session_id.clone(),
-                cached: row.flag("cached")?,
-            },
-            session,
-        });
-    }
-    Ok(schema::RunRecord {
-        run,
-        ended,
-        entries,
-    })
+    sc_agent_types::run_record(rows)?
+        .ok_or_else(|| error("sc_agent_py.not_found", format!("no run {id}")))
 }
 
 /// Read-only Python classes over the sc-agent-schema structs; JSON columns are Python values.
@@ -2148,7 +2033,37 @@ mod tests {
             "R1",
         )?;
         assert!(!record.ended && record.entries.is_empty());
+        let none = run_record(
+            &ReadRows {
+                columns: vec![],
+                rows: vec![],
+            },
+            "R2",
+        );
+        assert_eq!(
+            none.err().map(|e| e.to_string().contains("no run R2")),
+            Some(true)
+        );
         Ok(())
+    }
+    #[test]
+    fn shared_row_decode_errors_reach_the_wheel_boundary_unchanged() {
+        let rows = ReadRows {
+            columns: vec![],
+            rows: vec![vec![]],
+        };
+        for failure in [
+            session_record(&rows, "S1").map(|_| ()),
+            run_record(&rows, "R1").map(|_| ()),
+        ] {
+            assert!(matches!(
+                failure,
+                Err(Error::Failure {
+                    id: "log.sqlite_schema",
+                    ..
+                })
+            ));
+        }
     }
     #[test]
     fn category_infos_read_the_rust_table_in_order() {
