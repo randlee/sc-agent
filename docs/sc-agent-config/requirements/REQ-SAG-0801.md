@@ -14,13 +14,12 @@
 
 ### Requirement Statement
 
-Definitions: The Jev API is the request and reply format of TypeSafe's Jev decision service (ADR-SAG-0001). A local decision runner is a daemon on the user's machine or network that serves a decision model through the Jev API. sc-agent has two, `laya` and `decider`. A runner's network address is its host and port. A decision model is a model that `sc-agent` can send a decision request to.  A local model is a model-table row whose model is served by a local decision runner.
+Definitions: The Jev API is the request and reply format of TypeSafe's Jev decision service (ADR-SAG-0001). A local decision runner is a daemon on the user's machine or network that serves a decision model through the Jev API. sc-agent has two, `laya` and `decider`. A runner's network address is its provider row's base URL. A decision model is a model that `sc-agent` can send a decision request to.  A local model is a model-table row whose model is served by a local decision runner.
 
 **MUST statements:**
 
-- Each local decision runner's network address, other than its family's default, MUST come from configuration.
+- Each local decision runner's network address MUST come from its provider row.
 - Each local decision runner MUST be selectable by its name wherever a decision model is selected.
-- Configuration MUST be able to add a local model that runs on another computer.
 
 **MUST NOT statements:**
 
@@ -34,12 +33,10 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
 **Acceptance Criteria:**
 
-- [ ] A unit test sets `laya.host` and `laya.port` in configuration and checks the request goes to them with no rebuild.
+- [ ] A unit test configures a local decision runner provider row with a base URL and checks the request goes to that URL with no rebuild.
 - [ ] A unit test finds a fixed model id in the model-table row of every local decision runner model.
 - [ ] A CLI run of each command that selects a decision model accepts `--model laya` and `--model decider`.
 - [ ] A unit test with a stub local runner checks that the request it receives is in the Jev API format.
-- [ ] A unit test sends to a local model row added in configuration with another computer's host and checks the request reaches that host.
-- [ ] A unit test with configuration naming another endpoint for a paid provider checks that the provider's key is still sent only to its built-in endpoint.
 
 ### Dependencies
 
