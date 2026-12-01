@@ -211,7 +211,7 @@ class ReleaseContract(unittest.TestCase):
             tag.next_version("0.1.0-beta", set())
 
     def test_single_wheel_metadata_and_ci_use_python_311_floor(self):
-        for package in ["sc-agent-py"]:
+        for package in ["sc-agent"]:
             data = tomllib.loads((ROOT / "crates" / package / "pyproject.toml").read_text())
             self.assertEqual(data["project"]["requires-python"], ">=3.11")
         ci = (ROOT / ".github/workflows/ci.yml").read_text()
