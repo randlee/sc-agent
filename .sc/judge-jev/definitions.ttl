@@ -19,10 +19,9 @@ a:provider-REQ-SAG-0702 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#RE
 a:provider-REQ-SAG-0801 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0801> .
 a:provider-REQ-SAG-0901 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0901> .
 
-d:endpoint a jj:Definition ; jj:term "endpoint" ; jj:text "The URL a provider's requests are sent to." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0401.md" ; jj:attachedTo a:endpoint-REQ-SAG-0013, a:endpoint-REQ-SAG-0019, a:endpoint-REQ-SAG-0401, a:endpoint-REQ-SAG-0503, a:endpoint-REQ-SAG-0601, a:endpoint-REQ-SAG-0801 .
+d:endpoint a jj:Definition ; jj:term "endpoint" ; jj:text "The URL a provider's requests are sent to." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0401.md" ; jj:attachedTo a:endpoint-REQ-SAG-0013, a:endpoint-REQ-SAG-0019, a:endpoint-REQ-SAG-0503, a:endpoint-REQ-SAG-0601, a:endpoint-REQ-SAG-0801 .
 a:endpoint-REQ-SAG-0013 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0013> .
 a:endpoint-REQ-SAG-0019 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0019> .
-a:endpoint-REQ-SAG-0401 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0401> .
 a:endpoint-REQ-SAG-0503 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0503> .
 a:endpoint-REQ-SAG-0601 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0601> .
 a:endpoint-REQ-SAG-0801 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0801> .
