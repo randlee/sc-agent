@@ -1040,6 +1040,23 @@ impl<P: ?Sized> RuntimeParts<P> {
             &self.cancel,
         )
     }
+    /// Write the run end row at most once, retaining retry on failure.
+    ///
+    /// # Errors
+    /// The lock or session log error.
+    pub fn end_run_once(&self, ended: &Mutex<bool>, run_id: &RunId) -> Result<(), Error> {
+        ended
+            .lock()
+            .map_err(|e| error(LOCK_POISONED, e))
+            .and_then(|mut ended| {
+                if !*ended {
+                    self.end_run(run_id)?;
+                    *ended = true;
+                }
+                Ok(())
+            })
+    }
+
     /// Write the run end row (the caller decides whether a run may end).
     ///
     /// # Errors
@@ -2392,6 +2409,7 @@ mod tests {
     #[derive(Default)]
     struct Log {
         calls: Mutex<Vec<String>>,
+        fail_end: std::sync::atomic::AtomicBool,
     }
     impl SessionLog for Log {
         fn record_run(&self, run: &RunRow, _: &Cancel) -> Result<(), Error> {
@@ -2422,6 +2440,9 @@ mod tests {
             Ok(None)
         }
         fn record_run_end(&self, end: &RunEndRow, _: &Cancel) -> Result<(), Error> {
+            if self.fail_end.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(error("log.write", "controlled failure"));
+            }
             self.calls
                 .lock()
                 .unwrap()
@@ -2603,6 +2624,34 @@ mod tests {
                 .unwrap()
                 .is_none()
         );
+    }
+
+    #[test]
+    fn end_run_once_writes_one_end_for_repeated_calls() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        let p = parts(&s, &log, 1);
+        let ended = Mutex::new(false);
+        let run = RunId("run".into());
+        p.end_run_once(&ended, &run).unwrap();
+        p.end_run_once(&ended, &run).unwrap();
+        assert_eq!(calls(&log), vec!["end run"]);
+        assert!(*ended.lock().unwrap());
+    }
+
+    #[test]
+    fn end_run_once_leaves_failure_retryable() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        let p = parts(&s, &log, 1);
+        let ended = Mutex::new(false);
+        let run = RunId("run".into());
+        log.fail_end
+            .store(true, std::sync::atomic::Ordering::SeqCst);
+        assert!(p.end_run_once(&ended, &run).is_err());
+        assert!(!*ended.lock().unwrap());
+        log.fail_end
+            .store(false, std::sync::atomic::Ordering::SeqCst);
+        p.end_run_once(&ended, &run).unwrap();
+        assert_eq!(calls(&log), vec!["end run"]);
     }
 
     #[test]
