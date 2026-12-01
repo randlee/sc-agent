@@ -125,13 +125,19 @@ pub const LOCK_POISONED: &str = "internal.lock_poisoned";
 const ERROR_ACTION: &str = "Fix the named input or provider response.";
 const ERROR_RETRY: &str = "Retry later.";
 const ERROR_IDS: &[(&str, Category, &str)] = &[
+    ("agent.no_llm_api", Category::Validation, ERROR_ACTION),
+    ("agent.not_last_turn", Category::Validation, ERROR_ACTION),
     ("config.dotenv", Category::Config, ERROR_ACTION),
     ("config.home", Category::Config, ERROR_ACTION),
     ("config.identity", Category::Config, ERROR_ACTION),
     ("config.invalid", Category::Config, ERROR_ACTION),
+    ("config.key_endpoint", Category::Config, ERROR_ACTION),
+    ("config.key_variable_shared", Category::Config, ERROR_ACTION),
     ("config.logger", Category::Config, ERROR_ACTION),
     ("config.missing_project", Category::Config, ERROR_ACTION),
     ("config.missing_setting", Category::Config, ERROR_ACTION),
+    ("config.provider_exists", Category::Config, ERROR_ACTION),
+    ("config.provider_missing", Category::Config, ERROR_ACTION),
     ("config.repo", Category::Config, ERROR_ACTION),
     ("decidr.input_read", Category::Validation, ERROR_ACTION),
     (
@@ -464,6 +470,8 @@ pub struct Decoded<T> {
 pub trait Decision: Send + Sync {
     fn prepare(&self, req: &DecisionRequest, ctx: &PrepareContext) -> Result<Request, Error>;
     fn decode(&self, reply: &Reply) -> Result<Decoded<DecisionResult>, Error>;
+    /// Builds the provider request used to list models.
+    fn models(&self) -> Request;
 }
 /// An open extension point for adding an LLM API shape.
 pub trait Llm: Send + Sync {
