@@ -20,7 +20,7 @@ class VersionSync(unittest.TestCase):
             "Cargo.toml": [r'sc-treesitter\s*=.*?version\s*=\s*"([^"]+)"'],
             # The release kit (sync-python-version) rewrites a literal
             # [project].version, so the wheel version stays a literal, not dynamic.
-            "crates/sc-agent/pyproject.toml": [r'^version\s*=\s*"([^"]+)"'],
+            "crates/sc-agent-py/pyproject.toml": [r'^version\s*=\s*"([^"]+)"'],
             "fixtures/cli/decidr-cli-model.json": [r'"version"\s*:\s*"([^"]+)"'],
             "fixtures/cli/sitr-cli-model.json": [r'"version"\s*:\s*"([^"]+)"'],
             "site/cli/decidr/index.html": [r'Version ([0-9][^< ]*)', r'"version":"([^"]+)"'],
@@ -42,7 +42,7 @@ class VersionSync(unittest.TestCase):
         # The gate installs the wheel it just built before running this suite.
         distribution = importlib.metadata.distribution("sc-agent")
         metadata = distribution.metadata
-        source = (ROOT / "crates/sc-agent/pyproject.toml").read_text()
+        source = (ROOT / "crates/sc-agent-py/pyproject.toml").read_text()
         project = tomllib.loads(source)["project"]
         self.assertEqual(metadata["License-Expression"], "MIT")
         self.assertIn("LICENSE", metadata.get_all("License-File", []))
