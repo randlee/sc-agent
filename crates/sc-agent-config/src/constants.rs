@@ -1,5 +1,5 @@
 //! Seed provider and model rows and default retry values. Configuration adds rows and
-//! overrides any seed by name.
+//! adds new rows.
 use crate::TYPESAFE;
 use sc_agent_types::{BackoffSettings, ProviderErrorKind, Wire};
 use std::time::Duration;
@@ -20,7 +20,7 @@ pub(crate) const QUOTA_MARKERS: [&str; 4] = [
     "spend limit",
 ];
 
-/// (name, base url, wire, key variable); an empty base url is a local runner set by `<name>.host` and `<name>.port`.
+/// (name, base url, wire, key variable).
 type SeedProvider = (&'static str, &'static str, Wire, &'static str);
 pub(crate) const SEED_PROVIDERS: &[SeedProvider] = &[
     (
@@ -59,9 +59,7 @@ pub(crate) const SEED_PROVIDERS: &[SeedProvider] = &[
         Wire::Chat,
         "NOUS_API_KEY",
     ),
-    ("laya", "", Wire::Jev, ""),
-    ("decider_4b", "", Wire::Jev, ""),
-    ("decider_2b", "", Wire::Jev, ""),
+    ("laya", "http://localhost:11435/v1", Wire::Jev, ""),
 ];
 
 /// (provider, short name, model id, release date), grouped by provider in table order.
