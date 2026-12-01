@@ -1,5 +1,5 @@
 [package]
-name = "sitr"
+name = "sc-sitr"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -8,6 +8,11 @@ repository.workspace = true
 publish = true
 description = "Command-line tree-sitter syntax queries for Python and Rust."
 readme.workspace = true
+
+[[bin]]
+name = "sitr"
+path = "src/main.rs"
+
 [dependencies]
 sc-agent-types.workspace = true
 sc-agent-log.workspace = true
