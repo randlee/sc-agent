@@ -192,15 +192,23 @@ const ERROR_IDS: &[(&str, Category, &str)] = &[
     ("log.sqlite_value", Category::Log, ERROR_ACTION),
     ("log.sqlite_write", Category::Log, ERROR_ACTION),
     ("log.write", Category::Log, ERROR_ACTION),
-    ("sc_agent.callback", Category::Validation, ERROR_ACTION),
+    ("sc_agent_py.callback", Category::Validation, ERROR_ACTION),
     (
-        "sc_agent.invalid_option",
+        "sc_agent_py.invalid_option",
         Category::Validation,
         ERROR_ACTION,
     ),
-    ("sc_agent.not_found", Category::Validation, ERROR_ACTION),
-    ("sc_agent.read_decode", Category::Validation, ERROR_ACTION),
-    ("sc_agent.result_load", Category::Validation, ERROR_ACTION),
+    ("sc_agent_py.not_found", Category::Validation, ERROR_ACTION),
+    (
+        "sc_agent_py.read_decode",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
+    (
+        "sc_agent_py.result_load",
+        Category::Validation,
+        ERROR_ACTION,
+    ),
     (
         "secrets.key_malformed",
         Category::Auth,
@@ -1861,7 +1869,7 @@ mod tests {
 
     fn with_failing_wait(s: Script) -> Script {
         let mut effects = s.effects.clone();
-        effects.wait = Arc::new(move |_| Err(error("sc_agent.callback", "sleep exploded")));
+        effects.wait = Arc::new(move |_| Err(error("sc_agent_py.callback", "sleep exploded")));
         Script { effects, ..s }
     }
 
@@ -1897,7 +1905,7 @@ mod tests {
         assert_eq!(n, 1);
         assert_eq!(
             message,
-            "status 503: busy body; sc_agent.callback: sleep exploded"
+            "status 503: busy body; sc_agent_py.callback: sleep exploded"
         );
         assert_eq!(*s.sends.lock().unwrap(), 1);
     }
@@ -1912,7 +1920,7 @@ mod tests {
             .unwrap();
         let (out, n) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
         let e = out.unwrap_err();
-        assert_eq!(id(&e), "sc_agent.callback");
+        assert_eq!(id(&e), "sc_agent_py.callback");
         assert_eq!(attempts(&e), Some(0));
         assert_eq!(n, 0);
         assert_eq!(*s.sends.lock().unwrap(), 0);
@@ -1926,12 +1934,12 @@ mod tests {
         let flag = cancel.clone();
         effects.wait = Arc::new(move |_| {
             flag.cancel();
-            Err(error("sc_agent.callback", "sleep exploded"))
+            Err(error("sc_agent_py.callback", "sleep exploded"))
         });
         let s = Script { effects, ..s };
         let (out, _) = run(&s, &policy(5), &cancel, &Holdoffs::default());
         let e = out.unwrap_err();
-        assert_eq!(id(&e), "sc_agent.callback");
+        assert_eq!(id(&e), "sc_agent_py.callback");
         assert_eq!(attempts(&e), Some(1));
         assert_eq!(*s.sends.lock().unwrap(), 1);
     }

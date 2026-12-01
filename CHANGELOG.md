@@ -15,7 +15,7 @@
 - Removed Python module-level `send`, `send_batch`, `Cancel`, the `provider=`
   argument, and CLI `--provider`. Set timeout/workers on the Run and select
   providers in model configuration. Invalid Python calls return
-  `sc_agent.invalid_option`.
+  `sc_agent_py.invalid_option`.
 
 ## 0.4.1
 
@@ -26,7 +26,7 @@
 - Fixed: restore the sc-decidr wheel's MIT license metadata, bundled license file and package summary.
 
 - Replace the former seventeen-crate workspace with five crates: sc-agent, sc-decidr, sc-agent-py, sc-treesitter and sc-sitr.
-- Ship one `sc-agent` wheel with decision and syntax-query APIs under `sc_agent.decidr` and `sc_agent.sitr`; sitr is no longer a separate wheel. Python error IDs now use the `sc_agent.*` prefix. Update callers that match the previous `sc_agent_py.*` prefix.
+- Ship one `sc-agent` wheel with decision and syntax-query APIs under `sc_agent.decidr` and `sc_agent.sitr`; sitr is no longer a separate wheel.
 - Return tagged success or error values from the generated client instead of raising exceptions.
 - Share one native sc-observability Logger between each consumer and its wheel calls.
 - Preserve session records up to 1 MiB and support `--version` on both decidr and sitr.
