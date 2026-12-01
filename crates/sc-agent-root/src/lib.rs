@@ -1,6 +1,6 @@
 //! Shared provider selection and runtime assembly.
 
-use sc_agent_config::{ResolvedRun, RunPlan};
+use sc_agent_config::{KeyringFn, ResolvedRun, RunPlan};
 use sc_agent_types::{
     Cancel, Decision, Error, Holdoffs, Llm, Repository, Resolved, ResolvedMemo, RunIdentity,
     RuntimeParts, SendEffects, Wire,
@@ -32,28 +32,15 @@ pub fn api(wire: Wire) -> Api {
     }
 }
 
-/// Assembles the runtime. The provider, key, project and API are resolved on first use.
-///
-/// # Errors
-/// Returns an error if the repository's session log cannot be opened. The runtime's
-/// resolver returns errors from provider selection or from `pick`.
-pub fn runtime<P: ?Sized + 'static>(
-    plan: RunPlan,
-    environment: Vec<(OsString, OsString)>,
-    repository: &Repository,
-    cancel: &Arc<Cancel>,
-    pick: fn(Api) -> Result<Box<P>, Error>,
-) -> Result<RuntimeParts<P>, Error> {
-    let effects = SendEffects::standard(sc_agent_http::sender(cancel), cancel.clone());
-    let session =
-        sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
-    let resolve = {
-        let plan = plan.clone();
-        let cancel = cancel.clone();
-        let lookup = move |variable: &str| {
+/// The OS keyring read through the given environment.
+#[must_use]
+pub fn keyring(environment: Vec<(OsString, OsString)>, cancel: &Arc<Cancel>) -> Arc<KeyringFn> {
+    let cancel = cancel.clone();
+    Arc::new(move |variable| {
+        let lookup = |name: &str| {
             environment
                 .iter()
-                .find(|(name, _)| name == variable)
+                .find(|(key, _)| key == name)
                 .ok_or(std::env::VarError::NotPresent)
                 .and_then(|(_, value)| {
                     value
@@ -62,10 +49,29 @@ pub fn runtime<P: ?Sized + 'static>(
                         .map_err(std::env::VarError::NotUnicode)
                 })
         };
-        let keyring =
-            move |variable: &str| sc_agent_config::os_keyring_until(variable, &cancel, &lookup);
+        sc_agent_config::os_keyring_until(variable, &cancel, &lookup)
+    })
+}
+
+/// Assembles the runtime. The provider, key, project and API are resolved on first use.
+///
+/// # Errors
+/// Returns an error if the repository's session log cannot be opened. The runtime's
+/// resolver returns errors from provider selection or from `pick`.
+pub fn runtime<P: ?Sized + 'static>(
+    plan: RunPlan,
+    repository: &Repository,
+    cancel: &Arc<Cancel>,
+    pick: fn(Api) -> Result<Box<P>, Error>,
+    keyring: Arc<KeyringFn>,
+) -> Result<RuntimeParts<P>, Error> {
+    let effects = SendEffects::standard(sc_agent_http::sender(cancel), cancel.clone());
+    let session =
+        sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
+    let resolve = {
+        let plan = plan.clone();
         Arc::new(move || {
-            let ResolvedRun { selected, project } = plan.resolve(&keyring)?;
+            let ResolvedRun { selected, project } = plan.resolve(keyring.as_ref())?;
             Ok(Resolved {
                 shape: pick(api(selected.wire))?,
                 selected,
@@ -155,13 +161,13 @@ mod tests {
         })?;
         let parts = runtime(
             plan,
-            environment,
             &repository,
             &Arc::new(Cancel::default()),
             |api| {
                 api.llm
                     .ok_or_else(|| error("agent.no_llm_api", "Wire has no LLM API"))
             },
+            keyring(environment, &Arc::new(Cancel::default())),
         )?;
 
         assert!(matches!(
@@ -171,6 +177,53 @@ mod tests {
                 ..
             })
         ));
+        Ok(())
+    }
+
+    #[test]
+    fn runtime_uses_injected_keyring_without_environment_credentials()
+    -> Result<(), Box<dyn std::error::Error>> {
+        use sc_agent_config::KeyringError;
+        use std::sync::atomic::{AtomicBool, Ordering};
+
+        let root = std::env::temp_dir().join(format!("sc-agent-root-{}", ulid::Ulid::new()));
+        fs::create_dir(&root)?;
+        let dir = TestDir(root);
+        fs::write(
+            dir.0.join("sc-agent.json"),
+            r#"{"providers":{"private":{"base_url":"https://private.test/v1","wire":"chat/completions","key":"PRIVATE_KEY","timeout_secs":30}},"models":[{"short":"private-model","provider":"private","id":"private/model","released":"2026-12-01"}]}"#,
+        )?;
+        let repository = Repository {
+            root: dir.0.clone(),
+            identity: "test-repository".into(),
+        };
+        let plan = plan_run(PlanInput {
+            args: RunArgs {
+                tool: "sc-root-test".into(),
+                agent_role: "tester".into(),
+                model: Some("private-model".into()),
+                project: Some("test-project".into()),
+                config_dir: Some(dir.0.clone()),
+                ..RunArgs::default()
+            },
+            repository: &repository,
+            tool_version: "test".into(),
+            mode: "send".into(),
+            environment: Vec::new(),
+            cache: None,
+        })?;
+        let called = Arc::new(AtomicBool::new(false));
+        let was_called = called.clone();
+        let keyring: Arc<KeyringFn> = Arc::new(move |variable| {
+            assert_eq!(variable, "PRIVATE_KEY");
+            was_called.store(true, Ordering::SeqCst);
+            Ok::<_, KeyringError>("injected-secret".into())
+        });
+        let cancel = Arc::new(Cancel::default());
+        let parts = runtime(plan, &repository, &cancel, |api| Ok(api.decision), keyring)?;
+
+        (parts.resolve)()?;
+        assert!(called.load(Ordering::SeqCst));
         Ok(())
     }
 }
