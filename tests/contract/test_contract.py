@@ -524,8 +524,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
     def test_a_key_is_never_sent_to_a_plain_http_host_that_is_not_loopback(self):
         # REQ-SAG-0013. The refusal comes before any connection or keyring lookup.
         lookups = []
-        with patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url="http://192.0.2.1/v1", keyring_lookup=lookups.append) as run_4:
+        configure_fake_provider(self.directory.name, "http://192.0.2.1/v1")
+        with patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], keyring_lookup=lookups.append) as run_4:
                 got = run_4.send(json.dumps(REQUEST))
         error = self.error(got)
         self.assertEqual(error["id"], "http.key_on_plain_http")
@@ -895,7 +896,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             return (f"first requests={first_received!r}; second requests={second_received!r}; "
                     f"waits={waits!r}; results={results!r}; "
                     f"completed_during_holdoff={completed_during_holdoff!r}; sessions={sessions!r}")
-        with patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}), server(
+        with patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}), server(
                 [(429, {}, {}), (429, {}, {}), (200, {}, ANSWER)]) as (first, first_received), server(
                 [(200, {}, ANSWER)], host="localhost") as (second, second_received):
             worker = threading.Thread(target=lambda: results.append(send(first, sleep)), daemon=True)
