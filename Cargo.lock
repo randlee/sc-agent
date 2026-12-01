@@ -1201,17 +1201,8 @@ name = "sc-agent"
 version = "0.4.1"
 dependencies = [
  "pyo3",
- "sc-agent-config",
- "sc-agent-http",
- "sc-agent-log",
  "sc-agent-root",
- "sc-agent-schema",
- "sc-agent-sqlite",
- "sc-agent-types",
- "sc-decision-runner",
- "sc-observability",
- "sc-treesitter",
- "serde_json",
+ "sc-llm",
 ]
 
 [[package]]
