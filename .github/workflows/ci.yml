@@ -226,6 +226,7 @@ jobs:
         run: |
           python .github/scripts/release_artifacts.py validate-manifest --manifest release/publish-artifacts.toml --workspace-toml Cargo.toml
           python scripts/test_prerelease_tag.py
+          python -m unittest scripts/test_registry_names.py
 
   # Dependency advisories (RustSec) and licenses, from deny.toml (RSH-002).
   # The ureq manifest allows compatible releases while Cargo.lock records the
