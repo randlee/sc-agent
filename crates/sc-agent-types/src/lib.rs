@@ -249,9 +249,9 @@ const ERROR_IDS: &[(&str, Category, &str)] = &[
 ];
 
 pub fn error(id: &'static str, message: impl ToString) -> Error {
-    let (category, action) = ERROR_IDS
-        .iter()
-        .find(|(known_id, _, _)| *known_id == id)
+    let registered = ERROR_IDS.iter().find(|(known_id, _, _)| *known_id == id);
+    debug_assert!(registered.is_some(), "unregistered error id: {id}");
+    let (category, action) = registered
         .map(|(_, category, action)| (*category, *action))
         .unwrap_or((Category::Other, ERROR_ACTION));
     Error::Failure {
@@ -2830,7 +2830,7 @@ mod tests {
     }
 
     #[test]
-    fn error_json_uses_the_known_id_table_and_other_for_unknown_ids() {
+    fn error_json_uses_the_known_id_table() {
         assert_eq!(
             json!(error("http.network", "m")),
             json!({"id":"http.network","message":"m","action":"Retry later.","category":"network"})
@@ -2842,10 +2842,6 @@ mod tests {
         assert_eq!(
             json!(error("decision.schema_mismatch", "m")),
             json!({"id":"decision.schema_mismatch","message":"m","action":"Fix the named input or provider response.","category":"response_invalid"})
-        );
-        assert_eq!(
-            json!(error("something.unlisted", "m")),
-            json!({"id":"something.unlisted","message":"m","action":"Fix the named input or provider response.","category":"other"})
         );
         assert_eq!(
             json!(error("llm.request_invalid", "m")),

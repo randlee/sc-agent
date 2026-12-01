@@ -257,3 +257,10 @@ fn scanner_keeps_production_calls_and_ignores_test_modules_and_literals() {
             .any(|part| part == ["error", "(", "\"ignored.id\""])
     );
 }
+
+#[cfg(debug_assertions)]
+#[test]
+#[should_panic(expected = "unregistered error id: tests.unregistered")]
+fn unregistered_error_id_panics() {
+    let _ = super::error("tests.unregistered", "test");
+}
