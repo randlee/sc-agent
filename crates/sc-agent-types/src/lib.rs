@@ -597,7 +597,7 @@ pub struct Resolved<P: ?Sized> {
     pub project: String,
 }
 /// Resolves the project, provider, key and wire shape; the composition root supplies it.
-pub type ResolveFn<P> = dyn Fn() -> Result<Resolved<P>, Error> + Send + Sync;
+pub type ResolveFn<P> = dyn Fn(&Cancel) -> Result<Resolved<P>, Error> + Send + Sync;
 /// The first successful resolution of a run; start it with `ResolvedMemo::default()`.
 pub struct ResolvedMemo<P: ?Sized>(Mutex<Option<Arc<Resolved<P>>>>);
 impl<P: ?Sized> Default for ResolvedMemo<P> {
@@ -948,13 +948,15 @@ impl<P: ?Sized> RuntimeParts<P> {
     /// A failed resolution is returned and not remembered, so a later call tries again.
     ///
     /// # Errors
-    /// The resolver's error unchanged, or the poisoned-lock error.
+    /// The resolver's error unchanged, cancellation, or the poisoned-lock error.
     pub fn resolved(&self) -> Result<Arc<Resolved<P>>, Error> {
-        let mut memo = self.memo.0.lock().map_err(|e| error(LOCK_POISONED, e))?;
+        let mut memo = self.cancel.lock(&self.memo.0)?;
+        self.cancel.check()?;
         if let Some(found) = memo.as_ref() {
             return Ok(Arc::clone(found));
         }
-        let fresh = Arc::new((self.resolve)()?);
+        let fresh = Arc::new((self.resolve)(&self.cancel)?);
+        self.cancel.check()?;
         *memo = Some(Arc::clone(&fresh));
         Ok(fresh)
     }
@@ -964,7 +966,13 @@ impl<P: ?Sized> RuntimeParts<P> {
     /// The resolution error unchanged (nothing is sent), or the `resend` failure,
     /// with `attempts` set whenever a send was made.
     pub fn send(&self, request: &Request) -> Result<Sent, Error> {
-        let resolved = self.resolved()?;
+        let resolved = self.resolved().map_err(|failure| {
+            if self.cancel.is_cancelled() || is_cancelled_error(&failure) {
+                attempted(failure, 0)
+            } else {
+                failure
+            }
+        })?;
         let selected = &resolved.selected;
         let mut state = ResendState {
             cancel: &self.cancel,
@@ -2437,7 +2445,11 @@ mod tests {
         }
     }
     fn parts(script: &Script, log: &Arc<Log>, max_sends: u32) -> RuntimeParts<()> {
-        parts_resolving(script, log, Arc::new(move || Ok(resolved_value(max_sends))))
+        parts_resolving(
+            script,
+            log,
+            Arc::new(move |_| Ok(resolved_value(max_sends))),
+        )
     }
     fn parts_resolving(
         script: &Script,
@@ -2503,7 +2515,7 @@ mod tests {
         let p = parts_resolving(
             &s,
             &log,
-            Arc::new(move || match counted.fetch_add(1, Ordering::SeqCst) {
+            Arc::new(move |_| match counted.fetch_add(1, Ordering::SeqCst) {
                 0 => Err(error("secrets.key_missing", "no key")),
                 _ => Ok(resolved_value(1)),
             }),
@@ -2524,7 +2536,7 @@ mod tests {
         let p = parts_resolving(
             &s,
             &log,
-            Arc::new(move || {
+            Arc::new(move |_| {
                 counted.fetch_add(1, Ordering::SeqCst);
                 Ok(resolved_value(1))
             }),
@@ -2538,13 +2550,40 @@ mod tests {
     }
 
     #[test]
+    fn cancel_during_first_resolution_interrupts_resolver() {
+        let (s, log) = (script(vec![Ok(reply(200, "{}"))]), Arc::new(Log::default()));
+        let (started_tx, started_rx) = std::sync::mpsc::channel();
+        let (_continue_tx, continue_rx) = std::sync::mpsc::channel();
+        let continue_rx = Mutex::new(continue_rx);
+        let p = parts_resolving(
+            &s,
+            &log,
+            Arc::new(move |cancel| {
+                started_tx.send(()).unwrap();
+                let receiver = continue_rx.lock().unwrap();
+                cancel.recv(&receiver, "test.resolve")?;
+                Ok(resolved_value(1))
+            }),
+        );
+
+        std::thread::scope(|scope| {
+            let send = scope.spawn(|| p.send(&request()));
+            started_rx.recv().unwrap();
+            p.cancel.cancel();
+            let failure = send.join().unwrap().err().unwrap();
+            assert_eq!(id(&failure), "decision.cancelled");
+        });
+        assert_eq!(*s.sends.lock().unwrap(), 0);
+    }
+
+    #[test]
     fn send_with_a_failing_resolver_returns_its_error_and_sends_nothing() {
         let log = Arc::new(Log::default());
         let s = script(vec![Ok(reply(200, "{}"))]);
         let p = parts_resolving(
             &s,
             &log,
-            Arc::new(|| Err(error("config.missing_project", "no project"))),
+            Arc::new(|_| Err(error("config.missing_project", "no project"))),
         );
         let failure = p.send(&request()).err().unwrap();
         assert_eq!(id(&failure), "config.missing_project");
@@ -2565,7 +2604,7 @@ mod tests {
         let p = parts_resolving(
             &s,
             &log,
-            Arc::new(|| Err(error("secrets.key_missing", "no key"))),
+            Arc::new(|_| Err(error("secrets.key_missing", "no key"))),
         );
         let run = p.start_run().unwrap();
         p.end_run(&run).unwrap();
