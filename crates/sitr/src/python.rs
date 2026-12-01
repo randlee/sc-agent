@@ -2,7 +2,7 @@ use pyo3::{
     prelude::*,
     types::{PyCFunction, PyDict, PyTuple},
 };
-use sc_agent_log::python::respond;
+use sc_agent_log::python::{respond, respond_error};
 use sc_agent_types::{Error, error};
 use serde_json::json;
 
@@ -93,7 +93,7 @@ fn register_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
                             let given = kwargs.and_then(|v| v.get_item("general_log").ok().flatten());
                             let tool = kwargs.and_then(|v| v.get_item("tool").ok().flatten())
                                 .and_then(|v| v.extract::<String>().ok());
-                            respond(py, given.as_ref(), tool.as_deref().unwrap_or("sitr"), |_| Err(invalid(failure)))
+                            respond_error(py, given.as_ref(), tool.as_deref().unwrap_or("sitr"), invalid(failure))
                         },
                     }
                 },
@@ -127,6 +127,19 @@ mod tests {
             let parent = PyModule::new(py, "parent")?;
             register(&parent)?;
             let sitr = parent.getattr("sitr")?;
+            let invalid = PyDict::new(py);
+            invalid.set_item("bogus", 1)?;
+            invalid.set_item("general_log", PyDict::new(py))?;
+            let failure = sitr.getattr("queries")?.call((), Some(&invalid))?;
+            let detail = failure.get_item("error")?;
+            assert_eq!(
+                detail.get_item("id")?.extract::<String>()?,
+                "sc_agent_py.invalid_option"
+            );
+            let message = detail.get_item("message")?.extract::<String>()?;
+            assert!(message.contains("bogus"));
+            assert!(message.contains("Logger"));
+            assert!(message.contains("log.write"));
             for name in ["languages", "queries", "query", "run"] {
                 assert!(sitr.getattr(name)?.is_callable());
             }
