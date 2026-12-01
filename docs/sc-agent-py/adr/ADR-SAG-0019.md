@@ -76,6 +76,10 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
+    `Run` accepts the named arguments `tool`, `model`, `project`, `agent_role`, `config_dir`, `general_log`, `timeout_secs`, `workers`, `base_url`, `sleep`, `keyring_lookup`, `tool_version`, `mode`, and `cache`. The injectable `base_url`, `sleep`, `keyring_lookup`, and `general_log` arguments allow tests to supply the corresponding effects.
+
+    For the wheel's `log()` event, the caller may set `level`, `target`, and `fields`. The wheel sets `service`, `identity`, `version`, and `timestamp`; a caller-supplied value for one of those four fields is refused with an error value.
+
 ### Rationale
 
 Two consumers rebuilt the boundary and diverged, so the boundary moves into the wheel and integration code is generated from one template. A stored category and the send count replace message parsing and pinned id lists, and per-run limits and position-tagged results remove consumer workarounds.
