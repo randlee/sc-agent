@@ -162,7 +162,7 @@ jobs:
           key: ubuntu-treesitter-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Check the shipped parser and CLI
-        run: cargo test --locked -p sc-treesitter -p sc-sitr
+        run: cargo test --locked -p sc-treesitter -p sitr
 
   # Product contracts exercise the installed wheel and built CLIs over loopback HTTP.
   wheel:

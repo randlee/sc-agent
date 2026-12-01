@@ -104,8 +104,8 @@
     },
     {
       "artifact": "sitr",
-      "package": "sc-sitr",
-      "cargo_toml": "crates/sc-sitr/Cargo.toml",
+      "package": "sitr",
+      "cargo_toml": "crates/sitr/Cargo.toml",
       "publish": true,
       "publish_order": 8,
       "wait_after_publish_seconds": 0,
@@ -113,12 +113,21 @@
     },
     {
       "artifact": "decidr",
-      "package": "sc-decidr",
-      "cargo_toml": "crates/sc-decidr/Cargo.toml",
+      "package": "decidr",
+      "cargo_toml": "crates/decidr/Cargo.toml",
       "publish": true,
       "publish_order": 9,
       "wait_after_publish_seconds": 0,
       "verify_registry_visibility": true
+    },
+    {
+      "artifact": "sc-agent-py",
+      "package": "sc-agent-py",
+      "cargo_toml": "crates/sc-agent-py/Cargo.toml",
+      "publish": false,
+      "publish_order": 0,
+      "wait_after_publish_seconds": 0,
+      "verify_registry_visibility": false
     }
   ],
   "release_binaries": [
@@ -153,19 +162,19 @@
   ],
   "python_packages": [
     {
-      "artifact": "sc-agent-wheel",
-      "package": "sc-agent",
-      "manifest": "crates/sc-agent/pyproject.toml",
+      "artifact": "sc-agent-py-wheel",
+      "package": "sc-decidr",
+      "manifest": "crates/sc-agent-py/pyproject.toml",
       "module": "sc_agent",
       "publish": "pypi"
     }
   ],
   "python_distributions": [
     {
-      "name": "sc-agent",
-      "source": "crates/sc-agent",
-      "cargo_manifest": "crates/sc-agent/Cargo.toml",
-      "module_path": "crates/sc-agent",
+      "name": "sc-decidr",
+      "source": "crates/sc-agent-py",
+      "cargo_manifest": "crates/sc-agent-py/Cargo.toml",
+      "module_path": "crates/sc-agent-py",
       "sdist": true,
       "wheels": [
         {

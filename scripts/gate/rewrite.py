@@ -16,7 +16,7 @@ SOURCE = ROOT
 MANIFEST = SOURCE / "Cargo.toml"
 WHEEL = SOURCE / "crates/sc-agent"
 ALLOWED = set("ureq serde serde_json keyring dotenvy ulid sc-sha sc-config ctrlc sc-observability clap pyo3 thiserror tree-sitter tree-sitter-python tree-sitter-rust rusqlite".split())
-PACKAGES = {"sc-agent", "sc-decidr", "sc-agent-root", "sc-treesitter", "sc-sitr", "sc-agent-schema", "sc-agent-sqlite", "sc-agent-types", "sc-agent-config", "sc-agent-http", "sc-agent-log", "sc-decision-systemone", "sc-anthropic", "sc-openai", "sc-decision-runner", "sc-llm"}
+PACKAGES = {"sc-agent", "decidr", "sc-agent-root", "sc-treesitter", "sitr", "sc-agent-schema", "sc-agent-sqlite", "sc-agent-types", "sc-agent-config", "sc-agent-http", "sc-agent-log", "sc-decision-systemone", "sc-anthropic", "sc-openai", "sc-decision-runner", "sc-llm"}
 COMMAND_TIMEOUT_SECONDS = 900
 failed = []
 
@@ -140,7 +140,7 @@ if MANIFEST.exists():
             check("dependencies", (
                 f"{p['name']}: {d['name']}" for p in packages for d in p["dependencies"]
                 if d["name"] not in ALLOWED | local
-                and not (p["name"] in {"sc-decidr", "sc-sitr"} and d["name"] == "sc-docli" and d["kind"] == "dev")
+                and not (p["name"] in {"decidr", "sitr"} and d["name"] == "sc-docli" and d["kind"] == "dev")
             ))
             check("rusqlite dependency", (
                 f"{p['name']}: rusqlite must be =0.43.0 with bundled enabled"

@@ -18,7 +18,7 @@ roots = []
 
 [dependencies]
 allowed_dependencies = ["sc-agent-types"]
-allowed_dependents = ["sc-decidr", "sc-agent", "sc-sitr", "sc-agent-root"]
+allowed_dependents = ["decidr", "sc-agent", "sitr", "sc-agent-root"]
 allowed_dev_dependencies = []
 allowed_dev_dependents = []
 forbidden_edges = []

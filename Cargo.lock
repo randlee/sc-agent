@@ -334,6 +334,28 @@ dependencies = [
 ]
 
 [[package]]
+name = "decidr"
+version = "0.4.1"
+dependencies = [
+ "clap",
+ "ctrlc",
+ "sc-agent-config",
+ "sc-agent-http",
+ "sc-agent-log",
+ "sc-agent-root",
+ "sc-agent-schema",
+ "sc-agent-sqlite",
+ "sc-agent-types",
+ "sc-anthropic",
+ "sc-decision-runner",
+ "sc-decision-systemone",
+ "sc-docli",
+ "sc-openai",
+ "serde_json",
+ "ulid",
+]
+
+[[package]]
 name = "deranged"
 version = "0.5.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1285,28 +1307,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "sc-decidr"
-version = "0.4.1"
-dependencies = [
- "clap",
- "ctrlc",
- "sc-agent-config",
- "sc-agent-http",
- "sc-agent-log",
- "sc-agent-root",
- "sc-agent-schema",
- "sc-agent-sqlite",
- "sc-agent-types",
- "sc-anthropic",
- "sc-decision-runner",
- "sc-decision-systemone",
- "sc-docli",
- "sc-openai",
- "serde_json",
- "ulid",
-]
-
-[[package]]
 name = "sc-decision-runner"
 version = "0.4.1"
 dependencies = [
@@ -1415,19 +1415,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e9d7d22227ceffbf44f20dbd0f076ef4810a907f8b407e0b8ac6ae795b5b7a33"
 dependencies = [
  "sha2 0.11.1",
-]
-
-[[package]]
-name = "sc-sitr"
-version = "0.4.1"
-dependencies = [
- "clap",
- "sc-agent-config",
- "sc-agent-log",
- "sc-agent-types",
- "sc-docli",
- "sc-treesitter",
- "serde_json",
 ]
 
 [[package]]
@@ -1563,6 +1550,19 @@ name = "simd-adler32"
 version = "0.3.10"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
+
+[[package]]
+name = "sitr"
+version = "0.4.1"
+dependencies = [
+ "clap",
+ "sc-agent-config",
+ "sc-agent-log",
+ "sc-agent-types",
+ "sc-docli",
+ "sc-treesitter",
+ "serde_json",
+]
 
 [[package]]
 name = "slab"

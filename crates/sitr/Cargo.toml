@@ -1,5 +1,5 @@
 [package]
-name = "sc-sitr"
+name = "sitr"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
