@@ -1239,6 +1239,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "sc-agent-py"
+version = "0.4.1"
+dependencies = [
+ "decidr",
+ "pyo3",
+ "sc-agent",
+ "sitr",
+]
+
+[[package]]
 name = "sc-agent-root"
 version = "0.4.1"
 dependencies = [
