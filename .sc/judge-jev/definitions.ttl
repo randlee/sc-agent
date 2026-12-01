@@ -63,3 +63,18 @@ a:wave-term-0816-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG
 
 d:wave-term-0818-0 a jj:Definition ; jj:term "product" ; jj:text "A product is one of decidr, agent and sitr." ; jj:source "docs/requirements/REQ-SAG-0818.md" ; jj:attachedTo a:wave-term-0818-0 .
 a:wave-term-0818-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0818> .
+
+d:gap-0815-0 a jj:Definition ; jj:term "config.key_endpoint" ; jj:text "The error returned when Options.base_url is set for a keyed provider." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0815.md" ; jj:attachedTo a:gap-0815-0 .
+a:gap-0815-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0815> .
+
+d:gap-0817-1 a jj:Definition ; jj:term "decidr" ; jj:text "The product whose Python API is sc_agent.decidr." ; jj:source "docs/requirements/REQ-SAG-0818.md" ; jj:attachedTo a:gap-0817-1 .
+a:gap-0817-1 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0817> .
+
+d:gap-0817-2 a jj:Definition ; jj:term "agent" ; jj:text "The product whose Python API is sc_agent.agent." ; jj:source "docs/requirements/REQ-SAG-0818.md" ; jj:attachedTo a:gap-0817-2 .
+a:gap-0817-2 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0817> .
+
+d:gap-0817-3 a jj:Definition ; jj:term "sitr" ; jj:text "The product whose Python API is sc_agent.sitr." ; jj:source "docs/requirements/REQ-SAG-0818.md" ; jj:attachedTo a:gap-0817-3 .
+a:gap-0817-3 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0817> .
+
+d:gap-0817-4 a jj:Definition ; jj:term "wheel" ; jj:text "The Python distribution containing the APIs of decidr, agent and sitr." ; jj:source "docs/requirements/REQ-SAG-0817.md" ; jj:attachedTo a:gap-0817-4 .
+a:gap-0817-4 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0817> .
