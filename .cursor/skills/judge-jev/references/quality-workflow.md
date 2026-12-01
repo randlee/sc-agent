@@ -1,6 +1,6 @@
 ---
 name: quality-workflow
-version: 0.11.1
+version: 0.11.4
 description: Judge whether REQ, NFR and ADR records are well written - the quality command, reading its verdict and answers, and the offline checks validate, doctor and --dry-run.
 ---
 
