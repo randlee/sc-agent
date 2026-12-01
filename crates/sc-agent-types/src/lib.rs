@@ -697,11 +697,11 @@ impl Cancel {
         }
     }
     pub fn wait(&self, delay: Duration) -> Result<(), Error> {
-        if let Ok(state) = self.state.lock() {
-            let _ = self
-                .changed
-                .wait_timeout_while(state, delay, |state| !*state);
-        }
+        let state = self.state.lock().map_err(|e| error(LOCK_POISONED, e))?;
+        let _ = self
+            .changed
+            .wait_timeout_while(state, delay, |state| !*state)
+            .map_err(|e| error(LOCK_POISONED, e))?;
         Ok(())
     }
 }
@@ -2764,6 +2764,22 @@ mod tests {
         .join();
         let failure = Cancel::default().lock(&mutex).err().unwrap();
         assert_eq!(id(&failure), "internal.lock_poisoned");
+        assert_eq!(id(&failure), LOCK_POISONED);
+    }
+
+    #[test]
+    fn wait_reports_poisoned_cancellation_lock() {
+        let cancel = Arc::new(Cancel::default());
+        let worker_cancel = Arc::clone(&cancel);
+        let joined = std::thread::spawn(move || {
+            let _guard = worker_cancel.state.lock().unwrap();
+            std::panic::resume_unwind(Box::new("poison cancellation lock"));
+        })
+        .join();
+        assert!(joined.is_err());
+        let failure = cancel
+            .wait(Duration::ZERO)
+            .expect_err("poison must be reported");
         assert_eq!(id(&failure), LOCK_POISONED);
     }
 
