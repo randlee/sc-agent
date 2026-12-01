@@ -63,6 +63,7 @@ fn parts(
     repository: &Repository,
     cancel: &Arc<Cancel>,
 ) -> Result<RuntimeParts<dyn Decision>, Error> {
+    let environment: Vec<_> = std::env::vars_os().collect();
     let plan = plan_run(PlanInput {
         args: RunArgs {
             tool: TOOL.into(),
@@ -77,7 +78,7 @@ fn parts(
         repository,
         tool_version: env!("CARGO_PKG_VERSION").into(),
         mode: "send".into(),
-        environment: std::env::vars_os().collect(),
+        environment: environment.clone(),
         cache: None,
     })?;
     let effects = SendEffects::standard(sc_agent_http::sender(cancel), cancel.clone());
@@ -86,7 +87,20 @@ fn parts(
     let resolve: Arc<ResolveFn<dyn Decision>> = {
         let plan = plan.clone();
         let cancel = cancel.clone();
-        let keyring = move |variable: &str| sc_agent_config::os_keyring_until(variable, &cancel);
+        let lookup = move |variable: &str| {
+            environment
+                .iter()
+                .find(|(name, _)| name == variable)
+                .ok_or(std::env::VarError::NotPresent)
+                .and_then(|(_, value)| {
+                    value
+                        .clone()
+                        .into_string()
+                        .map_err(std::env::VarError::NotUnicode)
+                })
+        };
+        let keyring =
+            move |variable: &str| sc_agent_config::os_keyring_until(variable, &cancel, &lookup);
         Arc::new(move || {
             let ResolvedRun { selected, project } = plan.resolve(&keyring)?;
             Ok(Resolved {
