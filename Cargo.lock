@@ -1239,6 +1239,8 @@ dependencies = [
 name = "sc-agent-log"
 version = "0.4.1"
 dependencies = [
+ "pyo3",
+ "sc-agent-config",
  "sc-agent-types",
  "sc-observability",
  "serde_json",
@@ -1557,6 +1559,7 @@ name = "sitr"
 version = "0.4.1"
 dependencies = [
  "clap",
+ "pyo3",
  "sc-agent-config",
  "sc-agent-log",
  "sc-agent-types",

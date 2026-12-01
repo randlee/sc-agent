@@ -1,3 +1,6 @@
+#[cfg(feature = "python")]
+pub mod python;
+
 use sc_agent_types::{Error, Repository, after_failure, error, result, slug};
 use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
 use serde_json::{Value, json};
@@ -111,6 +114,16 @@ pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
         Ok(_) => Ok(()),
     };
     after_failure(result(outcome), logged, "log.write")
+}
+
+#[cfg(feature = "python")]
+fn finish(logger: &Logger, owned: bool, value: Value) -> Value {
+    let value = after_failure(value, logger.flush(), "log.flush");
+    if owned {
+        after_failure(value, logger.shutdown(), "log.shutdown")
+    } else {
+        value
+    }
 }
 
 #[cfg(test)]
