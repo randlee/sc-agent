@@ -85,8 +85,10 @@ fn parts(
         sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
     let resolve: Arc<ResolveFn<dyn Decision>> = {
         let plan = plan.clone();
+        let cancel = cancel.clone();
+        let keyring = move |variable: &str| sc_agent_config::os_keyring_until(variable, &cancel);
         Arc::new(move || {
-            let ResolvedRun { selected, project } = plan.resolve(&os_keyring)?;
+            let ResolvedRun { selected, project } = plan.resolve(&keyring)?;
             Ok(Resolved {
                 shape: shape(selected.wire),
                 selected,
