@@ -5,7 +5,49 @@ use std::{
     fs,
     path::{Path, PathBuf},
     process::Command,
+    time::{Duration, Instant},
 };
+
+// Failure backstop only: successful tests advance through the request/reply protocol.
+const TEST_DEADLINE: Duration = Duration::from_secs(30);
+
+fn remaining(deadline: Instant) -> std::io::Result<Duration> {
+    deadline
+        .checked_duration_since(Instant::now())
+        .filter(|duration| !duration.is_zero())
+        .ok_or_else(|| std::io::Error::new(std::io::ErrorKind::TimedOut, "test deadline expired"))
+}
+
+fn command_output(
+    mut command: Command,
+    stdin_text: &str,
+) -> Result<std::process::Output, Box<dyn std::error::Error>> {
+    use std::io::Write;
+    let mut child = command
+        .stdin(std::process::Stdio::piped())
+        .stdout(std::process::Stdio::piped())
+        .stderr(std::process::Stdio::piped())
+        .spawn()?;
+    let pid = child.id();
+    let input = stdin_text.as_bytes().to_vec();
+    let (sender, receiver) = std::sync::mpsc::channel();
+    // The worker owns Child because std wait and kill both require exclusive
+    // access. On deadline failure it and the child may outlive this test.
+    std::thread::spawn(move || {
+        let result = (|| -> std::io::Result<std::process::Output> {
+            child
+                .stdin
+                .take()
+                .ok_or_else(|| std::io::Error::other("no stdin"))?
+                .write_all(&input)?;
+            child.wait_with_output()
+        })();
+        let _ = sender.send(result);
+    });
+    Ok(receiver.recv_timeout(TEST_DEADLINE).map_err(|error| {
+        std::io::Error::other(format!("decidr child pid {pid} did not complete: {error}"))
+    })??)
+}
 
 fn isolated_command(command: &mut Command, root: &Path) {
     command
@@ -48,10 +90,10 @@ fn doctor_redacts_undeclared_api_key_from_cli_output() -> Result<(), Box<dyn std
     let mut command = Command::new(env!("CARGO_BIN_EXE_decidr"));
     command.args(["doctor"]);
     isolated_command(&mut command, &root);
-    let output = command
+    command
         .env("DECIDR_API_KEY", marker)
-        .env("DECIDR_WORKERS", "4")
-        .output()?;
+        .env("DECIDR_WORKERS", "4");
+    let output = command_output(command, "")?;
 
     assert!(
         output.status.success(),
@@ -153,23 +195,35 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
             assert_eq!(model, None);
             assert_eq!(timeout_secs, None);
             assert_eq!(agent_role, "test");
-            let resolved =
-                sc_agent::config("decidr", None, Some(&config_dir), &[], Some("phase-b"), &[])?;
+            let resolved = sc_agent_config::config(
+                "decidr",
+                None,
+                Some(&config_dir),
+                &[],
+                Some("phase-b"),
+                &[],
+            )?;
             assert_eq!(resolved.config.get::<String>("model")?, "jev");
             assert_eq!(resolved.config.get::<f64>("timeout_secs")?, 120.0);
             fs::write(
                 config_dir.join("decidr.json"),
                 r#"{"model":"haiku","timeout_secs":37.0}"#,
             )?;
-            let configured =
-                sc_agent::config("decidr", None, Some(&config_dir), &[], Some("phase-b"), &[])?;
+            let configured = sc_agent_config::config(
+                "decidr",
+                None,
+                Some(&config_dir),
+                &[],
+                Some("phase-b"),
+                &[],
+            )?;
             assert_eq!(configured.config.get::<String>("model")?, "haiku");
             assert_eq!(configured.config.get::<f64>("timeout_secs")?, 37.0);
             let overrides = [
                 ("DECIDR_MODEL".into(), "jev".into()),
                 ("DECIDR_TIMEOUT_SECS".into(), "19".into()),
             ];
-            let overridden = sc_agent::config(
+            let overridden = sc_agent_config::config(
                 "decidr",
                 None,
                 Some(&config_dir),
@@ -205,5 +259,184 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
         }
         _ => return Err("send command not selected".into()),
     }
+    Ok(())
+}
+
+/// Run `decidr` with `args` and `stdin_text` in an isolated environment.
+fn run_decidr(
+    root: &Path,
+    args: &[&std::ffi::OsStr],
+    envs: &[(&str, &str)],
+    stdin_text: &str,
+) -> Result<std::process::Output, Box<dyn std::error::Error>> {
+    let mut command = Command::new(env!("CARGO_BIN_EXE_decidr"));
+    command.args(args);
+    isolated_command(&mut command, root);
+    for (name, value) in envs {
+        command.env(name, value);
+    }
+    command_output(command, stdin_text)
+}
+
+#[test]
+fn send_without_a_project_is_refused_before_any_network_send()
+-> Result<(), Box<dyn std::error::Error>> {
+    use std::net::TcpListener;
+    let root = fresh_temp_dir("sc-agent-decidr-no-project")?;
+    let _cleanup = Cleanup(root.clone());
+    // A listener the provider points at: nothing may connect to it.
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    listener.set_nonblocking(true)?;
+    let port = listener.local_addr()?.port();
+    let config = root.join("config");
+    fs::create_dir(&config)?;
+    fs::write(
+        config.join("decidr.json"),
+        serde_json::json!({
+            "providers": {"loop": {"base_url": format!("http://127.0.0.1:{port}"),
+                "wire": "systemone", "key": "LOOP_KEY", "timeout_secs": 5}},
+            "models": {"loop-model": {"provider": "loop", "id": "loop-model"}},
+        })
+        .to_string(),
+    )?;
+    let output = run_decidr(
+        &root,
+        &[
+            "--config-dir".as_ref(),
+            config.as_os_str(),
+            "send".as_ref(),
+            "--agent-role".as_ref(),
+            "test".as_ref(),
+            "--model".as_ref(),
+            "loop-model".as_ref(),
+        ],
+        &[("LOOP_KEY", "sk-loop-marker")],
+        r#"{"questions":{"q":{"type":"noul"}}}"#,
+    )?;
+    assert!(!output.status.success(), "send without a project succeeded");
+    let stdout = String::from_utf8(output.stdout)?;
+    let envelope: serde_json::Value = serde_json::from_str(stdout.trim())?;
+    assert_eq!(envelope["ok"], false, "{stdout}");
+    assert_eq!(
+        envelope["error"]["id"], "config.missing_project",
+        "{stdout}"
+    );
+    assert!(!stdout.contains("sk-loop-marker"));
+    let accepted = listener.accept();
+    assert!(
+        matches!(&accepted, Err(e) if e.kind() == std::io::ErrorKind::WouldBlock),
+        "a connection reached the provider: {accepted:?}"
+    );
+    Ok(())
+}
+
+#[test]
+fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer()
+-> Result<(), Box<dyn std::error::Error>> {
+    use std::{
+        io::{Read, Write},
+        net::TcpListener,
+    };
+    const ANSWER: &str = r#"{"answers":{"q":{"type":"noul","noul":0.5}}}"#;
+    let root = fresh_temp_dir("sc-agent-decidr-loopback")?;
+    let _cleanup = Cleanup(root.clone());
+    let listener = TcpListener::bind("127.0.0.1:0")?;
+    let port = listener.local_addr()?.port();
+    let (server_result, server) = std::sync::mpsc::channel();
+    // std cannot cancel accept. On failure the receiver's deadline ends the test;
+    // on success the worker sends its final result and has no further work.
+    std::thread::spawn(move || {
+        let result = (|| -> Result<String, std::io::Error> {
+            let deadline = Instant::now() + TEST_DEADLINE;
+            let (mut stream, _) = listener.accept()?;
+            let mut received = Vec::new();
+            let mut buffer = [0u8; 4096];
+            loop {
+                stream.set_read_timeout(Some(remaining(deadline)?))?;
+                let count = stream.read(&mut buffer)?;
+                received.extend_from_slice(buffer.get(..count).unwrap_or_default());
+                let text = String::from_utf8_lossy(&received).into_owned();
+                let complete = text.split_once("\r\n\r\n").is_some_and(|(head, body)| {
+                    let length = head
+                        .lines()
+                        .filter_map(|l| {
+                            l.to_ascii_lowercase()
+                                .strip_prefix("content-length:")
+                                .map(str::to_owned)
+                        })
+                        .find_map(|v| v.trim().parse::<usize>().ok())
+                        .unwrap_or(0);
+                    body.len() >= length
+                });
+                if complete || count == 0 {
+                    break;
+                }
+            }
+            let response = format!(
+                "HTTP/1.1 200 OK\r\ncontent-type: application/json\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{ANSWER}",
+                ANSWER.len()
+            );
+            let mut pending = response.as_bytes();
+            while !pending.is_empty() {
+                stream.set_write_timeout(Some(remaining(deadline)?))?;
+                let count = stream.write(pending)?;
+                if count == 0 {
+                    return Err(std::io::Error::new(
+                        std::io::ErrorKind::WriteZero,
+                        "server response write returned zero",
+                    ));
+                }
+                pending = pending.get(count..).unwrap_or_default();
+            }
+            Ok(String::from_utf8_lossy(&received).into_owned())
+        })();
+        let _ = server_result.send(result);
+    });
+    let config = root.join("config");
+    fs::create_dir(&config)?;
+    fs::write(
+        config.join("decidr.json"),
+        serde_json::json!({
+            "providers": {"loop": {"base_url": format!("http://127.0.0.1:{port}"),
+                "wire": "systemone", "key": "LOOP_KEY", "timeout_secs": 10}},
+            "models": {"loop-model": {"provider": "loop", "id": "loop-model"}},
+        })
+        .to_string(),
+    )?;
+    let output = run_decidr(
+        &root,
+        &[
+            "--config-dir".as_ref(),
+            config.as_os_str(),
+            "--project".as_ref(),
+            "loopback".as_ref(),
+            "send".as_ref(),
+            "--agent-role".as_ref(),
+            "test".as_ref(),
+            "--model".as_ref(),
+            "loop-model".as_ref(),
+        ],
+        &[("LOOP_KEY", "sk-loop-marker")],
+        r#"{"questions":{"q":{"type":"noul"}}}"#,
+    )?;
+    let stdout = String::from_utf8(output.stdout)?;
+    assert!(
+        output.status.success(),
+        "send failed: {stdout} {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    let received = server.recv_timeout(TEST_DEADLINE)??.to_ascii_lowercase();
+    assert!(
+        received.starts_with("post /systemone http/1.1\r\n"),
+        "{received}"
+    );
+    assert!(
+        received.contains("authorization: bearer sk-loop-marker"),
+        "{received}"
+    );
+    let envelope: serde_json::Value = serde_json::from_str(stdout.trim())?;
+    assert_eq!(envelope["ok"], true, "{stdout}");
+    assert_eq!(envelope["value"]["answers"]["q"]["noul"], 0.5, "{stdout}");
+    assert!(!stdout.contains("sk-loop-marker"));
     Ok(())
 }

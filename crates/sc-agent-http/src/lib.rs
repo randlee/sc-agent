@@ -1,8 +1,8 @@
 //! A single blocking HTTP send with caller-supplied preflight and cancellation.
-use sc_agent_types::{Error, Failure, Reply, Request, SendContext, error};
+use sc_agent_types::{Cancel, Error, Failure, Method, Reply, Request, SendContext, Target, error};
 use std::{
     net::IpAddr,
-    sync::mpsc,
+    sync::{Arc, mpsc},
     time::{Duration, Instant},
 };
 
@@ -80,11 +80,67 @@ fn valid_path(path: &str) -> Result<(), Failure> {
         Err(network("invalid origin-relative request path"))
     }
 }
+fn json_escaped(value: &str) -> Option<String> {
+    let serialized = serde_json::to_string(value).ok()?;
+    Some(serialized.strip_prefix('"')?.strip_suffix('"')?.to_owned())
+}
+fn hex_digit(nibble: u8, lowercase: bool) -> char {
+    let digit = if nibble < 10 {
+        b'0' + nibble
+    } else {
+        (if lowercase { b'a' } else { b'A' }) + (nibble - 10)
+    };
+    char::from(digit)
+}
+fn url_encoded(value: &str, form: bool, lowercase: bool) -> String {
+    let mut encoded = String::with_capacity(value.len());
+    for byte in value.bytes() {
+        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
+            encoded.push(char::from(byte));
+        } else if form && byte == b' ' {
+            encoded.push('+');
+        } else {
+            encoded.push('%');
+            encoded.push(hex_digit(byte >> 4, lowercase));
+            encoded.push(hex_digit(byte & 0x0f, lowercase));
+        }
+    }
+    encoded
+}
 fn redact(text: &mut String, key: Option<&str>) {
-    if let Some(key) = key.filter(|key| !key.is_empty())
-        && text.contains(key)
-    {
-        *text = text.replace(key, "[redacted]");
+    let Some(key) = key.filter(|key| !key.is_empty()) else {
+        return;
+    };
+    let mut variants = vec![key.to_owned()];
+    let mut escaped = key.to_owned();
+    // Response text may be JSON and then escaped again while the provider error is formatted.
+    for _ in 0..2 {
+        let Some(next) = json_escaped(&escaped) else {
+            break;
+        };
+        if next == escaped {
+            break;
+        }
+        variants.push(next.clone());
+        escaped = next;
+    }
+    for value in variants.clone() {
+        for form in [false, true] {
+            for lowercase in [false, true] {
+                let encoded = url_encoded(&value, form, lowercase);
+                if encoded != value {
+                    variants.push(encoded);
+                }
+            }
+        }
+    }
+    variants.sort();
+    variants.dedup();
+    variants.sort_by_key(|value| std::cmp::Reverse(value.len()));
+    for variant in variants {
+        if text.contains(&variant) {
+            *text = text.replace(&variant, "[redacted]");
+        }
     }
 }
 fn redact_failure(mut failure: Failure, key: Option<&str>) -> Failure {
@@ -96,53 +152,91 @@ fn redact_failure(mut failure: Failure, key: Option<&str>) -> Failure {
     }
     failure
 }
-fn perform_with(
-    request: Request,
-    send: impl FnOnce(String, Vec<(String, String)>, serde_json::Value) -> Result<Reply, Failure>,
-) -> Result<Reply, Failure> {
-    request.target.with_send_parts(|endpoint, key| {
+/// One send, fully resolved and owned so a worker thread can run it.
+struct Prepared {
+    method: Method,
+    url: String,
+    headers: Vec<(String, String)>,
+    body: serde_json::Value,
+    key: Option<String>,
+}
+fn prepare(request: &Request, target: &Target) -> Result<Prepared, Failure> {
+    target.with_send_parts(|endpoint, key| {
         let key = key.filter(|key| !key.is_empty());
-        let url = format!(
-            "{}/{}",
-            endpoint.trim_end_matches('/'),
-            request.path.trim_start_matches('/')
-        );
-        let mut headers = request.headers;
-        if let (Some(template), Some(key)) = (request.auth, key) {
+        valid_path(&request.path).map_err(|failure| {
+            let mut path = request.path.clone();
+            redact(&mut path, key);
+            let escaped_path = format!("{path:?}");
+            let failure = with_context(
+                failure,
+                &format!("refused HTTP request path {escaped_path}"),
+            );
+            redact_failure(failure, key)
+        })?;
+        let mut headers = request.headers.clone();
+        if let (Some(template), Some(key)) = (&request.auth, key) {
             headers.push((
-                template.header_name,
+                template.header_name.clone(),
                 format!("{}{key}", template.value_prefix),
             ));
         }
-        match send(url, headers, request.body) {
-            Ok(mut reply) => {
-                redact(&mut reply.body, key);
-                for (name, value) in &mut reply.headers {
-                    if key.is_some_and(|key| {
-                        !key.is_empty()
-                            && name
-                                .to_ascii_lowercase()
-                                .contains(&key.to_ascii_lowercase())
-                    }) {
-                        *name = "[redacted]".into();
-                    } else {
-                        redact(name, key);
-                    }
-                    redact(value, key);
-                }
-                Ok(reply)
-            }
-            Err(failure) => Err(redact_failure(failure, key)),
-        }
+        Ok(Prepared {
+            method: request.method,
+            url: format!(
+                "{}/{}",
+                endpoint.trim_end_matches('/'),
+                request.path.trim_start_matches('/')
+            ),
+            headers,
+            body: request.body.clone(),
+            key: key.map(str::to_owned),
+        })
     })
 }
-fn transport(request: Request, timeout: Duration) -> Result<Reply, Failure> {
-    perform_with(request, |url, headers, body| {
-        let mut post = agent(timeout, &url, ureq::Proxy::try_from_env()).post(&url);
-        for (name, value) in headers {
-            post = post.header(&name, &value);
+fn perform_with(
+    prepared: Prepared,
+    send: impl FnOnce(&Prepared) -> Result<Reply, Failure>,
+) -> Result<Reply, Failure> {
+    let key = prepared.key.as_deref();
+    match send(&prepared) {
+        Ok(mut reply) => {
+            redact(&mut reply.body, key);
+            for (name, value) in &mut reply.headers {
+                if key.is_some_and(|key| {
+                    name.to_ascii_lowercase()
+                        .contains(&key.to_ascii_lowercase())
+                }) {
+                    *name = "[redacted]".into();
+                } else {
+                    redact(name, key);
+                }
+                redact(value, key);
+            }
+            Ok(reply)
         }
-        let mut response = post.send_json(&body).map_err(send_error)?;
+        Err(failure) => Err(redact_failure(failure, key)),
+    }
+}
+fn transport(prepared: Prepared, timeout: Duration) -> Result<Reply, Failure> {
+    perform_with(prepared, |p| {
+        let agent = agent(timeout, &p.url, ureq::Proxy::try_from_env());
+        let mut response = match p.method {
+            Method::Get => {
+                let mut get = agent.get(&p.url);
+                for (name, value) in &p.headers {
+                    get = get.header(name, value);
+                }
+                get.call()
+            }
+            Method::Post => {
+                let mut post = agent.post(&p.url);
+                for (name, value) in &p.headers {
+                    post = post.header(name, value);
+                }
+                post.send_json(&p.body)
+            }
+        }
+        .map_err(send_error)?;
         let status = response.status().as_u16();
         let headers = response
             .headers()
@@ -188,12 +282,12 @@ fn wait_with(
     }
 }
 fn start_worker(
-    request: Request,
+    prepared: Prepared,
     timeout: Duration,
 ) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure> {
     let (sender, receiver) = mpsc::sync_channel(1);
     let work = Box::new(move || {
-        let _ = sender.send(transport(request, timeout));
+        let _ = sender.send(transport(prepared, timeout));
     });
     std::thread::Builder::new()
         .spawn(work)
@@ -201,23 +295,12 @@ fn start_worker(
     Ok(receiver)
 }
 fn dispatch(
-    request: Request,
+    request: &Request,
+    target: &Target,
     ctx: &SendContext<'_>,
-    start: impl FnOnce(Request, Duration) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure>,
+    start: impl FnOnce(Prepared, Duration) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure>,
 ) -> Result<Reply, Failure> {
-    request.target.with_send_parts(|_, key| {
-        let key = key.filter(|key| !key.is_empty());
-        valid_path(&request.path).map_err(|failure| {
-            let mut path = request.path.clone();
-            redact(&mut path, key);
-            let escaped_path = format!("{path:?}");
-            let failure = with_context(
-                failure,
-                &format!("refused HTTP request path {escaped_path}"),
-            );
-            redact_failure(failure, key)
-        })
-    })?;
+    let prepared = prepare(request, target)?;
     if Instant::now().checked_add(ctx.timeout).is_none() {
         return Err(network(format!(
             "HTTP timeout {:?} exceeds supported range",
@@ -227,7 +310,7 @@ fn dispatch(
     if (ctx.cancelled)() {
         return Err(cancelled());
     }
-    let receiver = start(request, ctx.timeout)?;
+    let receiver = start(prepared, ctx.timeout)?;
     wait_with(ctx, || {
         match receiver.recv_timeout(CANCELLATION_CHECK_INTERVAL) {
             Ok(value) => Ok(Some(value)),
@@ -236,7 +319,8 @@ fn dispatch(
         }
     })
 }
-/// Send one blocking HTTP request using a preflight-validated target.
+/// Send one blocking HTTP request using a preflight-validated target. A `Get`
+/// request ignores its body.
 ///
 /// The caller must validate the endpoint, provider, bound origin, and plain-HTTP
 /// policy before constructing the target. This function validates that the
@@ -254,28 +338,62 @@ fn dispatch(
 /// a timeout too large to represent as a deadline also returns `Failure::Other`
 /// with id `http.network`, and the caller must supply a smaller timeout;
 /// cancellation returns `Failure::Other` with id `decision.cancelled`.
-pub fn send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure> {
-    dispatch(request, ctx, start_worker)
+pub fn send_once(
+    request: &Request,
+    target: &Target,
+    ctx: &SendContext<'_>,
+) -> Result<Reply, Failure> {
+    dispatch(request, target, ctx, start_worker)
+}
+
+/// The type of `SendEffects::send`'s target, as `sc-agent-types` declares it.
+type SendFn = dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync;
+/// The production sender for `SendEffects::send`: each call runs `send_once`
+/// with the given timeout and `cancel` as its cancellation signal.
+///
+/// A key stays inside the `Target` passed to each call and is used exactly as
+/// `send_once` uses it; the sender holds no key.
+#[must_use]
+pub fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
+    let cancel = cancel.clone();
+    Arc::new(move |request, target, timeout| {
+        let cancelled = || cancel.is_cancelled();
+        send_once(
+            request,
+            target,
+            &SendContext {
+                cancelled: &cancelled,
+                timeout,
+            },
+        )
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sc_agent_types::{AuthTemplate, Target};
+    use sc_agent_types::AuthTemplate;
     use std::cell::Cell;
 
-    fn request(path: &str, key: Option<&str>) -> Result<Request, Error> {
-        Ok(Request {
-            target: Target::from_preflight("https://example.test".into(), || {
-                Ok(key.map(str::to_owned))
-            })?,
-            path: path.into(),
-            headers: vec![],
-            body: serde_json::json!({"test":true}),
-            auth: Some(AuthTemplate {
-                header_name: "Authorization".into(),
-                value_prefix: "Bearer ".into(),
-            }),
+    fn request(path: &str, key: Option<&str>) -> Result<(Request, Target), Error> {
+        Ok((
+            Request {
+                method: Method::Post,
+                path: path.into(),
+                headers: vec![],
+                body: serde_json::json!({"test":true}),
+                auth: Some(AuthTemplate {
+                    header_name: "Authorization".into(),
+                    value_prefix: "Bearer ".into(),
+                }),
+            },
+            Target::from_preflight("https://example.test".into(), || Ok(key.map(str::to_owned)))?,
+        ))
+    }
+    fn prepared(path: &str, key: Option<&str>) -> Result<Prepared, Error> {
+        let (request, target) = request(path, key)?;
+        prepare(&request, &target).map_err(|failure| match failure {
+            Failure::Timeout(error) | Failure::Other(error) => error,
         })
     }
     fn failure_fields(f: &Failure) -> (&str, &str, &str, &str) {
@@ -289,7 +407,7 @@ mod tests {
             message,
             ..
         } = e;
-        (id, category, action, message)
+        (id, category.as_str(), action, message)
     }
     #[test]
     fn agent_configuration_covers_the_whole_send() {
@@ -339,7 +457,8 @@ mod tests {
             "/x\\evil",
             "/bad path",
         ] {
-            let value = dispatch(request(path, None)?, &ctx, |_, _| {
+            let (req, target) = request(path, None)?;
+            let value = dispatch(&req, &target, &ctx, |_, _| {
                 started.set(true);
                 Err(network("started"))
             });
@@ -366,7 +485,8 @@ mod tests {
             cancelled: &cancelled,
             timeout: Duration::from_secs(1),
         };
-        let result = dispatch(request("/v1", None)?, &ctx, |_, _| {
+        let (req, target) = request("/v1", None)?;
+        let result = dispatch(&req, &target, &ctx, |_, _| {
             let (sender, receiver) = mpsc::channel::<Result<Reply, Failure>>();
             drop(sender);
             Ok(receiver)
@@ -392,14 +512,11 @@ mod tests {
             cancelled: &never,
             timeout: Duration::from_secs(1),
         };
-        let result = dispatch(
-            request("/v1/SkTopSecret\n#bad", Some("SkTopSecret"))?,
-            &ctx,
-            |_, _| {
-                started.set(true);
-                Err(network("worker started"))
-            },
-        );
+        let (req, target) = request("/v1/SkTopSecret\n#bad", Some("SkTopSecret"))?;
+        let result = dispatch(&req, &target, &ctx, |_, _| {
+            started.set(true);
+            Err(network("worker started"))
+        });
         let Err(failure) = result else {
             panic!("accepted an invalid path")
         };
@@ -425,7 +542,8 @@ mod tests {
             cancelled: &never,
             timeout: Duration::MAX,
         };
-        let result = dispatch(request("/v1", None)?, &ctx, |_, _| {
+        let (req, target) = request("/v1", None)?;
+        let result = dispatch(&req, &target, &ctx, |_, _| {
             started.set(true);
             Err(network("worker started"))
         });
@@ -534,10 +652,10 @@ mod tests {
     #[test]
     fn replies_auth_and_failures_are_redacted_without_reclassification() -> Result<(), Error> {
         for status in [401, 429] {
-            let reply = perform_with(request("/v1", Some("topsecret"))?, |url, headers, _| {
-                assert_eq!(url, "https://example.test/v1");
+            let reply = perform_with(prepared("/v1", Some("topsecret"))?, |p| {
+                assert_eq!(p.url, "https://example.test/v1");
                 assert_eq!(
-                    headers,
+                    p.headers,
                     vec![("Authorization".into(), "Bearer topsecret".into())]
                 );
                 Ok(Reply {
@@ -553,7 +671,7 @@ mod tests {
             assert_eq!(reply.body, "before [redacted] after");
             assert_eq!(reply.headers[0].1, "prefix [redacted] suffix");
         }
-        let failure = perform_with(request("/v1", Some("topsecret"))?, |_, _, _| {
+        let failure = perform_with(prepared("/v1", Some("topsecret"))?, |_| {
             Err(Failure::Timeout(error(
                 "http.network",
                 "before topsecret after",
@@ -572,7 +690,7 @@ mod tests {
                 "before [redacted] after"
             )
         );
-        let failure = perform_with(request("/v1", Some("topsecret"))?, |_, _, _| {
+        let failure = perform_with(prepared("/v1", Some("topsecret"))?, |_| {
             Err(Failure::Other(error(
                 "http.network",
                 "before topsecret after",
@@ -594,8 +712,66 @@ mod tests {
         Ok(())
     }
     #[test]
+    fn json_escaped_key_in_reply_is_redacted() -> Result<(), Error> {
+        let key = r#"secret"quoted\path"#;
+        let serialized = serde_json::to_string(key).map_err(|source| error("test.json", source))?;
+        let escaped = &serialized[1..serialized.len() - 1];
+        let reply = perform_with(prepared("/v1", Some(key))?, |_| {
+            Ok(Reply {
+                status: 401,
+                headers: vec![],
+                body: format!(r#"{{"error":"{escaped}"}}"#),
+            })
+        })
+        .map_err(|failure| match failure {
+            Failure::Timeout(error) | Failure::Other(error) => error,
+        })?;
+        assert_eq!(reply.body, r#"{"error":"[redacted]"}"#);
+        assert!(!reply.body.contains(escaped));
+        Ok(())
+    }
+    #[test]
+    fn url_encoded_key_in_reply_is_redacted() -> Result<(), Error> {
+        let key = "secret/path with space";
+        let reply = perform_with(prepared("/v1", Some(key))?, |_| {
+            Ok(Reply {
+                status: 401,
+                headers: vec![],
+                body: r#"{"error":"secret%2Fpath%20with%20space"}"#.into(),
+            })
+        })
+        .map_err(|failure| match failure {
+            Failure::Timeout(error) | Failure::Other(error) => error,
+        })?;
+        assert_eq!(reply.body, r#"{"error":"[redacted]"}"#);
+        assert!(!reply.body.contains("secret%2Fpath%20with%20space"));
+        Ok(())
+    }
+    #[test]
+    fn escaped_error_body_key_is_redacted() -> Result<(), Error> {
+        let key = r#"secret"quoted\path"#;
+        let serialized = serde_json::to_string(key).map_err(|source| error("test.json", source))?;
+        let escaped = &serialized[1..serialized.len() - 1];
+        let body = format!(r#"{{"error":"{escaped}"}}"#);
+        let failure = perform_with(prepared("/v1", Some(key))?, |_| {
+            Err(Failure::Other(error(
+                "http.network",
+                format!("provider error body: {body:?}"),
+            )))
+        });
+        let Err(failure) = failure else {
+            panic!("expected provider failure")
+        };
+        assert_eq!(failure_fields(&failure).0, "http.network");
+        let message = failure_fields(&failure).3;
+        assert!(message.contains("[redacted]"), "{message}");
+        assert!(!message.contains(key), "{message}");
+        assert!(!message.contains(escaped), "{message}");
+        Ok(())
+    }
+    #[test]
     fn echoed_header_name_is_redacted_ascii_case_insensitively() -> Result<(), Error> {
-        let reply = perform_with(request("/v1", Some("SkTopSecret"))?, |_, _, _| {
+        let reply = perform_with(prepared("/v1", Some("SkTopSecret"))?, |_| {
             Ok(Reply {
                 status: 200,
                 headers: vec![("sktopsecret".into(), "echoed".into())],
@@ -675,7 +851,8 @@ mod tests {
             cancelled: &never,
             timeout: Duration::from_secs(2),
         };
-        let value = dispatch(request("/v1", None)?, &context, |_, timeout| {
+        let (req, target) = request("/v1", None)?;
+        let value = dispatch(&req, &target, &context, |_, timeout| {
             assert_eq!(timeout, Duration::from_secs(2));
             let (tx, rx) = mpsc::channel();
             tx.send(Ok(Reply {
@@ -693,7 +870,7 @@ mod tests {
             cancelled: &yes,
             timeout: Duration::from_secs(2),
         };
-        let value = dispatch(request("/v1", None)?, &context, |_, _| {
+        let value = dispatch(&req, &target, &context, |_, _| {
             started.set(true);
             Err(network("unexpected"))
         });
@@ -702,8 +879,8 @@ mod tests {
         };
         assert_eq!(failure_fields(&failure).0, "decision.cancelled");
         assert!(!started.get());
-        let reply = perform_with(request("/v1", Some(""))?, |_, headers, _| {
-            assert!(headers.is_empty());
+        let reply = perform_with(prepared("/v1", Some(""))?, |p| {
+            assert!(p.headers.is_empty());
             Ok(Reply {
                 status: 204,
                 headers: vec![("X-Empty-Key".into(), "unchanged".into())],
@@ -719,6 +896,22 @@ mod tests {
             reply.headers,
             vec![("X-Empty-Key".into(), "unchanged".into())]
         );
+        Ok(())
+    }
+    #[test]
+    fn prepare_keeps_the_request_method_and_auth() -> Result<(), Error> {
+        let (mut req, target) = request("/models", Some("topsecret"))?;
+        req.method = Method::Get;
+        let get = prepare(&req, &target).map_err(|failure| match failure {
+            Failure::Timeout(error) | Failure::Other(error) => error,
+        })?;
+        assert_eq!(get.method, Method::Get);
+        assert_eq!(get.url, "https://example.test/models");
+        assert_eq!(
+            get.headers,
+            vec![("Authorization".into(), "Bearer topsecret".into())]
+        );
+        assert_eq!(prepared("/v1", None)?.method, Method::Post);
         Ok(())
     }
 }

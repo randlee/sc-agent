@@ -2,6 +2,9 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 use std::collections::BTreeMap;
 
+mod constants;
+pub use constants::*;
+
 #[derive(Debug, Deserialize, Serialize)]
 pub struct Bounds {
     pub top: f64,
@@ -36,9 +39,107 @@ pub enum Answer {
 pub type DecisionRequest = Value;
 pub type DecisionResult = Value;
 
-#[derive(Debug)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct LlmRequest {
     pub system: Option<String>,
     pub messages: Value,
     pub schema: Option<Value>,
+}
+
+/// The request digest string produced by sc-agent-types.
+#[derive(Clone, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
+pub struct RequestDigest(pub String);
+/// A session id (ULID).
+#[derive(Clone, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
+pub struct SessionId(pub String);
+/// A run id (ULID).
+#[derive(Clone, Debug, Deserialize, Eq, Hash, Ord, PartialEq, PartialOrd, Serialize)]
+pub struct RunId(pub String);
+
+/// `schema_versions`: one row per owner (core and each tool).
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct SchemaVersionRow {
+    pub owner: String,
+    pub schema_version: String,
+}
+/// `messages`: one row per distinct request.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct MessageRow {
+    pub request_sha256: RequestDigest,
+    pub request_json: Value,
+}
+/// `responses` as written.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct NewResponseRow {
+    pub session_id: SessionId,
+    pub request_sha256: RequestDigest,
+    pub model_requested: String,
+    pub model_answered: Option<String>,
+    pub provider: String,
+    pub repo: String,
+    pub project: String,
+    pub agent_role: String,
+    pub tool: String,
+    pub tool_version: String,
+    pub usage_json: Option<Value>,
+    pub result_json: Value,
+}
+/// `responses` as read: `NewResponseRow` plus the generated `insert_seq`.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct ResponseRow {
+    pub insert_seq: i64,
+    pub row: NewResponseRow,
+}
+/// `runs`: one row at run start.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct RunRow {
+    pub run_id: RunId,
+    pub tool: String,
+    pub mode: String,
+}
+/// `run_ends`: present only for a run that completed successfully.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct RunEndRow {
+    pub run_id: RunId,
+}
+/// `run_entries`: one row per question use, in submission order.
+#[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+pub struct RunEntryRow {
+    pub run_id: RunId,
+    pub entry_seq: i64,
+    pub request_sha256: RequestDigest,
+    pub session_id: SessionId,
+    pub cached: bool,
+}
+/// One successful provider query: its request, response and run entry.
+#[derive(Clone, Copy, Debug)]
+pub struct SuccessfulQuery<'a> {
+    pub request: &'a MessageRow,
+    pub response: &'a NewResponseRow,
+    pub entry: &'a RunEntryRow,
+}
+/// The cache lookup key.
+#[derive(Clone, Copy, Debug)]
+pub struct CacheKey<'a> {
+    pub request_sha256: &'a RequestDigest,
+    pub model_requested: &'a str,
+}
+/// A session read back by id.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct SessionRecord {
+    pub message: MessageRow,
+    pub response: ResponseRow,
+}
+/// One run entry with its session.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct RunEntryRecord {
+    pub entry: RunEntryRow,
+    pub session: SessionRecord,
+}
+/// A run read back by id.
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+pub struct RunRecord {
+    pub run: RunRow,
+    pub ended: bool,
+    pub entries: Vec<RunEntryRecord>,
 }

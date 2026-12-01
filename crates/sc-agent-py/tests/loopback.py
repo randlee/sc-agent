@@ -1,5 +1,4 @@
 """Run rendered consumer modules against the just-installed sc-decidr wheel."""
-import faulthandler
 import importlib.resources
 import importlib.util
 import json
@@ -25,6 +24,28 @@ from check_consumer_template import render_consumers
 
 REQUEST = {"state": "ok", "questions": {"q": {"type": "noul", "instructions": "score", "criteria": ["score"]}}}
 ANSWER = {"model": "loopback", "answers": {"q": {"type": "noul", "noul": 0.75}}}
+SESSION_DATABASE = ".sc/sc-agent/sessions.sqlite3"  # ADR-SAG-0023
+SESSION_SQL = ("SELECT r.session_id, r.repo, r.project, r.agent_role, r.result_json, m.request_json "
+               "FROM responses r JOIN messages m ON m.request_sha256 = r.request_sha256 ORDER BY r.insert_seq")
+
+
+def stored_sessions(root):
+    """Stored session rows (one per successful reply, oldest first), read only through sc_agent.reader."""
+    if not (Path(root) / SESSION_DATABASE).is_file():
+        raise AssertionError(f"no session database at {Path(root) / SESSION_DATABASE}")
+    opened = sc_agent.reader(str(root))
+    if not opened["ok"]:
+        raise AssertionError(f"reader failed: {opened!r}")
+    reader = opened["value"]
+    got = reader.query(SESSION_SQL)
+    if not got["ok"]:
+        raise AssertionError(f"reader.query failed: {got!r}")
+    rows = []
+    for session_id, repo, project, agent_role, result_json, request_json in got["value"]:
+        rows.append({"session_id": session_id, "repo": repo, "project": project, "agent_role": agent_role,
+                     "ok": reader.session(session_id)["ok"], "result": json.loads(result_json),
+                     "request": json.loads(request_json)})
+    return rows
 
 
 class Runner:
@@ -154,7 +175,12 @@ class RenderedWheelLoopback(unittest.TestCase):
 
     def config(self, root, address):
         host, port = address
-        config = {"project": "phase-i-loopback", "laya": {"host": host, "port": port}}
+        config = {
+            "project": "phase-i-loopback",
+            "providers": {"fake": {"base_url": f"http://{host}:{port}/v1", "wire": "systemone",
+                                   "key": "FAKE_PROVIDER_KEY", "timeout_secs": 5}},
+            "models": {"laya": {"provider": "fake", "id": "laya:en"}},
+        }
         (root / "sc-agent.json").write_text(json.dumps(config))
 
     def load_clients(self, root):
@@ -180,6 +206,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                     with self.subTest(client=client.CLIENT_NAME, injected=injected), tempfile.TemporaryDirectory() as work:
                         root = Path(work)
                         env = {"PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
+                               "FAKE_PROVIDER_KEY": "loopback-secret",
                                "DECIDR_LOG_ROOT": str(root / "wrong-root"), "SITR_LOG_ROOT": str(root / "wrong-root"),
                                "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
                                "PLAN_ANCHOR_LOG_ROOT": work, "JUDGE_JEV_LOG_ROOT": work, "CONSUMER_TEST_LOG_ROOT": work}
@@ -206,12 +233,15 @@ class RenderedWheelLoopback(unittest.TestCase):
                         if client.CLIENT_NAME == "judge-jev":
                             self.assertTrue(any(event["action"] == "sitr.query" for event in events), events)
                             self.assertEqual(sum(event["fields"].get("id") == failed["error"]["id"] and "missing-language" in event["fields"].get("message", "") for event in events), 1)
-                        expected = root / "sessions/example.invalid/test/client" / client.CLIENT_NAME / "phase-i-loopback/sessions.jsonl"
-                        self.assertEqual(list((root / "sessions").rglob("sessions.jsonl")), [expected])
+                        # The old path sessions/<repo>/<role>/<project>/sessions.jsonl carried: stored under this
+                        # repo, agent role and project. They are fields of the row; the store is one database.
+                        self.assertTrue((root / SESSION_DATABASE).is_file())
                         self.assertFalse((root / "wrong-root").exists())
-                        rows = [json.loads(line) for line in expected.read_text().splitlines()]
+                        rows = stored_sessions(root)
                         self.assertEqual(len(rows), 1)
+                        self.assertEqual(rows[0]["repo"], "example.invalid/test/client")
                         self.assertEqual(rows[0]["agent_role"], client.CLIENT_NAME)
+                        self.assertEqual(rows[0]["project"], "phase-i-loopback")
 
     def test_rendered_modules_only_reference_the_permitted_api(self):
         allowed = {"Run", "digest", "logger", "log", "flush", "sitr"}
@@ -250,7 +280,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                     def __enter__(self):
                         if calls:
                             events.put("attempted")
-                        mutex.acquire()
+                        if not mutex.acquire(timeout=15):
+                            raise AssertionError(f"logger lock backstop expired for {client.CLIENT_NAME}; "
+                                                 f"calls={calls!r}; errors={errors!r}")
                     def __exit__(self, *_):
                         mutex.release()
                 def create(name, *, tool):
@@ -260,7 +292,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                         release.set()
                         raise AssertionError("logger factory ran twice")
                     events.put("entered")
-                    release.wait()
+                    if not release.wait(15):
+                        raise AssertionError(f"logger release backstop expired for {client.CLIENT_NAME}; "
+                                             f"calls={calls!r}; errors={errors!r}")
                     return {"ok": True, "value": object()}
                 def invoke():
                     try:
@@ -271,18 +305,25 @@ class RenderedWheelLoopback(unittest.TestCase):
                         events.put("done")
                 client._logger_lock = Guard()
                 threads = [threading.Thread(target=invoke) for _ in range(2)]
-                faulthandler.dump_traceback_later(30, exit=True)
+                def next_event(expected):
+                    try:
+                        return events.get(timeout=15)
+                    except queue.Empty:
+                        self.fail(f"logger event backstop expired waiting for {expected!r} "
+                                  f"for {client.CLIENT_NAME}; calls={calls!r}; errors={errors!r}")
                 try:
                     threads[0].start()
-                    self.assertEqual(events.get(), "entered")
+                    self.assertEqual(next_event("entered"), "entered")
                     threads[1].start()
-                    self.assertEqual(events.get(), "attempted")
+                    self.assertEqual(next_event("attempted"), "attempted")
                 finally:
                     release.set()
                     for thread in threads:
                         if thread.ident is not None:
-                            thread.join()
-                    faulthandler.cancel_dump_traceback_later()
+                            thread.join(15)
+                    self.assertFalse([thread.name for thread in threads if thread.is_alive()],
+                                     f"logger join backstop expired for {client.CLIENT_NAME}; "
+                                     f"calls={calls!r}; errors={errors!r}")
                 self.assertFalse(errors, errors)
                 self.assertEqual(calls, [(client.CLIENT_NAME, client.CLIENT_NAME)])
                 self.assertEqual(len(results), 2)
@@ -300,6 +341,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                     with Runner(2) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
                         os.environ,
                         {
+                            "FAKE_PROVIDER_KEY": "loopback-secret",
                             "DECIDR_LOG_ROOT": str(root),
                             "CONSUMER_TEST_LOG_ROOT": str(root),
                     "PLAN_ANCHOR_LOG_ROOT": str(root), "JUDGE_JEV_LOG_ROOT": str(root),
@@ -330,13 +372,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                         self.assertEqual(callable(getattr(client, "extract", None)), client.CLIENT_NAME == "judge-jev")
                         self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
-                    rows = [
-                        json.loads(line)
-                        for path in (root / "sessions").rglob("sessions.jsonl")
-                        for line in path.read_text().splitlines()
-                    ]
+                    rows = stored_sessions(root)
                     self.assertEqual(len(rows), 1)
-                    self.assertTrue(rows[0]["result"]["ok"])
+                    self.assertTrue(rows[0]["ok"])
                     for row in rows:
                         self.assertEqual((row["project"], row["agent_role"]), ("phase-i-loopback", client.CLIENT_NAME))
                     self.assertEqual({row["request"]["state"] for row in rows}, {"ok"})
@@ -354,6 +392,7 @@ class RenderedWheelLoopback(unittest.TestCase):
             with Runner(1) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
                 os.environ,
                 {
+                    "FAKE_PROVIDER_KEY": "loopback-secret",
                     "DECIDR_LOG_ROOT": str(root),
                     "CONSUMER_TEST_LOG_ROOT": str(root),
                     "PLAN_ANCHOR_LOG_ROOT": str(root), "JUDGE_JEV_LOG_ROOT": str(root),
@@ -400,6 +439,7 @@ class RenderedWheelLoopback(unittest.TestCase):
             with Runner(2) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
                 os.environ,
                 {
+                    "FAKE_PROVIDER_KEY": "loopback-secret",
                     "DECIDR_LOG_ROOT": str(root),
                     "CONSUMER_TEST_LOG_ROOT": str(root),
                     "PLAN_ANCHOR_LOG_ROOT": str(root), "JUDGE_JEV_LOG_ROOT": str(root),
@@ -430,9 +470,11 @@ class RenderedWheelLoopback(unittest.TestCase):
                 self.assertTrue(batch["value"][0]["ok"], batch["value"][0])
                 self.assertEqual([item["error"].code for item in batch["value"][1:]], ["CANCELED", "CANCELED"])
 
-                later = client.call_result(REQUEST, **self.call_options(client, root, logger["value"]))
+                later_request = {**REQUEST, "state": "later-run"}
+                later = client.call_result(later_request, **self.call_options(client, root, logger["value"]))
                 self.assertTrue(later["ok"], later)
                 self.assertEqual(len(runner.received), 2)
+                self.assertEqual(runner.received[1], ("/v1/systemone", {**later_request, "model": "laya:en"}))
                 self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
     def test_wheel_keyboard_interrupt_reaches_each_consumer_cancel_handler(self):
@@ -442,6 +484,7 @@ class RenderedWheelLoopback(unittest.TestCase):
             with allow_local_runner(client.CLIENT_NAME, root), patch.dict(
                 os.environ,
                 {
+                    "FAKE_PROVIDER_KEY": "loopback-secret",
                     "DECIDR_LOG_ROOT": str(root),
                     "CONSUMER_TEST_LOG_ROOT": str(root),
                     "PLAN_ANCHOR_LOG_ROOT": str(root), "JUDGE_JEV_LOG_ROOT": str(root),

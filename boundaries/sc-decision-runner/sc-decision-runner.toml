@@ -1,8 +1,8 @@
-# Layer 3. Allowed edges are the phase-m layer arrows (sprint m-0).
+# Layer 5, shared behaviour and the API.
 boundary_id = "BOUNDARY-PHASE-M-sc-decision-runner"
 owner_package = "sc-decision-runner"
 owner_crate_path = "sc_decision_runner"
-name = "sc-decision-runner layer 3"
+name = "sc-decision-runner layer 5, shared behaviour and the API"
 
 [public]
 facade = "sc_decision_runner"
@@ -17,8 +17,8 @@ constructor = "none"
 roots = []
 
 [dependencies]
-allowed_dependencies = ["sc-agent-types"]
-allowed_dependents = []
+allowed_dependencies = ["sc-agent-types", "sc-agent-schema", "sc-agent-log"]
+allowed_dependents = ["decidr", "sc-agent-py"]
 allowed_dev_dependencies = []
 allowed_dev_dependents = []
 forbidden_edges = []

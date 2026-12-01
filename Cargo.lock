@@ -339,12 +339,19 @@ version = "0.4.1"
 dependencies = [
  "clap",
  "ctrlc",
- "sc-agent",
  "sc-agent-config",
+ "sc-agent-http",
  "sc-agent-log",
+ "sc-agent-schema",
+ "sc-agent-sqlite",
  "sc-agent-types",
+ "sc-anthropic",
+ "sc-decision-runner",
+ "sc-decision-systemone",
  "sc-docli",
+ "sc-openai",
  "serde_json",
+ "ulid",
 ]
 
 [[package]]
@@ -1189,27 +1196,15 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 [[package]]
 name = "sc-agent"
 version = "0.4.1"
-dependencies = [
- "keyring",
- "sc-agent-config",
- "sc-agent-log",
- "sc-agent-schema",
- "sc-agent-types",
- "sc-config",
- "sc-observability",
- "sc-sha",
- "serde",
- "serde_json",
- "ulid",
- "ureq",
-]
 
 [[package]]
 name = "sc-agent-config"
 version = "0.4.1"
 dependencies = [
  "dotenvy",
+ "keyring",
  "sc-agent-types",
+ "sc-config",
  "sc-observability",
  "serde",
  "serde_json",
@@ -1238,13 +1233,20 @@ name = "sc-agent-py"
 version = "0.4.1"
 dependencies = [
  "pyo3",
- "sc-agent",
  "sc-agent-config",
+ "sc-agent-http",
  "sc-agent-log",
+ "sc-agent-schema",
+ "sc-agent-sqlite",
  "sc-agent-types",
+ "sc-anthropic",
+ "sc-decision-runner",
+ "sc-decision-systemone",
  "sc-observability",
+ "sc-openai",
  "sc-treesitter",
  "serde_json",
+ "ulid",
 ]
 
 [[package]]
@@ -1260,6 +1262,7 @@ name = "sc-agent-sqlite"
 version = "0.4.1"
 dependencies = [
  "rusqlite",
+ "sc-agent-schema",
  "sc-agent-types",
  "serde_json",
 ]
@@ -1281,6 +1284,7 @@ version = "0.4.1"
 dependencies = [
  "sc-agent-schema",
  "sc-agent-types",
+ "serde_json",
 ]
 
 [[package]]
@@ -1297,7 +1301,11 @@ dependencies = [
 name = "sc-decision-runner"
 version = "0.4.1"
 dependencies = [
+ "sc-agent-log",
+ "sc-agent-schema",
  "sc-agent-types",
+ "sc-observability",
+ "serde_json",
 ]
 
 [[package]]
@@ -1306,6 +1314,7 @@ version = "0.4.1"
 dependencies = [
  "sc-agent-schema",
  "sc-agent-types",
+ "serde_json",
 ]
 
 [[package]]
@@ -1348,7 +1357,11 @@ dependencies = [
 name = "sc-llm"
 version = "0.4.1"
 dependencies = [
+ "sc-agent-log",
+ "sc-agent-schema",
  "sc-agent-types",
+ "sc-observability",
+ "serde_json",
 ]
 
 [[package]]
@@ -1383,6 +1396,7 @@ version = "0.4.1"
 dependencies = [
  "sc-agent-schema",
  "sc-agent-types",
+ "serde_json",
 ]
 
 [[package]]
@@ -1533,7 +1547,7 @@ name = "sitr"
 version = "0.4.1"
 dependencies = [
  "clap",
- "sc-agent",
+ "sc-agent-config",
  "sc-agent-log",
  "sc-agent-types",
  "sc-docli",

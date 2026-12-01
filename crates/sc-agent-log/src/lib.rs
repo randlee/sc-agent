@@ -1,5 +1,5 @@
-use sc_agent_types::{Error, after_failure, error, result};
-use sc_observability::v2::Logger;
+use sc_agent_types::{Error, Repository, after_failure, error, result, slug};
+use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
@@ -10,23 +10,39 @@ pub fn log(logger: &Logger, action: &str, fields: Value) -> Result<(), Error> {
     logger.log(event).map_err(|e| error("log.write", e))
 }
 
-pub fn repository() -> Result<(PathBuf, String), Error> {
+/// Log a failed send as the one shared event: target "sc-agent", action "error", the error's fields flat.
+pub fn log_failure(logger: &Logger, failure: &Error) -> Result<(), Error> {
+    log(logger, "error", json!(failure))
+}
+
+pub fn repository() -> Result<Repository, Error> {
     let cwd = std::env::current_dir().map_err(|e| error("config.repo", e))?;
+    repository_at(cwd)
+}
+
+fn repository_at(cwd: PathBuf) -> Result<Repository, Error> {
     let git = |args: &[&str]| {
         std::process::Command::new("git")
             .args(args)
+            .current_dir(&cwd)
             .output()
             .ok()
             .filter(|o| o.status.success())
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
     };
-    let root = git(&["rev-parse", "--show-toplevel"])
-        .map(PathBuf::from)
-        .unwrap_or(cwd);
-    let origin = git(&["remote", "get-url", "origin"]);
+    let git_root = git(&["rev-parse", "--show-toplevel"]);
+    let origin = if git_root.is_some() {
+        git(&["remote", "get-url", "origin"])
+    } else {
+        None
+    };
+    let root = git_root.map(PathBuf::from).unwrap_or(cwd);
     let host = hostname(std::process::Command::new("hostname").output())?;
     let name = repository_identity(origin.as_deref(), &host, &root)?;
-    Ok((root, name))
+    Ok(Repository {
+        root,
+        identity: name,
+    })
 }
 fn hostname(output: std::io::Result<std::process::Output>) -> Result<String, Error> {
     let output =
@@ -62,12 +78,14 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
             };
             (!host.is_empty() && !path.contains('@')).then(|| format!("{host}/{path}"))
         });
-    let name = remote.unwrap_or_else(|| {
-        format!(
+    let name = match (origin, remote) {
+        (_, Some(name)) => name,
+        (Some(_), None) => return Err(error("config.repo", "invalid repository origin")),
+        (None, None) => format!(
             "local/{host}/{}",
             root.file_name().unwrap_or_default().to_string_lossy()
-        )
-    });
+        ),
+    };
     if name
         .split('/')
         .any(|part| part.is_empty() || part == "." || part == "..")
@@ -75,6 +93,16 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
         return Err(error("config.repo", "invalid repository identity"));
     }
     Ok(name)
+}
+
+pub fn default_logger(name: &str, root: &Path) -> Result<Logger, Error> {
+    slug(name)?;
+    let mut config = LoggerConfig::default_for(
+        ServiceName::new(name).map_err(|e| error("config.logger", e))?,
+        root.to_path_buf(),
+    );
+    config.enable_console_sink = false;
+    Logger::new(config).map_err(|e| error("config.logger", e))
 }
 
 pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
@@ -88,7 +116,148 @@ pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
 #[cfg(test)]
 mod tests {
     use sc_agent_types::result;
+    use std::{
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
     type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;
+
+    struct TempDir(PathBuf);
+    impl TempDir {
+        fn new() -> std::io::Result<Self> {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            loop {
+                let path = std::env::temp_dir().join(format!(
+                    "sc-agent-log-{}-{}",
+                    std::process::id(),
+                    NEXT.fetch_add(1, Ordering::Relaxed)
+                ));
+                match std::fs::create_dir(&path) {
+                    Ok(()) => return Ok(Self(path)),
+                    Err(error) if error.kind() == std::io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => return Err(error),
+                }
+            }
+        }
+    }
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
+    #[test]
+    fn temporary_directory_is_removed_after_early_error() -> Test {
+        fn fail_with_temp(_root: TempDir) -> Result<(), &'static str> {
+            Err("controlled error")
+        }
+        let root = TempDir::new()?;
+        let path = root.0.clone();
+        let failed = fail_with_temp(root);
+        assert!(failed.is_err());
+        assert!(!path.exists());
+        Ok(())
+    }
+
+    #[test]
+    fn invalid_git_origin_is_an_error_not_a_local_identity() -> Test {
+        for origin in ["not-a-url", "ssh://host:bad/repo", "https:///repo"] {
+            let failure =
+                super::repository_identity(Some(origin), "host", std::path::Path::new("work"))
+                    .err()
+                    .ok_or("invalid origin accepted")?;
+            assert_eq!(result(Err(failure))["error"]["id"], "config.repo");
+        }
+        assert_eq!(
+            super::repository_identity(None, "host", std::path::Path::new("work"))?,
+            "local/host/work"
+        );
+        assert_eq!(
+            super::repository_identity(
+                Some("https://github.com/randlee/sc-agent.git"),
+                "host",
+                std::path::Path::new("work")
+            )?,
+            "github.com/randlee/sc-agent"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn repository_accepts_git_repo_without_origin() -> Test {
+        let dir = TempDir::new()?;
+        let output = std::process::Command::new("git")
+            .args(["init", "--quiet"])
+            .current_dir(&dir.0)
+            .output()?;
+        if !output.status.success() {
+            return Err(format!(
+                "git init failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            )
+            .into());
+        }
+
+        let repository = super::repository_at(dir.0.clone())?;
+        assert_eq!(
+            std::fs::canonicalize(&repository.root)?,
+            std::fs::canonicalize(&dir.0)?
+        );
+        assert!(repository.identity.starts_with("local/"));
+        assert!(
+            repository
+                .identity
+                .ends_with(dir.0.file_name().unwrap().to_string_lossy().as_ref())
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn default_logger_rejects_an_invalid_name_before_touching_the_root() -> Test {
+        let dir = TempDir::new()?;
+        let root = dir.0.join("never-created");
+        let failure = super::default_logger("../bad", &root)
+            .err()
+            .ok_or("invalid logger name accepted")?;
+        let value = result(Err(failure));
+        assert_eq!(value["error"]["id"], "log.invalid_slug");
+        assert!(!root.exists());
+        Ok(())
+    }
+
+    fn failure(attempts: Option<u32>, session_id: Option<String>) -> sc_agent_types::Error {
+        sc_agent_types::Error::Failure {
+            id: "http.network",
+            message: "refused".into(),
+            action: "retry",
+            category: sc_agent_types::Category::Network,
+            attempts,
+            session_id,
+        }
+    }
+
+    #[test]
+    fn failure_event_fields_are_flat_with_optional_attempts_and_session() -> Test {
+        let set = serde_json::json!(failure(Some(3), Some("S1".into())));
+        assert_eq!(
+            set,
+            serde_json::json!({"id":"http.network","message":"refused","action":"retry","category":"network","attempts":3,"session_id":"S1"})
+        );
+        assert!(set.get("error").is_none());
+        let unset = serde_json::json!(failure(None, None));
+        assert!(unset.get("attempts").is_none() && unset.get("session_id").is_none());
+        assert_eq!(unset["id"], "http.network");
+        Ok(())
+    }
+
+    #[test]
+    fn log_failure_writes_through_a_real_logger() -> Test {
+        let root = TempDir::new()?;
+        let logger = super::default_logger("sc-agent-log-test", &root.0)?;
+        super::log_failure(&logger, &failure(Some(3), Some("S1".into())))?;
+        logger.flush()?;
+        Ok(())
+    }
 
     #[test]
     fn hostname_command_failure_is_a_typed_config_error() -> Test {
