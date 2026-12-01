@@ -22,7 +22,7 @@ class SitrWheelTest(unittest.TestCase):
     def test_bad_arguments_keep_typed_error(self):
         result = sitr.languages(bad=True)
         self.assertFalse(result["ok"])
-        self.assertEqual(result["error"]["id"], "sc_agent_py.invalid_option")
+        self.assertEqual(result["error"]["id"], "sc_agent.invalid_option")
 
 
 if __name__ == "__main__":

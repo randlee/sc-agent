@@ -19,7 +19,7 @@ pub fn logger_for(given: Option<&Bound<'_, PyAny>>, name: &str) -> Result<Arc<Lo
         Some(value) => value
             .extract::<PyRef<'_, PyLogger>>()
             .map(|logger| Arc::clone(&logger.0))
-            .map_err(|failure| error("sc_agent_py.invalid_option", failure)),
+            .map_err(|failure| error("sc_agent.invalid_option", failure)),
         None => super::default_logger(name, &sc_agent_config::log_root(name)?).map(Arc::new),
     }
 }
@@ -71,7 +71,7 @@ fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
         // carrying the loader's message and the whole result text, never as None.
         Err(e) => {
             let failure = sc_agent_types::result(Err(sc_agent_types::error(
-                "sc_agent_py.result_load",
+                "sc_agent.result_load",
                 format!("{e}: {value}"),
             )));
             let fields = PyDict::new(py);
@@ -122,7 +122,7 @@ mod tests {
             let message = detail.get_item("message")?.extract::<String>()?;
             assert!(message.contains("unexpected keyword bogus"));
             assert!(message.contains("log.write"));
-            assert!(message.contains("sc_agent_py.invalid_option"));
+            assert!(message.contains("sc_agent.invalid_option"));
             Ok(())
         })
     }

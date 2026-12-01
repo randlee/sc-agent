@@ -2,6 +2,7 @@
 
 Every function returns a result value, never raises: {"ok": True, "value": ...} or
 {"ok": False, "error": {"id", "message", "action", "category", ...}}.
+Python binding error IDs use the sc_agent.* prefix.
 The public Run and Logger classes are re-exported by sc_agent.decidr.
 """
 from collections.abc import Callable, Iterable

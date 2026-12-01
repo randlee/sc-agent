@@ -7,7 +7,7 @@ use sc_agent_types::{Error, error};
 use serde_json::json;
 
 fn invalid(value: impl ToString) -> Error {
-    error("sc_agent_py.invalid_option", value)
+    error("sc_agent.invalid_option", value)
 }
 fn text(value: Option<&Bound<'_, PyAny>>) -> Result<String, Error> {
     value
@@ -134,7 +134,7 @@ mod tests {
             let detail = failure.get_item("error")?;
             assert_eq!(
                 detail.get_item("id")?.extract::<String>()?,
-                "sc_agent_py.invalid_option"
+                "sc_agent.invalid_option"
             );
             let message = detail.get_item("message")?.extract::<String>()?;
             assert!(message.contains("bogus"));

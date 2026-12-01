@@ -260,23 +260,23 @@ class Wheel(Isolated):
         for options in ({}, {"tool":""}, {"tool":False}, {"general_log":None}):
             run = self.api.Run(**options)
             failures = [run.send(REQUEST), run.send_batch([]), run.cancel(), run.sends_to("typesafe"), run.sends_to(1)]
-            self.assertTrue(all(self.error(value)["id"] == "sc_agent_py.invalid_option" for value in failures))
+            self.assertTrue(all(self.error(value)["id"] == "sc_agent.invalid_option" for value in failures))
             self.assertTrue(all(value == failures[0] for value in failures))
         self.assertFalse((Path(self.directory.name) / "logs").exists())
         with self.api.Run(tool="decidr", agent_role="contract", config_dir=self.directory.name) as run:
             for value in (run.send(REQUEST, "extra"), run.send(REQUEST, workers=2),
                           run.send_batch([], timeout_secs=1), run.cancel(1), run.sends_to(1),
                           run.sends_to(), run.sends_to("typesafe", 1), run.sends_to("typesafe", bogus=1)):
-                self.assertEqual(self.error(value)["id"], "sc_agent_py.invalid_option")
+                self.assertEqual(self.error(value)["id"], "sc_agent.invalid_option")
         with self.api.Run(tool="decidr", agent_role="contract", config_dir=self.directory.name, provider="openai") as run:
             self.assertIn("provider", self.error(run.send(REQUEST))["message"])
 
     def test_identity_errors_log_once_to_an_injected_logger(self):
         logger = self.api.logger("decidr")["value"]
         expected = []
-        cases = (({}, "sc_agent_py.invalid_option"),
-                 ({"tool": ""}, "sc_agent_py.invalid_option"),
-                 ({"tool": False}, "sc_agent_py.invalid_option"))
+        cases = (({}, "sc_agent.invalid_option"),
+                 ({"tool": ""}, "sc_agent.invalid_option"),
+                 ({"tool": False}, "sc_agent.invalid_option"))
         for options, identifier in cases:
             with self.subTest(options=options):
                 run = self.api.Run(**{"general_log": logger, **options})
@@ -293,7 +293,7 @@ class Wheel(Isolated):
     def test_identity_error_survives_an_invalid_logger(self):
         run = self.api.Run(general_log=object())
         detail = self.error(run.send({}))
-        self.assertEqual(detail["id"], "sc_agent_py.invalid_option")
+        self.assertEqual(detail["id"], "sc_agent.invalid_option")
         self.assertIn("tool", detail["message"])
         self.assertIn("log.write", detail["message"])
         self.assertIn("Logger", detail["message"])
@@ -312,7 +312,7 @@ class Wheel(Isolated):
         self.assertTrue(catalog["ok"], catalog)
         self.assertEqual(self.api.provider_keys(), {"ok": True, "value": [row["key"] for row in catalog["value"] if row["key"]]})
         for bad_call in (lambda: self.api.provider_keys(1), lambda: self.api.provider_keys(bogus=1)):
-            self.assertEqual(self.error(bad_call())["id"], "sc_agent_py.invalid_option")
+            self.assertEqual(self.error(bad_call())["id"], "sc_agent.invalid_option")
         self.assertEqual(self.api.TYPESAFE, "typesafe")
         with patch.dict(os.environ, {"ANTHROPIC_API_KEY":"contract-secret"}):
             with self.api.Run(tool="decidr", model="haiku", agent_role="contract", config_dir=self.directory.name,
@@ -388,7 +388,7 @@ class Wheel(Isolated):
         for function in functions:
             for args, kwargs in [((), {"bogus": 1}), ((None,) * 20, {})]:
                 with self.subTest(function=function.__name__, args=args, kwargs=kwargs):
-                    self.assertEqual(self.error(function(*args, **kwargs))["id"], "sc_agent_py.invalid_option")
+                    self.assertEqual(self.error(function(*args, **kwargs))["id"], "sc_agent.invalid_option")
         for function, args, kwargs in [
             (run.send, ({},), {"bogus": 1}),
             (run.send_batch, ([],), {"bogus": 1}),
@@ -401,7 +401,7 @@ class Wheel(Isolated):
             (self.api.digest, ({},), {"request": {}}),
         ]:
             with self.subTest(function=function.__name__):
-                self.assertEqual(self.error(function(*args, **kwargs))["id"], "sc_agent_py.invalid_option")
+                self.assertEqual(self.error(function(*args, **kwargs))["id"], "sc_agent.invalid_option")
 
     def test_run_methods_explicitly_flush_success_and_error_results(self):
         run = self.api.Run(tool="decidr", project="contract",
@@ -413,13 +413,13 @@ class Wheel(Isolated):
                  (lambda: run.sends_to(None), "provider is required"))
         for call, original_message in calls:
             detail = self.error(call())
-            self.assertEqual(detail["id"], "sc_agent_py.invalid_option")
+            self.assertEqual(detail["id"], "sc_agent.invalid_option")
             self.assertIn(original_message, detail["message"])
             self.assertIn("log.flush", detail["message"])
 
     def test_signature_error_survives_an_invalid_logger(self):
         detail = self.error(self.sitr.queries(bogus=1, general_log=object()))
-        self.assertEqual(detail["id"], "sc_agent_py.invalid_option")
+        self.assertEqual(detail["id"], "sc_agent.invalid_option")
         self.assertIn("bogus", detail["message"])
         self.assertIn("Logger", detail["message"])
         self.assertIn("log.write", detail["message"])
@@ -429,7 +429,7 @@ class Wheel(Isolated):
                            agent_role="contract", general_log=object())
         result = run.send({})
         detail = self.error(result)
-        self.assertEqual(detail["id"], "sc_agent_py.invalid_option")
+        self.assertEqual(detail["id"], "sc_agent.invalid_option")
         self.assertIn("Logger", detail["message"])
         self.assertIn("log.write", detail["message"])
 
@@ -437,9 +437,9 @@ class Wheel(Isolated):
         logger = self.api.logger("decidr")["value"]
         with self.api.Run(tool="decidr", bogus=1, general_log=logger, agent_role="contract") as run_1:
             result = run_1.send({})
-        self.assertEqual(self.error(result)["id"], "sc_agent_py.invalid_option")
+        self.assertEqual(self.error(result)["id"], "sc_agent.invalid_option")
         rows = [json.loads(line) for line in (Path(self.directory.name) / "logs/decidr.log.jsonl").read_text().splitlines()]
-        self.assertEqual(sum(row["fields"].get("id") == "sc_agent_py.invalid_option" for row in rows), 1)
+        self.assertEqual(sum(row["fields"].get("id") == "sc_agent.invalid_option" for row in rows), 1)
 
     def test_failed_request_uses_general_log_root_without_session_rows(self):
         root = Path(self.directory.name)
@@ -503,7 +503,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"]) as run_3:
                 got = run_3.send_batch([REQUEST] * 3, on_result=completed)
         error = self.error(got)
-        self.assertEqual(error["id"], "sc_agent_py.callback")
+        self.assertEqual(error["id"], "sc_agent.callback")
         self.assertIn("ValueError: controlled caller failure", error["message"])
         self.assertEqual(len(received), 1)
         rows = stored_sessions(Path.cwd())
@@ -516,7 +516,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         with patch("json.loads", side_effect=ValueError("controlled loader failure")):
             got = self.sitr.languages()
         error = self.error(got)
-        self.assertEqual(error["id"], "sc_agent_py.result_load")
+        self.assertEqual(error["id"], "sc_agent.result_load")
         self.assertEqual(set(error), {"id", "message", "action", "category"})
         self.assertIn("controlled loader failure", error["message"])
         self.assertIn('"ok":true', error["message"])
@@ -737,13 +737,13 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             self.assertTrue(self.sitr.queries("rust", tool="my-tool")["ok"])
             self.assertTrue(self.sitr.query("rust", "fn f() {}", "(function_item) @f", tool="my-tool")["ok"])
             self.assertTrue(self.sitr.run("rust", "match-arms", "fn f() {}", tool="my-tool")["ok"])
-            self.assertEqual(self.error(self.api.logger(None, tool="my-tool"))["id"], "sc_agent_py.invalid_option")
-            self.assertEqual(self.error(self.api.flush(None, tool="my-tool"))["id"], "sc_agent_py.invalid_option")
-            self.assertEqual(self.error(self.api.digest(None, "q", tool="my-tool"))["id"], "sc_agent_py.invalid_option")
+            self.assertEqual(self.error(self.api.logger(None, tool="my-tool"))["id"], "sc_agent.invalid_option")
+            self.assertEqual(self.error(self.api.flush(None, tool="my-tool"))["id"], "sc_agent.invalid_option")
+            self.assertEqual(self.error(self.api.digest(None, "q", tool="my-tool"))["id"], "sc_agent.invalid_option")
             self.assertEqual(self.error(self.sitr.queries("not-a-language", tool="my-tool"))["id"], "treesitter.unknown_language")
             for function in (self.api.logger, self.api.log, self.api.flush):
                 with self.subTest(function=function.__name__):
-                    self.assertEqual(self.error(function(bogus=1, tool="my-tool"))["id"], "sc_agent_py.invalid_option")
+                    self.assertEqual(self.error(function(bogus=1, tool="my-tool"))["id"], "sc_agent.invalid_option")
             log = Path(folder) / "logs/my-tool.log.jsonl"
             events = [json.loads(line) for line in log.read_text().splitlines()]
             self.assertTrue(events)

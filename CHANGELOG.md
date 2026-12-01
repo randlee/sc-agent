@@ -15,7 +15,10 @@
 - Removed Python module-level `send`, `send_batch`, `Cancel`, the `provider=`
   argument, and CLI `--provider`. Set timeout/workers on the Run and select
   providers in model configuration. Invalid Python calls return
-  `sc_agent_py.invalid_option`.
+  `sc_agent.invalid_option`.
+- The decision API now imports from `sc_agent.decidr`. Python error IDs change
+  from `sc_agent_py.*` to `sc_agent.*` with the same suffix. Update callers
+  that match the old strings.
 
 ## 0.4.1
 
