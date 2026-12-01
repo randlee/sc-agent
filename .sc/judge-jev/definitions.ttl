@@ -71,3 +71,15 @@ a:wave-term-1006-1 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG
 
 d:wave-term-1006-2 a jj:Definition ; jj:term "row" ; jj:text "Its row is the row in `conversation_turns` for that reply." ; jj:source "docs/requirements/REQ-SAG-1006.md" ; jj:attachedTo a:wave-term-1006-2 .
 a:wave-term-1006-2 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1006> .
+
+d:gap-1003-0 a jj:Definition ; jj:term "conversation_id" ; jj:text "The conversation identifier stored in each conversation_turns row." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:gap-1003-0 .
+a:gap-1003-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
+
+d:gap-1003-1 a jj:Definition ; jj:term "conversation" ; jj:text "A sequence of turns sharing a conversation_id." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:gap-1003-1 .
+a:gap-1003-1 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
+
+d:gap-1005-2 a jj:Definition ; jj:term "turn number" ; jj:text "The turn field of a conversation_turns row, an integer at least 1." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:gap-1005-2 .
+a:gap-1005-2 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+
+d:gap-1005-3 a jj:Definition ; jj:term "turn row" ; jj:text "A conversation_turns row for a reply, identified by session_id." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:gap-1005-3 .
+a:gap-1005-3 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
