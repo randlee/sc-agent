@@ -6,7 +6,6 @@ license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
 authors.workspace = true
-homepage.workspace = true
 publish = true
 description = "Agent runtime integration for the sc-agent LLM stack."
 readme = "README.md"

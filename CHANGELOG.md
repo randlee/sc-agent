@@ -4,6 +4,12 @@
 
 ### Breaking
 
+- The `models` configuration setting is now a list of rows instead of a map
+  keyed by model name. Each row names a provider and model, requires its
+  `released` date, and every provider row requires `base_url`. Rows from the
+  global, local and environment layers are combined; a more specific layer
+  replaces a row with the same short name and provider. Rewrite `models`
+  tables in existing configuration files.
 - `sc-treesitter` public functions now return its own `Error` type instead of `sc_agent::Error`.
 
 - `RunArgs`, `Runner`, `ModelEntry`, `KeyringError`, `key`, `workers`,
