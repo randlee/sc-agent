@@ -530,6 +530,66 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
         format!("{path} from {sources}: {}", failure.to_string()),
     )
 }
+
+fn configured_models(
+    files: &[PathBuf],
+    env_prefix: &str,
+    environment: &[(OsString, OsString)],
+) -> Result<Models, Error> {
+    let mut rows = Vec::<(ModelEntry, String)>::new();
+    for path in files {
+        if !path.exists() {
+            continue;
+        }
+        let contents = std::fs::read(path)
+            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
+        let value: Value = serde_json::from_slice(&contents)
+            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
+        if let Some(models) = value.get("models") {
+            let parsed: Models = serde_json::from_value(models.clone()).map_err(|failure| {
+                error(
+                    "config.invalid",
+                    format!("models from {}: {failure}", path.display()),
+                )
+            })?;
+            rows.extend(
+                parsed
+                    .into_iter()
+                    .map(|row| (row, path.display().to_string())),
+            );
+        }
+    }
+    let env_name = format!("{env_prefix}MODELS");
+    if let Some((_, value)) = environment.iter().find(|(name, _)| {
+        name.to_str()
+            .is_some_and(|name| name.eq_ignore_ascii_case(&env_name))
+    }) {
+        let text = value.to_str().ok_or_else(|| {
+            error(
+                "config.invalid",
+                format!("{env_name} must be valid UTF-8 JSON"),
+            )
+        })?;
+        let json: Value = serde_json::from_str(text)
+            .map_err(|failure| error("config.invalid", format!("{env_name}: {failure}")))?;
+        let parsed: Models = serde_json::from_value(json)
+            .map_err(|failure| error("config.invalid", format!("{env_name}: {failure}")))?;
+        rows.extend(parsed.into_iter().map(|row| (row, env_name.clone())));
+    }
+
+    let mut combined = Vec::with_capacity(rows.len());
+    for (row, _) in rows {
+        if let Some(existing) = combined.iter_mut().find(|existing: &&mut ModelEntry| {
+            existing.short == row.short && existing.provider == row.provider
+        }) {
+            *existing = row;
+        } else {
+            combined.push(row);
+        }
+    }
+    Ok(combined)
+}
+
 pub fn config(
     tool: &str,
     local: Option<&Path>,
@@ -600,11 +660,17 @@ pub fn config(
     }
     let flags = project.map_or(json!({}), |project| json!({"project":project}));
     let flags = ValueSource::new(Source::flag("--project"), flags);
-    let resolved = layers
+    let models = configured_models(&files, &env_prefix, environment)?;
+    let mut resolved = layers
         .push(EnvSource::new(env_prefix, variables).alias("SC_PROJECT", ["project"]))
         .push(flags)
         .resolve()
         .map_err(config_error)?;
+    let model_values =
+        serde_json::to_value(models).map_err(|failure| error("config.invalid", failure))?;
+    if let Some(values) = resolved.value.as_object_mut() {
+        values.insert("models".into(), model_values);
+    }
     for declaration in &schema {
         let path = &declaration.key;
         if let Some(value) = at(&resolved.value, path) {
@@ -2206,6 +2272,69 @@ mod selection_tests {
         assert!(models.iter().any(|m| m.id == "my-luna"));
         assert!(models.iter().any(|m| m.id == "gpt-6-luna"));
         assert_eq!(models.len(), seed_models().len() + 1);
+        Ok(())
+    }
+
+    #[test]
+    fn model_rows_combine_global_project_and_environment_layers() -> Test {
+        let global = TempRoot::new()?;
+        let local = TempRoot::new()?;
+        fs::write(
+            global.0.join("sc-agent.json"),
+            json!({"models":[{"short":"global-model","provider":"openai","id":"global-id","released":"2026-01-01"}]}).to_string(),
+        )?;
+        fs::write(
+            local.0.join("sc-test.json"),
+            json!({"models":[{"short":"project-model","provider":"nous","id":"project-id","released":"2026-02-01"}]}).to_string(),
+        )?;
+        let environment = env(&[(
+            "SC_TEST_MODELS",
+            r#"[{"short":"env-model","provider":"together","id":"env-id","released":"2026-03-01"}]"#,
+        )]);
+        let configuration = config(
+            "sc-test",
+            Some(&local.0),
+            Some(&global.0),
+            &environment,
+            None,
+            &[],
+        )?;
+        let models = configuration.config.get::<Models>("models")?;
+        for (short, provider_name) in [
+            ("global-model", "openai"),
+            ("project-model", "nous"),
+            ("env-model", "together"),
+        ] {
+            let found = candidates(short, &models, &seed_providers(), &seed_models())?;
+            assert_eq!(found.len(), 1);
+            assert_eq!(found[0].0.name, provider_name);
+        }
+        Ok(())
+    }
+
+    #[test]
+    fn more_specific_model_row_replaces_the_same_short_and_provider() -> Test {
+        let global = TempRoot::new()?;
+        let local = TempRoot::new()?;
+        let row =
+            json!({"short":"same","provider":"openai","id":"same-id","released":"2026-01-01"});
+        fs::write(
+            global.0.join("sc-agent.json"),
+            json!({"models":[row.clone()]}).to_string(),
+        )?;
+        fs::write(
+            local.0.join("sc-test.json"),
+            json!({"models":[{"short":"same","provider":"openai","id":"local-id","released":"2026-02-01"}]}).to_string(),
+        )?;
+
+        let configuration = config("sc-test", Some(&local.0), Some(&global.0), &[], None, &[])?;
+        let models = configuration.config.get::<Models>("models")?;
+        let matches = models
+            .iter()
+            .filter(|model| model.short == "same")
+            .collect::<Vec<_>>();
+        assert_eq!(matches.len(), 1);
+        assert_eq!(matches[0].id, "local-id");
         Ok(())
     }
 
