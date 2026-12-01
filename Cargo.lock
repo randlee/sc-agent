@@ -342,6 +342,7 @@ dependencies = [
  "sc-agent-config",
  "sc-agent-http",
  "sc-agent-log",
+ "sc-agent-root",
  "sc-agent-schema",
  "sc-agent-sqlite",
  "sc-agent-types",
