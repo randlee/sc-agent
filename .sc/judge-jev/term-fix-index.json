@@ -1,44 +1,36 @@
 {
   "metadata": {
     "repository": "urn:raptor:repo:sc-agent",
-    "generated": "2026-12-01T08:59:21.238938+00:00",
-    "files": 51,
-    "records": 51
+    "generated": "2026-12-01T08:59:21.240434+00:00",
+    "files": 57,
+    "records": 57
   },
   "requirements": [
     {
-      "id": "REQ-SAG-0501",
-      "title": "TypeSafe API as decidr subcommands",
+      "id": "NFR-SAG-0003",
+      "title": "One Python floor for sc-agent's wheel and its consumers",
       "status": "Approved",
-      "version": "0.1.0",
-      "created": "2026-11-09",
-      "last_updated": "2026-11-09",
+      "version": "0.4.1",
+      "created": "2026-11-14",
+      "last_updated": "2026-11-24",
       "owner": "Rand Lee",
       "supersedes": null,
       "superseded_by": null,
       "requirement_statement": {
-        "text": "Definitions: `decidr` is the sc-agent decision command-line tool. The TypeSafe API is the Jev decision API (`POST /v1/systemone`, `GET /v1/models`).",
+        "text": "Definitions:\n\n- `floors.toml` is the file at the repository root that writes down the workspace's floor values for sc-compose templates to read.\n- The Python floor is `[python].floor` in `floors.toml`.\n- The abi3 feature is the `abi3-py3NN` feature of pyo3 that sets a wheel's stable-ABI tag.\n- The Python binding crate is `crates/sc-agent-py`, which builds the sc-decidr wheel.",
         "statements": [
           {
             "modal": "Must",
-            "text": "`decidr` MUST expose the TypeSafe API as CLI subcommands."
-          },
-          {
-            "modal": "Must",
-            "text": "`decidr` MUST be able to send any request the TypeSafe API accepts."
+            "text": "The sc-decidr wheel MUST declare Python 3.11 or newer."
           }
         ]
       },
-      "rationale": "Exposing the TypeSafe API as a CLI is requirement #1 for sc-agent: any Jev query can be run from the command line.",
+      "rationale": "The declared Python floor and the pyo3 abi3 tag disagreed, so the wheel tag claimed support the package metadata refused. One floor value, written down in `floors.toml`, removes that mismatch and makes raising the floor a one-line change. `floors.toml` records the value; nothing in sc-agent checks it.\n\nOwner ruling (2026-11-21), Rand Lee: \"No hand built checks.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
       "success_criteria": {
         "text": "",
         "acceptance_criteria": [
           {
-            "text": "Each request example in the TypeSafe API documentation (https://docs.typesafe.ai, OpenAPI 0.2.0 at https://api.typesafe.ai/openapi.json) can be sent through a `decidr` subcommand and returns the API's response.",
-            "checked": false
-          },
-          {
-            "text": "The TypeSafe models list is returned by a `decidr` subcommand.",
+            "text": "An inspection of the built sc-decidr wheel package metadata confirms it declares Python 3.11 or newer.",
             "checked": false
           }
         ],
@@ -49,7 +41,11 @@
         "requires": [],
         "related": [
           {
-            "id": "REQ-SAG-0201",
+            "id": "ADR-SAG-0019",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0018",
             "note": null
           }
         ]
@@ -77,50 +73,42 @@
       }
     },
     {
-      "id": "REQ-SAG-0503",
-      "title": "doctor warns about models missing from the catalog",
+      "id": "REQ-SAG-0001",
+      "title": "Created ids are ULIDs",
       "status": "Approved",
-      "version": "0.4.0",
+      "version": "0.1.1",
       "created": "2026-11-09",
-      "last_updated": "2026-11-21",
+      "last_updated": "2026-11-24",
       "owner": "Rand Lee",
       "supersedes": null,
       "superseded_by": null,
       "requirement_statement": {
-        "text": "Definitions: The catalog is the provider tables built into sc-agent. A provider's model list is what the provider's models endpoint returns.",
+        "text": "Definitions: An id is any identifier sc-agent generates, such as a session id or a send id. ULID is the 26-character Crockford base32 Universally Unique Lexicographically Sortable Identifier. UUID means universally unique identifier. API means application programming interface.",
         "statements": [
           {
             "modal": "Must",
-            "text": "`decidr doctor` MUST compare each configured provider's model list with the catalog."
+            "text": "Every id sc-agent generates MUST be a ULID."
           },
           {
             "modal": "Must",
-            "text": "`decidr doctor` MUST warn about every model a provider lists that is in no provider table, naming the provider and the model."
+            "text": "An id whose format an external API defines MUST use that API's format, including UUID where the API defines a UUID."
           },
           {
-            "modal": "Must",
-            "text": "`decidr doctor` MUST list every detected provider key in the order sc-agent would use it."
-          },
-          {
-            "modal": "Must",
-            "text": "For each detected key, `decidr doctor` MUST show the source it came from: the environment, the repository-root `.env`, or the platform keyring."
+            "modal": "MustNot",
+            "text": "sc-agent MUST NOT generate a UUID for an id that no external API defines."
           }
         ]
       },
-      "rationale": "Short names run the latest model, so the catalog must keep up with what providers release.\n\nOwner ruling (2026-11-20), Rand Lee, on showing where a key came from: \"I think this will help if there is key issue.\"\n\nOwner ruling (2026-11-21), Rand Lee: \"No hand built checks.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
+      "rationale": "One sortable id format across all session logs lets rows from every crate and machine be ordered and joined without conversion.",
       "success_criteria": {
         "text": "",
         "acceptance_criteria": [
           {
-            "text": "With a provider listing a model that is in no provider table, `decidr doctor` prints a warning naming that provider and model.",
+            "text": "A unit test verifies that every id written to a session log by sc-agent parses as a ULID.",
             "checked": false
           },
           {
-            "text": "When every listed model is in the catalog, `decidr doctor` prints no missing-model warning.",
-            "checked": false
-          },
-          {
-            "text": "With Anthropic and OpenRouter keys both set, `decidr doctor` lists both in the order sc-agent would use them.",
+            "text": "A workspace search finds UUID generation only at call sites that build a request for an external API that defines a UUID.",
             "checked": false
           }
         ],
@@ -129,16 +117,13 @@
       "dependencies": {
         "text": "",
         "requires": [],
-        "related": [
-          {
-            "id": "REQ-SAG-0102",
-            "note": null
-          }
-        ]
+        "related": []
       },
       "product_applicability": {
         "text": "",
-        "applies_to": [],
+        "applies_to": [
+          "All sc-agent crates, the CLI and the PyO3 bindings."
+        ],
         "does_not_apply_to": []
       },
       "implementation_notes": {
@@ -238,6 +223,96 @@
         "applies_to": [
           "Every crate, the CLI and the PyO3 bindings."
         ],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0003",
+      "title": "Log locations and retention",
+      "status": "Approved",
+      "version": "0.9.0",
+      "created": "2026-11-09",
+      "last_updated": "2026-11-24",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: sc-agent is the crates and CLIs of this repository. A CLI is one of the command-line programs decidr or sitr; `<cli>` is its name in lower case and `<CLI>` in upper case. A Logger is an sc-observability logger that a caller passes to a CLI's library entry point. The general log is the diagnostic log of one entry point (ADR-SAG-0021); decidr's is `decidr.log.jsonl` and sitr's is `sitr.log.jsonl`. The generated client is the Python module a consumer renders from the sc-decidr wheel's sc-compose template (REQ-SAG-0018). The client name is the consumer's product name, a constant in the generated client, and equals its `agent_role` (REQ-SAG-0004), such as `plan-anchor` or `judge-jev`. The client Logger is the Logger the generated client obtains from the wheel under the client name (REQ-SAG-0008). `<CLIENT>_LOG_ROOT` is the environment variable named by the client name uppercased with hyphens replaced by underscores. The client's logs are the general log the client Logger writes.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "With no Logger injected, each CLI MUST write its general log to `~/.sc-agent/logs/<cli>.log.jsonl`."
+          },
+          {
+            "modal": "Must",
+            "text": "When `<CLI>_LOG_ROOT` is set and non-empty, that CLI MUST use its value in place of `~/.sc-agent`."
+          },
+          {
+            "modal": "Must",
+            "text": "When `<CLIENT>_LOG_ROOT` is set and not empty, the generated client MUST use that folder in place of `~/.sc-agent/` for its logs."
+          }
+        ]
+      },
+      "rationale": "Fixed default log paths let any tool find a CLI's general log without configuration.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "A CLI run of decidr with nothing configured writes `~/.sc-agent/logs/decidr.log.jsonl`.",
+            "checked": false
+          },
+          {
+            "text": "A CLI run of sitr with nothing configured writes `~/.sc-agent/logs/sitr.log.jsonl`.",
+            "checked": false
+          },
+          {
+            "text": "A CLI run of decidr with `DECIDR_LOG_ROOT` set to `<dir>` writes `<dir>/logs/decidr.log.jsonl`.",
+            "checked": false
+          },
+          {
+            "text": "A unit test sets `<CLIENT>_LOG_ROOT` to a test folder, makes one sc-decidr call, and finds the general log under that folder and nothing under `~/.sc-agent/`.",
+            "checked": false
+          },
+          {
+            "text": "Inspection of `rg -n 'rotat|prune|retention' crates/` shows no code that removes a general log.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "ADR-SAG-0021",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0005",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
         "does_not_apply_to": []
       },
       "implementation_notes": {
@@ -377,6 +452,112 @@
           },
           {
             "id": "REQ-SAG-0021",
+            "note": null
+          },
+          {
+            "id": "ADR-SAG-0019",
+            "note": null
+          },
+          {
+            "id": "ADR-SAG-0021",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0005",
+      "title": "Session log rows and run links",
+      "status": "Approved",
+      "version": "0.8.2",
+      "created": "2026-11-09",
+      "last_updated": "2026-11-25",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the session rows in the repository's SQLite database. A session row is the record of one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel).",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "For every query whose model call succeeded, sc-agent MUST append a session row to the query's session log."
+          },
+          {
+            "modal": "Must",
+            "text": "The error of a failed call MUST go to the general log."
+          },
+          {
+            "modal": "MustNot",
+            "text": "sc-agent MUST NOT append a session row for a failed call."
+          }
+        ]
+      },
+      "rationale": "Every successfully answered query from every tool lands in the session log, while errors go to the general log.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Three sends with `repo` `github.com/randlee/sc-agent`, `agent_role` `rust-developer` and `project` `phase-b` add three rows.",
+            "checked": false
+          },
+          {
+            "text": "One Python `sc_agent.send` adds one row.",
+            "checked": false
+          },
+          {
+            "text": "A `decidr` CLI send with `repo` `github.com/randlee/sc-agent`, `agent_role` `rust-developer` and `project` `phase-b` adds one row.",
+            "checked": false
+          },
+          {
+            "text": "A query sent four times after three busy responses adds one row.",
+            "checked": false
+          },
+          {
+            "text": "A send that fails with a 401 adds no row.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-0003",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0004",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0102",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0601",
             "note": null
           },
           {
@@ -817,6 +998,96 @@
       }
     },
     {
+      "id": "REQ-SAG-0013",
+      "title": "Config bounds",
+      "status": "Approved",
+      "version": "0.3.0",
+      "created": "2026-11-09",
+      "last_updated": "2026-11-21",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: `workers` is the configuration setting for the worker count used to fan out a batch. Timeouts are time limits for operations, including individual requests. A `Duration` is a span of time represented by a time struct. A configuration setting is a named setting supplied by configuration, such as `workers`. An invalid setting value is a value that violates the applicable rules for the setting, such as `workers = 0`. A key is a secret used to authenticate a request. A positive count is a whole-number count greater than zero. Plain-http describes an endpoint using the `http` URL scheme. A loopback host is named or addressed through the requesting machine’s loopback interface.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "The value of `workers` MUST be a positive count."
+          },
+          {
+            "modal": "Must",
+            "text": "Timeouts MUST be represented as `Duration` values."
+          },
+          {
+            "modal": "Must",
+            "text": "An invalid setting value MUST result in an error."
+          },
+          {
+            "modal": "Must",
+            "text": "An error for an invalid setting value MUST identify the configuration setting with the invalid value."
+          },
+          {
+            "modal": "MustNot",
+            "text": "A request to a plain-http endpoint on a non-loopback host MUST NOT carry a key."
+          }
+        ]
+      },
+      "rationale": "Detecting an invalid configuration value at load time tells the operator which setting to fix and avoids a mid-batch failure. Refusing keys on plain-http requests to non-loopback hosts prevents credentials from being sent in clear text.\n\nOwner ruling (2026-11-21), Rand Lee: \"Use time structs for time.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Loading `workers = 0` fails with an error that identifies `workers`.",
+            "checked": false
+          },
+          {
+            "text": "A request to a plain-http endpoint on a non-loopback host carries no key.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-0801",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0401",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0002",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
       "id": "REQ-SAG-0016",
       "title": "Error values carry the send count and category as typed fields",
       "status": "Approved",
@@ -935,256 +1206,38 @@
       }
     },
     {
-      "id": "REQ-SAG-0816",
-      "title": "Rust product package and binary names",
-      "status": "Draft",
-      "version": "0.1.0",
-      "created": "2026-12-01",
-      "last_updated": "2026-12-01",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "Each product X MUST have the Rust package name `sc-X`."
-          },
-          {
-            "modal": "Must",
-            "text": "Each product X MUST have the command-line binary name X."
-          }
-        ]
-      },
-      "rationale": "Consistent names make the command-line and Python interfaces easier to distinguish.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "Inspect the Rust package manifests and binary targets: `sc-decidr` builds `decidr`, `sc-agent` builds `agent`, and `sc-sitr` builds `sitr`.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "REQ-SAG-0817",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0817",
-      "title": "Python product names",
-      "status": "Draft",
-      "version": "0.1.0",
-      "created": "2026-12-01",
-      "last_updated": "2026-12-01",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "The Python APIs of `decidr`, `agent` and `sitr` MUST ship in a single wheel."
-          },
-          {
-            "modal": "Must",
-            "text": "The wheel\u2019s PyPI name MUST be `sc-agent`."
-          }
-        ]
-      },
-      "rationale": "One wheel lets users install the Python APIs together.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "Inspect the wheel and verify it contains the Python APIs of `decidr`, `agent` and `sitr`.",
-            "checked": false
-          },
-          {
-            "text": "Inspect the published wheel metadata and verify its PyPI name is `sc-agent`.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "REQ-SAG-0816",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0818",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0818",
-      "title": "Python API submodule names",
-      "status": "Draft",
-      "version": "0.1.0",
-      "created": "2026-12-01",
-      "last_updated": "2026-12-01",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "A product\u2019s Python API MUST be the submodule of `sc_agent` whose name is the product\u2019s name."
-          }
-        ]
-      },
-      "rationale": "Each product has its own Python submodule in the shared wheel.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "Inspect the wheel: the Python APIs of decidr, agent and sitr are available as `sc_agent.decidr`, `sc_agent.agent` and `sc_agent.sitr`, respectively.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "REQ-SAG-0816",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0817",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0901",
-      "title": "LLM decision backends return the Jev schema",
+      "id": "REQ-SAG-0017",
+      "title": "Every error has a stable id and a stored category, and busy and network errors are retryable",
       "status": "Approved",
-      "version": "0.2.0",
-      "created": "2026-11-09",
-      "last_updated": "2026-11-21",
+      "version": "0.5.2",
+      "created": "2026-11-14",
+      "last_updated": "2026-11-26",
       "owner": "Rand Lee",
       "supersedes": null,
       "superseded_by": null,
       "requirement_statement": {
-        "text": "Definitions: Decider mode uses a large language model, such as Haiku or Luna, to answer a decision request in place of a decision model. The covered models are Haiku and Luna. The provider is the service to which the decision request is sent. The required schema is the Jev decision API's answer schema for the requested question type, including `probabilities` and `confidence` where Jev returns them. The provider's structured-output feature lets a request specify the schema the provider's answer must follow. A `decision.schema_mismatch` error identifies what in the provider response failed to match the required schema.",
+        "text": "Definitions:\n\n- A busy error and a network error are errors in the `busy` and `network` categories, respectively. The categories are `busy`, `quota`, `auth`, `network`, `response_invalid`, `validation`, `cancelled`, `config`, `log` and `other`.\n- Retryable means worth resubmitting as a new call later, after the wheel's own resends have run out. It is not a signal for an immediate retry loop.",
         "statements": [
           {
             "modal": "Must",
-            "text": "In decider mode, the covered model answering the request MUST itself generate the `probabilities` value when the required schema includes that field."
+            "text": "Busy errors MUST say they are worth retrying later."
           },
           {
             "modal": "Must",
-            "text": "In decider mode, the covered model answering the request MUST itself generate the `confidence` value when the required schema includes that field."
+            "text": "Network errors MUST say they are worth retrying later."
           },
           {
             "modal": "Must",
-            "text": "In decider mode, answers from each covered model MUST conform to the required schema."
-          },
-          {
-            "modal": "Must",
-            "text": "Each decision request MUST specify the required schema through the provider's structured-output feature."
-          },
-          {
-            "modal": "Must",
-            "text": "If a provider response fails to match the required schema, the decision backend MUST return `decision.schema_mismatch`."
+            "text": "Every error value MUST store its category."
           }
         ]
       },
-      "rationale": "Callers compare Jev and LLM answers directly, so every backend must return the same answer shape.\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
+      "rationale": "Consumers that branch on error ids pin their own lists and add fallbacks today. A category stored when the error is built removes both problems without a lookup.\n\nOwner ruling (2026-11-21), Rand Lee: \"always return descriminated unions w/ error info\" \"No hand built checks.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
       "success_criteria": {
         "text": "",
         "acceptance_criteria": [
           {
-            "text": "A Haiku or Luna answer to a choice, score, noul and box question parses as the Jev answer type for that question.",
-            "checked": false
-          },
-          {
-            "text": "A test provider that returns a response missing `probabilities` yields `decision.schema_mismatch`.",
+            "text": "A unit test verifies that the stored `category` is:\n\n| Error | Category |\n| --- | --- |\n| `http.provider_busy` | `busy` |\n| `http.network` | `network` |",
             "checked": false
           }
         ],
@@ -1195,101 +1248,121 @@
         "requires": [],
         "related": [
           {
-            "id": "ADR-SAG-0001",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0201",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0013",
-      "title": "Config bounds",
-      "status": "Approved",
-      "version": "0.3.0",
-      "created": "2026-11-09",
-      "last_updated": "2026-11-21",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "Definitions: `workers` is the configuration setting for the worker count used to fan out a batch. Timeouts are time limits for operations, including individual requests. A `Duration` is a span of time represented by a time struct. A configuration setting is a named setting supplied by configuration, such as `workers`. An invalid setting value is a value that violates the applicable rules for the setting, such as `workers = 0`. A key is a secret used to authenticate a request. A positive count is a whole-number count greater than zero. Plain-http describes an endpoint using the `http` URL scheme. A loopback host is named or addressed through the requesting machine\u2019s loopback interface.",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "The value of `workers` MUST be a positive count."
-          },
-          {
-            "modal": "Must",
-            "text": "Timeouts MUST be represented as `Duration` values."
-          },
-          {
-            "modal": "Must",
-            "text": "An invalid setting value MUST result in an error."
-          },
-          {
-            "modal": "Must",
-            "text": "An error for an invalid setting value MUST identify the configuration setting with the invalid value."
-          },
-          {
-            "modal": "MustNot",
-            "text": "A request to a plain-http endpoint on a non-loopback host MUST NOT carry a key."
-          }
-        ]
-      },
-      "rationale": "Detecting an invalid configuration value at load time tells the operator which setting to fix and avoids a mid-batch failure. Refusing keys on plain-http requests to non-loopback hosts prevents credentials from being sent in clear text.\n\nOwner ruling (2026-11-21), Rand Lee: \"Use time structs for time.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "Loading `workers = 0` fails with an error that identifies `workers`.",
-            "checked": false
-          },
-          {
-            "text": "A request to a plain-http endpoint on a non-loopback host carries no key.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "REQ-SAG-0801",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0401",
+            "id": "ADR-SAG-0019",
             "note": null
           },
           {
             "id": "REQ-SAG-0002",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0016",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0018",
+      "title": "Python consumers integrate through one generated module rendered from a template shipped in the sc-decidr wheel",
+      "status": "Approved",
+      "version": "1.8.0",
+      "created": "2026-11-14",
+      "last_updated": "2026-11-25",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions (how the template is built: ADR-SAG-0019 decision 1):\n\n- A consumer is a Python tool that makes Jev decision calls through the sc-decidr wheel; plan-anchor and judge-jev are the first two.\n- The consumer template is `sc_agent/templates/consumer.py.j2`. A consumer module is the Python file a consumer renders from it.\n- The sc-decidr wheel is the Python wheel that ships the `sc_agent` package.\n- Prompt authoring is building the text sent to the model. Result processing is handling the returned results and decision trees. Consumer logic is prompt authoring together with result processing.\n- A decision call is a Run's `send` or `send_batch`.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "Every consumer MUST make its decision calls from code in its consumer module."
+          },
+          {
+            "modal": "Must",
+            "text": "The sc-decidr wheel's package data MUST include the consumer template."
+          },
+          {
+            "modal": "MustNot",
+            "text": "The consumer module MUST NOT contain consumer logic."
+          }
+        ]
+      },
+      "rationale": "The owner requires every Python consumer to integrate identically, for errors, API keys, model selection, logging and session logging, and to differ only in prompt authoring and in processing results and decision trees. A hand-copied recipe already diverged between two consumers (ADR-SAG-0019, Context); one shipped template removes that divergence. Shipping the template in the wheel makes its version the installed wheel's version.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "A unit test scans plan-anchor and judge-jev and finds every decision call inside a module rendered from the consumer template.",
+            "checked": false
+          },
+          {
+            "text": "A loopback unit test passes `haiku` to each rendered module and finds `haiku` as the model selector of its decision call.",
+            "checked": false
+          },
+          {
+            "text": "A unit test finds the consumer template in the built wheel's package data.",
+            "checked": false
+          },
+          {
+            "text": "A loopback test raises `KeyboardInterrupt` during a batch and finds the Run cancelled.",
+            "checked": false
+          },
+          {
+            "text": "Inspection of `sc_agent/templates/consumer.py.j2` finds no prompt text or result handling.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "ADR-SAG-0019",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0016",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0017",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0702",
+            "note": null
+          },
+          {
+            "id": "NFR-SAG-0003",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0005",
             "note": null
           }
         ]
@@ -1753,7 +1826,7 @@
           },
           {
             "modal": "Must",
-            "text": "A model request MUST select a row with the newest release date among rows whose short name or model id matches the request."
+            "text": "A short name MUST resolve to the newest row with that name, by release date."
           }
         ]
       },
@@ -1766,7 +1839,7 @@
             "checked": false
           },
           {
-            "text": "A unit test verifies that a request by short name or model id selects a matching row with the newest release date.",
+            "text": "A unit test verifies that a short name resolves to the first row with that name.",
             "checked": false
           },
           {
@@ -1890,870 +1963,6 @@
       }
     },
     {
-      "id": "REQ-SAG-0401",
-      "title": "Credential resolution order and keyring defaults",
-      "status": "Approved",
-      "version": "0.6.0",
-      "created": "2026-11-09",
-      "last_updated": "2026-11-24",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "Definitions: A *provider* (REQ-SAG-0103) that names a credential-variable name has a key that `sc-agent` resolves, and a keyless provider (a local model) has none. A *credential* is the API key for one provider. A *credential-variable name* is the name of the environment variable that holds a provider's credential. The *keyring service* and the *keyring account* are the two components that identify a provider's entry in the platform keyring. The *resolution order* is the process environment, then the repository-root `.env` file, then the platform keyring (the OS credential store: Keychain on macOS, Credential Manager on Windows, Secret Service on Linux). A credential is *present* in a source when the source holds a value under the provider's credential-variable name; a blank platform-keyring value counts as absent. The *current OS account* is the user name of the operating-system user running the process.",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "`sc-agent` MUST resolve a key from the sources in the resolution order."
-          },
-          {
-            "modal": "Must",
-            "text": "`sc-agent` MUST use the credential from the first source in the resolution order in which the credential is present."
-          },
-          {
-            "modal": "Must",
-            "text": "The keyring service MUST be that provider's credential-variable name."
-          },
-          {
-            "modal": "Must",
-            "text": "The keyring account MUST be the current OS account."
-          }
-        ]
-      },
-      "rationale": "Credential handling stays in one place, so redaction and key lookup cannot disagree about which variables hold secrets.\n\nOwner ruling (2026-11-20), Rand Lee: \"Keyring is super basic.\"\n\nOwner ruling (2026-11-20), Rand Lee: \"Isn't ENV > .env > keyring (or win/linux equivalent) standard order?\" A variable already set in the environment wins over `.env`, which is also dotenvy's default.\n\nOwner ruling (2026-11-21), Rand Lee: \"Keyring is super basic.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "With a valid key in the environment, a different valid key in the repository-root `.env` and another in the keyring, the environment key is used; with none in the environment, the `.env` key is used; with neither, the keyring key is used.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": []
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0801",
-      "title": "Local decision runners come from configuration",
-      "status": "Approved",
-      "version": "0.7.0",
-      "created": "2026-11-09",
-      "last_updated": "2026-11-25",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "Each local decision runner's network address MUST come from its provider row."
-          },
-          {
-            "modal": "Must",
-            "text": "Each local decision runner MUST be selectable by its name wherever a decision model is selected."
-          }
-        ]
-      },
-      "rationale": "People are building local runners that duplicate the Jev API, and they differ only in where they run and how they report their loaded models. decider is an alternative local model to laya with a different connection string.\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "A unit test configures a local decision runner provider row with a base URL and checks the request goes to that URL with no rebuild.",
-            "checked": false
-          },
-          {
-            "text": "A unit test finds a fixed model id in the model-table row of every local decision runner model.",
-            "checked": false
-          },
-          {
-            "text": "A CLI run of each command that selects a decision model accepts `--model laya` and `--model decider`.",
-            "checked": false
-          },
-          {
-            "text": "A unit test with a stub local runner checks that the request it receives is in the Jev API format.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "ADR-SAG-0001",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0201",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0812",
-      "title": "Provider key destination",
-      "status": "Approved",
-      "version": "1.0.0",
-      "created": "2026-12-01",
-      "last_updated": "2026-12-01",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "Definitions: A provider is the service defined by REQ-SAG-0103. A key is the secret defined by REQ-SAG-0013. A provider\u2019s endpoint is the URL its provider row gives.",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "sc-agent MUST send a provider\u2019s key only to that provider\u2019s endpoint."
-          }
-        ]
-      },
-      "rationale": "A provider row identifies the endpoint for the provider the key is configured for. REQ-SAG-0013 also applies to requests carrying keys.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "A test sends requests for providers with different endpoints and verifies each key is sent only to its own provider\u2019s endpoint.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "REQ-SAG-0013",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0103",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0813",
-      "title": "Configuration adds new providers",
-      "status": "Approved",
-      "version": "1.0.0",
-      "created": "2026-12-01",
-      "last_updated": "2026-12-01",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "Definitions: A provider row is an entry in the provider table. A credential-variable name is defined by REQ-SAG-0401.",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "Loading configuration MUST return an error when it names a provider that already has a row."
-          },
-          {
-            "modal": "Must",
-            "text": "Loading configuration MUST return an error when it gives a provider a credential-variable name that another provider row names."
-          }
-        ]
-      },
-      "rationale": "Configuration adds providers to the provider table.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "A configuration naming a provider that already has a row fails to load; the error names the provider.",
-            "checked": false
-          },
-          {
-            "text": "A configuration giving a provider a credential-variable name that another provider row names fails to load; the error names the provider and credential-variable name.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [
-          {
-            "id": "REQ-SAG-0401",
-            "note": null
-          }
-        ],
-        "related": []
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0814",
-      "title": "Configure a local model on another computer",
-      "status": "Draft",
-      "version": "0.1.0",
-      "created": "2026-12-01",
-      "last_updated": "2026-12-01",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "Configuration MUST be able to add a local model that runs on another computer."
-          }
-        ]
-      },
-      "rationale": "Configuration can add a local model running on another computer.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "A local model row configured on another host sends a request to that host.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "REQ-SAG-0801",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0815",
-      "title": "Base URL overrides for keyed providers",
-      "status": "Draft",
-      "version": "0.1.0",
-      "created": "2026-12-01",
-      "last_updated": "2026-12-01",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "When `Options.base_url` is set for a keyed provider, sc-agent MUST return `config.key_endpoint`."
-          },
-          {
-            "modal": "Must",
-            "text": "When `Options.base_url` is set for a keyed provider, sc-agent MUST send no request."
-          }
-        ]
-      },
-      "rationale": "A key goes only to its provider's endpoint.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "A test supplies `Options.base_url` for a keyed provider, checks for `config.key_endpoint`, and verifies that no request is sent.",
-            "checked": false
-          },
-          {
-            "text": "A test supplies `Options.base_url` for a keyless provider and checks that the override is allowed.",
-            "checked": false
-          },
-          {
-            "text": "A test checks that a keyed provider's key goes only to the provider row's own `base_url`.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "REQ-SAG-0103",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0401",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0812",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0003",
-      "title": "Log locations and retention",
-      "status": "Approved",
-      "version": "0.9.0",
-      "created": "2026-11-09",
-      "last_updated": "2026-11-24",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "Definitions: sc-agent is the crates and CLIs of this repository. A CLI is one of the command-line programs decidr or sitr; `<cli>` is its name in lower case and `<CLI>` in upper case. A Logger is an sc-observability logger that a caller passes to a CLI's library entry point. The general log is the diagnostic log of one entry point (ADR-SAG-0021); decidr's is `decidr.log.jsonl` and sitr's is `sitr.log.jsonl`. The generated client is the Python module a consumer renders from the sc-decidr wheel's sc-compose template (REQ-SAG-0018). The client name is the consumer's product name, a constant in the generated client, and equals its `agent_role` (REQ-SAG-0004), such as `plan-anchor` or `judge-jev`. The client Logger is the Logger the generated client obtains from the wheel under the client name (REQ-SAG-0008). `<CLIENT>_LOG_ROOT` is the environment variable named by the client name uppercased with hyphens replaced by underscores. The client's logs are the general log the client Logger writes.",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "With no Logger injected, each CLI MUST write its general log to `~/.sc-agent/logs/<cli>.log.jsonl`."
-          },
-          {
-            "modal": "Must",
-            "text": "When `<CLI>_LOG_ROOT` is set and non-empty, that CLI MUST use its value in place of `~/.sc-agent`."
-          },
-          {
-            "modal": "Must",
-            "text": "When `<CLIENT>_LOG_ROOT` is set and not empty, the generated client MUST use that folder in place of `~/.sc-agent/` for its logs."
-          }
-        ]
-      },
-      "rationale": "Fixed default log paths let any tool find a CLI's general log without configuration.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "A CLI run of decidr with nothing configured writes `~/.sc-agent/logs/decidr.log.jsonl`.",
-            "checked": false
-          },
-          {
-            "text": "A CLI run of sitr with nothing configured writes `~/.sc-agent/logs/sitr.log.jsonl`.",
-            "checked": false
-          },
-          {
-            "text": "A CLI run of decidr with `DECIDR_LOG_ROOT` set to `<dir>` writes `<dir>/logs/decidr.log.jsonl`.",
-            "checked": false
-          },
-          {
-            "text": "A unit test sets `<CLIENT>_LOG_ROOT` to a test folder, makes one sc-decidr call, and finds the general log under that folder and nothing under `~/.sc-agent/`.",
-            "checked": false
-          },
-          {
-            "text": "Inspection of `rg -n 'rotat|prune|retention' crates/` shows no code that removes a general log.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "ADR-SAG-0021",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0005",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0005",
-      "title": "Session log rows and run links",
-      "status": "Approved",
-      "version": "0.8.2",
-      "created": "2026-11-09",
-      "last_updated": "2026-11-25",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "Definitions: A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the session rows in the repository's SQLite database. A session row is the record of one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel).",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "For every query whose model call succeeded, sc-agent MUST append a session row to the query's session log."
-          },
-          {
-            "modal": "Must",
-            "text": "The error of a failed call MUST go to the general log."
-          },
-          {
-            "modal": "MustNot",
-            "text": "sc-agent MUST NOT append a session row for a failed call."
-          }
-        ]
-      },
-      "rationale": "Every successfully answered query from every tool lands in the session log, while errors go to the general log.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "Three sends with `repo` `github.com/randlee/sc-agent`, `agent_role` `rust-developer` and `project` `phase-b` add three rows.",
-            "checked": false
-          },
-          {
-            "text": "One Python `sc_agent.send` adds one row.",
-            "checked": false
-          },
-          {
-            "text": "A `decidr` CLI send with `repo` `github.com/randlee/sc-agent`, `agent_role` `rust-developer` and `project` `phase-b` adds one row.",
-            "checked": false
-          },
-          {
-            "text": "A query sent four times after three busy responses adds one row.",
-            "checked": false
-          },
-          {
-            "text": "A send that fails with a 401 adds no row.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "REQ-SAG-0003",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0004",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0102",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0601",
-            "note": null
-          },
-          {
-            "id": "ADR-SAG-0019",
-            "note": null
-          },
-          {
-            "id": "ADR-SAG-0021",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "NFR-SAG-0003",
-      "title": "One Python floor for sc-agent's wheel and its consumers",
-      "status": "Approved",
-      "version": "0.4.1",
-      "created": "2026-11-14",
-      "last_updated": "2026-11-24",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "Definitions:\n\n- `floors.toml` is the file at the repository root that writes down the workspace's floor values for sc-compose templates to read.\n- The Python floor is `[python].floor` in `floors.toml`.\n- The abi3 feature is the `abi3-py3NN` feature of pyo3 that sets a wheel's stable-ABI tag.\n- The Python binding crate is `crates/sc-agent-py`, which builds the sc-decidr wheel.",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "The sc-decidr wheel MUST declare Python 3.11 or newer."
-          }
-        ]
-      },
-      "rationale": "The declared Python floor and the pyo3 abi3 tag disagreed, so the wheel tag claimed support the package metadata refused. One floor value, written down in `floors.toml`, removes that mismatch and makes raising the floor a one-line change. `floors.toml` records the value; nothing in sc-agent checks it.\n\nOwner ruling (2026-11-21), Rand Lee: \"No hand built checks.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "An inspection of the built sc-decidr wheel package metadata confirms it declares Python 3.11 or newer.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "ADR-SAG-0019",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0018",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0018",
-      "title": "Python consumers integrate through one generated module rendered from a template shipped in the sc-decidr wheel",
-      "status": "Approved",
-      "version": "1.8.0",
-      "created": "2026-11-14",
-      "last_updated": "2026-11-25",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "Definitions (how the template is built: ADR-SAG-0019 decision 1):\n\n- A consumer is a Python tool that makes Jev decision calls through the sc-decidr wheel; plan-anchor and judge-jev are the first two.\n- The consumer template is `sc_agent/templates/consumer.py.j2`. A consumer module is the Python file a consumer renders from it.\n- The sc-decidr wheel is the Python wheel that ships the `sc_agent` package.\n- Prompt authoring is building the text sent to the model. Result processing is handling the returned results and decision trees. Consumer logic is prompt authoring together with result processing.\n- A decision call is a Run's `send` or `send_batch`.",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "Every consumer MUST make its decision calls from code in its consumer module."
-          },
-          {
-            "modal": "Must",
-            "text": "The sc-decidr wheel's package data MUST include the consumer template."
-          },
-          {
-            "modal": "MustNot",
-            "text": "The consumer module MUST NOT contain consumer logic."
-          }
-        ]
-      },
-      "rationale": "The owner requires every Python consumer to integrate identically, for errors, API keys, model selection, logging and session logging, and to differ only in prompt authoring and in processing results and decision trees. A hand-copied recipe already diverged between two consumers (ADR-SAG-0019, Context); one shipped template removes that divergence. Shipping the template in the wheel makes its version the installed wheel's version.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "A unit test scans plan-anchor and judge-jev and finds every decision call inside a module rendered from the consumer template.",
-            "checked": false
-          },
-          {
-            "text": "A loopback unit test passes `haiku` to each rendered module and finds `haiku` as the model selector of its decision call.",
-            "checked": false
-          },
-          {
-            "text": "A unit test finds the consumer template in the built wheel's package data.",
-            "checked": false
-          },
-          {
-            "text": "A loopback test raises `KeyboardInterrupt` during a batch and finds the Run cancelled.",
-            "checked": false
-          },
-          {
-            "text": "Inspection of `sc_agent/templates/consumer.py.j2` finds no prompt text or result handling.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": [
-          {
-            "id": "ADR-SAG-0019",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0016",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0017",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0702",
-            "note": null
-          },
-          {
-            "id": "NFR-SAG-0003",
-            "note": null
-          },
-          {
-            "id": "REQ-SAG-0005",
-            "note": null
-          }
-        ]
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
-      "id": "REQ-SAG-0711",
-      "title": "Cancellation of caller sleep callbacks",
-      "status": "Approved",
-      "version": "1.0.0",
-      "created": "2026-12-01",
-      "last_updated": "2026-12-01",
-      "owner": "Rand Lee",
-      "supersedes": null,
-      "superseded_by": null,
-      "requirement_statement": {
-        "text": "Definitions: The wheel is the sc-agent Python wheel. A run is a context for model requests. A sleep callback is a caller-provided function the wheel invokes to wait during a run. A run is cancelled when its cancellation signal is set. The wait is the operation that invokes the sleep callback. A cancelled result is the error value with id `decision.cancelled`.",
-        "statements": [
-          {
-            "modal": "Must",
-            "text": "When cancellation occurs while a sleep callback is running, the wait MUST return a cancelled result after the sleep callback returns."
-          },
-          {
-            "modal": "MustNot",
-            "text": "The wheel MUST NOT call a sleep callback when the run is already cancelled."
-          }
-        ]
-      },
-      "rationale": "A caller-provided callback runs its own code to completion; the wheel observes cancellation when that callback returns.",
-      "success_criteria": {
-        "text": "",
-        "acceptance_criteria": [
-          {
-            "text": "A test cancels a run inside its sleep callback and checks that the callback finishes and the wait returns `decision.cancelled`.",
-            "checked": false
-          },
-          {
-            "text": "A test cancels a run before the wait and checks that the sleep callback is not called.",
-            "checked": false
-          }
-        ],
-        "test_evidence": []
-      },
-      "dependencies": {
-        "text": "",
-        "requires": [],
-        "related": []
-      },
-      "product_applicability": {
-        "text": "",
-        "applies_to": [],
-        "does_not_apply_to": []
-      },
-      "implementation_notes": {
-        "text": "",
-        "key_considerations": []
-      },
-      "test_strategy": {
-        "text": "",
-        "test_types": []
-      },
-      "related_documents": {
-        "text": "",
-        "requirements": [],
-        "architecture_decisions": [],
-        "design_documents": [],
-        "work_items": [],
-        "external_references": []
-      }
-    },
-    {
       "id": "REQ-SAG-0201",
       "title": "Jev API types live in sc-agent",
       "status": "Approved",
@@ -2824,42 +2033,34 @@
       }
     },
     {
-      "id": "REQ-SAG-0001",
-      "title": "Created ids are ULIDs",
+      "id": "REQ-SAG-0301",
+      "title": "sc-treesitter holds no agent code",
       "status": "Approved",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "created": "2026-11-09",
-      "last_updated": "2026-11-24",
+      "last_updated": "2026-11-21",
       "owner": "Rand Lee",
       "supersedes": null,
       "superseded_by": null,
       "requirement_statement": {
-        "text": "Definitions: An id is any identifier sc-agent generates, such as a session id or a send id. ULID is the 26-character Crockford base32 Universally Unique Lexicographically Sortable Identifier. UUID means universally unique identifier. API means application programming interface.",
+        "text": "",
         "statements": [
           {
-            "modal": "Must",
-            "text": "Every id sc-agent generates MUST be a ULID."
-          },
-          {
-            "modal": "Must",
-            "text": "An id whose format an external API defines MUST use that API's format, including UUID where the API defines a UUID."
+            "modal": "MustNot",
+            "text": "`sc-treesitter` MUST NOT depend on sc-agent crates outside layer 1 (ADR-SAG-0004)."
           },
           {
             "modal": "MustNot",
-            "text": "sc-agent MUST NOT generate a UUID for an id that no external API defines."
+            "text": "`sc-treesitter` MUST NOT contain agent or decision-model code."
           }
         ]
       },
-      "rationale": "One sortable id format across all session logs lets rows from every crate and machine be ordered and joined without conversion.",
+      "rationale": "Source parsing is useful on its own and must not change when the agent crates change.\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
       "success_criteria": {
         "text": "",
         "acceptance_criteria": [
           {
-            "text": "A unit test verifies that every id written to a session log by sc-agent parses as a ULID.",
-            "checked": false
-          },
-          {
-            "text": "A workspace search finds UUID generation only at call sites that build a request for an external API that defines a UUID.",
+            "text": "`cargo tree -p sc-treesitter` lists no sc-agent crate outside layer 1 (ADR-SAG-0004).",
             "checked": false
           }
         ],
@@ -2872,9 +2073,7 @@
       },
       "product_applicability": {
         "text": "",
-        "applies_to": [
-          "All sc-agent crates, the CLI and the PyO3 bindings."
-        ],
+        "applies_to": [],
         "does_not_apply_to": []
       },
       "implementation_notes": {
@@ -2895,38 +2094,184 @@
       }
     },
     {
-      "id": "REQ-SAG-0017",
-      "title": "Every error has a stable id and a stored category, and busy and network errors are retryable",
+      "id": "REQ-SAG-0303",
+      "title": "PyO3 and CLI query surfaces",
       "status": "Approved",
-      "version": "0.5.2",
-      "created": "2026-11-14",
-      "last_updated": "2026-11-26",
+      "version": "0.2.1",
+      "created": "2026-11-09",
+      "last_updated": "2026-11-24",
       "owner": "Rand Lee",
       "supersedes": null,
       "superseded_by": null,
       "requirement_statement": {
-        "text": "Definitions:\n\n- A busy error and a network error are errors in the `busy` and `network` categories, respectively. The categories are `busy`, `quota`, `auth`, `network`, `response_invalid`, `validation`, `cancelled`, `config`, `log` and `other`.\n- Retryable means worth resubmitting as a new call later, after the wheel's own resends have run out. It is not a signal for an immediate retry loop.",
+        "text": "Definitions: CLI means command-line interface. A loaded grammar is a tree-sitter grammar loaded by `sc-treesitter`. The sitr Python API `sc_agent.sitr` exposes the Python query interface to `sc-treesitter`.\n\nThe `sitr` CLI can expose a subset of the PyO3 query surface.",
         "statements": [
           {
             "modal": "Must",
-            "text": "Busy errors MUST say they are worth retrying later."
+            "text": "The sitr Python API `sc_agent.sitr` MUST accept any tree-sitter query for any loaded tree-sitter grammar."
           },
           {
             "modal": "Must",
-            "text": "Network errors MUST say they are worth retrying later."
+            "text": "The `sitr` CLI MUST provide the `languages` subcommand."
           },
           {
             "modal": "Must",
-            "text": "Every error value MUST store its category."
+            "text": "The `sitr` CLI MUST provide the `queries` subcommand."
+          },
+          {
+            "modal": "Must",
+            "text": "The `sitr` CLI MUST provide a `--version` flag."
           }
         ]
       },
-      "rationale": "Consumers that branch on error ids pin their own lists and add fallbacks today. A category stored when the error is built removes both problems without a lookup.\n\nOwner ruling (2026-11-21), Rand Lee: \"always return descriminated unions w/ error info\" \"No hand built checks.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
+      "rationale": "Python callers need full query access; the CLI runs specific predefined queries that simplify common use.\n\nOwner ruling (2026-11-21), Rand Lee: every CLI has `--version`.\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
       "success_criteria": {
         "text": "",
         "acceptance_criteria": [
           {
-            "text": "A unit test verifies that the stored `category` is:\n\n| Error | Category |\n| --- | --- |\n| `http.provider_busy` | `busy` |\n| `http.network` | `network` |",
+            "text": "A query written by the caller runs through the PyO3 bindings and returns its matches.",
+            "checked": false
+          },
+          {
+            "text": "`languages` lists the loaded grammars and `queries` lists the predefined queries.",
+            "checked": false
+          },
+          {
+            "text": "`sitr --version` prints the version.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": []
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0401",
+      "title": "Credential resolution order and keyring defaults",
+      "status": "Approved",
+      "version": "0.6.0",
+      "created": "2026-11-09",
+      "last_updated": "2026-11-24",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: A *provider* (REQ-SAG-0103) that names a credential-variable name has a key that `sc-agent` resolves, and a keyless provider (a local model) has none. A *credential* is the API key for one provider. A *credential-variable name* is the name of the environment variable that holds a provider's credential. The *keyring service* and the *keyring account* are the two components that identify a provider's entry in the platform keyring. The *resolution order* is the process environment, then the repository-root `.env` file, then the platform keyring (the OS credential store: Keychain on macOS, Credential Manager on Windows, Secret Service on Linux). A credential is *present* in a source when the source holds a value under the provider's credential-variable name; a blank platform-keyring value counts as absent. The *current OS account* is the user name of the operating-system user running the process.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "`sc-agent` MUST resolve a key from the sources in the resolution order."
+          },
+          {
+            "modal": "Must",
+            "text": "`sc-agent` MUST use the credential from the first source in the resolution order in which the credential is present."
+          },
+          {
+            "modal": "Must",
+            "text": "The keyring service MUST be that provider's credential-variable name."
+          },
+          {
+            "modal": "Must",
+            "text": "The keyring account MUST be the current OS account."
+          }
+        ]
+      },
+      "rationale": "Credential handling stays in one place, so redaction and key lookup cannot disagree about which variables hold secrets.\n\nOwner ruling (2026-11-20), Rand Lee: \"Keyring is super basic.\"\n\nOwner ruling (2026-11-20), Rand Lee: \"Isn't ENV > .env > keyring (or win/linux equivalent) standard order?\" A variable already set in the environment wins over `.env`, which is also dotenvy's default.\n\nOwner ruling (2026-11-21), Rand Lee: \"Keyring is super basic.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "With a valid key in the environment, a different valid key in the repository-root `.env` and another in the keyring, the environment key is used; with none in the environment, the `.env` key is used; with neither, the keyring key is used.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": []
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0501",
+      "title": "TypeSafe API as decidr subcommands",
+      "status": "Approved",
+      "version": "0.1.0",
+      "created": "2026-11-09",
+      "last_updated": "2026-11-09",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: `decidr` is the sc-agent decision command-line tool. The TypeSafe API is the Jev decision API (`POST /v1/systemone`, `GET /v1/models`).",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "`decidr` MUST expose the TypeSafe API as CLI subcommands."
+          },
+          {
+            "modal": "Must",
+            "text": "`decidr` MUST be able to send any request the TypeSafe API accepts."
+          }
+        ]
+      },
+      "rationale": "Exposing the TypeSafe API as a CLI is requirement #1 for sc-agent: any Jev query can be run from the command line.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Each request example in the TypeSafe API documentation (https://docs.typesafe.ai, OpenAPI 0.2.0 at https://api.typesafe.ai/openapi.json) can be sent through a `decidr` subcommand and returns the API's response.",
+            "checked": false
+          },
+          {
+            "text": "The TypeSafe models list is returned by a `decidr` subcommand.",
             "checked": false
           }
         ],
@@ -2937,15 +2282,89 @@
         "requires": [],
         "related": [
           {
-            "id": "ADR-SAG-0019",
+            "id": "REQ-SAG-0201",
             "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0503",
+      "title": "doctor warns about models missing from the catalog",
+      "status": "Approved",
+      "version": "0.4.0",
+      "created": "2026-11-09",
+      "last_updated": "2026-11-21",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: The catalog is the provider tables built into sc-agent. A provider's model list is what the provider's models endpoint returns.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "`decidr doctor` MUST compare each configured provider's model list with the catalog."
           },
           {
-            "id": "REQ-SAG-0002",
-            "note": null
+            "modal": "Must",
+            "text": "`decidr doctor` MUST warn about every model a provider lists that is in no provider table, naming the provider and the model."
           },
           {
-            "id": "REQ-SAG-0016",
+            "modal": "Must",
+            "text": "`decidr doctor` MUST list every detected provider key in the order sc-agent would use it."
+          },
+          {
+            "modal": "Must",
+            "text": "For each detected key, `decidr doctor` MUST show the source it came from: the environment, the repository-root `.env`, or the platform keyring."
+          }
+        ]
+      },
+      "rationale": "Short names run the latest model, so the catalog must keep up with what providers release.\n\nOwner ruling (2026-11-20), Rand Lee, on showing where a key came from: \"I think this will help if there is key issue.\"\n\nOwner ruling (2026-11-21), Rand Lee: \"No hand built checks.\"\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "With a provider listing a model that is in no provider table, `decidr doctor` prints a warning naming that provider and model.",
+            "checked": false
+          },
+          {
+            "text": "When every listed model is in the catalog, `decidr doctor` prints no missing-model warning.",
+            "checked": false
+          },
+          {
+            "text": "With Anthropic and OpenRouter keys both set, `decidr doctor` lists both in the order sc-agent would use them.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-0102",
             "note": null
           }
         ]
@@ -3100,7 +2519,7 @@
         "statements": [
           {
             "modal": "Must",
-            "text": "The default status table MUST list every HTTP status code in the inclusive range 503\u2013504 as eligible for resending."
+            "text": "The default status table MUST list every HTTP status code in the inclusive range 503–504 as eligible for resending."
           },
           {
             "modal": "MustNot",
@@ -3493,34 +2912,38 @@
       }
     },
     {
-      "id": "REQ-SAG-0301",
-      "title": "sc-treesitter holds no agent code",
+      "id": "REQ-SAG-0711",
+      "title": "Cancellation of caller sleep callbacks",
       "status": "Approved",
-      "version": "0.2.0",
-      "created": "2026-11-09",
-      "last_updated": "2026-11-21",
+      "version": "1.0.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
       "owner": "Rand Lee",
       "supersedes": null,
       "superseded_by": null,
       "requirement_statement": {
-        "text": "",
+        "text": "Definitions: The wheel is the sc-agent Python wheel. A run is a context for model requests. A sleep callback is a caller-provided function the wheel invokes to wait during a run. A run is cancelled when its cancellation signal is set. The wait is the operation that invokes the sleep callback. A cancelled result is the error value with id `decision.cancelled`.",
         "statements": [
           {
-            "modal": "MustNot",
-            "text": "`sc-treesitter` MUST NOT depend on sc-agent crates outside layer 1 (ADR-SAG-0004)."
+            "modal": "Must",
+            "text": "When cancellation occurs while a sleep callback is running, the wait MUST return a cancelled result after the sleep callback returns."
           },
           {
             "modal": "MustNot",
-            "text": "`sc-treesitter` MUST NOT contain agent or decision-model code."
+            "text": "The wheel MUST NOT call a sleep callback when the run is already cancelled."
           }
         ]
       },
-      "rationale": "Source parsing is useful on its own and must not change when the agent crates change.\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
+      "rationale": "A caller-provided callback runs its own code to completion; the wheel observes cancellation when that callback returns.",
       "success_criteria": {
         "text": "",
         "acceptance_criteria": [
           {
-            "text": "`cargo tree -p sc-treesitter` lists no sc-agent crate outside layer 1 (ADR-SAG-0004).",
+            "text": "A test cancels a run inside its sleep callback and checks that the callback finishes and the wait returns `decision.cancelled`.",
+            "checked": false
+          },
+          {
+            "text": "A test cancels a run before the wait and checks that the sleep callback is not called.",
             "checked": false
           }
         ],
@@ -3554,50 +2977,704 @@
       }
     },
     {
-      "id": "REQ-SAG-0303",
-      "title": "PyO3 and CLI query surfaces",
+      "id": "REQ-SAG-0801",
+      "title": "Local decision runners come from configuration",
       "status": "Approved",
-      "version": "0.2.1",
+      "version": "0.7.0",
       "created": "2026-11-09",
-      "last_updated": "2026-11-24",
+      "last_updated": "2026-11-25",
       "owner": "Rand Lee",
       "supersedes": null,
       "superseded_by": null,
       "requirement_statement": {
-        "text": "Definitions: CLI means command-line interface. A loaded grammar is a tree-sitter grammar loaded by `sc-treesitter`. The sitr Python API `sc_agent.sitr` exposes the Python query interface to `sc-treesitter`.\n\nThe `sitr` CLI can expose a subset of the PyO3 query surface.",
+        "text": "Definitions: The Jev API is the request and reply format of TypeSafe's Jev decision service (ADR-SAG-0001). A local decision runner is a daemon on the user's machine or network that serves a decision model through the Jev API. sc-agent has two, `laya` and `decider`. A runner's network address is its host and port. A decision model is a model that `sc-agent` can send a decision request to.  A local model is a model-table row whose model is served by a local decision runner.",
         "statements": [
           {
             "modal": "Must",
-            "text": "The sitr Python API `sc_agent.sitr` MUST accept any tree-sitter query for any loaded tree-sitter grammar."
+            "text": "Each local decision runner's network address, other than its family's default, MUST come from configuration."
           },
           {
             "modal": "Must",
-            "text": "The `sitr` CLI MUST provide the `languages` subcommand."
+            "text": "Each local decision runner MUST be selectable by its name wherever a decision model is selected."
           },
           {
             "modal": "Must",
-            "text": "The `sitr` CLI MUST provide the `queries` subcommand."
-          },
-          {
-            "modal": "Must",
-            "text": "The `sitr` CLI MUST provide a `--version` flag."
+            "text": "Configuration MUST be able to add a local model that runs on another computer."
           }
         ]
       },
-      "rationale": "Python callers need full query access; the CLI runs specific predefined queries that simplify common use.\n\nOwner ruling (2026-11-21), Rand Lee: every CLI has `--version`.\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
+      "rationale": "People are building local runners that duplicate the Jev API, and they differ only in where they run and how they report their loaded models. decider is an alternative local model to laya with a different connection string.\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
       "success_criteria": {
         "text": "",
         "acceptance_criteria": [
           {
-            "text": "A query written by the caller runs through the PyO3 bindings and returns its matches.",
+            "text": "A unit test sets `laya.host` and `laya.port` in configuration and checks the request goes to them with no rebuild.",
             "checked": false
           },
           {
-            "text": "`languages` lists the loaded grammars and `queries` lists the predefined queries.",
+            "text": "A unit test finds a fixed model id in the model-table row of every local decision runner model.",
             "checked": false
           },
           {
-            "text": "`sitr --version` prints the version.",
+            "text": "A CLI run of each command that selects a decision model accepts `--model laya` and `--model decider`.",
+            "checked": false
+          },
+          {
+            "text": "A unit test with a stub local runner checks that the request it receives is in the Jev API format.",
+            "checked": false
+          },
+          {
+            "text": "A unit test sends to a local model row added in configuration with another computer's host and checks the request reaches that host.",
+            "checked": false
+          },
+          {
+            "text": "A unit test with configuration naming another endpoint for a paid provider checks that the provider's key is still sent only to its built-in endpoint.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "ADR-SAG-0001",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0201",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0812",
+      "title": "Provider key destination",
+      "status": "Approved",
+      "version": "1.0.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: A provider is the service defined by REQ-SAG-0103. A key is the secret defined by REQ-SAG-0013. A provider’s endpoint is the URL its provider row gives.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "sc-agent MUST send a provider’s key only to that provider’s endpoint."
+          }
+        ]
+      },
+      "rationale": "A provider row identifies the endpoint for the provider the key is configured for. REQ-SAG-0013 also applies to requests carrying keys.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "A test sends requests for providers with different endpoints and verifies each key is sent only to its own provider’s endpoint.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-0013",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0103",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0813",
+      "title": "Configuration adds new providers",
+      "status": "Approved",
+      "version": "1.0.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: A provider row is an entry in the provider table. A credential-variable name is defined by REQ-SAG-0401.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "Loading configuration MUST return an error when it names a provider that already has a row."
+          },
+          {
+            "modal": "Must",
+            "text": "Loading configuration MUST return an error when it gives a provider a credential-variable name that another provider row names."
+          }
+        ]
+      },
+      "rationale": "Configuration adds providers to the provider table.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "A configuration naming a provider that already has a row fails to load; the error names the provider.",
+            "checked": false
+          },
+          {
+            "text": "A configuration giving a provider a credential-variable name that another provider row names fails to load; the error names the provider and credential-variable name.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [
+          {
+            "id": "REQ-SAG-0401",
+            "note": null
+          }
+        ],
+        "related": []
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0814",
+      "title": "Configure a local model on another computer",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "Configuration MUST be able to add a local model that runs on another computer."
+          }
+        ]
+      },
+      "rationale": "Configuration can add a local model running on another computer.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "A local model row configured on another host sends a request to that host.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-0801",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0815",
+      "title": "Base URL overrides for keyed providers",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "When `Options.base_url` is set for a keyed provider, sc-agent MUST return `config.key_endpoint`."
+          },
+          {
+            "modal": "Must",
+            "text": "When `Options.base_url` is set for a keyed provider, sc-agent MUST send no request."
+          }
+        ]
+      },
+      "rationale": "A key goes only to its provider's endpoint.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "A test supplies `Options.base_url` for a keyed provider, checks for `config.key_endpoint`, and verifies that no request is sent.",
+            "checked": false
+          },
+          {
+            "text": "A test supplies `Options.base_url` for a keyless provider and checks that the override is allowed.",
+            "checked": false
+          },
+          {
+            "text": "A test checks that a keyed provider's key goes only to the provider row's own `base_url`.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-0103",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0401",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0812",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0816",
+      "title": "Rust product package and binary names",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "Each product X MUST have the Rust package name `sc-X`."
+          },
+          {
+            "modal": "Must",
+            "text": "Each product X MUST have the command-line binary name X."
+          }
+        ]
+      },
+      "rationale": "Consistent names make the command-line and Python interfaces easier to distinguish.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Inspect the Rust package manifests and binary targets: `sc-decidr` builds `decidr`, `sc-agent` builds `agent`, and `sc-sitr` builds `sitr`.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-0817",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0817",
+      "title": "Python product names",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "The Python APIs of `decidr`, `agent` and `sitr` MUST ship in a single wheel."
+          },
+          {
+            "modal": "Must",
+            "text": "The wheel’s PyPI name MUST be `sc-agent`."
+          }
+        ]
+      },
+      "rationale": "One wheel lets users install the Python APIs together.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Inspect the wheel and verify it contains the Python APIs of `decidr`, `agent` and `sitr`.",
+            "checked": false
+          },
+          {
+            "text": "Inspect the published wheel metadata and verify its PyPI name is `sc-agent`.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-0816",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0818",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0818",
+      "title": "Python API submodule names",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "A product’s Python API MUST be the submodule of `sc_agent` whose name is the product’s name."
+          }
+        ]
+      },
+      "rationale": "Each product has its own Python submodule in the shared wheel.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Inspect the wheel: the Python APIs of decidr, agent and sitr are available as `sc_agent.decidr`, `sc_agent.agent` and `sc_agent.sitr`, respectively.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-0816",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0817",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-0901",
+      "title": "LLM decision backends return the Jev schema",
+      "status": "Approved",
+      "version": "0.2.0",
+      "created": "2026-11-09",
+      "last_updated": "2026-11-21",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: Decider mode uses a large language model, such as Haiku or Luna, to answer a decision request in place of a decision model. The covered models are Haiku and Luna. The provider is the service to which the decision request is sent. The required schema is the Jev decision API's answer schema for the requested question type, including `probabilities` and `confidence` where Jev returns them. The provider's structured-output feature lets a request specify the schema the provider's answer must follow. A `decision.schema_mismatch` error identifies what in the provider response failed to match the required schema.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "In decider mode, the covered model answering the request MUST itself generate the `probabilities` value when the required schema includes that field."
+          },
+          {
+            "modal": "Must",
+            "text": "In decider mode, the covered model answering the request MUST itself generate the `confidence` value when the required schema includes that field."
+          },
+          {
+            "modal": "Must",
+            "text": "In decider mode, answers from each covered model MUST conform to the required schema."
+          },
+          {
+            "modal": "Must",
+            "text": "Each decision request MUST specify the required schema through the provider's structured-output feature."
+          },
+          {
+            "modal": "Must",
+            "text": "If a provider response fails to match the required schema, the decision backend MUST return `decision.schema_mismatch`."
+          }
+        ]
+      },
+      "rationale": "Callers compare Jev and LLM answers directly, so every backend must return the same answer shape.\n\nOwner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "A Haiku or Luna answer to a choice, score, noul and box question parses as the Jev answer type for that question.",
+            "checked": false
+          },
+          {
+            "text": "A test provider that returns a response missing `probabilities` yields `decision.schema_mismatch`.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "ADR-SAG-0001",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-0201",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-1001",
+      "title": "Conversation turn storage",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "The core schema MUST contain the conversation turn table."
+          },
+          {
+            "modal": "Must",
+            "text": "The core schema MUST support a forward upgrade from version 0.1.0 to version 0.2.0."
+          }
+        ]
+      },
+      "rationale": "The table records the conversation and turn for each reply.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Inspect the version 0.2.0 schema: the conversation turn table has the specified columns and constraints.",
+            "checked": false
+          },
+          {
+            "text": "Upgrade a version 0.1.0 core database to version 0.2.0 and inspect the resulting schema.",
             "checked": false
           }
         ],
@@ -3607,6 +3684,375 @@
         "text": "",
         "requires": [],
         "related": []
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-1002",
+      "title": "Resume the last conversation turn",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: `agent.not_last_turn` is the error for a resume from a reply that is not the last turn.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "`agent send --resume --session-id S` MUST accept `S` only when `S` is the last turn of its conversation."
+          },
+          {
+            "modal": "Must",
+            "text": "When `S` is not the last turn of its conversation, `agent send --resume --session-id S` MUST return `agent.not_last_turn` without sending a request."
+          }
+        ]
+      },
+      "rationale": "Branching from an earlier reply uses `--fork`.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Resume an earlier reply and check that the error is `agent.not_last_turn` and no request is sent.",
+            "checked": false
+          },
+          {
+            "text": "Resume the last turn and check that it is accepted.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-1005",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-1006",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-1003",
+      "title": "Fork a conversation from an earlier reply",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "The --fork option MUST accept the session_id of any earlier reply."
+          },
+          {
+            "modal": "Must",
+            "text": "A fork MUST start a conversation with a new conversation_id."
+          }
+        ]
+      },
+      "rationale": "Forking lets a caller branch from an earlier reply.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Fork from an earlier reply that is not the last reply and verify that the command accepts its session_id.",
+            "checked": false
+          },
+          {
+            "text": "Fork from an earlier reply and verify that the resulting conversation_id is new.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-1005",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-1004",
+      "title": "Fork from a decision reply",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "Definitions: A decision reply is a decidr session with no conversation turn row. Its stored request is a `DecisionRequest`. A fork continues a reply in a new conversation. `decision_llm_request` converts a `DecisionRequest` into an LLM request. An assistant message is the message containing the reply in that LLM request.",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "When forking from a decision reply, the agent MUST convert its stored request using `decision_llm_request`."
+          },
+          {
+            "modal": "Must",
+            "text": "When forking from a decision reply, the agent MUST append its answer as the assistant message."
+          }
+        ]
+      },
+      "rationale": "A decision reply can be continued in a new conversation.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Fork from a decision reply and check that the request is converted with `decision_llm_request`.",
+            "checked": false
+          },
+          {
+            "text": "Fork from a decision reply and check that its answer is appended as the assistant message.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": []
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-1005",
+      "title": "Record continuation turn references",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "A forked turn MUST have a turn number one greater than S's turn number, treating S's turn number as zero if S has no turn row."
+          },
+          {
+            "modal": "Must",
+            "text": "A resumed or forked turn MUST have previous_session_id equal to S."
+          }
+        ]
+      },
+      "rationale": "The turn number and preceding reply preserve a continuation's position and source.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Fork from a reply in a conversation and check that the new turn number is one greater than that reply's turn number.",
+            "checked": false
+          },
+          {
+            "text": "Fork from a reply without a turn row and check that the new turn number is 1.",
+            "checked": false
+          },
+          {
+            "text": "Resume or fork from S and check that the resulting turn's previous_session_id equals S.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-1002",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-1003",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-1006",
+            "note": null
+          }
+        ]
+      },
+      "product_applicability": {
+        "text": "",
+        "applies_to": [],
+        "does_not_apply_to": []
+      },
+      "implementation_notes": {
+        "text": "",
+        "key_considerations": []
+      },
+      "test_strategy": {
+        "text": "",
+        "test_types": []
+      },
+      "related_documents": {
+        "text": "",
+        "requirements": [],
+        "architecture_decisions": [],
+        "design_documents": [],
+        "work_items": [],
+        "external_references": []
+      }
+    },
+    {
+      "id": "REQ-SAG-1006",
+      "title": "Record a resumed turn",
+      "status": "Draft",
+      "version": "0.1.0",
+      "created": "2026-12-01",
+      "last_updated": "2026-12-01",
+      "owner": "Rand Lee",
+      "supersedes": null,
+      "superseded_by": null,
+      "requirement_statement": {
+        "text": "",
+        "statements": [
+          {
+            "modal": "Must",
+            "text": "A resumed turn's row MUST have S's `conversation_id`."
+          },
+          {
+            "modal": "Must",
+            "text": "A resumed turn's `turn` MUST be S's `turn` plus 1."
+          }
+        ]
+      },
+      "rationale": "Resuming continues the conversation from its last turn.",
+      "success_criteria": {
+        "text": "",
+        "acceptance_criteria": [
+          {
+            "text": "Resume S and check that the new row has the same `conversation_id` as S.",
+            "checked": false
+          },
+          {
+            "text": "Resume S and check that the new row's `turn` is S's `turn` plus 1.",
+            "checked": false
+          }
+        ],
+        "test_evidence": []
+      },
+      "dependencies": {
+        "text": "",
+        "requires": [],
+        "related": [
+          {
+            "id": "REQ-SAG-1002",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-1003",
+            "note": null
+          },
+          {
+            "id": "REQ-SAG-1005",
+            "note": null
+          }
+        ]
       },
       "product_applicability": {
         "text": "",
@@ -3729,7 +4175,7 @@
         "problem_statement": "Crates must be layered so each launcher depends only on what it uses, and errors must keep every lower-layer id and message."
       },
       "decision": {
-        "text": "Crates depend only on lower layers, with core dependencies limited to those in the table.\n\n| Layer | Crates | Core dependencies |\n|---|---|---|\n| 1, schema data | `sc-agent-schema` | nothing |\n| 2, shared contracts | `sc-agent-types` | `sc-agent-schema` |\n| 3, core services | `sc-agent-config` | `sc-agent-types` |\n| 3, core services | `sc-agent-sqlite` | `sc-agent-schema`, `sc-agent-types` |\n| 3, core services | `sc-agent-log` | `sc-agent-schema`, `sc-agent-types` |\n| 3, core services | `sc-agent-http` | `sc-agent-types` |\n| 4, one crate per API shape | `sc-decision-systemone`, `sc-anthropic`, `sc-openai` | \u2014 |\n| 5, shared behaviour and the API | `sc-decision-runner`, `sc-llm` | \u2014 |\n| 6, thin public surface | the `decidr` CLI, the Python wheel | \u2014 |\n\n`sitr` on `sc-treesitter` is a separate stack. Behaviour shared by crates in one layer is placed in a lower layer. A difference between them stays in the higher layer. A provider, a model and a URL are data: adding one changes configuration and no Rust code.",
+        "text": "Crates depend only on lower layers, with core dependencies limited to those in the table.\n\n| Layer | Crates | Core dependencies |\n|---|---|---|\n| 1, schema data | `sc-agent-schema` | nothing |\n| 2, shared contracts | `sc-agent-types` | `sc-agent-schema` |\n| 3, core services | `sc-agent-config` | `sc-agent-types` |\n| 3, core services | `sc-agent-sqlite` | `sc-agent-schema`, `sc-agent-types` |\n| 3, core services | `sc-agent-log` | `sc-agent-schema`, `sc-agent-types` |\n| 3, core services | `sc-agent-http` | `sc-agent-types` |\n| 4, one crate per API shape | `sc-decision-systemone`, `sc-anthropic`, `sc-openai` | — |\n| 5, shared behaviour and the API | `sc-decision-runner`, `sc-llm` | — |\n| 6, thin public surface | the `decidr` CLI, the Python wheel | — |\n\n`sitr` on `sc-treesitter` is a separate stack. Behaviour shared by crates in one layer is placed in a lower layer. A difference between them stays in the higher layer. A provider, a model and a URL are data: adding one changes configuration and no Rust code.",
         "chosen_approach": "",
         "key_principles": [
           "A crate depends only on lower layers.",
@@ -4188,7 +4634,7 @@
       "superseded_by": null,
       "decision_date": "2026-11-28",
       "context": {
-        "text": "Session logging, cache lookup and tool results share a repository database. Session rows are kept indefinitely. A successful reply must point to its request without duplicating it, and a tool's schema version must remain independent of the core. Concurrent local processes must be able to write to the same store.\n\nRand Lee, 2026-11-28 at 16:13 PST, on journal mode and which answer columns to restore: \u201c1 - WAL, 2 - keep provider, model_answered, usage\u201d.",
+        "text": "Session logging, cache lookup and tool results share a repository database. Session rows are kept indefinitely. A successful reply must point to its request without duplicating it, and a tool's schema version must remain independent of the core. Concurrent local processes must be able to write to the same store.\n\nRand Lee, 2026-11-28 at 16:13 PST, on journal mode and which answer columns to restore: “1 - WAL, 2 - keep provider, model_answered, usage”.",
         "background": "",
         "problem_statement": ""
       },

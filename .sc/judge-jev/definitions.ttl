@@ -30,6 +30,59 @@ a:provider-REQ-SAG-0813 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#RE
 a:provider-REQ-SAG-0812 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0812> .
 a:endpoint-REQ-SAG-0812 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0812> .
 
+d:wave9-fork a jj:Definition ; jj:term "fork" ; jj:text "A fork is an agent send with --fork and the session_id of an earlier reply." ; jj:source "docs/requirements/REQ-SAG-1003.md" ; jj:attachedTo a:wave9-fork-1003, a:wave9-fork-1005 .
+a:wave9-fork-1003 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
+a:wave9-fork-1005 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+
+d:wave9-resume a jj:Definition ; jj:term "resume" ; jj:text "`agent send --resume --session-id S` continues the reply identified by session id `S`." ; jj:source "docs/requirements/REQ-SAG-1002.md" ; jj:attachedTo a:wave9-resume-1002, a:wave9-resume-1005, a:wave9-resume-1006 .
+a:wave9-resume-1002 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1002> .
+a:wave9-resume-1005 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+a:wave9-resume-1006 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1006> .
+d:wave9-turn a jj:Definition ; jj:term "turn" ; jj:text "A turn is one reply in a conversation; the last turn is its most recent reply." ; jj:source "docs/requirements/REQ-SAG-1002.md" ; jj:attachedTo a:wave9-turn-1001, a:wave9-turn-1002, a:wave9-turn-1003, a:wave9-turn-1005, a:wave9-turn-1006 .
+a:wave9-turn-1001 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1001> .
+a:wave9-turn-1002 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1002> .
+a:wave9-turn-1003 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
+a:wave9-turn-1005 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+a:wave9-turn-1006 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1006> .
+
+d:wave-term-1001-0 a jj:Definition ; jj:term "core schema" ; jj:text "The core schema is the database schema that holds responses." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:wave-term-1001-0 .
+a:wave-term-1001-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1001> .
+
+d:wave-term-1001-1 a jj:Definition ; jj:term "conversation turn table" ; jj:text "The conversation turn table is `conversation_turns`, with `session_id TEXT NOT NULL PRIMARY KEY REFERENCES responses(session_id)`, `conversation_id TEXT NOT NULL`, `turn INTEGER NOT NULL CHECK (turn >= 1)`, `previous_session_id TEXT REFERENCES responses(session_id)`, and `UNIQUE (conversation_id, turn)`." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:wave-term-1001-1 .
+a:wave-term-1001-1 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1001> .
+
+d:wave-term-1001-2 a jj:Definition ; jj:term "session ID" ; jj:text "A session ID identifies one reply." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:wave-term-1001-2 .
+a:wave-term-1001-2 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1001> .
+
+d:wave-term-1003-0 a jj:Definition ; jj:term "reply" ; jj:text "A reply is a model response identified by its session_id." ; jj:source "docs/requirements/REQ-SAG-1003.md" ; jj:attachedTo a:wave-term-1003-0 .
+a:wave-term-1003-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
+
+d:wave-term-1005-0 a jj:Definition ; jj:term "S" ; jj:text "S is the session_id of the reply named in a fork or resume." ; jj:source "docs/requirements/REQ-SAG-1005.md" ; jj:attachedTo a:wave-term-1005-0 .
+a:wave-term-1005-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+
+d:wave-term-1005-1 a jj:Definition ; jj:term "conversation_turns" ; jj:text "The conversation_turns table records each turn; previous_session_id is the session_id of the preceding reply." ; jj:source "docs/requirements/REQ-SAG-1005.md" ; jj:attachedTo a:wave-term-1005-1 .
+a:wave-term-1005-1 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+
+d:wave-term-1006-0 a jj:Definition ; jj:term "S" ; jj:text "S is the session id supplied to `agent send --resume --session-id S`." ; jj:source "docs/requirements/REQ-SAG-1006.md" ; jj:attachedTo a:wave-term-1006-0 .
+a:wave-term-1006-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1006> .
+
+d:wave-term-1006-1 a jj:Definition ; jj:term "resumed turn" ; jj:text "A resumed turn is the reply produced by that command." ; jj:source "docs/requirements/REQ-SAG-1006.md" ; jj:attachedTo a:wave-term-1006-1 .
+a:wave-term-1006-1 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1006> .
+
+d:wave-term-1006-2 a jj:Definition ; jj:term "row" ; jj:text "Its row is the row in `conversation_turns` for that reply." ; jj:source "docs/requirements/REQ-SAG-1006.md" ; jj:attachedTo a:wave-term-1006-2 .
+a:wave-term-1006-2 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1006> .
+
+d:gap-1003-0 a jj:Definition ; jj:term "conversation_id" ; jj:text "The conversation identifier stored in each conversation_turns row." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:gap-1003-0 .
+a:gap-1003-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
+
+d:gap-1003-1 a jj:Definition ; jj:term "conversation" ; jj:text "A sequence of turns sharing a conversation_id." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:gap-1003-1 .
+a:gap-1003-1 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
+
+d:gap-1005-2 a jj:Definition ; jj:term "turn number" ; jj:text "The turn field of a conversation_turns row, an integer at least 1." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:gap-1005-2 .
+a:gap-1005-2 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+
+d:gap-1005-3 a jj:Definition ; jj:term "turn row" ; jj:text "A conversation_turns row for a reply, identified by session_id." ; jj:source "docs/requirements/REQ-SAG-1001.md" ; jj:attachedTo a:gap-1005-3 .
+a:gap-1005-3 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
 d:local-model a jj:Definition ; jj:term "local model" ; jj:text "A local model is a model-table row whose model is served by a local decision runner." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0801.md" ; jj:attachedTo a:local-model-REQ-SAG-0801, a:local-model-REQ-SAG-0814 .
 a:local-model-REQ-SAG-0801 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0801> .
 a:local-model-REQ-SAG-0814 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0814> .
