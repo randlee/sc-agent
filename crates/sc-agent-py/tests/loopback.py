@@ -1,5 +1,4 @@
 """Run rendered consumer modules against the just-installed sc-decidr wheel."""
-import faulthandler
 import importlib.resources
 import importlib.util
 import json
@@ -281,7 +280,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                     def __enter__(self):
                         if calls:
                             events.put("attempted")
-                        mutex.acquire()
+                        if not mutex.acquire(timeout=15):
+                            raise AssertionError(f"logger lock backstop expired for {client.CLIENT_NAME}; "
+                                                 f"calls={calls!r}; errors={errors!r}")
                     def __exit__(self, *_):
                         mutex.release()
                 def create(name, *, tool):
@@ -291,7 +292,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                         release.set()
                         raise AssertionError("logger factory ran twice")
                     events.put("entered")
-                    release.wait()
+                    if not release.wait(15):
+                        raise AssertionError(f"logger release backstop expired for {client.CLIENT_NAME}; "
+                                             f"calls={calls!r}; errors={errors!r}")
                     return {"ok": True, "value": object()}
                 def invoke():
                     try:
@@ -302,18 +305,25 @@ class RenderedWheelLoopback(unittest.TestCase):
                         events.put("done")
                 client._logger_lock = Guard()
                 threads = [threading.Thread(target=invoke) for _ in range(2)]
-                faulthandler.dump_traceback_later(30, exit=True)
+                def next_event(expected):
+                    try:
+                        return events.get(timeout=15)
+                    except queue.Empty:
+                        self.fail(f"logger event backstop expired waiting for {expected!r} "
+                                  f"for {client.CLIENT_NAME}; calls={calls!r}; errors={errors!r}")
                 try:
                     threads[0].start()
-                    self.assertEqual(events.get(), "entered")
+                    self.assertEqual(next_event("entered"), "entered")
                     threads[1].start()
-                    self.assertEqual(events.get(), "attempted")
+                    self.assertEqual(next_event("attempted"), "attempted")
                 finally:
                     release.set()
                     for thread in threads:
                         if thread.ident is not None:
-                            thread.join()
-                    faulthandler.cancel_dump_traceback_later()
+                            thread.join(15)
+                    self.assertFalse([thread.name for thread in threads if thread.is_alive()],
+                                     f"logger join backstop expired for {client.CLIENT_NAME}; "
+                                     f"calls={calls!r}; errors={errors!r}")
                 self.assertFalse(errors, errors)
                 self.assertEqual(calls, [(client.CLIENT_NAME, client.CLIENT_NAME)])
                 self.assertEqual(len(results), 2)
