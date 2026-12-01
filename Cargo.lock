@@ -351,6 +351,7 @@ dependencies = [
  "sc-decision-runner",
  "sc-decision-systemone",
  "sc-docli",
+ "sc-observability",
  "sc-openai",
  "serde_json",
  "ulid",
