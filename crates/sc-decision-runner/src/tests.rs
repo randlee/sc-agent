@@ -497,6 +497,24 @@ fn zero_workers_is_an_error_value() -> Test {
 }
 
 #[test]
+fn failed_question_digest_is_returned_before_sending() -> Test {
+    let f = fixture(1, false, None)?;
+    let outcome = f.run.send_at_with_digest(&request(7), 0, |_, _| {
+        Err(error("decision.encode", "controlled digest failure"))
+    });
+    let failure = outcome.err().ok_or("digest failure was dropped")?;
+    let value = serde_json::to_value(failure)?;
+    assert_eq!(value["id"], "decision.encode");
+    assert!(value.get("attempts").is_none());
+    let message = value["message"].as_str().ok_or("missing error message")?;
+    assert!(message.contains("controlled digest failure"), "{message}");
+    assert!(message.contains("question \"q\""), "{message}");
+    assert_eq!(f.calls.load(Ordering::SeqCst), 0);
+    assert!(f.log.successes().is_empty());
+    Ok(())
+}
+
+#[test]
 fn single_send_writes_one_row_with_the_identity() -> Test {
     let f = fixture(1, false, None)?;
     let value = f.run.send(&request(7))?;

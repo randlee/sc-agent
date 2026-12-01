@@ -158,25 +158,42 @@ impl Run {
 
     /// One request; `seq` is its entry_seq in submission order.
     fn send_at(&self, request: &Value, seq: i64) -> Result<Value, Error> {
+        self.send_at_with_digest(request, seq, digest)
+    }
+
+    fn send_at_with_digest(
+        &self,
+        request: &Value,
+        seq: i64,
+        question_digest: impl Fn(&Value, &str) -> Result<String, Error>,
+    ) -> Result<Value, Error> {
         let cancel = &*self.parts.cancel;
         let session_id = self.parts.new_session_id();
         let sends = Cell::new(0);
-        let digests: Digests =
-            request
-                .get("questions")
-                .and_then(Value::as_object)
-                .map(|questions| {
-                    questions
-                        .keys()
-                        .filter_map(|id| digest(request, id).ok().map(|hash| (id.clone(), hash)))
-                        .collect()
-                });
-        let found = self
-            .answer(request, &sends)
-            .and_then(|found| cancel.check().map(|()| found));
+        let digests = request
+            .get("questions")
+            .and_then(Value::as_object)
+            .map(|questions| {
+                questions
+                    .keys()
+                    .map(|id| {
+                        question_digest(request, id)
+                            .map(|hash| (id.clone(), hash))
+                            .map_err(|failure| {
+                                contextual(failure, format!("question {id:?}"), None)
+                            })
+                    })
+                    .collect::<Result<BTreeMap<_, _>, _>>()
+            })
+            .transpose();
+        let found = digests.and_then(|digests| {
+            let found = self.answer(request, &sends)?;
+            cancel.check()?;
+            Ok((digests, found))
+        });
         let mut outcome = match found {
             Err(failure) => Err(failure),
-            Ok((sha, Answered::Cached(stored))) => {
+            Ok((digests, (sha, Answered::Cached(stored)))) => {
                 let (stored_id, stored_value) = *stored;
                 let entry = RunEntryRow {
                     run_id: self.run_id.clone(),
@@ -190,7 +207,7 @@ impl Run {
                     .record_cached_entry(&entry, cancel)
                     .map(|()| finish(stored_value, 0, &stored_id.0, &digests))
             }
-            Ok((sha, Answered::Fresh(decoded))) => {
+            Ok((digests, (sha, Answered::Fresh(decoded)))) => {
                 let value = finish(decoded.value.clone(), sends.get(), &session_id.0, &digests);
                 let stored = Decoded { value, ..decoded };
                 let call = Exchange {
