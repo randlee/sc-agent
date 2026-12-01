@@ -1,7 +1,7 @@
 use clap::Parser;
 use cli::{Cli, Command};
-use sc_agent_config::{DoctorInput, PlanInput, Probe, RunArgs, os_keyring, plan_run};
-use sc_agent_types::{Cancel, Decision, Error, Failure, Repository, RuntimeParts, Wire, error};
+use sc_agent_config::{DoctorInput, PlanInput, RunArgs, os_keyring, plan_run};
+use sc_agent_types::{Cancel, Decision, Error, Repository, RuntimeParts, error};
 use serde_json::Value;
 use std::{
     io::{Read, Write},
@@ -9,18 +9,10 @@ use std::{
     sync::{Arc, mpsc},
 };
 mod cli;
+mod doctor_probe;
 const TOOL: &str = "decidr";
-fn failure(failure: Failure) -> Error {
-    match failure {
-        Failure::Timeout(error) | Failure::Other(error) => error,
-    }
-}
-fn models_of(wire: Wire) -> sc_agent_types::Request {
-    sc_agent_root::api(wire).decision.models()
-}
 /// REQ-SAG-0503: the doctor report plus a warning for every listed model in no model row.
 fn doctor(cli: &Cli, repository: &Repository, cancel: &Arc<Cancel>) -> Result<Value, Error> {
-    let send = sc_agent_http::sender(cancel);
     sc_agent_config::doctor_with_warnings(
         &DoctorInput {
             tool: TOOL,
@@ -29,11 +21,7 @@ fn doctor(cli: &Cli, repository: &Repository, cancel: &Arc<Cancel>) -> Result<Va
             repository,
             keyring: &os_keyring,
         },
-        &|probe: &Probe| {
-            let reply =
-                send(&models_of(probe.wire), &probe.target, probe.timeout).map_err(failure)?;
-            sc_agent_types::model_ids(&reply)
-        },
+        &|probe| doctor_probe::model_ids(probe, cancel),
     )
 }
 struct SendArgs {

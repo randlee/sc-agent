@@ -14,7 +14,7 @@ use sc_agent_sqlite::{
     Context, Db, RegisterSchema, SQLITE_LOCK_WAIT_LIMIT, Statement, UpgradeStep,
 };
 use sc_agent_types::{
-    Cancel, Category, Error, Failure, ReadQuery, ReadRows, Repository, SendEffects, SendFn,
+    Cancel, Category, Error, ReadQuery, ReadRows, Repository, SendEffects, SendFn,
     SessionLogReader, error,
 };
 use sc_observability::v2::Logger;
@@ -771,8 +771,7 @@ fn provider_keys(py: Python<'_>) -> Py<PyAny> {
 fn models(py: Python<'_>) -> Py<PyAny> {
     raw(py, sc_agent_types::result(py.detach(catalog)))
 }
-/// `decidr doctor`: the configuration report plus REQ-SAG-0503's missing-model warnings. The
-/// root supplies only the probe: one models request through the one sender.
+/// `decidr doctor`: the configuration report plus REQ-SAG-0503's missing-model warnings.
 fn doctor_value(
     tool: &str,
     config_dir: Option<&Path>,
@@ -780,7 +779,6 @@ fn doctor_value(
     cancel: &Arc<Cancel>,
 ) -> Result<Value, Error> {
     let repository = sc_agent_log::repository()?;
-    let send = sc_agent_http::sender(cancel);
     sc_agent_config::doctor_with_warnings(
         &DoctorInput {
             tool,
@@ -789,13 +787,7 @@ fn doctor_value(
             repository: &repository,
             keyring: &sc_agent_config::os_keyring,
         },
-        &|probe| {
-            let request = sc_agent_root::api(probe.wire).decision.models();
-            let reply = send(&request, &probe.target, probe.timeout).map_err(|f| match f {
-                Failure::Timeout(e) | Failure::Other(e) => e,
-            })?;
-            sc_agent_types::model_ids(&reply)
-        },
+        &|probe| crate::doctor_probe::model_ids(probe, cancel),
     )
 }
 #[pyfunction(signature=(*,tool="decidr",config_dir=None,project=None))]
@@ -1442,6 +1434,7 @@ pub(super) fn register(parent: &Bound<'_, PyModule>) -> PyResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use sc_agent_types::Failure;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     #[test]

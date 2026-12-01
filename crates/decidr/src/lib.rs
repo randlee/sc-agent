@@ -1,3 +1,5 @@
+mod doctor_probe;
+
 #[cfg(feature = "python")]
 mod python;
 
