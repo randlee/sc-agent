@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: An id is any identifier sc-agent generates, such as a session id or a send id. ULID is the 26-character Crockford base32 Universally Unique Lexicographically Sortable Identifier. UUID means universally unique identifier. API means application programming interface.
+Definitions: sc-agent is the crates and CLIs of this repository (REQ-SAG-0003). A session log is the session rows in the repository's SQLite database (REQ-SAG-0005). An id is any identifier sc-agent generates, such as a session id or a send id. ULID is the 26-character Crockford base32 Universally Unique Lexicographically Sortable Identifier. UUID means universally unique identifier. API means application programming interface.
 
 **MUST statements:**
 
@@ -24,6 +24,7 @@ Definitions: An id is any identifier sc-agent generates, such as a session id or
 **MUST NOT statements:**
 
 - sc-agent MUST NOT generate a UUID for an id that no external API defines.
+- sc-agent MUST NOT validate the ULID format of an id read from a session log.
 
 ### Rationale
 
