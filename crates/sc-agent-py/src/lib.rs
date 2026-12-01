@@ -670,7 +670,7 @@ impl PyRun {
                 Arc::new(move |name: &str| match &lookup {
                     Some(callback) => call_back(callback, name.to_owned(), &waiting)
                         .map_err(|e| KeyringError::Read(e.to_string())),
-                    None => sc_agent_config::os_keyring(name),
+                    None => sc_agent_config::os_keyring_until(name, &waiting),
                 });
             // Repository subprocesses, the keychain read and the sqlite open touch no Python object;
             // the callbacks re-attach themselves.
