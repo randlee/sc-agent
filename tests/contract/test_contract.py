@@ -634,7 +634,6 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         initialized = subprocess.run(["git", "init", "--quiet"], capture_output=True, text=True, timeout=20)
         self.assertEqual(initialized.returncode, 0, initialized.stderr)
         root = Path.cwd()
-        subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/example/project.git"], check=True, timeout=20)
         local = root / ".sc/sc-agent"
         global_dir = root / "global"
         local.mkdir(parents=True)
@@ -1163,7 +1162,6 @@ class Cli(Isolated):
         global_config.mkdir()
         initialized = subprocess.run(["git", "init", "--quiet", str(root)], env=dict(os.environ), text=True, capture_output=True, timeout=20)
         self.assertEqual(initialized.returncode, 0, initialized.stderr)
-        subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/example/project.git"], check=True, timeout=20)
         (local / "sc-agent.json").write_text('{"project":"local"}')
         (global_config / "decidr.json").write_text('{"workers":3}')
         got = subprocess.run([str(binary), "--config-dir", str(global_config), "doctor"], cwd=root,
@@ -1195,7 +1193,6 @@ class Cli(Isolated):
     def test_doctor_local_worker_precedence_and_source(self):
         root = Path(self.directory.name).resolve()
         subprocess.run(["git", "init", "--quiet", str(root)], check=True, env=dict(os.environ), timeout=20)
-        subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/example/project.git"], check=True, timeout=20)
         (root / ".sc/sc-agent").mkdir(parents=True)
         (root / "global").mkdir()
         (root / "global/decidr.json").write_text('{"workers":4}')
@@ -1265,7 +1262,6 @@ class Cli(Isolated):
     def test_local_load_errors_name_full_path_and_key(self):
         root = Path(self.directory.name).resolve()
         subprocess.run(["git", "init", "--quiet", str(root)], check=True, env=dict(os.environ), timeout=20)
-        subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://github.com/example/project.git"], check=True, timeout=20)
         (root / ".sc/sc-agent").mkdir(parents=True)
         file = root / ".sc/sc-agent/decidr.json"
         for text in ("bad-json", '{"workers":0}'):
