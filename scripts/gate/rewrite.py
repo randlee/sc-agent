@@ -8,6 +8,8 @@ import sys
 import tempfile
 import tomllib
 
+from reexports import reexports
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT
 MANIFEST = SOURCE / "Cargo.toml"
@@ -71,7 +73,6 @@ except subprocess.TimeoutExpired:
 else:
     if size_report.returncode:
         print("WARNING crate-size report failed; size results unavailable", flush=True)
-from reexports import reexports  # noqa: E402  (scripts/gate is on sys.path when this script runs)
 check("no re-exports of another crate", (
     f"{p.relative_to(ROOT)}:{i}: pub use {name}"
     for p in rust for i, name in reexports(mask_rust(p.read_text()),
