@@ -5,7 +5,7 @@ use constants::{
     OPEN_PROVIDERS, QUOTA_MARKERS, QUOTA_STATUSES, SEED_MODELS, SEED_PROVIDERS, TRANSIENT_STATUSES,
 };
 use sc_agent_types::{
-    BackoffSettings, Error, Repository, ResponseRules, RetryPolicy, Selected, Target, Wire,
+    BackoffSettings, Cancel, Error, Repository, ResponseRules, RetryPolicy, Selected, Target, Wire,
     contextual, error,
 };
 use sc_config::{
@@ -19,7 +19,7 @@ use std::{
     num::{NonZeroU32, NonZeroUsize},
     path::{Path, PathBuf},
     sync::mpsc::RecvTimeoutError,
-    time::Duration,
+    time::{Duration, Instant},
 };
 
 fn seed_providers() -> Vec<ProviderEntry> {
@@ -150,6 +150,7 @@ fn deserialize_model_release<'de, D: serde::Deserializer<'de>>(
 pub enum KeyringError {
     Read(String),
     Timeout,
+    Cancelled,
 }
 impl From<String> for KeyringError {
     fn from(value: String) -> Self {
@@ -208,6 +209,7 @@ fn lookup(
                 format!("The platform keyring is unavailable for {variable} : {detail}. Set {variable} in the environment or repository .env."),
             ),
             KeyringError::Timeout => error("secrets.keyring_timeout", format!("OS keychain did not answer for {variable}; it may be waiting for approval. Approve access or set {variable} in the environment or .env.")),
+            KeyringError::Cancelled => error("decision.cancelled", "request cancelled"),
         })
 }
 
@@ -791,6 +793,29 @@ fn keyring_wait(
     });
     keyring_result(receiver.recv_timeout(timeout))
 }
+fn keyring_wait_until(
+    reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
+    timeout: Duration,
+    cancel: &Cancel,
+) -> Result<String, KeyringError> {
+    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    std::thread::spawn(move || {
+        let _ = sender.send(reader());
+    });
+    let start = Instant::now();
+    loop {
+        cancel.check().map_err(|_| KeyringError::Cancelled)?;
+        let remaining = timeout.saturating_sub(start.elapsed());
+        if remaining.is_zero() {
+            return Err(KeyringError::Timeout);
+        }
+        match receiver.recv_timeout(remaining.min(Duration::from_millis(20))) {
+            Err(RecvTimeoutError::Timeout) => {}
+            result => return keyring_result(result),
+        }
+    }
+}
+
 fn keyring_result(
     received: Result<Result<String, keyring::Error>, RecvTimeoutError>,
 ) -> Result<String, KeyringError> {
@@ -825,9 +850,73 @@ pub fn os_keyring(variable: &str) -> Result<String, KeyringError> {
     )
 }
 
+pub fn os_keyring_until(variable: &str, cancel: &Cancel) -> Result<String, KeyringError> {
+    let variable = variable.to_owned();
+    let Some(account) = keyring_account(&|name| std::env::var(name))? else {
+        return Ok(String::new());
+    };
+    keyring_wait_until(
+        move || keyring::Entry::new(&variable, &account).and_then(|entry| entry.get_password()),
+        Duration::from_secs(15),
+        cancel,
+    )
+}
+
 #[cfg(test)]
 mod keyring_timeout_test {
     use super::*;
+    #[test]
+    fn cancelling_a_blocked_keyring_read_returns_before_the_reader()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let cancel = std::sync::Arc::new(sc_agent_types::Cancel::default());
+        let (started, waiting) = std::sync::mpsc::channel();
+        let (release, blocked) = std::sync::mpsc::channel();
+        let (finished, observed) = std::sync::mpsc::channel();
+        let worker_cancel = cancel.clone();
+        let (completed, result_rx) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let result = keyring_wait_until(
+                move || {
+                    let _ = started.send(());
+                    let _ = blocked.recv();
+                    let _ = finished.send(());
+                    Ok("released".into())
+                },
+                Duration::from_secs(60),
+                &worker_cancel,
+            );
+            let _ = completed.send(result);
+        });
+        waiting.recv_timeout(Duration::from_secs(10))?;
+        cancel.cancel();
+        let received = result_rx.recv_timeout(Duration::from_secs(10));
+        let reader_was_blocked = matches!(
+            observed.try_recv(),
+            Err(std::sync::mpsc::TryRecvError::Empty)
+        );
+        release.send(())?;
+        let result = received?;
+        assert!(matches!(result, Err(KeyringError::Cancelled)), "{result:?}");
+        assert!(reader_was_blocked);
+        observed.recv_timeout(Duration::from_secs(10))?;
+        Ok(())
+    }
+
+    #[test]
+    fn cancelled_keyring_lookup_returns_decision_cancelled() {
+        let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
+            Err(KeyringError::Cancelled)
+        });
+        let failure = serde_json::to_value(result.err()).ok();
+        assert_eq!(
+            failure
+                .as_ref()
+                .and_then(|value| value.get("id"))
+                .and_then(Value::as_str),
+            Some("decision.cancelled")
+        );
+    }
+
     #[test]
     fn nonresponding_reader_is_a_typed_timeout() -> Result<(), Box<dyn std::error::Error>> {
         let value = keyring_result(Err(RecvTimeoutError::Timeout));
