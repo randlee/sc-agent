@@ -29,3 +29,18 @@ a:endpoint-REQ-SAG-0801 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#RE
 a:provider-REQ-SAG-0813 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0813> .
 a:provider-REQ-SAG-0812 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0812> .
 a:endpoint-REQ-SAG-0812 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0812> .
+
+d:wave9-fork a jj:Definition ; jj:term "fork" ; jj:text "A fork is an agent send with --fork and the session_id of an earlier reply." ; jj:source "docs/requirements/REQ-SAG-1003.md" ; jj:attachedTo a:wave9-fork-1003, a:wave9-fork-1005 .
+a:wave9-fork-1003 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
+a:wave9-fork-1005 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+
+d:wave9-resume a jj:Definition ; jj:term "resume" ; jj:text "`agent send --resume --session-id S` continues the reply identified by session id `S`." ; jj:source "docs/requirements/REQ-SAG-1002.md" ; jj:attachedTo a:wave9-resume-1002, a:wave9-resume-1005, a:wave9-resume-1006 .
+a:wave9-resume-1002 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1002> .
+a:wave9-resume-1005 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+a:wave9-resume-1006 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1006> .
+d:wave9-turn a jj:Definition ; jj:term "turn" ; jj:text "A turn is one reply in a conversation; the last turn is its most recent reply." ; jj:source "docs/requirements/REQ-SAG-1002.md" ; jj:attachedTo a:wave9-turn-1001, a:wave9-turn-1002, a:wave9-turn-1003, a:wave9-turn-1005, a:wave9-turn-1006 .
+a:wave9-turn-1001 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1001> .
+a:wave9-turn-1002 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1002> .
+a:wave9-turn-1003 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
+a:wave9-turn-1005 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1005> .
+a:wave9-turn-1006 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1006> .
