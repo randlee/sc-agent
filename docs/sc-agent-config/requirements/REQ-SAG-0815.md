@@ -14,7 +14,6 @@
 
 ### Requirement Statement
 
-Definitions: A provider is the service defined by REQ-SAG-0103. A keyed provider names a credential-variable name, as in REQ-SAG-0401; a keyless provider has none. `Options.base_url` is a caller-supplied base URL override.
 
 **MUST statements:**
 

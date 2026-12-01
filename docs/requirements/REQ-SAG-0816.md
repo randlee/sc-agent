@@ -14,7 +14,6 @@
 
 ### Requirement Statement
 
-Definitions: X is the name of a product.
 
 **MUST statements:**
 

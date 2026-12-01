@@ -14,7 +14,6 @@
 
 ### Requirement Statement
 
-Definitions: A product is one of decidr, agent and sitr.
 
 **MUST statements:**
 

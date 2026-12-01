@@ -39,3 +39,27 @@ a:provider-REQ-SAG-0815 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#RE
 d:product-naming a jj:Definition ; jj:term "product" ; jj:text "A product is one of decidr, agent and sitr." ; jj:source "docs/requirements/REQ-SAG-0816.md" ; jj:attachedTo a:product-naming-0816 .
 a:product-naming-0816 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0816> .
 
+
+d:wave-term-0801-0 a jj:Definition ; jj:term "Jev API" ; jj:text "The Jev API is the request and reply format of TypeSafe's Jev decision service (ADR-SAG-0001)." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0801.md" ; jj:attachedTo a:wave-term-0801-0 .
+a:wave-term-0801-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0801> .
+
+d:wave-term-0801-1 a jj:Definition ; jj:term "local decision runner" ; jj:text "A local decision runner is a daemon on the user's machine or network that serves a decision model through the Jev API. sc-agent has two, `laya` and `decider`." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0801.md" ; jj:attachedTo a:wave-term-0801-1 .
+a:wave-term-0801-1 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0801> .
+
+d:wave-term-0801-2 a jj:Definition ; jj:term "runner network address" ; jj:text "A runner's network address is its provider row's base URL." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0801.md" ; jj:attachedTo a:wave-term-0801-2 .
+a:wave-term-0801-2 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0801> .
+
+d:wave-term-0801-3 a jj:Definition ; jj:term "decision model" ; jj:text "A decision model is a model that `sc-agent` can send a decision request to." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0801.md" ; jj:attachedTo a:wave-term-0801-3 .
+a:wave-term-0801-3 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0801> .
+
+d:wave-term-0815-0 a jj:Definition ; jj:term "keyed provider" ; jj:text "A keyed provider names a credential-variable name, as in REQ-SAG-0401; a keyless provider has none." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0815.md" ; jj:attachedTo a:wave-term-0815-0 .
+a:wave-term-0815-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0815> .
+
+d:wave-term-0815-1 a jj:Definition ; jj:term "Options.base_url" ; jj:text "`Options.base_url` is a caller-supplied base URL override." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0815.md" ; jj:attachedTo a:wave-term-0815-1 .
+a:wave-term-0815-1 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0815> .
+
+d:wave-term-0816-0 a jj:Definition ; jj:term "X" ; jj:text "X is the name of a product." ; jj:source "docs/requirements/REQ-SAG-0816.md" ; jj:attachedTo a:wave-term-0816-0 .
+a:wave-term-0816-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0816> .
+
+d:wave-term-0818-0 a jj:Definition ; jj:term "product" ; jj:text "A product is one of decidr, agent and sitr." ; jj:source "docs/requirements/REQ-SAG-0818.md" ; jj:attachedTo a:wave-term-0818-0 .
+a:wave-term-0818-0 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0818> .

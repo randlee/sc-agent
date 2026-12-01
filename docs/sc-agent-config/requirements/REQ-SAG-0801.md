@@ -14,7 +14,6 @@
 
 ### Requirement Statement
 
-Definitions: The Jev API is the request and reply format of TypeSafe's Jev decision service (ADR-SAG-0001). A local decision runner is a daemon on the user's machine or network that serves a decision model through the Jev API. sc-agent has two, `laya` and `decider`. A runner's network address is its provider row's base URL. A decision model is a model that `sc-agent` can send a decision request to.  A local model is a model-table row whose model is served by a local decision runner.
 
 **MUST statements:**
 
