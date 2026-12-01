@@ -1,0 +1,23 @@
+{
+  "id": "REQ-SAG-1002",
+  "title": "Resume the last conversation turn",
+  "status": "Draft",
+  "version": "0.1.0",
+  "created": "2026-12-01",
+  "last_updated": "2026-12-01",
+  "owner": "Rand Lee",
+  "definitions": "`agent send --resume --session-id S` continues the reply identified by session id `S`. A turn is one reply in a conversation; the last turn is its most recent reply. `agent.not_last_turn` is the error for a resume from a reply that is not the last turn.",
+  "must": [
+    "`agent send --resume --session-id S` MUST accept `S` only when `S` is the last turn of its conversation.",
+    "When `S` is not the last turn of its conversation, `agent send --resume --session-id S` MUST return `agent.not_last_turn` without sending a request."
+  ],
+  "rationale": "Branching from an earlier reply uses `--fork`.",
+  "acceptance_criteria": [
+    "Resume an earlier reply and check that the error is `agent.not_last_turn` and no request is sent.",
+    "Resume the last turn and check that it is accepted."
+  ],
+  "related": [
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+  ]
+}

@@ -1,0 +1,22 @@
+{
+  "id": "REQ-SAG-0817",
+  "title": "Python product names",
+  "status": "Draft",
+  "version": "0.1.0",
+  "created": "2026-12-01",
+  "last_updated": "2026-12-01",
+  "owner": "Rand Lee",
+  "must": [
+    "The Python APIs of `decidr`, `agent` and `sitr` MUST ship in a single wheel.",
+    "The wheel\u2019s PyPI name MUST be `sc-agent`."
+  ],
+  "rationale": "One wheel lets users install the Python APIs together.",
+  "acceptance_criteria": [
+    "Inspect the wheel and verify it contains the Python APIs of `decidr`, `agent` and `sitr`.",
+    "Inspect the published wheel metadata and verify its PyPI name is `sc-agent`."
+  ],
+  "related": [
+    "REQ-SAG-0816",
+    "REQ-SAG-0818"
+  ]
+}

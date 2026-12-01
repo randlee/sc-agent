@@ -45,7 +45,9 @@ Crates depend only on lower layers, with core dependencies limited to those in t
 | 5, shared behaviour and the API | `sc-decision-runner`, `sc-llm` | — |
 | 6, thin public surface | the `decidr` CLI, the Python wheel | — |
 
-`sitr` on `sc-treesitter` is a separate stack. Behaviour shared by crates in one layer is placed in a lower layer. A difference between them stays in the higher layer. A provider, a model and a URL are data: adding one changes configuration and no Rust code.
+`sc-treesitter` depends on no sc-agent crate. Its root, `sitr`, uses the shared result envelope, logger and log root. Behaviour shared by crates in one layer is placed in a lower layer. A difference between them stays in the higher layer. A provider, a model and a URL are data: adding one changes configuration and no Rust code.
+
+The `decidr` and Python roots pass the process environment as name-value pairs in `PlanInput.environment` to `plan_run`. `plan_run` reads no ambient environment.
 
 **Key Principles:**
 
@@ -54,7 +56,7 @@ Crates depend only on lower layers, with core dependencies limited to those in t
 
 ### Rationale
 
-One core crate keeps the code small: ureq, keyring, dotenvy and sc-observability are called directly, with no traits or wrappers between them.
+Layering lets each launcher depend on the services it uses. Crates use traits where an abstraction is useful and use imported libraries without unnecessary wrappers.
 
 Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
@@ -68,28 +70,28 @@ Owner approval 2026-11-27 23:27, Rand Lee: "ADR-SAG-0004 change approved" (versi
 
 **Positive:**
 
-- A new launcher reuses `sc-agent` without touching the other launchers.
+- A new launcher reuses shared crates without touching the other launchers.
 
 **Negative:**
 
-- A program that wants only HTTP or logging still links the whole core.
+- The dependency boundaries between crates must be maintained.
 
 ### Alternatives Considered
 
-#### Alternative 1: One crate per layer
+#### Alternative 1: One core crate
 
 **Description:**
 
-Split types, configuration, secrets, logging, HTTP, schema, each backend and the runner into their own crates.
+Put shared types, configuration, secrets, logging, HTTP, schema, backends and the runner into one core crate.
 
 **Pros:**
 
-- A program can depend on one layer alone.
+- There is only one core crate to maintain.
 
 **Cons:**
 
-- Seventeen crates, with traits and wrappers between them, for what about 300 lines of Python did.
+- A program that wants only HTTP or logging must link the whole core.
 
 **Why Rejected:**
 
-The reduction plan replaces it with one core crate written fresh to the spec.
+Separate layers let each launcher depend only on the services it uses.
