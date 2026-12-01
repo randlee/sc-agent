@@ -1250,6 +1250,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "sc-agent-root"
+version = "0.4.1"
+dependencies = [
+ "sc-agent-config",
+ "sc-agent-http",
+ "sc-agent-schema",
+ "sc-agent-sqlite",
+ "sc-agent-types",
+ "sc-anthropic",
+ "sc-decision-systemone",
+ "sc-openai",
+ "ulid",
+]
+
+[[package]]
 name = "sc-agent-schema"
 version = "0.4.1"
 dependencies = [
