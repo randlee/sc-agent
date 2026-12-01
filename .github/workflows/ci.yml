@@ -211,6 +211,9 @@ jobs:
       - name: Build, install and verify the shipped workspace
         run: python .sc-lint/bootstrap.py exec --config sc-lint.toml -- "$(which python)" scripts/gate/rewrite.py
 
+      - name: Check the installed wheel's public imports
+        run: python -m unittest crates/sc-agent/tests/test_wheel_imports.py
+
       - name: Type-check both installed-wheel consumer renders
         run: python scripts/check_consumer_template.py
 
