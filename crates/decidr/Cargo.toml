@@ -12,6 +12,7 @@ readme.workspace = true
 sc-agent-types.workspace = true
 sc-agent-config.workspace = true
 sc-agent-log.workspace = true
+sc-agent-root.workspace = true
 sc-agent-schema.workspace = true
 sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.4.1" }
 sc-agent-http = { path = "../sc-agent-http", version = "0.4.1" }

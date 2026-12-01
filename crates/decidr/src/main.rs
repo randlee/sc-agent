@@ -1,10 +1,7 @@
 use clap::Parser;
 use cli::{Cli, Command};
-use sc_agent_config::{DoctorInput, PlanInput, Probe, ResolvedRun, RunArgs, os_keyring, plan_run};
-use sc_agent_types::{
-    Cancel, Decision, Error, Failure, Holdoffs, Repository, ResolveFn, Resolved, ResolvedMemo,
-    RunIdentity, RuntimeParts, SendEffects, Wire, error,
-};
+use sc_agent_config::{DoctorInput, PlanInput, Probe, RunArgs, os_keyring, plan_run};
+use sc_agent_types::{Cancel, Decision, Error, Failure, Repository, RuntimeParts, Wire, error};
 use serde_json::Value;
 use std::{
     io::{Read, Write},
@@ -19,18 +16,7 @@ fn failure(failure: Failure) -> Error {
     }
 }
 fn models_of(wire: Wire) -> sc_agent_types::Request {
-    match wire {
-        Wire::Jev => sc_decision_systemone::models_request(),
-        Wire::Chat => sc_openai::models_request(),
-        Wire::Messages => sc_anthropic::models_request(),
-    }
-}
-fn shape(wire: Wire) -> Box<dyn Decision> {
-    match wire {
-        Wire::Jev => sc_decision_systemone::decision(),
-        Wire::Chat => sc_openai::decision(),
-        Wire::Messages => sc_anthropic::decision(),
-    }
+    sc_agent_root::api(wire).decision.models()
 }
 /// REQ-SAG-0503: the doctor report plus a warning for every listed model in no model row.
 fn doctor(cli: &Cli, repository: &Repository, cancel: &Arc<Cancel>) -> Result<Value, Error> {
@@ -81,52 +67,8 @@ fn parts(
         environment: environment.clone(),
         cache: None,
     })?;
-    let effects = SendEffects::standard(sc_agent_http::sender(cancel), cancel.clone());
-    let session =
-        sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
-    let resolve: Arc<ResolveFn<dyn Decision>> = {
-        let plan = plan.clone();
-        let cancel = cancel.clone();
-        let lookup = move |variable: &str| {
-            environment
-                .iter()
-                .find(|(name, _)| name == variable)
-                .ok_or(std::env::VarError::NotPresent)
-                .and_then(|(_, value)| {
-                    value
-                        .clone()
-                        .into_string()
-                        .map_err(std::env::VarError::NotUnicode)
-                })
-        };
-        let keyring =
-            move |variable: &str| sc_agent_config::os_keyring_until(variable, &cancel, &lookup);
-        Arc::new(move || {
-            let ResolvedRun { selected, project } = plan.resolve(&keyring)?;
-            Ok(Resolved {
-                shape: shape(selected.wire),
-                selected,
-                project,
-            })
-        })
-    };
-    Ok(RuntimeParts {
-        resolve,
-        memo: ResolvedMemo::default(),
-        effects,
-        session,
-        cancel: cancel.clone(),
-        identity: RunIdentity {
-            repo: plan.repo,
-            agent_role: plan.agent_role,
-            tool: plan.tool,
-            tool_version: plan.tool_version,
-            mode: plan.mode,
-        },
-        holdoffs: Arc::new(Holdoffs::default()),
-        workers: plan.workers,
-        cache: plan.cache,
-        new_id: Arc::new(|| ulid::Ulid::new().to_string()),
+    sc_agent_root::runtime::<dyn Decision>(plan, environment, repository, cancel, |api| {
+        Ok(api.decision)
     })
 }
 fn main() {
