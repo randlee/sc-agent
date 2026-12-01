@@ -164,6 +164,15 @@ impl Decision for Fake {
             auth: None,
         })
     }
+    fn models(&self) -> Request {
+        Request {
+            method: Method::Get,
+            path: "/models".into(),
+            headers: vec![],
+            body: Value::Null,
+            auth: None,
+        }
+    }
     fn decode(&self, reply: &Reply) -> Result<Decoded<Value>, Error> {
         Ok(Decoded {
             value: serde_json::from_str(&reply.body)
