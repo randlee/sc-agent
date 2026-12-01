@@ -597,7 +597,7 @@ pub struct Resolved<P: ?Sized> {
     pub project: String,
 }
 /// Resolves the project, provider, key and wire shape; the composition root supplies it.
-pub type ResolveFn<P> = dyn Fn(&Cancel) -> Result<Resolved<P>, Error> + Send + Sync;
+pub type ResolveFn<P> = dyn Fn() -> Result<Resolved<P>, Error> + Send + Sync;
 /// The first successful resolution of a run; start it with `ResolvedMemo::default()`.
 pub struct ResolvedMemo<P: ?Sized>(Mutex<Option<Arc<Resolved<P>>>>);
 impl<P: ?Sized> Default for ResolvedMemo<P> {
@@ -955,7 +955,7 @@ impl<P: ?Sized> RuntimeParts<P> {
         if let Some(found) = memo.as_ref() {
             return Ok(Arc::clone(found));
         }
-        let fresh = Arc::new((self.resolve)(&self.cancel)?);
+        let fresh = Arc::new((self.resolve)()?);
         self.cancel.check()?;
         *memo = Some(Arc::clone(&fresh));
         Ok(fresh)
@@ -2445,16 +2445,20 @@ mod tests {
         }
     }
     fn parts(script: &Script, log: &Arc<Log>, max_sends: u32) -> RuntimeParts<()> {
-        parts_resolving(
-            script,
-            log,
-            Arc::new(move |_| Ok(resolved_value(max_sends))),
-        )
+        parts_resolving(script, log, Arc::new(move || Ok(resolved_value(max_sends))))
     }
     fn parts_resolving(
         script: &Script,
         log: &Arc<Log>,
         resolve: Arc<ResolveFn<()>>,
+    ) -> RuntimeParts<()> {
+        parts_resolving_with_cancel(script, log, resolve, Arc::new(Cancel::default()))
+    }
+    fn parts_resolving_with_cancel(
+        script: &Script,
+        log: &Arc<Log>,
+        resolve: Arc<ResolveFn<()>>,
+        cancel: Arc<Cancel>,
     ) -> RuntimeParts<()> {
         let counter = Arc::new(Mutex::new(0u32));
         RuntimeParts {
@@ -2462,7 +2466,7 @@ mod tests {
             memo: ResolvedMemo::default(),
             effects: script.effects.clone(),
             session: log.clone(),
-            cancel: Arc::new(Cancel::default()),
+            cancel,
             identity: RunIdentity {
                 repo: "r".into(),
                 agent_role: "role".into(),
@@ -2515,7 +2519,7 @@ mod tests {
         let p = parts_resolving(
             &s,
             &log,
-            Arc::new(move |_| match counted.fetch_add(1, Ordering::SeqCst) {
+            Arc::new(move || match counted.fetch_add(1, Ordering::SeqCst) {
                 0 => Err(error("secrets.key_missing", "no key")),
                 _ => Ok(resolved_value(1)),
             }),
@@ -2536,7 +2540,7 @@ mod tests {
         let p = parts_resolving(
             &s,
             &log,
-            Arc::new(move |_| {
+            Arc::new(move || {
                 counted.fetch_add(1, Ordering::SeqCst);
                 Ok(resolved_value(1))
             }),
@@ -2552,18 +2556,21 @@ mod tests {
     #[test]
     fn cancel_during_first_resolution_interrupts_resolver() {
         let (s, log) = (script(vec![Ok(reply(200, "{}"))]), Arc::new(Log::default()));
+        let cancel = Arc::new(Cancel::default());
+        let resolver_cancel = cancel.clone();
         let (started_tx, started_rx) = std::sync::mpsc::channel();
         let (_continue_tx, continue_rx) = std::sync::mpsc::channel();
         let continue_rx = Mutex::new(continue_rx);
-        let p = parts_resolving(
+        let p = parts_resolving_with_cancel(
             &s,
             &log,
-            Arc::new(move |cancel| {
+            Arc::new(move || {
                 started_tx.send(()).unwrap();
                 let receiver = continue_rx.lock().unwrap();
-                cancel.recv(&receiver, "test.resolve")?;
+                resolver_cancel.recv(&receiver, "test.resolve")?;
                 Ok(resolved_value(1))
             }),
+            cancel,
         );
 
         std::thread::scope(|scope| {
@@ -2583,7 +2590,7 @@ mod tests {
         let p = parts_resolving(
             &s,
             &log,
-            Arc::new(|_| Err(error("config.missing_project", "no project"))),
+            Arc::new(|| Err(error("config.missing_project", "no project"))),
         );
         let failure = p.send(&request()).err().unwrap();
         assert_eq!(id(&failure), "config.missing_project");
@@ -2604,7 +2611,7 @@ mod tests {
         let p = parts_resolving(
             &s,
             &log,
-            Arc::new(|_| Err(error("secrets.key_missing", "no key"))),
+            Arc::new(|| Err(error("secrets.key_missing", "no key"))),
         );
         let run = p.start_run().unwrap();
         p.end_run(&run).unwrap();
