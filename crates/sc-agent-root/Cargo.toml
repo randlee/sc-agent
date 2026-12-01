@@ -1,0 +1,24 @@
+[package]
+name = "sc-agent-root"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+publish = true
+description = "Provider API selection and runtime assembly for sc-agent."
+readme.workspace = true
+
+[dependencies]
+sc-agent-config.workspace = true
+sc-agent-schema.workspace = true
+sc-agent-types.workspace = true
+sc-agent-http = { path = "../sc-agent-http", version = "0.4.1" }
+sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.4.1" }
+sc-anthropic = { path = "../sc-anthropic", version = "0.4.1" }
+sc-decision-systemone = { path = "../sc-decision-systemone", version = "0.4.1" }
+sc-openai = { path = "../sc-openai", version = "0.4.1" }
+ulid = "1"
+
+[lints]
+workspace = true
