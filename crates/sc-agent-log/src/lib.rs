@@ -17,9 +17,14 @@ pub fn log_failure(logger: &Logger, failure: &Error) -> Result<(), Error> {
 
 pub fn repository() -> Result<Repository, Error> {
     let cwd = std::env::current_dir().map_err(|e| error("config.repo", e))?;
+    repository_at(cwd)
+}
+
+fn repository_at(cwd: PathBuf) -> Result<Repository, Error> {
     let git = |args: &[&str]| {
         std::process::Command::new("git")
             .args(args)
+            .current_dir(&cwd)
             .output()
             .ok()
             .filter(|o| o.status.success())
@@ -27,10 +32,7 @@ pub fn repository() -> Result<Repository, Error> {
     };
     let git_root = git(&["rev-parse", "--show-toplevel"]);
     let origin = if git_root.is_some() {
-        Some(
-            git(&["remote", "get-url", "origin"])
-                .ok_or_else(|| error("config.repo", "git repository has no readable origin"))?,
-        )
+        git(&["remote", "get-url", "origin"])
     } else {
         None
     };
@@ -177,6 +179,32 @@ mod tests {
                 std::path::Path::new("work")
             )?,
             "github.com/randlee/sc-agent"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn repository_accepts_git_repo_without_origin() -> Test {
+        let dir = TempDir::new()?;
+        let output = std::process::Command::new("git")
+            .args(["init", "--quiet"])
+            .current_dir(&dir.0)
+            .output()?;
+        if !output.status.success() {
+            return Err(format!(
+                "git init failed: {}",
+                String::from_utf8_lossy(&output.stderr)
+            )
+            .into());
+        }
+
+        let repository = super::repository_at(dir.0.clone())?;
+        assert_eq!(repository.root, std::fs::canonicalize(&dir.0)?);
+        assert!(repository.identity.starts_with("local/"));
+        assert!(
+            repository
+                .identity
+                .ends_with(dir.0.file_name().unwrap().to_string_lossy().as_ref())
         );
         Ok(())
     }
