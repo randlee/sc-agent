@@ -457,6 +457,23 @@ fn virtual_clock(base: Instant) -> (NowFn, Advance) {
     });
     (now, advance)
 }
+fn with_sleep(mut effects: SendEffects, callback: Py<PyAny>, waiting: Arc<Cancel>) -> SendEffects {
+    let (now, advance) = virtual_clock(Instant::now());
+    effects.now = now;
+    effects.wait = Arc::new(move |delay| {
+        waiting.check()?;
+        Python::attach(|py| {
+            match call_back::<_, Py<PyAny>>(&callback, delay.as_secs_f64(), &waiting) {
+                Ok(_) => {}
+                Err(e) if e.is_instance_of::<PyKeyboardInterrupt>(py) => {}
+                Err(e) => return Err(error("sc_agent_py.callback", e)),
+            }
+            waiting.check()?;
+            advance(delay)
+        })
+    });
+    effects
+}
 /// What the composition root is handed: the repository, the sender and the key lookup.
 struct Deps {
     repository: Repository,
@@ -506,21 +523,9 @@ fn compose(
             })
         })
     };
-    let waiting = cancel.clone();
     let mut effects = SendEffects::standard(send, cancel.clone());
     if let Some(callback) = sleep {
-        let (now, advance) = virtual_clock(Instant::now());
-        effects.now = now;
-        effects.wait = Arc::new(move |delay| {
-            Python::attach(|py| {
-                match call_back::<_, Py<PyAny>>(&callback, delay.as_secs_f64(), &waiting) {
-                    Ok(_) => {}
-                    Err(e) if e.is_instance_of::<PyKeyboardInterrupt>(py) => {}
-                    Err(e) => return Err(error("sc_agent_py.callback", e)),
-                }
-                advance(delay)
-            })
-        });
+        effects = with_sleep(effects, callback, cancel.clone());
     }
     let session = sc_agent_sqlite::session_log(&repository.root.join(schema::SESSION_DB_PATH))?;
     let parts = RuntimeParts {
@@ -1567,6 +1572,95 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
 mod tests {
     use super::*;
     use std::sync::atomic::{AtomicUsize, Ordering};
+    fn cancelling_sleep(cancel: Arc<Cancel>, calls: Arc<AtomicUsize>) -> PyResult<Py<PyAny>> {
+        Python::initialize();
+        Python::attach(|py| {
+            PyCFunction::new_closure(
+                py,
+                None,
+                None,
+                move |_: &Bound<'_, PyTuple>, _: Option<&Bound<'_, PyDict>>| {
+                    calls.fetch_add(1, Ordering::SeqCst);
+                    cancel.cancel();
+                    Ok::<_, PyErr>(())
+                },
+            )
+            .map(|callback| callback.into_any().unbind())
+        })
+    }
+    #[test]
+    fn injected_sleep_cancellation_keeps_the_virtual_clock_unchanged()
+    -> Result<(), Box<dyn std::error::Error>> {
+        for already_cancelled in [false, true] {
+            let cancel = Arc::new(Cancel::default());
+            let calls = Arc::new(AtomicUsize::new(0));
+            let callback = cancelling_sleep(cancel.clone(), calls.clone())?;
+            let send: Arc<SendFn> =
+                Arc::new(|_, _, _| Err(Failure::Other(error("test.never", "sender called"))));
+            let effects = with_sleep(
+                SendEffects::standard(send, cancel.clone()),
+                callback,
+                cancel.clone(),
+            );
+            let before = (effects.now)();
+            if already_cancelled {
+                cancel.cancel();
+            }
+            assert_eq!(
+                failure_id((effects.wait)(Duration::from_secs(3)).map(|()| Value::Null))?,
+                "decision.cancelled"
+            );
+            assert_eq!(
+                calls.load(Ordering::SeqCst),
+                usize::from(!already_cancelled)
+            );
+            assert_eq!((effects.now)(), before);
+        }
+        Ok(())
+    }
+    #[test]
+    fn injected_sleep_cancellation_returns_a_cancelled_run()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let f = fixture("sleep-cancel", Some("phase-n"))?;
+        let cancel = Arc::new(Cancel::default());
+        let calls = Arc::new(AtomicUsize::new(0));
+        let callback = cancelling_sleep(cancel.clone(), calls.clone())?;
+        let sent = Arc::new(AtomicUsize::new(0));
+        let observed = sent.clone();
+        let send: Arc<SendFn> = Arc::new(move |_, _, _| {
+            observed.fetch_add(1, Ordering::SeqCst);
+            Ok(sc_agent_types::Reply {
+                status: 429,
+                headers: vec![("Retry-After".into(), "1".into())],
+                body: "{\"error\":\"busy\"}".into(),
+            })
+        });
+        let live = compose(
+            Deps {
+                repository: f.repository.clone(),
+                environment: Vec::new(),
+                send,
+                keyring: Arc::new(|_| Ok("fixture-key".into())),
+            },
+            f.args(),
+            Some(f.logger.clone()),
+            Some(callback),
+            cancel,
+            Stamp {
+                tool_version: None,
+                mode: None,
+                cache: Some(false),
+            },
+        )?;
+        let request = json!({"state":"evidence","questions":{"q":{"type":"noul"}}});
+        assert_eq!(failure_id(live.run.send(&request))?, "decision.cancelled");
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(sent.load(Ordering::SeqCst), 1);
+        assert_eq!(failure_id(live.run.send(&request))?, "decision.cancelled");
+        assert_eq!(calls.load(Ordering::SeqCst), 1);
+        assert_eq!(sent.load(Ordering::SeqCst), 1);
+        Ok(())
+    }
     #[test]
     fn virtual_clock_moves_only_by_the_delays_it_is_given() {
         let base = Instant::now();
