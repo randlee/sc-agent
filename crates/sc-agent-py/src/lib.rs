@@ -671,18 +671,31 @@ impl PyRun {
             };
             let cancel = Arc::new(Cancel::default());
             let waiting = cancel.clone();
+            let environment = std::env::vars_os().collect::<Vec<_>>();
+            let keyring_environment = environment.clone();
             let keyring: Arc<sc_agent_config::KeyringFn> =
                 Arc::new(move |name: &str| match &lookup {
                     Some(callback) => call_back(callback, name.to_owned(), &waiting)
                         .map_err(|e| KeyringError::Read(e.to_string())),
-                    None => sc_agent_config::os_keyring_until(name, &waiting),
+                    None => sc_agent_config::os_keyring_until(name, &waiting, &|variable| {
+                        keyring_environment
+                            .iter()
+                            .find(|(key, _)| key == variable)
+                            .ok_or(std::env::VarError::NotPresent)
+                            .and_then(|(_, value)| {
+                                value
+                                    .clone()
+                                    .into_string()
+                                    .map_err(std::env::VarError::NotUnicode)
+                            })
+                    }),
                 });
             // Repository subprocesses, the keychain read and the sqlite open touch no Python object;
             // the callbacks re-attach themselves.
             py.detach(move || {
                 let send = sc_agent_http::sender(&cancel);
                 let deps = Deps {
-                    environment: std::env::vars_os().collect(),
+                    environment,
                     repository: sc_agent_log::repository()?,
                     send,
                     keyring,
