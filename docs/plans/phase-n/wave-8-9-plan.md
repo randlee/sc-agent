@@ -15,9 +15,10 @@ flowchart LR
     n_config_11["sc-agent-config<br/>one row shape, add-only config, newest release, key rule<br/>+150 / −200"]:::code
     n_root_1["sc-agent-root (new)<br/>api(wire) table + runtime(...) assembly<br/>+150"]:::code
     n_decidr_5["decidr<br/>call sc_agent_root; delete match + assembly<br/>−60"]:::code
-    n_decidr_6["sc-decidr (renamed from decidr)<br/>absorb wheel as sc_decidr; delete sc-agent-py<br/>+80 / −120"]:::code
-    n_sitr_1["sc-sitr (renamed from sitr)<br/>own wheel sc_sitr<br/>+90 / −10"]:::code
-    n_callers_1["in-repo Python callers<br/>sc_agent → sc_decidr / sc_sitr<br/>±40"]:::code
+    n_decidr_6["sc-decidr<br/>rename crate decidr (binary decidr)<br/>±20"]:::code
+    n_sitr_1["sc-sitr<br/>rename crate sitr (binary sitr)<br/>±20"]:::code
+    n_agent_2["sc-agent (wheel)<br/>one wheel, PyPI sc-agent: sc_agent.decidr, sc_agent.sitr; delete sc-agent-py<br/>+100 / −160"]:::code
+    n_callers_1["in-repo Python callers<br/>sc_agent → sc_agent.decidr<br/>±40"]:::code
     n_3["records · w8<br/>naming rule record<br/>—"]:::rec
   end
   subgraph 9["Wave 9 · agent CLI"]
@@ -43,10 +44,12 @@ flowchart LR
   n_llm_8 --> n_agent_1
   n_root_1 --> n_decidr_6
   n_decidr_5 --> n_decidr_6
-  n_decidr_6 --> n_sitr_1
-  n_decidr_6 --> n_callers_1
-  n_sitr_1 --> n_callers_1
-  n_decidr_6 --> n_agent_1
+  n_root_1 --> n_sitr_1
+  n_root_1 --> n_agent_2
+  n_decidr_6 --> n_agent_2
+  n_sitr_1 --> n_agent_2
+  n_agent_2 --> n_callers_1
+  n_agent_2 --> n_agent_1
 ```
 
 | Bead | Crate | Work | Records | Est. changed lines |
@@ -65,9 +68,10 @@ flowchart LR
 | `agt-phase-n.llm.8` | sc-llm | fork, turn bookkeeping, decision continuation | w9 resume/fork | +120 |
 | `agt-phase-n.agent.1` | sc-agent | agent binary: send / --resume / --fork | w9 records | +200 |
 
-| `agt-phase-n.decidr.6` | sc-decidr | rename decidr; absorb the wheel as sc_decidr; delete sc-agent-py | 0612 0815, naming record | +80 / −120 |
-| `agt-phase-n.sitr.1` | sc-sitr | rename sitr; own wheel sc_sitr | naming record | +90 / −10 |
-| `agt-phase-n.callers.1` | tests/contract, README, CHANGELOG | sc_agent → sc_decidr / sc_sitr | naming record | ±40 |
+| `agt-phase-n.decidr.6` | sc-decidr | rename crate decidr; binary stays decidr | naming record | ±20 |
+| `agt-phase-n.sitr.1` | sc-sitr | rename crate sitr; binary stays sitr | naming record | ±20 |
+| `agt-phase-n.agent.2` | sc-agent | one wheel (PyPI sc-agent) with sc_agent.decidr and sc_agent.sitr; calls sc_agent_root; delete sc-agent-py | 0612 0815, naming record | +100 / −160 |
+| `agt-phase-n.callers.1` | tests/contract, README, CHANGELOG | top-level sc_agent API → sc_agent.decidr | naming record | ±40 |
 | `agt-phase-n.3` | records · w8 | naming rule record (tai) | — | — |
 
 Open items:
@@ -75,29 +79,29 @@ Open items:
 - The lead adds `crates/sc-agent-root` to the workspace `Cargo.toml` and boundaries at end of wave-8 dev.
 - Worktrees: `scratch/phase-n-wave-8` and `scratch/phase-n-wave-9`, cut from the pushed stack top at dispatch.
 
-## Naming (Rand 2026-12-01 00:09 PT)
+## Naming (Rand 2026-12-01 00:09 and 00:14 PT)
 
-| Product | Package (crate + PyPI) | Binary | Import |
+| | decidr | agent | sitr |
 |---|---|---|---|
-| decidr | sc-decidr | decidr | sc_decidr |
-| agent | sc-agent | agent | sc_agent |
-| sitr | sc-sitr | sitr | sc_sitr |
+| Rust package / CLI binary | `sc-decidr` / `decidr` | `sc-agent` / `agent` | `sc-sitr` / `sitr` |
+| Python (one wheel, PyPI `sc-agent`) | `sc_agent.decidr` | `sc_agent.agent` (wave 9) | `sc_agent.sitr` |
 
-`py.12` is replaced by `decidr.6`. `sc-agent-root` and the shared `sc-agent-*` libraries keep their names. Records-first edges were removed on 2026-12-01: devs work from the draft record PRs #707 and #709 until judge-jev#170 is decided.
+One wheel, built by the `sc-agent` package behind a `python` feature; native module `sc_agent._native`; submodules import lazily. `sc-agent-py` is deleted and `py.12` is replaced by `agent.2`. `sc-agent-root` and the shared `sc-agent-*` libraries keep their names. Records-first edges were removed on 2026-12-01: devs work from the draft record PRs #707 and #709 until judge-jev#170 is decided.
 
 ### Python API move inventory (from `crates/sc-agent-py/python/sc_agent/` at eb2bdfd4)
 
 | Item today | New home |
 |---|---|
-| Bounds, BoxAnswer, CategoryInfo, ChoiceAnswer, NoulAnswer, ScoreAnswer, categories, request_digest, typed_answer, validate_answers | sc_decidr |
-| Database, Reader, MessageRow, ResponseRow, Run, RunEntryRecord, RunEntryRow, RunRecord, RunRow, SessionRecord, database, reader | sc_decidr |
-| TYPESAFE, digest, doctor, models, provider_keys | sc_decidr |
-| Logger, logger, log, flush | sc_decidr and sc_sitr (open: see below) |
-| `__version__` | each wheel, from its own package |
-| sitr.languages, sitr.queries, sitr.query, sitr.run | sc_sitr, top level |
-| `sc_agent.sitr` submodule | deleted |
+| Bounds, BoxAnswer, CategoryInfo, ChoiceAnswer, NoulAnswer, ScoreAnswer, categories, request_digest, typed_answer, validate_answers | sc_agent.decidr |
+| Database, Reader, MessageRow, ResponseRow, Run, RunEntryRecord, RunEntryRow, RunRecord, RunRow, SessionRecord, database, reader | sc_agent.decidr |
+| TYPESAFE, digest, doctor, models, provider_keys | sc_agent.decidr |
+| Logger, logger, log, flush | sc_agent.decidr (one native module, shared with sitr as today) |
+| sitr.languages, sitr.queries, sitr.query, sitr.run | sc_agent.sitr (unchanged) |
+| `__version__` | sc_agent, from package sc-agent |
+| `__init__.pyi`, `_native.pyi`, `py.typed`, `templates/consumer.py.j2` | crates/sc-agent/python |
+
+### Other repos (not edited here)
+judge-jev and plan-anchor change their dependency from `sc-decidr` to `sc-agent` in their own releases. Their vendored skills in this repo follow those releases: `.claude`/`.codex`/`.cursor` `skills/judge-jev/scripts/{decidr_client.py,jev_judge.py}`, `skills/plan-anchoring/{SKILL.md,references/installation-and-troubleshooting.md,scripts/decidr_client.py}`.
 
 ### Open for arch-ai
-1. Logger items: sitr shares decidr's native Logger today. Proposed: each wheel exports its own Logger/logger/log/flush over the same sc-agent-log binding.
-2. Callers use `sc_agent.send`, `send_batch` and `Cancel`, which the wheel at eb2bdfd4 does not export (`.claude/skills/judge-jev/scripts/decidr_client.py:25,244,246,279`).
-3. Vendored skills in .claude/.codex/.cursor (judge-jev, plan-anchoring) come from other repos. Proposed: they follow their own repos' release and are listed here, not edited: `judge-jev/scripts/decidr_client.py`, `judge-jev/scripts/jev_judge.py`, `plan-anchoring/SKILL.md`, `plan-anchoring/references/installation-and-troubleshooting.md`, `plan-anchoring/scripts/decidr_client.py`.
+1. Callers use `sc_agent.send`, `send_batch` and `Cancel`, which the wheel at eb2bdfd4 does not export (`.claude/skills/judge-jev/scripts/decidr_client.py:25,244,246,279`).
