@@ -783,16 +783,6 @@ fn log_root_from(name: &str, environment: &[(OsString, OsString)]) -> Result<Pat
         .map(PathBuf::from)
         .map_or_else(home_root, Ok)
 }
-fn keyring_wait(
-    reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
-    timeout: Duration,
-) -> Result<String, KeyringError> {
-    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
-    std::thread::spawn(move || {
-        let _ = sender.send(reader());
-    });
-    keyring_result(receiver.recv_timeout(timeout))
-}
 fn keyring_wait_until(
     reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
     timeout: Duration,
@@ -840,19 +830,16 @@ fn keyring_account(
 }
 
 pub fn os_keyring(variable: &str) -> Result<String, KeyringError> {
-    let variable = variable.to_owned();
-    let Some(account) = keyring_account(&|name| std::env::var(name))? else {
-        return Ok(String::new());
-    };
-    keyring_wait(
-        move || keyring::Entry::new(&variable, &account).and_then(|entry| entry.get_password()),
-        Duration::from_secs(15),
-    )
+    os_keyring_until(variable, &Cancel::default(), &|name| std::env::var(name))
 }
 
-pub fn os_keyring_until(variable: &str, cancel: &Cancel) -> Result<String, KeyringError> {
+pub fn os_keyring_until(
+    variable: &str,
+    cancel: &Cancel,
+    var: &dyn Fn(&str) -> Result<String, std::env::VarError>,
+) -> Result<String, KeyringError> {
     let variable = variable.to_owned();
-    let Some(account) = keyring_account(&|name| std::env::var(name))? else {
+    let Some(account) = keyring_account(var)? else {
         return Ok(String::new());
     };
     keyring_wait_until(
@@ -865,6 +852,35 @@ pub fn os_keyring_until(variable: &str, cancel: &Cancel) -> Result<String, Keyri
 #[cfg(test)]
 mod keyring_timeout_test {
     use super::*;
+    #[test]
+    fn account_lookup_uses_the_supplied_environment() -> Result<(), Box<dyn std::error::Error>> {
+        for variable in ["USER", "USERNAME"] {
+            let environment = [(variable, "plan-account")];
+            let lookup = |name: &str| {
+                environment
+                    .iter()
+                    .find(|(key, _)| *key == name)
+                    .map(|(_, value)| (*value).to_owned())
+                    .ok_or(std::env::VarError::NotPresent)
+            };
+            assert_eq!(
+                keyring_account(&lookup).map_err(|e| format!("{e:?}"))?,
+                Some("plan-account".into())
+            );
+        }
+        let requested = std::cell::RefCell::new(Vec::new());
+        let absent = |name: &str| {
+            requested.borrow_mut().push(name.to_owned());
+            Err(std::env::VarError::NotPresent)
+        };
+        assert_eq!(
+            os_keyring_until("FAKE_PROVIDER_KEY", &Cancel::default(), &absent)
+                .map_err(|e| format!("{e:?}"))?,
+            ""
+        );
+        assert_eq!(*requested.borrow(), ["USER", "USERNAME"]);
+        Ok(())
+    }
     #[test]
     fn cancelling_a_blocked_keyring_read_returns_before_the_reader()
     -> Result<(), Box<dyn std::error::Error>> {
@@ -975,12 +991,13 @@ mod keyring_timeout_test {
                 false
             }
         });
-        let value = keyring_wait(
+        let value = keyring_wait_until(
             move || {
                 let _ = reader_gate.recv();
                 Ok("released".into())
             },
             Duration::ZERO,
+            &Cancel::default(),
         );
         let _ = release.send(());
         let _ = done.send(());
@@ -1221,10 +1238,10 @@ fn check_key_destination(variable: &str, endpoint: &str) -> Result<(), Error> {
     Ok(())
 }
 fn check_paid_destination(provider: &ProviderEntry, endpoint: &str) -> Result<(), Error> {
-    let seed = seed_providers()
-        .into_iter()
-        .find(|seed| seed.name == provider.name && seed.key.is_some());
-    if seed.is_some_and(|seed| seed.base_url != endpoint) {
+    let seed = SEED_PROVIDERS
+        .iter()
+        .find(|(name, _, _, key)| *name == provider.name && !key.is_empty());
+    if seed.is_some_and(|(_, base_url, _, _)| *base_url != endpoint) {
         return Err(error(
             "config.invalid",
             format!(
