@@ -42,6 +42,25 @@ pub fn respond(
     raw(py, value)
 }
 
+/// Report an existing error without losing it if the supplied logger is invalid.
+pub fn respond_error(
+    py: Python<'_>,
+    given: Option<&Bound<'_, PyAny>>,
+    name: &str,
+    original: Error,
+) -> Py<PyAny> {
+    let value = match logger_for(given, name) {
+        Ok(logger) => {
+            let value = super::report(&logger, Err(original));
+            super::finish(&logger, given.is_none_or(|value| value.is_none()), value)
+        }
+        Err(failure) => {
+            sc_agent_types::after_failure(result(Err(original)), Err(failure), "log.write")
+        }
+    };
+    raw(py, value)
+}
+
 fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
     match py
         .import("json")
@@ -77,5 +96,34 @@ fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
             }
             fields.into_any().unbind()
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn invalid_logger_preserves_original_error_and_appends_context() -> PyResult<()> {
+        Python::initialize();
+        Python::attach(|py| {
+            let invalid_logger = PyDict::new(py).into_any();
+            let value = respond_error(
+                py,
+                Some(&invalid_logger),
+                "sitr",
+                error("treesitter.usage", "unexpected keyword bogus"),
+            );
+            let detail = value.bind(py).get_item("error")?;
+            assert_eq!(
+                detail.get_item("id")?.extract::<String>()?,
+                "treesitter.usage"
+            );
+            let message = detail.get_item("message")?.extract::<String>()?;
+            assert!(message.contains("unexpected keyword bogus"));
+            assert!(message.contains("log.write"));
+            assert!(message.contains("sc_agent_py.invalid_option"));
+            Ok(())
+        })
     }
 }
