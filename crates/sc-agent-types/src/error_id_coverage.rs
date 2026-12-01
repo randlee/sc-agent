@@ -264,3 +264,16 @@ fn scanner_keeps_production_calls_and_ignores_test_modules_and_literals() {
 fn unregistered_error_id_panics() {
     let _ = super::error("tests.unregistered", "test");
 }
+
+#[test]
+fn registered_error_actions_are_specific() {
+    for (id, _, action) in ERROR_IDS {
+        assert_ne!(
+            *action,
+            super::ERROR_ACTION,
+            "generic recovery action for {id}"
+        );
+        assert_ne!(*action, "Retry later.", "generic retry action for {id}");
+        assert!(!action.trim().is_empty(), "empty recovery action for {id}");
+    }
+}

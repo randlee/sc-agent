@@ -123,88 +123,271 @@ pub fn after_failure(
 pub const LOCK_POISONED: &str = "internal.lock_poisoned";
 
 const ERROR_ACTION: &str = "Fix the named input or provider response.";
-const ERROR_RETRY: &str = "Retry later.";
 const ERROR_IDS: &[(&str, Category, &str)] = &[
-    ("agent.no_llm_api", Category::Validation, ERROR_ACTION),
-    ("agent.not_last_turn", Category::Validation, ERROR_ACTION),
-    ("config.dotenv", Category::Config, ERROR_ACTION),
-    ("config.home", Category::Config, ERROR_ACTION),
-    ("config.identity", Category::Config, ERROR_ACTION),
-    ("config.invalid", Category::Config, ERROR_ACTION),
-    ("config.key_endpoint", Category::Config, ERROR_ACTION),
-    ("config.key_variable_shared", Category::Config, ERROR_ACTION),
-    ("config.logger", Category::Config, ERROR_ACTION),
-    ("config.missing_project", Category::Config, ERROR_ACTION),
-    ("config.missing_setting", Category::Config, ERROR_ACTION),
-    ("config.provider_exists", Category::Config, ERROR_ACTION),
-    ("config.provider_missing", Category::Config, ERROR_ACTION),
-    ("config.repo", Category::Config, ERROR_ACTION),
-    ("decidr.input_read", Category::Validation, ERROR_ACTION),
+    (
+        "agent.no_llm_api",
+        Category::Validation,
+        "Choose a provider that supports the LLM API.",
+    ),
+    (
+        "agent.not_last_turn",
+        Category::Validation,
+        "Resume the latest reply or use fork to branch from this reply.",
+    ),
+    (
+        "config.dotenv",
+        Category::Config,
+        "Correct the named .env file and retry.",
+    ),
+    (
+        "config.home",
+        Category::Config,
+        "Set a home directory or an explicit configuration directory.",
+    ),
+    (
+        "config.identity",
+        Category::Config,
+        "Provide the missing run identity field.",
+    ),
+    (
+        "config.invalid",
+        Category::Config,
+        "Correct the named configuration setting and retry.",
+    ),
+    (
+        "config.key_endpoint",
+        Category::Config,
+        "Remove the base URL override for the keyed provider.",
+    ),
+    (
+        "config.key_variable_shared",
+        Category::Config,
+        "Assign each provider a different credential variable.",
+    ),
+    (
+        "config.logger",
+        Category::Config,
+        "Correct the logger name or configuration and retry.",
+    ),
+    (
+        "config.missing_project",
+        Category::Config,
+        "Set the project through a flag, environment, or configuration file.",
+    ),
+    (
+        "config.missing_setting",
+        Category::Config,
+        "Set the named required setting in one of the listed layers.",
+    ),
+    (
+        "config.provider_exists",
+        Category::Config,
+        "Choose a new provider name instead of an existing one.",
+    ),
+    (
+        "config.provider_missing",
+        Category::Config,
+        "Add a provider row for the named provider.",
+    ),
+    (
+        "config.repo",
+        Category::Config,
+        "Correct the repository location or origin and retry.",
+    ),
+    (
+        "decidr.input_read",
+        Category::Validation,
+        "Provide readable input on standard input.",
+    ),
     (
         "decidr.invalid_provider_timeout",
         Category::Validation,
-        ERROR_ACTION,
+        "Set the provider timeout to a valid nonnegative duration.",
     ),
     (
         "decidr.invalid_request_timeout",
         Category::Validation,
-        ERROR_ACTION,
+        "Set the request timeout to a valid nonnegative duration.",
     ),
-    ("decidr.invalid_workers", Category::Validation, ERROR_ACTION),
-    ("decidr.signal", Category::Validation, ERROR_ACTION),
-    ("decidr.usage", Category::Validation, ERROR_ACTION),
-    ("decision.api_status", Category::Other, ERROR_ACTION),
-    ("decision.cancelled", Category::Cancelled, ERROR_ACTION),
-    ("decision.encode", Category::Validation, ERROR_ACTION),
-    ("decision.request_parse", Category::Validation, ERROR_ACTION),
+    (
+        "decidr.invalid_workers",
+        Category::Validation,
+        "Set workers to a positive integer.",
+    ),
+    (
+        "decidr.signal",
+        Category::Validation,
+        "Check signal handling and retry the command.",
+    ),
+    (
+        "decidr.usage",
+        Category::Validation,
+        "Correct the command arguments and consult decidr help.",
+    ),
+    (
+        "decision.api_status",
+        Category::Other,
+        "Inspect the provider status and response before retrying.",
+    ),
+    (
+        "decision.cancelled",
+        Category::Cancelled,
+        "Start a new run if the request is still needed.",
+    ),
+    (
+        "decision.encode",
+        Category::Validation,
+        "Provide a request that can be encoded as JSON.",
+    ),
+    (
+        "decision.request_parse",
+        Category::Validation,
+        "Correct the request JSON and its question fields.",
+    ),
     (
         "decision.response_parse",
         Category::ResponseInvalid,
-        ERROR_ACTION,
+        "Inspect the provider response and retry with a compatible provider.",
     ),
     (
         "decision.schema_mismatch",
         Category::ResponseInvalid,
-        ERROR_ACTION,
+        "Check that the provider answers match the request schema.",
     ),
-    ("http.auth", Category::Auth, "Check the provider API key."),
-    ("http.key_on_plain_http", Category::Validation, ERROR_ACTION),
-    ("http.network", Category::Network, ERROR_RETRY),
-    ("http.provider_busy", Category::Busy, ERROR_RETRY),
-    ("http.quota_exhausted", Category::Quota, ERROR_ACTION),
+    (
+        "http.auth",
+        Category::Auth,
+        "Check the provider API key and account access.",
+    ),
+    (
+        "http.key_on_plain_http",
+        Category::Validation,
+        "Use HTTPS or a loopback endpoint for requests carrying a key.",
+    ),
+    (
+        "http.network",
+        Category::Network,
+        "Check the provider endpoint and network connection, then retry.",
+    ),
+    (
+        "http.provider_busy",
+        Category::Busy,
+        "Wait for the provider to become available and retry.",
+    ),
+    (
+        "http.quota_exhausted",
+        Category::Quota,
+        "Restore provider quota or credits before retrying.",
+    ),
     (
         LOCK_POISONED,
         Category::Other,
         "A thread panicked while holding a lock; restart the run.",
     ),
-    ("llm.request_invalid", Category::Validation, ERROR_ACTION),
-    ("llm.resume_unavailable", Category::Validation, ERROR_ACTION),
-    ("llm.session_unknown", Category::Validation, ERROR_ACTION),
-    ("log.flush", Category::Log, ERROR_ACTION),
-    ("log.invalid_event", Category::Log, ERROR_ACTION),
-    ("log.invalid_slug", Category::Log, ERROR_ACTION),
-    ("log.shutdown", Category::Log, ERROR_ACTION),
-    ("log.sqlite", Category::Log, ERROR_ACTION),
-    ("log.sqlite_lock", Category::Log, ERROR_ACTION),
-    ("log.sqlite_open", Category::Log, ERROR_ACTION),
-    ("log.sqlite_read", Category::Log, ERROR_ACTION),
-    ("log.sqlite_schema", Category::Log, ERROR_ACTION),
-    ("log.sqlite_value", Category::Log, ERROR_ACTION),
-    ("log.sqlite_write", Category::Log, ERROR_ACTION),
-    ("log.write", Category::Log, ERROR_ACTION),
-    ("sc_agent.callback", Category::Validation, ERROR_ACTION),
+    (
+        "llm.request_invalid",
+        Category::Validation,
+        "Correct the LLM request and its required fields.",
+    ),
+    (
+        "llm.resume_unavailable",
+        Category::Validation,
+        "Resume a stored reply that can be continued.",
+    ),
+    (
+        "llm.session_unknown",
+        Category::Validation,
+        "Use the session ID of an existing stored reply.",
+    ),
+    (
+        "log.flush",
+        Category::Log,
+        "Restore access to the log destination and retry the flush.",
+    ),
+    (
+        "log.invalid_event",
+        Category::Log,
+        "Correct the log event fields and retry.",
+    ),
+    (
+        "log.invalid_slug",
+        Category::Log,
+        "Use lowercase letters, digits, hyphens, underscores, or dots in the named slug.",
+    ),
+    (
+        "log.shutdown",
+        Category::Log,
+        "Restore access to the log destination and retry shutdown.",
+    ),
+    (
+        "log.sqlite",
+        Category::Log,
+        "Correct the SQLite operation using the reported detail.",
+    ),
+    (
+        "log.sqlite_lock",
+        Category::Log,
+        "Wait for the session database lock to clear and retry.",
+    ),
+    (
+        "log.sqlite_open",
+        Category::Log,
+        "Check the session database path and directory permissions.",
+    ),
+    (
+        "log.sqlite_read",
+        Category::Log,
+        "Check the session database and the read query.",
+    ),
+    (
+        "log.sqlite_schema",
+        Category::Log,
+        "Upgrade or repair the session database schema.",
+    ),
+    (
+        "log.sqlite_value",
+        Category::Log,
+        "Check the stored SQLite value and its expected type.",
+    ),
+    (
+        "log.sqlite_write",
+        Category::Log,
+        "Check the session database permissions and available disk space.",
+    ),
+    (
+        "log.write",
+        Category::Log,
+        "Restore access to the log destination and retry the write.",
+    ),
+    (
+        "sc_agent.callback",
+        Category::Validation,
+        "Correct the Python callback or its return value.",
+    ),
     (
         "sc_agent.invalid_option",
         Category::Validation,
-        ERROR_ACTION,
+        "Correct the named Python argument and retry.",
     ),
-    ("sc_agent.not_found", Category::Validation, ERROR_ACTION),
-    ("sc_agent.read_decode", Category::Validation, ERROR_ACTION),
-    ("sc_agent.result_load", Category::Validation, ERROR_ACTION),
+    (
+        "sc_agent.not_found",
+        Category::Validation,
+        "Use an identifier that exists in the session store.",
+    ),
+    (
+        "sc_agent.read_decode",
+        Category::Validation,
+        "Check the stored row and requested column types.",
+    ),
+    (
+        "sc_agent.result_load",
+        Category::Validation,
+        "Check that Python can decode the returned JSON result.",
+    ),
     (
         "secrets.key_malformed",
         Category::Auth,
-        "Check the provider API key.",
+        "Correct the provider API key format in its credential source.",
     ),
     (
         "secrets.key_missing",
@@ -221,30 +404,50 @@ const ERROR_IDS: &[(&str, Category, &str)] = &[
         Category::Auth,
         "Approve keychain access, or set the environment variable or .env key.",
     ),
-    ("treesitter.capture", Category::Validation, ERROR_ACTION),
-    ("treesitter.file_read", Category::Validation, ERROR_ACTION),
-    ("treesitter.parse", Category::Validation, ERROR_ACTION),
+    (
+        "treesitter.capture",
+        Category::Validation,
+        "Check the query captures and source text encoding.",
+    ),
+    (
+        "treesitter.file_read",
+        Category::Validation,
+        "Provide a readable source file path.",
+    ),
+    (
+        "treesitter.parse",
+        Category::Validation,
+        "Check the language and source text before parsing again.",
+    ),
     (
         "treesitter.query_compile",
         Category::Validation,
-        ERROR_ACTION,
+        "Correct the tree-sitter query for the selected language.",
     ),
     (
         "treesitter.unknown_language",
         Category::Validation,
-        ERROR_ACTION,
+        "Choose a language listed by sitr languages.",
     ),
     (
         "treesitter.unknown_query",
         Category::Validation,
-        ERROR_ACTION,
+        "Choose a query listed by sitr queries for the language.",
     ),
-    ("treesitter.usage", Category::Validation, ERROR_ACTION),
-    ("types.unknown_provider", Category::Validation, ERROR_ACTION),
+    (
+        "treesitter.usage",
+        Category::Validation,
+        "Correct the sitr arguments and consult its help.",
+    ),
+    (
+        "types.unknown_provider",
+        Category::Validation,
+        "Choose a configured provider name.",
+    ),
     (
         "types.unknown_short_name",
         Category::Validation,
-        ERROR_ACTION,
+        "Choose a model name or ID from the model table.",
     ),
 ];
 
@@ -2849,27 +3052,27 @@ mod tests {
     fn error_json_uses_the_known_id_table() {
         assert_eq!(
             json!(error("http.network", "m")),
-            json!({"id":"http.network","message":"m","action":"Retry later.","category":"network"})
+            json!({"id":"http.network","message":"m","action":"Check the provider endpoint and network connection, then retry.","category":"network"})
         );
         assert_eq!(
             json!(error("http.provider_busy", "m")),
-            json!({"id":"http.provider_busy","message":"m","action":"Retry later.","category":"busy"})
+            json!({"id":"http.provider_busy","message":"m","action":"Wait for the provider to become available and retry.","category":"busy"})
         );
         assert_eq!(
             json!(error("decision.schema_mismatch", "m")),
-            json!({"id":"decision.schema_mismatch","message":"m","action":"Fix the named input or provider response.","category":"response_invalid"})
+            json!({"id":"decision.schema_mismatch","message":"m","action":"Check that the provider answers match the request schema.","category":"response_invalid"})
         );
         assert_eq!(
             json!(error("llm.request_invalid", "m")),
-            json!({"id":"llm.request_invalid","message":"m","action":"Fix the named input or provider response.","category":"validation"})
+            json!({"id":"llm.request_invalid","message":"m","action":"Correct the LLM request and its required fields.","category":"validation"})
         );
         assert_eq!(
             json!(error("treesitter.unknown_language", "m")),
-            json!({"id":"treesitter.unknown_language","message":"m","action":"Fix the named input or provider response.","category":"validation"})
+            json!({"id":"treesitter.unknown_language","message":"m","action":"Choose a language listed by sitr languages.","category":"validation"})
         );
         assert_eq!(
             json!(error("log.sqlite_lock", "m")),
-            json!({"id":"log.sqlite_lock","message":"m","action":"Fix the named input or provider response.","category":"log"})
+            json!({"id":"log.sqlite_lock","message":"m","action":"Wait for the session database lock to clear and retry.","category":"log"})
         );
     }
 
