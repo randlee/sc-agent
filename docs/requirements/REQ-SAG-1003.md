@@ -14,7 +14,6 @@
 
 ### Requirement Statement
 
-Definitions: A reply is a model response identified by its session_id.
 
 **MUST statements:**
 

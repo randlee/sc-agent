@@ -14,7 +14,6 @@
 
 ### Requirement Statement
 
-Definitions: S is the session id supplied to `agent send --resume --session-id S`. A resumed turn is the reply produced by that command. Its row is the row in `conversation_turns` for that reply.
 
 **MUST statements:**
 

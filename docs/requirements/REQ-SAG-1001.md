@@ -14,7 +14,6 @@
 
 ### Requirement Statement
 
-Definitions: The core schema is the database schema that holds responses. The conversation turn table is `conversation_turns`, with `session_id TEXT NOT NULL PRIMARY KEY REFERENCES responses(session_id)`, `conversation_id TEXT NOT NULL`, `turn INTEGER NOT NULL CHECK (turn >= 1)`, `previous_session_id TEXT REFERENCES responses(session_id)`, and `UNIQUE (conversation_id, turn)`. A session ID identifies one reply.
 
 **MUST statements:**
 

@@ -14,7 +14,6 @@
 
 ### Requirement Statement
 
-Definitions: S is the session_id of the reply named in a fork or resume. The conversation_turns table records each turn; previous_session_id is the session_id of the preceding reply.
 
 **MUST statements:**
 
