@@ -103,5 +103,12 @@ One wheel, built by the `sc-agent` package behind a `python` feature; native mod
 ### Other repos (not edited here)
 judge-jev and plan-anchor change their dependency from `sc-decidr` to `sc-agent` in their own releases. Their vendored skills in this repo follow those releases: `.claude`/`.codex`/`.cursor` `skills/judge-jev/scripts/{decidr_client.py,jev_judge.py}`, `skills/plan-anchoring/{SKILL.md,references/installation-and-troubleshooting.md,scripts/decidr_client.py}`.
 
-### Open for arch-ai
-1. Callers use `sc_agent.send`, `send_batch` and `Cancel`, which the wheel at eb2bdfd4 does not export (`.claude/skills/judge-jev/scripts/decidr_client.py:25,244,246,279`).
+### Callers on the old API (other repos' releases)
+These call `sc_agent.send`, `send_batch` and `Cancel` from the older wheel (0.3.0); the current API is the `Run` class. They migrate to `sc_agent.decidr.Run` in judge-jev's and plan-anchor's own releases, together with the `sc-decidr` → `sc-agent` dependency change. No compatibility shim (arch-ai, 2026-12-01).
+
+- `.claude/skills/judge-jev/scripts/decidr_client.py:25`
+- `.claude/skills/plan-anchoring/scripts/decidr_client.py:25`
+- `.codex/skills/judge-jev/scripts/decidr_client.py:25`
+- `.codex/skills/plan-anchoring/scripts/decidr_client.py:25`
+- `.cursor/skills/judge-jev/scripts/decidr_client.py:25`
+- `.cursor/skills/plan-anchoring/scripts/decidr_client.py:25`
