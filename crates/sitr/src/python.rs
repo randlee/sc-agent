@@ -1,0 +1,151 @@
+use pyo3::{
+    prelude::*,
+    types::{PyCFunction, PyDict, PyTuple},
+};
+use sc_agent_log::python::respond;
+use sc_agent_types::{Error, error};
+use serde_json::json;
+
+fn invalid(value: impl ToString) -> Error {
+    error("sc_agent_py.invalid_option", value)
+}
+fn text(value: Option<&Bound<'_, PyAny>>) -> Result<String, Error> {
+    value
+        .filter(|v| !v.is_none())
+        .ok_or_else(|| invalid("value is required"))?
+        .extract()
+        .map_err(invalid)
+}
+fn parser_error(e: sc_treesitter::Error) -> Error {
+    error(e.id, e.message)
+}
+#[pyfunction(signature=(*,general_log=None,tool="sitr"))]
+fn languages(py: Python<'_>, general_log: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
+    respond(py, general_log, tool, |logger| {
+        sc_agent_log::log(logger, "sitr.languages", json!({}))?;
+        Ok(sc_treesitter::languages())
+    })
+}
+#[pyfunction(signature=(language=None,*,general_log=None,tool="sitr"))]
+fn queries(
+    py: Python<'_>,
+    language: Option<&Bound<'_, PyAny>>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+) -> Py<PyAny> {
+    respond(py, general_log, tool, |logger| {
+        let language = text(language)?;
+        let value = py
+            .detach(|| sc_treesitter::queries(&language))
+            .map_err(parser_error)?;
+        sc_agent_log::log(logger, "sitr.queries", json!({}))?;
+        Ok(value)
+    })
+}
+#[pyfunction(signature=(language=None,source=None,query=None,*,general_log=None,tool="sitr"))]
+fn query(
+    py: Python<'_>,
+    language: Option<&Bound<'_, PyAny>>,
+    source: Option<&Bound<'_, PyAny>>,
+    query: Option<&Bound<'_, PyAny>>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+) -> Py<PyAny> {
+    respond(py, general_log, tool, |logger| {
+        let (language, source, query) = (text(language)?, text(source)?, text(query)?);
+        let value = py
+            .detach(|| sc_treesitter::query(&sc_treesitter::language(&language)?, &source, &query))
+            .map_err(parser_error)?;
+        sc_agent_log::log(logger, "sitr.query", json!({}))?;
+        Ok(value)
+    })
+}
+#[pyfunction(signature=(language=None,name=None,source=None,*,general_log=None,tool="sitr"))]
+fn run(
+    py: Python<'_>,
+    language: Option<&Bound<'_, PyAny>>,
+    name: Option<&Bound<'_, PyAny>>,
+    source: Option<&Bound<'_, PyAny>>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+) -> Py<PyAny> {
+    respond(py, general_log, tool, |logger| {
+        let (language, name, source) = (text(language)?, text(name)?, text(source)?);
+        let value = py
+            .detach(|| sc_treesitter::predefined(&language, &name, &source))
+            .map_err(parser_error)?;
+        sc_agent_log::log(logger, "sitr.run", json!({}))?;
+        Ok(value)
+    })
+}
+
+fn register_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    macro_rules! add {
+        ($($function:ident => $name:expr),* $(,)?) => {$({
+            let function = wrap_pyfunction!($function, module)?.unbind();
+            module.add_function(PyCFunction::new_closure(
+                module.py(), Some($name), None,
+                move |args: &Bound<'_, PyTuple>, kwargs: Option<&Bound<'_, PyDict>>| {
+                    let py = args.py();
+                    match function.bind(py).call(args, kwargs) {
+                        Ok(value) => value.unbind(),
+                        Err(failure) => {
+                            let given = kwargs.and_then(|v| v.get_item("general_log").ok().flatten());
+                            let tool = kwargs.and_then(|v| v.get_item("tool").ok().flatten())
+                                .and_then(|v| v.extract::<String>().ok());
+                            respond(py, given.as_ref(), tool.as_deref().unwrap_or("sitr"), |_| Err(invalid(failure)))
+                        },
+                    }
+                },
+            )?)?;
+        })*};
+    }
+    add!(languages => c"languages", queries => c"queries", query => c"query", run => c"run");
+    Ok(())
+}
+
+/// Register `sitr` as a submodule of a parent Python module.
+pub fn register(parent: &Bound<'_, PyModule>) -> PyResult<()> {
+    let module = PyModule::new(parent.py(), "sitr")?;
+    register_functions(&module)?;
+    parent.add_submodule(&module)
+}
+
+#[pymodule]
+fn sitr(module: &Bound<'_, PyModule>) -> PyResult<()> {
+    register_functions(module)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn registers_sitr_submodule_on_parent() -> PyResult<()> {
+        Python::initialize();
+        Python::attach(|py| {
+            let parent = PyModule::new(py, "parent")?;
+            register(&parent)?;
+            let sitr = parent.getattr("sitr")?;
+            for name in ["languages", "queries", "query", "run"] {
+                assert!(sitr.getattr(name)?.is_callable());
+            }
+            let root =
+                std::env::temp_dir().join(format!("sitr-python-test-{}", std::process::id()));
+            let logger = sc_agent_log::default_logger("sitr", &root)
+                .map_err(|error| pyo3::exceptions::PyRuntimeError::new_err(error.to_string()))?;
+            let logger = std::sync::Arc::new(logger);
+            let handle = Py::new(py, sc_agent_log::python::PyLogger(logger.clone()))?;
+            let kwargs = PyDict::new(py);
+            kwargs.set_item("general_log", handle)?;
+            let result = sitr.getattr("languages")?.call((), Some(&kwargs))?;
+            assert!(result.get_item("ok")?.extract::<bool>()?);
+            logger
+                .shutdown()
+                .map_err(|error| pyo3::exceptions::PyRuntimeError::new_err(error.to_string()))?;
+            std::fs::remove_dir_all(root)
+                .map_err(|error| pyo3::exceptions::PyRuntimeError::new_err(error.to_string()))?;
+            Ok(())
+        })
+    }
+}
