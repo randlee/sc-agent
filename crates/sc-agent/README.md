@@ -1,6 +1,6 @@
-# sc-decidr Python wheel
+# sc-agent Python wheel
 
-Install `sc-decidr` and import `sc_agent`. The wheel contains the native decision API, `sc_agent.sitr` syntax queries and `sc_agent.logger(name)`. Pass that same Logger to the consumer and every decision/query call. Calls return `{ok: true, value: ...}` or `{ok: false, error: ...}`. Cancellation keeps finished results and returns cancelled values for unfinished requests.
+Install `sc-agent` and import `sc_agent`. The wheel contains the native decision API, `sc_agent.sitr` syntax queries and `sc_agent.decidr.logger(name)`. Pass that same Logger to the consumer and every decision/query call. Calls return `{ok: true, value: ...}` or `{ok: false, error: ...}`. Cancellation keeps finished results and returns cancelled values for unfinished requests.
 
 ## Public API
 
@@ -11,9 +11,9 @@ Every operation returns a result envelope and does not raise for an operation fa
 Create one Run for a command and use it as a context manager:
 
 ```python
-import sc_agent
+from sc_agent.decidr import Run
 
-with sc_agent.Run(tool="my-tool", model="haiku", project="phase", agent_role="my-tool",
+with Run(tool="my-tool", model="haiku", project="phase", agent_role="my-tool",
                   timeout_secs=30, workers=2) as run:
     result = run.send({"questions": {"q": {"type": "noul"}}})
     batch = run.send_batch([{"questions": {"q": {"type": "noul"}}}],
@@ -28,17 +28,15 @@ is stored and returned by the Run's methods.
 
 `run.cancel()` stops unfinished requests and keeps completed results.
 `run.sends_to(provider)` returns a boolean envelope or the resolution error;
-`sc_agent.TYPESAFE` identifies TypeSafe for a consent check. `provider_keys()`
+`sc_agent.decidr.TYPESAFE` identifies TypeSafe for a consent check. `provider_keys()`
 returns an envelope whose `value` is the provider table's credential variable names,
-for example `sc_agent.provider_keys()["value"]` on success. `models()` returns the
+for example `sc_agent.decidr.provider_keys()["value"]` on success. `models()` returns the
 same table envelope as `decidr models`. Select a provider through
-`models.<name>.provider` in configuration.
+the provider field of a model row in configuration.
 
 Context exit closes an owned logger and leaves an injected Logger usable.
 `digest(request, question, *, general_log=None)` remains independent. The old
 module-level `send`, `send_batch`, `Cancel`, and `provider=` argument are removed.
-The consumer testing helpers `sc_agent.testing.FakeRun` and `fake_open_run` are
-planned for the following template sprint; they are not exported by this wheel.
 
 ### Logging
 
@@ -57,7 +55,7 @@ Pass the returned handle as `general_log` to `Run`, `digest`, and sitr operation
 - `query(language, source, query, *, general_log=None)` for a caller-supplied tree-sitter query.
 - `run(language, name, source, *, general_log=None)` for a named built-in query.
 
-`__version__` is the installed wheel version. The public type stub is shipped at `sc_agent/__init__.pyi` and the native-extension stub at `sc_agent/_native.pyi`.
+`__version__` is the installed wheel version. The public type stub is shipped in `sc_agent/__init__.pyi` and `sc_agent/decidr.pyi`, with the native-extension stub at `sc_agent/_native.pyi`.
 
 The shared client template is `sc_agent/templates/consumer.py.j2`. Render it from the installed wheel with sc-compose:
 
@@ -65,7 +63,7 @@ The shared client template is `sc_agent/templates/consumer.py.j2`. Render it fro
 template_root="$(python3 -c 'import importlib.resources; print(importlib.resources.files("sc_agent") / "templates")')"
 sc-compose render --root "$template_root" --file consumer.py.j2 --strict \
   --var client_name='"my-tool"' --var sitr=true \
-  --var sc_decidr_version="\"$(python3 -c 'import importlib.metadata; print(importlib.metadata.version("sc-decidr"))')\"" \
+  --var sc_decidr_version="\"$(python3 -c 'import importlib.metadata; print(importlib.metadata.version("sc-agent"))')\"" \
   --output decidr_client.py
 ```
 

@@ -1,4 +1,4 @@
-"""Run rendered consumer modules against the just-installed sc-decidr wheel."""
+"""Run rendered consumer modules against the just-installed sc-agent wheel."""
 import importlib.resources
 import importlib.util
 import json
@@ -17,6 +17,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from unittest.mock import MagicMock, patch
 
 import sc_agent
+from sc_agent import decidr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from check_consumer_template import render_consumers
@@ -30,10 +31,10 @@ SESSION_SQL = ("SELECT r.session_id, r.repo, r.project, r.agent_role, r.result_j
 
 
 def stored_sessions(root):
-    """Stored session rows (one per successful reply, oldest first), read only through sc_agent.reader."""
+    """Stored session rows (one per successful reply, oldest first), read only through decidr.reader."""
     if not (Path(root) / SESSION_DATABASE).is_file():
         raise AssertionError(f"no session database at {Path(root) / SESSION_DATABASE}")
-    opened = sc_agent.reader(str(root))
+    opened = decidr.reader(str(root))
     if not opened["ok"]:
         raise AssertionError(f"reader failed: {opened!r}")
     reader = opened["value"]
@@ -179,7 +180,7 @@ class RenderedWheelLoopback(unittest.TestCase):
             "project": "phase-i-loopback",
             "providers": {"fake": {"base_url": f"http://{host}:{port}/v1", "wire": "systemone",
                                    "key": "FAKE_PROVIDER_KEY", "timeout_secs": 5}},
-            "models": {"laya": {"provider": "fake", "id": "laya:en"}},
+            "models": [{"short": "loopback", "provider": "fake", "id": "laya:en", "released": "2026-01-01"}],
         }
         (root / "sc-agent.json").write_text(json.dumps(config))
 
@@ -190,7 +191,7 @@ class RenderedWheelLoopback(unittest.TestCase):
 
     def call_options(self, client, root, logger):
         return {
-            "model": "laya",
+            "model": "loopback",
             "project": "phase-i-loopback",
             "repository_root": str(root),
             "config_dir": str(root),
@@ -212,9 +213,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                                "PLAN_ANCHOR_LOG_ROOT": work, "JUDGE_JEV_LOG_ROOT": work, "CONSUMER_TEST_LOG_ROOT": work}
                         subprocess.run(["git", "init", "--quiet", str(root)], check=True, timeout=20, env=env)
                         subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://example.invalid/test/client.git"], check=True, timeout=20, env=env)
-                        with Runner(1) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(os.environ, env, clear=True), patch.object(sc_agent, "logger", wraps=sc_agent.logger) as create, chdir(root):
+                        with Runner(1) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(os.environ, env, clear=True), patch.object(decidr, "logger", wraps=decidr.logger) as create, chdir(root):
                             self.config(root, runner.address)
-                            handle = sc_agent.logger("consumer-test")["value"] if injected else None
+                            handle = decidr.logger("consumer-test")["value"] if injected else None
                             result = client.call_result(REQUEST, **self.call_options(client, root, handle))
                             self.assertTrue(result["ok"], result)
                             if client.CLIENT_NAME == "judge-jev":
@@ -224,7 +225,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                             self.assertEqual(create.call_count, 1)
                             self.assertEqual(create.call_args.args, ("consumer-test" if injected else client.CLIENT_NAME,))
                             owned = handle if injected else client._logger_handle
-                            self.assertTrue(sc_agent.flush(owned)["ok"])
+                            self.assertTrue(decidr.flush(owned)["ok"])
                         name = "consumer-test" if injected else client.CLIENT_NAME
                         files = list((root / "logs").glob("*.jsonl"))
                         self.assertEqual([file.name for file in files], [name + ".log.jsonl"])
@@ -244,14 +245,18 @@ class RenderedWheelLoopback(unittest.TestCase):
                         self.assertEqual(rows[0]["project"], "phase-i-loopback")
 
     def test_rendered_modules_only_reference_the_permitted_api(self):
-        allowed = {"Run", "digest", "logger", "log", "flush", "sitr"}
+        allowed = {"Run", "digest", "logger", "log", "flush"}
         with tempfile.TemporaryDirectory() as folder:
             for path in render_consumers(Path(folder)):
-                refs = {node.attr for node in ast.walk(ast.parse(path.read_text()))
+                tree = ast.parse(path.read_text())
+                refs = {node.attr for node in ast.walk(tree)
                         if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "sc_agent"}
                 self.assertTrue(refs)
                 self.assertLessEqual(refs, allowed)
-                self.assertEqual("sitr" in refs, path.stem == "judge_jev_client")
+                imports = {alias.name for node in ast.walk(tree)
+                           if isinstance(node, ast.ImportFrom) and node.module == "sc_agent"
+                           for alias in node.names}
+                self.assertEqual(imports, {"decidr", "sitr"} if path.stem == "judge_jev_client" else {"decidr"})
 
     def test_logger_creation_error_uses_client_tool(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -259,10 +264,10 @@ class RenderedWheelLoopback(unittest.TestCase):
                 client._logger_handle = None
                 name = client.CLIENT_NAME
                 env_name = name.upper().replace("-", "_") + "_LOG_ROOT"
-                original = sc_agent.logger
+                original = decidr.logger
                 with patch.dict(os.environ, {env_name: folder, "DECIDR_LOG_ROOT": folder}), \
-                        patch.object(sc_agent, "logger", side_effect=lambda _name, *, tool: original(None, tool=tool)):
-                    result = client._logger(sc_agent.logger, None)
+                        patch.object(decidr, "logger", side_effect=lambda _name, *, tool: original(None, tool=tool)):
+                    result = client._logger(decidr.logger, None)
                 self.assertFalse(result["ok"])
                 log = Path(folder) / "logs" / f"{name}.log.jsonl"
                 events = [json.loads(line) for line in log.read_text().splitlines()]
@@ -350,7 +355,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                         },
                         clear=True), sitr_guard, chdir(root):
                         self.config(root, runner.address)
-                        logger = sc_agent.logger("consumer-test")
+                        logger = decidr.logger("consumer-test")
                         self.assertTrue(logger["ok"], logger)
                         options = self.call_options(client, root, logger["value"])
                         success = client.call_result(REQUEST, **options)
@@ -370,7 +375,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                             "loopback runner received unexpected requests",
                         )
                         self.assertEqual(callable(getattr(client, "extract", None)), client.CLIENT_NAME == "judge-jev")
-                        self.assertTrue(sc_agent.flush(logger["value"])["ok"])
+                        self.assertTrue(decidr.flush(logger["value"])["ok"])
 
                     rows = stored_sessions(root)
                     self.assertEqual(len(rows), 1)
@@ -401,7 +406,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                 },
                 clear=True), chdir(root):
                 self.config(root, runner.address)
-                logger = sc_agent.logger("consumer-test")
+                logger = decidr.logger("consumer-test")
                 self.assertTrue(logger["ok"], logger)
                 extracted = client.extract(
                     "python",
@@ -430,7 +435,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                 received_prompt = runner.received[0][1]["questions"]["q"]["instructions"]
                 for name in names:
                     self.assertIn(name, received_prompt, f"extracted name {name!r} is missing from the sent prompt")
-                self.assertTrue(sc_agent.flush(logger["value"])["ok"])
+                self.assertTrue(decidr.flush(logger["value"])["ok"])
 
     def test_keyboard_interrupt_cancels_only_the_current_run(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -448,7 +453,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                 },
                 clear=True), chdir(root):
                 self.config(root, runner.address)
-                logger = sc_agent.logger("consumer-test")
+                logger = decidr.logger("consumer-test")
                 self.assertTrue(logger["ok"], logger)
 
                 def interrupt_after_first_result(_result):
@@ -475,7 +480,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                 self.assertTrue(later["ok"], later)
                 self.assertEqual(len(runner.received), 2)
                 self.assertEqual(runner.received[1], ("/v1/systemone", {**later_request, "model": "laya:en"}))
-                self.assertTrue(sc_agent.flush(logger["value"])["ok"])
+                self.assertTrue(decidr.flush(logger["value"])["ok"])
 
     def test_wheel_keyboard_interrupt_reaches_each_consumer_cancel_handler(self):
         with tempfile.TemporaryDirectory() as temporary:
@@ -493,21 +498,21 @@ class RenderedWheelLoopback(unittest.TestCase):
                 },
                 clear=True), chdir(root):
                 self.config(root, ("127.0.0.1", 1))
-                logger = sc_agent.logger("consumer-test")
+                logger = decidr.logger("consumer-test")
                 self.assertTrue(logger["ok"], logger)
                 options = self.call_options(client, root, logger["value"])
 
                 for method, native_call in ((client.call_result, "send"),
                                             (client.call_batch_results, "send_batch")):
                     with self.subTest(native_call=native_call):
-                        with sc_agent.Run(tool=client.CLIENT_NAME, model="laya", project="phase-i-loopback",
+                        with decidr.Run(tool=client.CLIENT_NAME, model="loopback", project="phase-i-loopback",
                                           agent_role=client.CLIENT_NAME, config_dir=str(root),
                                           general_log=logger["value"], timeout_secs=5) as real_run:
                             interrupted = MagicMock()
                             interrupted.__enter__.return_value = interrupted
                             interrupted.cancel.side_effect = real_run.cancel
                             getattr(interrupted, native_call).side_effect = KeyboardInterrupt
-                            with patch.object(sc_agent, "Run", return_value=interrupted):
+                            with patch.object(decidr, "Run", return_value=interrupted):
                                 if native_call == "send":
                                     result = method(REQUEST, **options)
                                     self.assertFalse(result["ok"], result)
@@ -521,7 +526,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                             self.assertFalse(probe["ok"], probe)
                             self.assertEqual(probe["error"]["id"], "decision.cancelled")
 
-                self.assertTrue(sc_agent.flush(logger["value"])["ok"])
+                self.assertTrue(decidr.flush(logger["value"])["ok"])
 
 
 if __name__ == "__main__":

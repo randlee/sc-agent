@@ -13,9 +13,8 @@ use sc_agent_sqlite::{
     Context, Db, RegisterSchema, SQLITE_LOCK_WAIT_LIMIT, Statement, UpgradeStep,
 };
 use sc_agent_types::{
-    Cancel, Category, Decision, Error, Failure, ReadQuery, ReadRows, Repository, ResolveFn,
-    Resolved, ResolvedMemo, RunIdentity, RuntimeParts, SendEffects, SendFn, SessionLogReader, Wire,
-    error,
+    Cancel, Category, Error, Failure, ReadQuery, ReadRows, Repository, SendEffects, SendFn,
+    SessionLogReader, error,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -478,7 +477,7 @@ fn with_sleep(mut effects: SendEffects, callback: Py<PyAny>, waiting: Arc<Cancel
 struct Deps {
     repository: Repository,
     environment: Vec<(OsString, OsString)>,
-    send: Arc<SendFn>,
+    send: Option<Arc<SendFn>>,
     keyring: Arc<sc_agent_config::KeyringFn>,
 }
 /// The composition root of one run: the same wiring as the CLI root, with the Python callbacks.
@@ -507,45 +506,19 @@ fn compose(
         mode: stamp.mode.unwrap_or_else(|| RUN_MODE.to_owned()),
         cache: stamp.cache,
     })?;
-    let resolve: Arc<ResolveFn<dyn Decision>> = {
-        let (plan, keyring) = (plan.clone(), keyring.clone());
-        Arc::new(move || {
-            let resolved = plan.resolve(&*keyring)?;
-            let shape = match &resolved.selected.wire {
-                Wire::Jev => sc_decision_systemone::decision(),
-                Wire::Chat => sc_openai::decision(),
-                Wire::Messages => sc_anthropic::decision(),
-            };
-            Ok(Resolved {
-                shape,
-                selected: resolved.selected,
-                project: resolved.project,
-            })
-        })
-    };
-    let mut effects = SendEffects::standard(send, cancel.clone());
-    if let Some(callback) = sleep {
-        effects = with_sleep(effects, callback, cancel.clone());
+    let mut parts = sc_agent_root::runtime(
+        plan.clone(),
+        &repository,
+        &cancel,
+        |api| Ok(api.decision),
+        keyring.clone(),
+    )?;
+    if let Some(send) = send {
+        parts.effects.send = send;
     }
-    let session = sc_agent_sqlite::session_log(&repository.root.join(schema::SESSION_DB_PATH))?;
-    let parts = RuntimeParts {
-        resolve,
-        memo: ResolvedMemo::default(),
-        effects,
-        session,
-        cancel: cancel.clone(),
-        identity: RunIdentity {
-            repo: plan.repo.clone(),
-            agent_role: plan.agent_role.clone(),
-            tool: plan.tool.clone(),
-            tool_version: plan.tool_version.clone(),
-            mode: plan.mode.clone(),
-        },
-        holdoffs: Arc::default(),
-        workers: plan.workers,
-        cache: plan.cache,
-        new_id: Arc::new(|| ulid::Ulid::new().to_string()),
-    };
+    if let Some(callback) = sleep {
+        parts.effects = with_sleep(parts.effects, callback, cancel.clone());
+    }
     let owned = injected.is_none();
     let logger = match injected {
         Some(logger) => logger,
@@ -670,34 +643,24 @@ impl PyRun {
                 cache: arg(cache, "cache")?,
             };
             let cancel = Arc::new(Cancel::default());
-            let waiting = cancel.clone();
             let environment = std::env::vars_os().collect::<Vec<_>>();
-            let keyring_environment = environment.clone();
-            let keyring: Arc<sc_agent_config::KeyringFn> =
-                Arc::new(move |name: &str| match &lookup {
-                    Some(callback) => call_back(callback, name.to_owned(), &waiting)
-                        .map_err(|e| KeyringError::Read(e.to_string())),
-                    None => sc_agent_config::os_keyring_until(name, &waiting, &|variable| {
-                        keyring_environment
-                            .iter()
-                            .find(|(key, _)| key == variable)
-                            .ok_or(std::env::VarError::NotPresent)
-                            .and_then(|(_, value)| {
-                                value
-                                    .clone()
-                                    .into_string()
-                                    .map_err(std::env::VarError::NotUnicode)
-                            })
-                    }),
-                });
+            let keyring: Arc<sc_agent_config::KeyringFn> = match lookup {
+                Some(callback) => {
+                    let waiting = cancel.clone();
+                    Arc::new(move |name: &str| {
+                        call_back(&callback, name.to_owned(), &waiting)
+                            .map_err(|e| KeyringError::Read(e.to_string()))
+                    })
+                }
+                None => sc_agent_root::keyring(environment.clone(), &cancel),
+            };
             // Repository subprocesses, the keychain read and the sqlite open touch no Python object;
             // the callbacks re-attach themselves.
             py.detach(move || {
-                let send = sc_agent_http::sender(&cancel);
                 let deps = Deps {
                     environment,
                     repository: sc_agent_log::repository()?,
-                    send,
+                    send: None,
                     keyring,
                 };
                 compose(deps, args, logger, sleep, cancel, stamp)
@@ -865,11 +828,7 @@ fn doctor_value(
             keyring: &sc_agent_config::os_keyring,
         },
         &|probe| {
-            let request = match &probe.wire {
-                Wire::Jev => sc_decision_systemone::models_request(),
-                Wire::Chat => sc_openai::models_request(),
-                Wire::Messages => sc_anthropic::models_request(),
-            };
+            let request = sc_agent_root::api(probe.wire).decision.models();
             let reply = send(&request, &probe.target, probe.timeout).map_err(|f| match f {
                 Failure::Timeout(e) | Failure::Other(e) => e,
             })?;
@@ -1652,7 +1611,7 @@ mod tests {
             Deps {
                 repository: f.repository.clone(),
                 environment: Vec::new(),
-                send,
+                send: Some(send),
                 keyring: Arc::new(|_| Ok("fixture-key".into())),
             },
             f.args(),
@@ -1799,7 +1758,7 @@ mod tests {
         let deps = Deps {
             repository: f.repository.clone(),
             environment: Vec::new(),
-            send,
+            send: Some(send),
             keyring,
         };
         compose(
@@ -1946,6 +1905,45 @@ mod tests {
             assert_eq!(failure_id(composed.run.send(&request))?, expected);
             assert_eq!(sent.load(Ordering::SeqCst), 0);
         }
+        Ok(())
+    }
+    #[test]
+    fn a_base_url_override_for_a_keyed_provider_fails_before_lookup_or_send()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let f = fixture("key-endpoint", Some("phase-n"))?;
+        let mut args = f.args();
+        args.base_url = Some("https://alternate.example/v1".into());
+        let (lookups, keyring) = counted();
+        let sent = Arc::new(AtomicUsize::new(0));
+        let counter = sent.clone();
+        let send: Arc<SendFn> = Arc::new(move |_, _, _| {
+            counter.fetch_add(1, Ordering::SeqCst);
+            Err(Failure::Other(error("test.never", "sender called")))
+        });
+        let composed = compose(
+            Deps {
+                repository: f.repository.clone(),
+                environment: Vec::new(),
+                send: Some(send),
+                keyring,
+            },
+            args,
+            Some(f.logger.clone()),
+            None,
+            Arc::new(Cancel::default()),
+            Stamp {
+                tool_version: None,
+                mode: None,
+                cache: Some(false),
+            },
+        )?;
+        let request = json!({"state":"evidence","questions":{"q":{"type":"noul"}}});
+        assert_eq!(
+            failure_id(composed.run.send(&request))?,
+            "config.key_endpoint"
+        );
+        assert_eq!(lookups.load(Ordering::SeqCst), 0);
+        assert_eq!(sent.load(Ordering::SeqCst), 0);
         Ok(())
     }
     #[test]
