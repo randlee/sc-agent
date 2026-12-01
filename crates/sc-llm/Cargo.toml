@@ -7,7 +7,7 @@ rust-version.workspace = true
 repository.workspace = true
 authors.workspace = true
 homepage.workspace = true
-publish = false
+publish = true
 
 [dependencies]
 sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }

@@ -1,0 +1,22 @@
+Metadata-Version: 2.4
+Name: sc-decidr
+Version: 0.4.1
+Summary: Moved: decidr's Python API is now part of sc-agent (from sc_agent import decidr).
+License-Expression: MIT
+Requires-Python: >=3.11
+Description-Content-Type: text/markdown
+Requires-Dist: sc-agent>=0.4.1
+
+# sc-decidr has moved
+
+decidr's Python API is now part of the `sc-agent` package.
+
+```
+pip install sc-agent
+```
+
+```python
+from sc_agent import decidr
+```
+
+This is the final release of `sc-decidr`. It contains no code and installs `sc-agent`.

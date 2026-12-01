@@ -7,7 +7,7 @@ rust-version.workspace = true
 repository.workspace = true
 authors.workspace = true
 homepage.workspace = true
-publish = false
+publish = true
 
 [dependencies]
 serde_json.workspace = true

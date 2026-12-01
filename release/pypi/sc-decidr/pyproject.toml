@@ -1,0 +1,18 @@
+# Final release of the PyPI name sc-decidr: no code; installs sc-agent.
+# Approved layout, Rand 2026-12-01 07:45 PT (arch-ai ai-lead-712-final.md).
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sc-decidr"
+version = "0.4.1"
+description = "Moved: decidr's Python API is now part of sc-agent (from sc_agent import decidr)."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+dependencies = ["sc-agent>=0.4.1"]
+
+[tool.setuptools]
+py-modules = []
+packages = []
