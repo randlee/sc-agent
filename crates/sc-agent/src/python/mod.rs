@@ -27,7 +27,7 @@ use std::{
 };
 
 fn invalid(value: impl ToString) -> Error {
-    error("sc_agent_py.invalid_option", value)
+    error("sc_agent.invalid_option", value)
 }
 fn decode(value: &Bound<'_, PyAny>) -> Result<Value, Error> {
     let encoded = value
@@ -48,7 +48,7 @@ fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
         // carrying the loader's message and the whole result text, never as None.
         Err(e) => {
             let failure = sc_agent_types::result(Err(sc_agent_types::error(
-                "sc_agent_py.result_load",
+                "sc_agent.result_load",
                 format!("{e}: {value}"),
             )));
             let fields = PyDict::new(py);
@@ -448,7 +448,7 @@ fn virtual_clock(base: Instant) -> (NowFn, Advance) {
         let mut current = current.lock().unwrap_or_else(PoisonError::into_inner);
         *current = current.checked_add(delay).ok_or_else(|| {
             error(
-                "sc_agent_py.callback",
+                "sc_agent.callback",
                 "sleep duration exceeds the supported clock range",
             )
         })?;
@@ -465,7 +465,7 @@ fn with_sleep(mut effects: SendEffects, callback: Py<PyAny>, waiting: Arc<Cancel
             match call_back::<_, Py<PyAny>>(&callback, delay.as_secs_f64(), &waiting) {
                 Ok(_) => {}
                 Err(e) if e.is_instance_of::<PyKeyboardInterrupt>(py) => {}
-                Err(e) => return Err(error("sc_agent_py.callback", e)),
+                Err(e) => return Err(error("sc_agent.callback", e)),
             }
             waiting.check()?;
             advance(delay)
@@ -763,7 +763,7 @@ impl PyRun {
                                 && let Ok(mut first) = callback_error.lock()
                                 && first.is_none()
                             {
-                                *first = Some(error("sc_agent_py.callback", e));
+                                *first = Some(error("sc_agent.callback", e));
                             }
                         }
                     });
@@ -1220,11 +1220,11 @@ fn reader(
 
 fn session_record(rows: &ReadRows, id: &str) -> Result<schema::SessionRecord, Error> {
     sc_agent_types::session_record(rows)?
-        .ok_or_else(|| error("sc_agent_py.not_found", format!("no session {id}")))
+        .ok_or_else(|| error("sc_agent.not_found", format!("no session {id}")))
 }
 fn run_record(rows: &ReadRows, id: &str) -> Result<schema::RunRecord, Error> {
     sc_agent_types::run_record(rows)?
-        .ok_or_else(|| error("sc_agent_py.not_found", format!("no run {id}")))
+        .ok_or_else(|| error("sc_agent.not_found", format!("no run {id}")))
 }
 
 /// Read-only Python classes over the sc-agent-schema structs; JSON columns are Python values.
@@ -1505,7 +1505,7 @@ fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
                             let name = if matches!(stringify!($function), "languages" | "queries" | "query" | "run") { "sitr" } else { "decidr" };
                             let tool = kwargs.and_then(|v| v.get_item("tool").ok().flatten())
                                 .and_then(|v| v.extract::<String>().ok());
-                            raw(py, respond_error(given.as_ref(), tool.as_deref().unwrap_or(name), error("sc_agent_py.invalid_option", failure)))
+                            raw(py, respond_error(given.as_ref(), tool.as_deref().unwrap_or(name), error("sc_agent.invalid_option", failure)))
                         },
                     }
                 },
@@ -1658,7 +1658,7 @@ mod tests {
         assert!(matches!(
             failure,
             Err(Error::Failure {
-                id: "sc_agent_py.callback",
+                id: "sc_agent.callback",
                 ..
             })
         ));
@@ -1959,7 +1959,7 @@ mod tests {
         ] {
             let failure = callback_result(
                 Mutex::new(Some(sc_agent_types::error(
-                    "sc_agent_py.callback",
+                    "sc_agent.callback",
                     "controlled callback refusal",
                 ))),
                 outcome,
@@ -1967,7 +1967,7 @@ mod tests {
             .err()
             .ok_or("combined failure lost")?;
             let value = serde_json::to_value(failure)?;
-            assert_eq!(value["id"], "sc_agent_py.callback");
+            assert_eq!(value["id"], "sc_agent.callback");
             let message = value["message"].as_str().ok_or("message absent")?;
             for detail in [
                 "controlled callback refusal",

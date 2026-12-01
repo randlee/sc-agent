@@ -1,8 +1,9 @@
-"""Types of the native sc_agent._native module (crates/sc-agent-py/src/lib.rs).
+"""Types of the native sc_agent._native module (crates/sc-agent/src/python/mod.rs).
 
 Every function returns a result value, never raises: {"ok": True, "value": ...} or
 {"ok": False, "error": {"id", "message", "action", "category", ...}}.
-The public Run and Logger classes are re-exported by sc_agent.
+Python binding error IDs use the sc_agent.* prefix.
+The public Run and Logger classes are re-exported by sc_agent.decidr.
 """
 from collections.abc import Callable, Iterable
 from typing import Any, Literal, Self
