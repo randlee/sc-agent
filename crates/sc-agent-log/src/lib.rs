@@ -272,6 +272,31 @@ mod tests {
         Ok(())
     }
 
+    #[cfg(feature = "python")]
+    #[test]
+    fn python_response_uses_the_injected_logger_instance() -> Test {
+        use super::python::{PyLogger, logger_for, respond};
+        use pyo3::prelude::*;
+        use std::sync::Arc;
+
+        let root = TempDir::new()?;
+        let logger = Arc::new(super::default_logger("sc-agent-log-test", &root.0)?);
+        Python::initialize();
+        Python::attach(|py| -> Test {
+            let handle = Bound::new(py, PyLogger(Arc::clone(&logger)))?.into_any();
+            let given = Some(&handle);
+            assert!(Arc::ptr_eq(&logger, &logger_for(given, "unused")?));
+            let value = respond(py, given, "unused", |actual| {
+                assert!(std::ptr::eq(actual, logger.as_ref()));
+                Ok(serde_json::Value::Null)
+            });
+            assert!(value.bind(py).get_item("ok")?.extract::<bool>()?);
+            Ok(())
+        })?;
+        logger.flush()?;
+        Ok(())
+    }
+
     #[test]
     fn hostname_command_failure_is_a_typed_config_error() -> Test {
         let failure = super::hostname(Err(std::io::Error::other("controlled hostname failure")))
