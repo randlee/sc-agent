@@ -1,6 +1,6 @@
 ---
 name: crosscheck-report
-version: 0.11.1
+version: 0.11.4
 description: The offline crosscheck HTML report and its saved rebuild sources.
 ---
 
@@ -9,7 +9,7 @@ description: The offline crosscheck HTML report and its saved rebuild sources.
 `crosscheck_report.py` renders one or more completed crosscheck result files and
 the Raptor index snapshot those results used. It calls no Jev, reads no live run
 logs or labels, and needs no project, credentials or remote-judge consent.
-Requires Python 3.11+, PyYAML for settings lookup, and the sc-compose CLI 1.7.0+
+Requires Python 3.11+, PyYAML for settings lookup, and the sc-compose CLI 1.9.0+
 on PATH. With `--out`, settings lookup is bypassed.
 
 ```bash
