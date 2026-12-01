@@ -31,18 +31,22 @@ def configure_fake_provider(directory, url, wire="systemone", model_id="jev-late
     path = Path(directory) / filename
     config = json.loads(path.read_text()) if path.exists() else {}
     config.setdefault("providers", {})["fake"] = {"base_url": url, "wire": wire, "key": "FAKE_PROVIDER_KEY", "timeout_secs": 30}
-    config.setdefault("models", {})["fake-model"] = {"provider": "fake", "id": model_id}
+    models = config.setdefault("models", [])
+    models[:] = [row for row in models if row["short"] != "fake-model"]
+    models.append({
+        "short": "fake-model", "provider": "fake", "id": model_id, "released": "2026-01-01"
+    })
     path.write_text(json.dumps(config))
 
 
 def stored_sessions(root):
     """Stored session rows, one dict per `responses` row (one per successful reply), oldest first.
 
-    Read only through the product's read path (sc_agent.reader); `ok` is true when the typed
+    Read only through the product's read path (sc_agent.decidr.reader); `ok` is true when the typed
     Reader.session lookup decodes the row. `result` is the stored reply (old result.value),
     `request` the stored message (old row["request"]).
     """
-    api = importlib.import_module("sc_agent")
+    api = importlib.import_module("sc_agent.decidr")
     if not (Path(root) / SESSION_DATABASE).is_file():
         raise AssertionError(f"no session database at {Path(root) / SESSION_DATABASE}")
     opened = api.reader(str(root))
@@ -203,7 +207,8 @@ class Isolated(unittest.TestCase):
 class Wheel(Isolated):
     @classmethod
     def setUpClass(cls):
-        cls.api = importlib.import_module("sc_agent")
+        cls.api = importlib.import_module("sc_agent.decidr")
+        cls.sitr = importlib.import_module("sc_agent.sitr")
 
     def error(self, value):
         self.assertIsInstance(value, dict)
@@ -215,7 +220,7 @@ class Wheel(Isolated):
     def test_run_sends_through_loopback_and_closes(self):
         with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY":"contract-secret"}):
             configure_fake_provider(self.directory.name, url)
-            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, base_url=url) as run:
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name) as run:
                 value = run.send(REQUEST)
                 self.assertTrue(value["ok"], value)
             self.assertEqual(len(received), 1)
@@ -240,7 +245,7 @@ class Wheel(Isolated):
         with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY":"contract-secret"}):
             configure_fake_provider(self.directory.name, url)
             with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name,
-                              base_url=url, workers=1) as run:
+                              workers=1) as run:
                 def completed(index, value):
                     if index == 0:
                         self.assertTrue(value["ok"], value)
@@ -321,9 +326,7 @@ class Wheel(Isolated):
     def test_models_matches_decidr_models(self):
         binary = Path(__file__).resolve().parents[2] / "target/debug/decidr"
         model_config = Path(self.directory.name) / "decidr.json"
-        model_config.write_text(json.dumps({"models": {
-            "luna": {"provider": "nous", "id": "openai/gpt-6.1-luna", "released": "2026-11-20"}
-        }}))
+        model_config.write_text(json.dumps({"models": [{"short": "luna", "provider": "nous", "id": "openai/gpt-6.1-luna", "released": "2026-11-20"}]}))
         found = subprocess.run([str(binary), "--config-dir", self.directory.name, "models"],
                                capture_output=True, text=True, timeout=20, cwd=self.directory.name)
         self.assertEqual(found.returncode, 0, found.stdout + found.stderr)
@@ -339,7 +342,7 @@ class Wheel(Isolated):
         self.assertIn(["luna", "openai/gpt-6.1-luna", "2026-11-20"], providers["nous"])
 
     def test_module_exports_only_the_run_api(self):
-        self.assertEqual(set(self.api.__all__), {"Bounds", "BoxAnswer", "CategoryInfo", "ChoiceAnswer", "NoulAnswer", "ScoreAnswer", "categories", "request_digest", "typed_answer", "validate_answers", "Database", "Logger", "MessageRow", "Reader", "ResponseRow", "Run", "RunEntryRecord", "RunEntryRow", "RunRecord", "RunRow", "SessionRecord", "TYPESAFE", "database", "digest", "doctor", "flush", "log", "logger", "models", "provider_keys", "reader", "sitr"})
+        self.assertEqual(set(self.api.__all__), {"Bounds", "BoxAnswer", "CategoryInfo", "ChoiceAnswer", "NoulAnswer", "ScoreAnswer", "categories", "request_digest", "typed_answer", "validate_answers", "Database", "Logger", "MessageRow", "Reader", "ResponseRow", "Run", "RunEntryRecord", "RunEntryRow", "RunRecord", "RunRow", "SessionRecord", "TYPESAFE", "database", "digest", "doctor", "flush", "log", "logger", "models", "provider_keys", "reader"})
         for old in ("Cancel", "send", "send_batch", "_new_cancel", "_cancel"):
             self.assertFalse(hasattr(self.api, old), old)
         logger = self.api.logger("decidr")["value"]
@@ -367,7 +370,7 @@ class Wheel(Isolated):
         with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {
                 "SC_AGENT_HOME": str(user), "FAKE_PROVIDER_KEY": "contract-secret"}):
             configure_fake_provider(user, url)
-            with self.api.Run(tool="decidr", model="fake-model", agent_role="contract", base_url=url, general_log=self.api.logger("decidr")["value"]) as run_2:
+            with self.api.Run(tool="decidr", model="fake-model", agent_role="contract", general_log=self.api.logger("decidr")["value"]) as run_2:
                 got = run_2.send(REQUEST)
         self.assertTrue(got["ok"], got)
         self.assertEqual(len(received), 1)
@@ -379,8 +382,8 @@ class Wheel(Isolated):
         run = self.api.Run(tool="decidr", agent_role="contract", config_dir=self.directory.name)
         self.addCleanup(run.__exit__, None, None, None)
         functions = [self.api.logger, self.api.log, self.api.flush, self.api.digest,
-                     run.send, run.send_batch, self.api.sitr.languages,
-                     self.api.sitr.queries, self.api.sitr.query, self.api.sitr.run,
+                     run.send, run.send_batch, self.sitr.languages,
+                     self.sitr.queries, self.sitr.query, self.sitr.run,
                      run.cancel]
         for function in functions:
             for args, kwargs in [((), {"bogus": 1}), ((None,) * 20, {})]:
@@ -393,7 +396,7 @@ class Wheel(Isolated):
             (run.send_batch, ([{}],), {"requests": [{}]}),
             (run.sends_to, ("x",), {"provider": "x"}),
             (self.api.log, (None, {}, None), {}),
-            (self.api.sitr.languages, (1,), {}),
+            (self.sitr.languages, (1,), {}),
             (self.api.logger, ("a", "b"), {}),
             (self.api.digest, ({},), {"request": {}}),
         ]:
@@ -415,7 +418,7 @@ class Wheel(Isolated):
             self.assertIn("log.flush", detail["message"])
 
     def test_signature_error_survives_an_invalid_logger(self):
-        detail = self.error(self.api.sitr.queries(bogus=1, general_log=object()))
+        detail = self.error(self.sitr.queries(bogus=1, general_log=object()))
         self.assertEqual(detail["id"], "sc_agent_py.invalid_option")
         self.assertIn("bogus", detail["message"])
         self.assertIn("Logger", detail["message"])
@@ -444,7 +447,8 @@ class Wheel(Isolated):
         code = r'''
 import json, sys
 from pathlib import Path
-import sc_agent
+import sc_agent.decidr as sc_agent
+import sc_agent.sitr as sitr
 root = Path(sys.argv[1])
 with sc_agent.Run(tool="decidr", model="jev", project="contract", agent_role="contract", config_dir=str(root), keyring_lookup=lambda *args: "") as run_1:
     result = run_1.send({})
@@ -465,12 +469,13 @@ assert sum(event["fields"].get("id") == result["error"]["id"] for event in event
         code = r'''
 import json, sys
 from pathlib import Path
-import sc_agent
+import sc_agent.decidr as sc_agent
+import sc_agent.sitr as sitr
 root = Path(sys.argv[1])
 def send():
     with sc_agent.Run(tool="decidr", project="test", agent_role="test", config_dir=str(root)) as run:
         return run.send("not JSON")
-calls = [send, sc_agent.sitr.languages]
+calls = [send, sitr.languages]
 if sys.argv[2] == "sitr-first": calls.reverse()
 for call in calls: call()
 with sc_agent.Run(tool="decidr", timeout_secs=float("nan"), agent_role="test", config_dir=str(root)) as run_1:
@@ -493,8 +498,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         # REQ-SAG-0016: caller exceptions must not vanish behind an ok return.
         def completed(index, value):
             raise ValueError("controlled caller failure")
-        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", model="laya", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url) as run_3:
+        with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"]) as run_3:
                 got = run_3.send_batch([REQUEST] * 3, on_result=completed)
         error = self.error(got)
         self.assertEqual(error["id"], "sc_agent_py.callback")
@@ -508,7 +514,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
     def test_a_result_python_cannot_load_is_an_error_value(self):
         # REQ-SAG-0002: the loader's error is returned, not dropped as None.
         with patch("json.loads", side_effect=ValueError("controlled loader failure")):
-            got = self.api.sitr.languages()
+            got = self.sitr.languages()
         error = self.error(got)
         self.assertEqual(error["id"], "sc_agent_py.result_load")
         self.assertEqual(set(error), {"id", "message", "action", "category"})
@@ -540,7 +546,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         with server([None], respond) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
             configure_fake_provider(self.directory.name, url)
             with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name,
-                              general_log=self.api.logger("decidr")["value"], base_url=url, timeout_secs=60.0) as run:
+                              general_log=self.api.logger("decidr")["value"], timeout_secs=60.0) as run:
                 def send():
                     results.append(run.send(json.dumps(REQUEST)))
                 call = threading.Thread(target=send, daemon=True)
@@ -612,7 +618,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                 dotenv.unlink()
             with server([(200, {}, ANSWER)]) as (url, received):
                 configure_fake_provider(self.directory.name, url)
-                with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, keyring_lookup=keyring, cache=False) as run_16:
+                with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, keyring_lookup=keyring, cache=False) as run_16:
                     value = run_16.send(json.dumps(REQUEST))
             self.assertTrue(value["ok"], value)
             self.assertEqual(received[0][1]["authorization"], "Bearer " + expected)
@@ -624,7 +630,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
 
     def test_missing_project_sends_nothing_and_writes_no_session(self):
         with patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}), server([], respond=lambda body: (200, {}, ANSWER)) as (url, received):
-            with self.api.Run(tool="decidr", agent_role="contract", config_dir=self.directory.name, base_url=url) as run_6:
+            with self.api.Run(tool="decidr", agent_role="contract", config_dir=self.directory.name) as run_6:
                 result = run_6.send(REQUEST)
         self.assertEqual(self.error(result)["id"], "config.missing_project")
         self.assertEqual(received, [])
@@ -651,12 +657,12 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                 if i < 2: os.environ["SC_PROJECT"] = "environment"
                 else: os.environ.pop("SC_PROJECT", None)
                 if i >= 3: places[i - 3][0].unlink()
-                with self.api.Run(tool="decidr", model="fake-model", project="flag" if i == 0 else None, agent_role="contract", config_dir=str(global_dir), general_log=logger, base_url=url, cache=False) as run_17:
+                with self.api.Run(tool="decidr", model="fake-model", project="flag" if i == 0 else None, agent_role="contract", config_dir=str(global_dir), general_log=logger, cache=False) as run_17:
                     result = run_17.send(json.dumps(REQUEST))
                 self.assertTrue(result["ok"], result)
                 observed.append(project)
             places[-1][0].unlink()
-            with self.api.Run(tool="decidr", agent_role="contract", config_dir=str(global_dir), general_log=logger, base_url=url) as run_18:
+            with self.api.Run(tool="decidr", agent_role="contract", config_dir=str(global_dir), general_log=logger) as run_18:
                 error = self.error(run_18.send(json.dumps(REQUEST)))
         for place in ("--project", "SC_PROJECT", "decidr.json", "sc-agent.json"):
             self.assertIn(place, error["message"])
@@ -670,25 +676,25 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                                    (self.api.log, (None, None))):
                 with self.subTest(function=function.__name__):
                     self.error(function(*args))
-        self.error(self.api.sitr.languages(general_log=42))
-        self.error(self.api.sitr.query(None, None, None))
+        self.error(self.sitr.languages(general_log=42))
+        self.error(self.sitr.query(None, None, None))
 
     def test_sitr_capture_contract(self):
         with patch.dict(os.environ, {"SITR_LOG_ROOT": self.directory.name}):
             logger = self.api.logger("sitr")["value"]
             source = "fn choose(x: Option<i32>) { match x { Some(0) => (), None => () } }"
-            result = self.api.sitr.run("rust", "match-arms", source, general_log=logger)
+            result = self.sitr.run("rust", "match-arms", source, general_log=logger)
             self.assertTrue(result["ok"], result)
             self.assertEqual([c["text"] for c in result["value"]], ["Some(0)", "None"])
             self.assertEqual(set(result["value"][0]), {"name", "text", "start_line", "end_line", "start_byte", "end_byte"})
             self.assertEqual(result["value"][0]["start_line"], 1)
-            arbitrary = self.api.sitr.query("rust", source, "(function_item name: (identifier) @name)", general_log=logger)
+            arbitrary = self.sitr.query("rust", source, "(function_item name: (identifier) @name)", general_log=logger)
             self.assertTrue(arbitrary["ok"], arbitrary)
             self.assertEqual(arbitrary["value"][0]["text"], "choose")
-            self.assertEqual(self.error(self.api.sitr.queries("cobol", general_log=logger))["id"], "treesitter.unknown_language")
-        self.error(self.api.sitr.queries(None))
-        self.error(self.api.sitr.query(None,None,None))
-        self.error(self.api.sitr.run(None,None,None))
+            self.assertEqual(self.error(self.sitr.queries("cobol", general_log=logger))["id"], "treesitter.unknown_language")
+        self.error(self.sitr.queries(None))
+        self.error(self.sitr.query(None,None,None))
+        self.error(self.sitr.run(None,None,None))
 
     def test_bad_provider_and_options(self):
         for options in ({"provider": "unknown"}, {"timeout_secs": -1},
@@ -708,7 +714,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         for question, answer in cases:
             with self.subTest(question=question), server([(200, {}, {"answers": {"q": answer}})]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
                 configure_fake_provider(self.directory.name, url)
-                with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url) as run_21:
+                with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"]) as run_21:
                     got = run_21.send(json.dumps({"state": "evidence", "questions": {"q": question}}))
                 self.assertTrue(got["ok"], got)
                 self.assertEqual(got["value"]["answers"]["q"], answer)
@@ -726,14 +732,14 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             "MY_TOOL_LOG_ROOT": folder, "BORROWED_LOG_ROOT": folder, "DECIDR_LOG_ROOT": folder, "SITR_LOG_ROOT": folder,
         }):
             self.assertTrue(self.api.digest(REQUEST, "q", tool="my-tool")["ok"])
-            self.assertTrue(self.api.sitr.languages(tool="my-tool")["ok"])
-            self.assertTrue(self.api.sitr.queries("rust", tool="my-tool")["ok"])
-            self.assertTrue(self.api.sitr.query("rust", "fn f() {}", "(function_item) @f", tool="my-tool")["ok"])
-            self.assertTrue(self.api.sitr.run("rust", "match-arms", "fn f() {}", tool="my-tool")["ok"])
+            self.assertTrue(self.sitr.languages(tool="my-tool")["ok"])
+            self.assertTrue(self.sitr.queries("rust", tool="my-tool")["ok"])
+            self.assertTrue(self.sitr.query("rust", "fn f() {}", "(function_item) @f", tool="my-tool")["ok"])
+            self.assertTrue(self.sitr.run("rust", "match-arms", "fn f() {}", tool="my-tool")["ok"])
             self.assertEqual(self.error(self.api.logger(None, tool="my-tool"))["id"], "sc_agent_py.invalid_option")
             self.assertEqual(self.error(self.api.flush(None, tool="my-tool"))["id"], "sc_agent_py.invalid_option")
             self.assertEqual(self.error(self.api.digest(None, "q", tool="my-tool"))["id"], "sc_agent_py.invalid_option")
-            self.assertEqual(self.error(self.api.sitr.queries("not-a-language", tool="my-tool"))["id"], "treesitter.unknown_language")
+            self.assertEqual(self.error(self.sitr.queries("not-a-language", tool="my-tool"))["id"], "treesitter.unknown_language")
             for function in (self.api.logger, self.api.log, self.api.flush):
                 with self.subTest(function=function.__name__):
                     self.assertEqual(self.error(function(bogus=1, tool="my-tool"))["id"], "sc_agent_py.invalid_option")
@@ -744,7 +750,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             self.assertFalse((Path(folder) / "logs/decidr.log.jsonl").exists())
             self.assertFalse((Path(folder) / "logs/sitr.log.jsonl").exists())
             borrowed = self.api.logger("borrowed")["value"]
-            self.assertTrue(self.api.sitr.languages(general_log=borrowed, tool="my-tool")["ok"])
+            self.assertTrue(self.sitr.languages(general_log=borrowed, tool="my-tool")["ok"])
             self.assertTrue(self.api.flush(borrowed)["ok"])
             events = [json.loads(line) for line in (Path(folder) / "logs/borrowed.log.jsonl").read_text().splitlines()]
             self.assertTrue(events)
@@ -759,7 +765,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                 self.assertTrue(self.api.log(logger, {"action": "python.own", "target": "consumer", "correlation_id": "contract-id", "fields": {"source": "python"}})["ok"])
                 with self.api.Run(tool="decidr", config_dir=folder, project="contract", agent_role="contract", general_log=logger) as run_23:
                     self.error(run_23.send("not JSON"))
-                self.assertTrue(self.api.sitr.languages(general_log=logger)["ok"])
+                self.assertTrue(self.sitr.languages(general_log=logger)["ok"])
                 self.assertTrue(self.api.flush(logger)["ok"])
                 text = (Path(folder) / "logs/t.log.jsonl").read_text()
                 own = next(json.loads(line) for line in text.splitlines() if json.loads(line)["action"] == "python.own")
@@ -789,7 +795,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                     wire = "systemone" if provider == "typesafe" else "messages" if provider == "anthropic" else "chat/completions"
                     configure_fake_provider(directory, url, wire=wire, model_id=expected_id)
                     model = "fake-model"
-                    with self.api.Run(tool="decidr", model=model, project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"], base_url=url) as run:
+                    with self.api.Run(tool="decidr", model=model, project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"]) as run:
                         result = run.send(json.dumps(REQUEST))
                 self.assertTrue(result["ok"], result)
                 self.assertEqual(result["value"]["answers"], ANSWER["answers"])
@@ -810,7 +816,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                                        (401, {"error": "bad contract-secret"}, "http.auth")):
             with self.subTest(status=status), tempfile.TemporaryDirectory() as directory, server([(status, {}, body)]) as (url, received), patch.dict(os.environ, {"DECIDR_LOG_ROOT": directory, "FAKE_PROVIDER_KEY": "contract-secret"}):
                 configure_fake_provider(directory, url)
-                with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"], base_url=url) as run_22:
+                with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"]) as run_22:
                     result = run_22.send(json.dumps(REQUEST))
                 error = self.error(result)
                 self.assertEqual(error["id"], expected)
@@ -820,7 +826,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         waits = []
         with tempfile.TemporaryDirectory() as directory, server([(429, {"Retry-After": "0.125"}, {"error": "busy"}), (200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"DECIDR_LOG_ROOT": directory, "FAKE_PROVIDER_KEY": "contract-secret"}):
             configure_fake_provider(directory, url)
-            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"], base_url=url, sleep=waits.append) as run_8:
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=directory, general_log=self.api.logger("decidr")["value"], sleep=waits.append) as run_8:
                 got = run_8.send(json.dumps(REQUEST))
             self.assertTrue(got["ok"], got)
             self.assertEqual(waits, [0.125])
@@ -837,7 +843,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             configure_fake_provider(self.directory.name, url)
             with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract",
                               config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"],
-                              base_url=url, sleep=rejected) as run:
+                              sleep=rejected) as run:
                 result = run.send_batch([REQUEST, REQUEST])
         self.assertTrue(result["ok"], result)
         first, second = [item["result"] for item in result["value"]]
@@ -861,7 +867,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             configure_fake_provider(self.directory.name, url)
             with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract",
                               config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"],
-                              base_url=url, sleep=rejected) as run:
+                              sleep=rejected) as run:
                 result = run.send(REQUEST)
         error = self.error(result)
         self.assertEqual(error["id"], "http.provider_busy")
@@ -881,7 +887,8 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             entered.set()
             completed_during_holdoff.append(finished.wait(10))
         def send(url, wait):
-            with self.api.Run(tool="decidr", model="laya", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, sleep=wait) as run_9:
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, sleep=wait) as run_9:
                 return run_9.send(json.dumps(REQUEST))
         def diagnostics():
             sessions = session_diagnostics(self.directory.name)
@@ -947,7 +954,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                     persisted.set()
         with patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}), server([None] * 3, respond) as (url, received):
             configure_fake_provider(self.directory.name, url)
-            with self.api.Run(tool="decidr", model="fake-model", workers=2, project="contract", agent_role="contract", config_dir=self.directory.name, base_url=url, sleep=sleep, general_log=self.api.logger("decidr")["value"]) as run_10:
+            with self.api.Run(tool="decidr", model="fake-model", workers=2, project="contract", agent_role="contract", config_dir=self.directory.name, sleep=sleep, general_log=self.api.logger("decidr")["value"]) as run_10:
                 got = run_10.send_batch([json.dumps({**REQUEST, "state": state}) for state in ("finished", "busy")], on_result=completed)
         sessions = session_diagnostics(self.directory.name)
         diagnostics = (f"got={got!r}; received={received!r}; observed={observed!r}; "
@@ -983,8 +990,9 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             if index == 1:
                 release_first.set()
 
-        with server([None, None], respond) as (url, received), patch.dict(os.environ, {"TYPESAFE_API_KEY": "contract-secret"}):
-            with self.api.Run(tool="decidr", model="laya", workers=2, project="contract", agent_role="contract", config_dir=self.directory.name, base_url=url, general_log=self.api.logger("decidr")["value"]) as run_11:
+        with server([None, None], respond) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(tool="decidr", model="fake-model", workers=2, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"]) as run_11:
                 got = run_11.send_batch([json.dumps({**REQUEST, "state": str(i)}) for i in range(2)], on_result=completed)
         sessions = session_diagnostics(self.directory.name)
         diagnostics = (f"got={got!r}; received={received!r}; callbacks={callbacks!r}; "
@@ -1015,7 +1023,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
             configure_fake_provider(self.directory.name, url)
             with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name,
-                              general_log=self.api.logger("decidr")["value"], base_url=url) as run:
+                              general_log=self.api.logger("decidr")["value"]) as run:
                 got = run.send_batch([json.dumps(REQUEST)] * 3, on_result=completed)
         self.assertTrue(got["ok"], got)
         self.assertEqual(len(received), 1)
@@ -1035,7 +1043,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                 raise KeyboardInterrupt
         with server([(200, {}, ANSWER)]) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
             configure_fake_provider(self.directory.name, url)
-            with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url) as run_12:
+            with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"]) as run_12:
                 got = run_12.send_batch([REQUEST] * 3, on_result=completed)
         self.assertTrue(got["ok"], got)
         self.assertEqual(len(received), 1)
@@ -1067,7 +1075,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         with server([None], respond) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
             configure_fake_provider(self.directory.name, url)
             with self.api.Run(tool="decidr", model="fake-model", workers=1, project="contract", agent_role="contract", config_dir=self.directory.name,
-                              general_log=self.api.logger("decidr")["value"], base_url=url) as run_13:
+                              general_log=self.api.logger("decidr")["value"]) as run_13:
                 try:
                     got = run_13.send_batch([REQUEST] * 3)
                 finally:
@@ -1083,7 +1091,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
     def test_repository_identity_uses_origin_and_real_host(self):
         logger = self.api.logger("decidr")["value"]
         def send(url):
-            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, base_url=url, cache=False) as run_14:
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, cache=False) as run_14:
                 got = run_14.send(REQUEST)
             self.assertTrue(got["ok"], got)
         with patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret", "HOSTNAME": "not-the-host"}), server([(200, {}, ANSWER)] * 5) as (url, _):
@@ -1103,7 +1111,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         waits = []
         with server([(None, {}, None)] * 5) as (url, received), patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}):
             configure_fake_provider(self.directory.name, url)
-            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], base_url=url, sleep=waits.append) as run_15:
+            with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=self.api.logger("decidr")["value"], sleep=waits.append) as run_15:
                 got = run_15.send(json.dumps(REQUEST))
         error = self.error(got)
         self.assertEqual(error["id"], "http.network")
@@ -1132,10 +1140,10 @@ class Cli(Isolated):
 
     def test_cli_size_and_worker_refusals_keep_typed_ids(self):
         binary = Path(__file__).resolve().parents[2] / "target/debug/decidr"
-        Path(self.directory.name, "decidr.json").write_text(json.dumps({"project": "contract", "laya": {"host": "127.0.0.1", "port": 1}}))
+        Path(self.directory.name, "decidr.json").write_text(json.dumps({"project": "contract", "project": "contract"}))
         cases = [(["--batch", "--workers", str(workers)], "{}", "decidr.invalid_workers") for workers in (-1, 0)]
         for flags, text, expected in cases:
-            got = subprocess.run([str(binary), "--config-dir", self.directory.name, "send", "--model", "laya",
+            got = subprocess.run([str(binary), "--config-dir", self.directory.name, "send", "--model", "loop-model",
                                  "--agent-role", "contract", *flags],
                                  input=text, env={"PATH": os.defpath, "GIT_CEILING_DIRECTORIES": str(Path(self.directory.name).parent.resolve()), "DECIDR_LOG_ROOT": self.directory.name},
                                  cwd=self.directory.name, text=True, capture_output=True, timeout=20)
@@ -1204,7 +1212,7 @@ class Cli(Isolated):
         self.assertEqual((workers["value"], workers["source"]), ("2", str(local)))
         binary = Path(__file__).resolve().parents[2] / "target/debug/decidr"
         overridden = subprocess.run([str(binary), "--config-dir", str(root / "global"), "--project", "test", "send",
-                                     "--batch", "--model", "laya", "--agent-role", "test", "--workers", "0"],
+                                     "--batch", "--model", "loop-model", "--agent-role", "test", "--workers", "0"],
                                     input="{}", cwd=root, env={**dict(os.environ), "DECIDR_WORKERS": "3"},
                                     text=True, capture_output=True, timeout=20)
         self.assertEqual(json.loads(overridden.stdout)["error"]["id"], "decidr.invalid_workers")
@@ -1233,12 +1241,11 @@ class Cli(Isolated):
     def test_doctor_environment_sources(self):
         root = Path(self.directory.name).resolve()
         (root / "global").mkdir()
-        (root / "global/decidr.json").write_text('{"laya":{"host":"localhost","port":1}}')
-        got = self.doctor(root, {"SC_PROJECT": "phase-d", "DECIDR_WORKERS": "3", "DECIDR_LAYA__PORT": "9000"})
+        (root / "global/decidr.json").write_text("{}")
+        got = self.doctor(root, {"SC_PROJECT": "phase-d", "DECIDR_WORKERS": "3"})
         self.assertEqual(got.returncode, 0, got.stdout)
         rows = {row["path"]: row for row in json.loads(got.stdout)["value"]["settings"]}
-        for path, value, source in [("project", "phase-d", "SC_PROJECT"), ("workers", "3", "DECIDR_WORKERS"),
-                                    ("laya.port", "9000", "DECIDR_LAYA__PORT")]:
+        for path, value, source in [("project", "phase-d", "SC_PROJECT"), ("workers", "3", "DECIDR_WORKERS")]:
             self.assertEqual((rows[path]["value"], rows[path]["source"]), (value, source))
 
     def test_other_cli_settings_are_ignored_and_decidr_project_is_read(self):
@@ -1312,7 +1319,7 @@ class Cli(Isolated):
         with tempfile.TemporaryDirectory() as folder, server([(200, {}, ANSWER)]) as (url, received):
             port = int(url.split(":")[2].split("/")[0])
             config = Path(folder) / "decidr.json"
-            config.write_text(json.dumps({"project": "contract", "workers": 2, "laya": {"host": "127.0.0.1", "port": port}}))
+            config.write_text(json.dumps({"project": "contract", "workers": 2, "providers": {"loop": {"base_url": url, "wire": "systemone", "timeout_secs": 30}}, "models": [{"short": "loop-model", "provider": "loop", "id": "loop-model", "released": "2026-01-01"}]}))
             env = {"PATH": os.defpath, "DECIDR_LOG_ROOT": folder,
                    "GIT_CEILING_DIRECTORIES": str(Path(folder).parent.resolve())}
             doctor = subprocess.run([str(binary), "--config-dir", folder, "doctor"], env=env, cwd=folder, text=True, capture_output=True, timeout=20)
@@ -1327,7 +1334,7 @@ class Cli(Isolated):
                 {"path": str(config), "exists": True},
                 {"path": str(Path(folder) / "sc-agent.json"), "exists": False},
             ])
-            sent = subprocess.run([str(binary), "--config-dir", folder, "send", "--model", "laya",
+            sent = subprocess.run([str(binary), "--config-dir", folder, "send", "--model", "loop-model",
                                    "--agent-role", "contract"], input=json.dumps(REQUEST), env=env,
                                   cwd=folder, text=True, capture_output=True, timeout=20)
             self.assertEqual(sent.returncode, 0, sent.stderr + sent.stdout)
@@ -1340,7 +1347,7 @@ class Cli(Isolated):
     def test_send_requires_agent_role(self):
         binary = Path(__file__).resolve().parents[2] / "target/debug/decidr"
         with tempfile.TemporaryDirectory() as folder:
-            got = subprocess.run([str(binary), "--config-dir", folder, "send", "--model", "laya"],
+            got = subprocess.run([str(binary), "--config-dir", folder, "send", "--model", "loop-model"],
                                  input=json.dumps(REQUEST), env={"PATH": os.defpath, "GIT_CEILING_DIRECTORIES": str(Path(self.directory.name).parent.resolve()), "DECIDR_LOG_ROOT": folder},
                                  cwd=folder, text=True, capture_output=True, timeout=20)
             self.assertNotEqual(got.returncode, 0)
@@ -1367,11 +1374,11 @@ class Cli(Isolated):
                 handled, server_errors = threading.Event(), []
                 with server([None], respond, handled=handled, errors=server_errors) as (url, received):
                     port = int(url.split(":")[2].split("/")[0])
-                    Path(folder, "decidr.json").write_text(json.dumps({"project": "contract", "laya": {"host": "127.0.0.1", "port": port}}))
+                    Path(folder, "decidr.json").write_text(json.dumps({"project": "contract", "providers": {"loop": {"base_url": url, "wire": "systemone", "timeout_secs": 30}}, "models": [{"short": "loop-model", "provider": "loop", "id": "loop-model", "released": "2026-01-01"}]}))
                     env = {"PATH": os.defpath, "DECIDR_LOG_ROOT": folder,
                    "GIT_CEILING_DIRECTORIES": str(Path(folder).parent.resolve())}
                     try:
-                        process = subprocess.Popen([str(binary), "--config-dir", folder, "send", "--model", "laya",
+                        process = subprocess.Popen([str(binary), "--config-dir", folder, "send", "--model", "loop-model",
                                                      "--agent-role", "contract", "--batch", "--workers", "1"],
                                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, cwd=folder, env=env)
                     finally:
@@ -1451,7 +1458,8 @@ class ConsumerApi(Isolated):
     """The Rust-owned answer, validation, digest and category functions the consumer template calls."""
     @classmethod
     def setUpClass(cls):
-        cls.api = importlib.import_module("sc_agent")
+        cls.api = importlib.import_module("sc_agent.decidr")
+        cls.sitr = importlib.import_module("sc_agent.sitr")
 
     def test_each_answer_kind_is_typed(self):
         api = self.api
