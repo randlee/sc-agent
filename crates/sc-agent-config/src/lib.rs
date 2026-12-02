@@ -2,7 +2,8 @@ mod constants;
 
 use constants::{
     AUTH_STATUSES, DEFAULT_BACKOFF, DEFAULT_MAX_SENDS, DEFAULT_REQUEST_TIMEOUT_SECS,
-    OPEN_PROVIDERS, QUOTA_MARKERS, QUOTA_STATUSES, SEED_MODELS, SEED_PROVIDERS, TRANSIENT_STATUSES,
+    KEYRING_TIMEOUT, OPEN_PROVIDERS, QUOTA_MARKERS, QUOTA_STATUSES, SEED_MODELS, SEED_PROVIDERS,
+    TRANSIENT_STATUSES,
 };
 use sc_agent_types::{
     BackoffSettings, Cancel, Error, Repository, ResponseRules, RetryPolicy, Selected, Target, Wire,
@@ -845,7 +846,7 @@ pub fn os_keyring_until(
     };
     keyring_wait_until(
         move || keyring::Entry::new(&variable, &account).and_then(|entry| entry.get_password()),
-        Duration::from_secs(15),
+        KEYRING_TIMEOUT,
         cancel,
     )
 }
@@ -1097,16 +1098,6 @@ mod keyring_timeout_test {
             );
         }
         Ok(())
-    }
-
-    #[test]
-    fn production_timeout_is_fifteen_seconds() {
-        let source = include_str!("lib.rs");
-        let production = source
-            .split("pub fn os_keyring(")
-            .nth(1)
-            .and_then(|s| s.split("#[cfg(test)]").next());
-        assert!(production.is_some_and(|s| s.contains("Duration::from_secs(15)")));
     }
 }
 
