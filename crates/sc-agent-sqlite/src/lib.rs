@@ -626,7 +626,10 @@ mod tests {
         assert_eq!(id(e), "log.sqlite_lock");
         assert_eq!(
             contract(e),
-            ("log", "Fix the named input or provider response.")
+            (
+                "log",
+                "Wait for the session database lock to clear and retry."
+            )
         );
         assert!(
             message(e).contains(message_part),
@@ -725,7 +728,10 @@ mod tests {
         assert_eq!(id(&range), "log.sqlite_value");
         assert_eq!(
             contract(&range),
-            ("log", "Fix the named input or provider response.")
+            (
+                "log",
+                "Check the stored SQLite value and its expected type."
+            )
         );
         drop(db);
         fs::remove_file(file)?;
@@ -1149,7 +1155,10 @@ mod tests {
         assert_eq!(id(&nonfinite), "log.sqlite_value");
         assert_eq!(
             contract(&nonfinite),
-            ("log", "Fix the named input or provider response.")
+            (
+                "log",
+                "Check the stored SQLite value and its expected type."
+            )
         );
         assert_eq!(message(&nonfinite), "non-finite SQLite result");
         Ok(())
@@ -1409,7 +1418,10 @@ mod tests {
         assert_eq!(id(&e), "log.sqlite_open");
         assert_eq!(
             contract(&e),
-            ("log", "Fix the named input or provider response.")
+            (
+                "log",
+                "Check the session database path and directory permissions."
+            )
         );
         assert!(message(&e).contains("unable to open database file"));
         let mut db = Db::open(&file, &context)?;
@@ -1423,7 +1435,10 @@ mod tests {
         assert_eq!(id(&e), "log.sqlite");
         assert_eq!(
             contract(&e),
-            ("log", "Fix the named input or provider response.")
+            (
+                "log",
+                "Correct the SQLite operation using the reported detail."
+            )
         );
         assert!(message(&e).contains("no such table: missing_table"));
         let e = db
@@ -1433,7 +1448,10 @@ mod tests {
         assert_eq!(id(&e), "log.sqlite_value");
         assert_eq!(
             contract(&e),
-            ("log", "Fix the named input or provider response.")
+            (
+                "log",
+                "Check the stored SQLite value and its expected type."
+            )
         );
         assert!(message(&e).contains("parameter 1"));
         db.execute(
@@ -1454,7 +1472,7 @@ mod tests {
         assert_eq!(id(&e), "log.sqlite_schema");
         assert_eq!(
             contract(&e),
-            ("log", "Fix the named input or provider response.")
+            ("log", "Upgrade or repair the session database schema.")
         );
         assert!(message(&e).contains("tool"));
         assert!(message(&e).contains("version 1"));
@@ -1467,7 +1485,10 @@ mod tests {
         assert_eq!(id(&e), "decision.cancelled");
         assert_eq!(
             contract(&e),
-            ("cancelled", "Fix the named input or provider response.")
+            (
+                "cancelled",
+                "Start a new run if the request is still needed."
+            )
         );
         assert!(message(&e).contains("cancelled"));
         Ok(())

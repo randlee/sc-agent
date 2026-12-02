@@ -79,24 +79,27 @@ mod tests {
                 sc_treesitter::queries("absent"),
                 "treesitter.unknown_language",
                 "unknown language \"absent\"; use sitr languages",
+                "Choose a language listed by sitr languages.",
             ),
             (
                 sc_treesitter::predefined("rust", "absent", "fn f(){}"),
                 "treesitter.unknown_query",
                 "unknown query \"absent\"; use sitr queries",
+                "Choose a query listed by sitr queries for the language.",
             ),
             (
                 sc_treesitter::query(&language, "x", "("),
                 "treesitter.query_compile",
                 "Query error at 1:2. Invalid syntax:\n(\n ^",
+                "Correct the tree-sitter query for the selected language.",
             ),
         ];
-        for (result, id, message) in cases {
+        for (result, id, message, action) in cases {
             let failure = result.err().ok_or("invalid query accepted")?;
             assert_eq!(
                 sc_agent_types::result(Err(parser_error(failure))),
                 json!({"ok": false, "error": {"id": id, "message": message,
-                    "category": "validation", "action": "Fix the named input or provider response."}})
+                    "category": "validation", "action": action}})
             );
         }
         Ok(())

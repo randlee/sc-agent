@@ -496,7 +496,10 @@ mod tests {
         };
         assert_eq!(failure_fields(&failure).0, "http.network");
         assert_eq!(failure_fields(&failure).1, "network");
-        assert_eq!(failure_fields(&failure).2, "Retry later.");
+        assert_eq!(
+            failure_fields(&failure).2,
+            "Check the provider endpoint and network connection, then retry."
+        );
         assert!(
             failure_fields(&failure)
                 .3
@@ -522,7 +525,10 @@ mod tests {
         };
         assert_eq!(failure_fields(&failure).0, "http.network");
         assert_eq!(failure_fields(&failure).1, "network");
-        assert_eq!(failure_fields(&failure).2, "Retry later.");
+        assert_eq!(
+            failure_fields(&failure).2,
+            "Check the provider endpoint and network connection, then retry."
+        );
         assert!(
             failure_fields(&failure)
                 .3
@@ -686,7 +692,7 @@ mod tests {
             (
                 "http.network",
                 "network",
-                "Retry later.",
+                "Check the provider endpoint and network connection, then retry.",
                 "before [redacted] after"
             )
         );
@@ -705,7 +711,7 @@ mod tests {
             (
                 "http.network",
                 "network",
-                "Retry later.",
+                "Check the provider endpoint and network connection, then retry.",
                 "before [redacted] after"
             )
         );
@@ -794,7 +800,11 @@ mod tests {
                 failure_fields(&a).1,
                 failure_fields(&a).2
             ),
-            ("http.network", "network", "Retry later.")
+            (
+                "http.network",
+                "network",
+                "Check the provider endpoint and network connection, then retry."
+            )
         );
         let b = transport_error(ureq::Error::BadUri("controlled failure".into()));
         assert!(matches!(b, Failure::Other(_)));
@@ -805,7 +815,11 @@ mod tests {
                 failure_fields(&b).1,
                 failure_fields(&b).2
             ),
-            ("http.network", "network", "Retry later.")
+            (
+                "http.network",
+                "network",
+                "Check the provider endpoint and network connection, then retry."
+            )
         );
     }
     #[test]

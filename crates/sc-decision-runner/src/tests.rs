@@ -876,7 +876,10 @@ fn a_failed_send_is_logged_exactly_once() -> Test {
     let fields = &event["fields"];
     assert_eq!(fields["id"], "http.auth");
     assert_eq!(fields["message"], "denied");
-    assert_eq!(fields["action"], "Check the provider API key.");
+    assert_eq!(
+        fields["action"],
+        "Check the provider API key and account access."
+    );
     assert_eq!(fields["category"], "auth");
     assert_eq!(fields["attempts"], 1);
     assert!(with_action(&events, "decision.result").is_empty());

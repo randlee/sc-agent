@@ -539,7 +539,10 @@ fn failed_send_is_logged_exactly_once() -> Check {
     let fields = &found[0]["fields"];
     assert_eq!(fields["id"], "http.network");
     assert_eq!(fields["message"], "refused");
-    assert_eq!(fields["action"], "Retry later.");
+    assert_eq!(
+        fields["action"],
+        "Check the provider endpoint and network connection, then retry."
+    );
     assert_eq!(fields["category"], "network");
     assert_eq!(fields["attempts"], 1);
     Ok(())
