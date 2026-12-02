@@ -1,9 +1,7 @@
 //! Key lookup and platform keyring adapter.
 
 use sc_agent_types::{Cancel, Error, Target, error};
-use std::{env::VarError, ffi::OsString, path::Path, sync::Arc, time::Duration};
-
-const KEYRING_TIMEOUT: Duration = Duration::from_secs(15);
+use std::{env::VarError, ffi::OsString, path::Path, sync::Arc};
 
 #[derive(Debug)]
 pub enum KeyringError {
@@ -144,20 +142,15 @@ pub(crate) fn missing_key(variable: &str) -> Error {
 
 fn keyring_wait_until(
     reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
-    timeout: Duration,
     cancel: &Cancel,
 ) -> Result<String, KeyringError> {
     cancel.check().map_err(|_| KeyringError::Cancelled)?;
-    if timeout.is_zero() {
-        return Err(KeyringError::Timeout);
-    }
     let (sender, receiver) = crossbeam_channel::bounded(1);
     std::thread::spawn(move || {
         let _ = sender.send(reader());
     });
-    match cancel.recv_timeout(&receiver, timeout, "secrets.keyring_read") {
-        Ok(Some(value)) => keyring_result(value),
-        Ok(None) => Err(KeyringError::Timeout),
+    match cancel.recv(&receiver, "secrets.keyring_read") {
+        Ok(value) => keyring_result(value),
         Err(Error::Failure {
             id: "decision.cancelled",
             ..
@@ -206,7 +199,6 @@ pub fn keyring(environment: Vec<(OsString, OsString)>, cancel: &Arc<Cancel>) -> 
         let variable = variable.to_owned();
         keyring_wait_until(
             move || keyring::Entry::new(&variable, &account).and_then(|entry| entry.get_password()),
-            KEYRING_TIMEOUT,
             &cancel,
         )
     })
@@ -219,6 +211,7 @@ mod tests {
         fs,
         path::PathBuf,
         sync::atomic::{AtomicUsize, Ordering},
+        time::Duration,
     };
 
     struct TempRoot(PathBuf);
@@ -435,7 +428,6 @@ mod tests {
                     let _ = finished_tx.send(());
                     Ok("released".into())
                 },
-                Duration::from_secs(60),
                 &worker_cancel,
             );
             let _ = result_tx.send(result);
@@ -502,15 +494,5 @@ mod tests {
         assert!(
             matches!(failure, Err(KeyringError::Read(message)) if message.contains("controlled refusal"))
         );
-    }
-
-    #[test]
-    fn zero_keyring_timeout_returns_without_spawning_reader() {
-        let result = keyring_wait_until(
-            || panic!("zero timeout must not spawn the reader"),
-            Duration::ZERO,
-            &Cancel::default(),
-        );
-        assert!(matches!(result, Err(KeyringError::Timeout)));
     }
 }

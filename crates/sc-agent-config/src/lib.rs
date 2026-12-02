@@ -217,19 +217,7 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
 }
 
 fn parse_models(value: Value) -> Result<Models, serde_json::Error> {
-    match value {
-        Value::Array(_) => serde_json::from_value(value),
-        Value::Object(rows) => rows
-            .into_iter()
-            .map(|(short, mut row)| {
-                if let Some(row) = row.as_object_mut() {
-                    row.insert("short".into(), Value::String(short));
-                }
-                serde_json::from_value(row)
-            })
-            .collect(),
-        _ => serde_json::from_value(value),
-    }
+    serde_json::from_value(value)
 }
 
 fn configured_models(files: &[PathBuf]) -> Result<Vec<(ModelEntry, String)>, Error> {
@@ -593,13 +581,13 @@ pub fn load_configuration(
         .then_some(local.as_path());
     config_with_flags(tool, local, config_dir, environment, flags, &[])
 }
-fn catalog(settings: &Settings) -> Value {
-    let seeds = seed_models();
+fn catalog(configuration: &Configuration) -> Result<Value, Error> {
+    let providers = provider_rows(configuration)?;
+    let models = model_rows(configuration)?;
     let mut catalog = Vec::new();
-    for provider in &settings.providers {
-        let models = seeds
+    for provider in providers {
+        let rows = models
             .iter()
-            .chain(&settings.models)
             .filter(|entry| entry.provider == provider.name)
             .map(|entry| json!([entry.short, entry.id, entry.released]))
             .collect::<Vec<_>>();
@@ -610,10 +598,10 @@ fn catalog(settings: &Settings) -> Value {
             "wire": provider.wire,
             "timeout_secs": provider.timeout_secs,
             "open": OPEN_PROVIDERS.contains(&provider.name.as_str()),
-            "models": models,
+            "models": rows,
         }));
     }
-    json!(catalog)
+    Ok(json!(catalog))
 }
 pub fn model_catalog(
     tool: &str,
@@ -629,7 +617,7 @@ pub fn model_catalog(
         environment,
         project_flags(project),
     )?;
-    Ok(catalog(&configuration.config))
+    catalog(&configuration)
 }
 #[cfg(test)]
 mod config_tests {
@@ -683,15 +671,17 @@ mod config_tests {
             for section in ["providers", "models"] {
                 let retry =
                     json!({"backoff": {"initial_secs": 1.0, "factor": factor, "jitter": false}});
-                let row = if section == "providers" {
+                let config_row = if section == "providers" {
                     json!({"base_url": "https://example.test/v1", "wire": "systemone", "timeout_secs": 1, "retry": retry})
                 } else {
-                    json!({"provider": "typesafe", "id": "model", "released":"2026-01-01", "retry": retry})
+                    json!({"short":"bad", "provider": "typesafe", "id": "model", "released":"2026-01-01", "retry": retry})
                 };
-                fs::write(
-                    root.0.join("sc-agent.json"),
-                    json!({section: {"bad": row}}).to_string(),
-                )?;
+                let file = if section == "providers" {
+                    json!({"providers": {"bad": config_row}})
+                } else {
+                    json!({"models": [config_row]})
+                };
+                fs::write(root.0.join("sc-agent.json"), file.to_string())?;
                 let failure = config("sc-test", None, Some(&root.0), &[], None, &[])
                     .err()
                     .ok_or("invalid factor accepted")?;
@@ -723,8 +713,8 @@ mod config_tests {
         let root = TempRoot::new()?;
         for file in [
             json!({"providers":{"bad":{"base_url":"", "wire":"systemone", "timeout_secs":1}}}),
-            json!({"models":{"bad": {"provider":"laya", "id":"bad"}}}),
-            json!({"models":{"bad": {"provider":"laya", "id":"bad", "released":"2026-02-30"}}}),
+            json!({"models":[{"short":"bad", "provider":"laya", "id":"bad"}]}),
+            json!({"models":[{"short":"bad", "provider":"laya", "id":"bad", "released":"2026-02-30"}]}),
             json!({"providers":{
                 "a":{"base_url":"https://a.test", "wire":"systemone", "key":"SHARED", "timeout_secs":1},
                 "b":{"base_url":"https://b.test", "wire":"systemone", "key":"SHARED", "timeout_secs":1}
@@ -733,6 +723,15 @@ mod config_tests {
             fs::write(root.0.join("sc-agent.json"), file.to_string())?;
             assert!(config("sc-test", None, Some(&root.0), &[], None, &[]).is_err());
         }
+        fs::write(
+            root.0.join("sc-agent.json"),
+            json!({"models":{"bad":{"provider":"laya","id":"bad","released":"2026-01-01"}}})
+                .to_string(),
+        )?;
+        let failure = config("sc-test", None, Some(&root.0), &[], None, &[])
+            .err()
+            .ok_or("keyed model object was accepted")?;
+        assert_eq!(failure_id(&failure), "config.invalid");
         Ok(())
     }
 
@@ -777,10 +776,10 @@ mod config_tests {
     #[test]
     fn the_model_catalog_lists_seed_and_configured_rows_per_provider() -> Test {
         let root = TempRoot::new()?;
-        let file = json!({"models": {"zed": {"provider": "nous", "id": "n/zed", "released": "2026-11-20"}}});
+        let file = json!({"models": [{"short":"zed", "provider": "nous", "id": "n/zed", "released": "2026-11-20"}]});
         fs::write(root.0.join("sc-agent.json"), file.to_string())?;
         let configuration = config("sc-test", None, Some(&root.0), &[], None, &[])?;
-        let catalog = catalog(&configuration.config);
+        let catalog = catalog(&configuration)?;
         let nous = catalog
             .as_array()
             .and_then(|rows| rows.iter().find(|r| r["name"] == "nous"))
@@ -789,7 +788,7 @@ mod config_tests {
         assert_eq!(nous["open"], true);
         assert_eq!(catalog[0]["open"], false);
         assert_eq!(nous["models"].as_array().map(Vec::len), Some(3));
-        assert_eq!(nous["models"][2], json!(["zed", "n/zed", "2026-11-20"]));
+        assert_eq!(nous["models"][0], json!(["zed", "n/zed", "2026-11-20"]));
         Ok(())
     }
     #[test]
@@ -802,7 +801,7 @@ mod config_tests {
                 .err()
                 .is_some_and(|e| failure_id(&e) == "config.provider_exists")
         );
-        let file = json!({"models":{"luna": {"provider":"openai","id":"my-luna","released":"2026-12-01"}}});
+        let file = json!({"models":[{"short":"luna", "provider":"openai","id":"my-luna","released":"2026-12-01"}]});
         fs::write(root.0.join("sc-agent.json"), file.to_string())?;
         let configuration = config("sc-test", None, Some(&root.0), &[], None, &[])?;
         assert_eq!(provider_rows(&configuration)?.len(), seed_providers().len());
@@ -817,14 +816,13 @@ mod config_tests {
     fn more_specific_model_row_replaces_the_same_short_and_provider() -> Test {
         let global = TempRoot::new()?;
         let local = TempRoot::new()?;
-        let row = json!({"provider":"openai","id":"same-id","released":"2026-01-01"});
         fs::write(
             global.0.join("sc-agent.json"),
-            json!({"models":{"same":row}}).to_string(),
+            json!({"models":[{"short":"same", "provider":"openai","id":"same-id","released":"2026-01-01"}]}).to_string(),
         )?;
         fs::write(
             local.0.join("sc-test.json"),
-            json!({"models":{"same": {"provider":"openai","id":"local-id","released":"2026-02-01"}}}).to_string(),
+            json!({"models":[{"short":"same", "provider":"openai","id":"local-id","released":"2026-02-01"}]}).to_string(),
         )?;
 
         let configuration = config("sc-test", Some(&local.0), Some(&global.0), &[], None, &[])?;

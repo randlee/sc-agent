@@ -180,7 +180,7 @@ class RenderedWheelLoopback(unittest.TestCase):
             "project": "phase-i-loopback",
             "providers": {"fake": {"base_url": f"http://{host}:{port}/v1", "wire": "systemone",
                                    "key": "FAKE_PROVIDER_KEY", "timeout_secs": 5}},
-            "models": {"loopback": {"provider": "fake", "id": "laya:en", "released": "2026-01-01"}},
+            "models": [{"short": "loopback", "provider": "fake", "id": "laya:en", "released": "2026-01-01"}],
         }
         (root / "sc-agent.json").write_text(json.dumps(config))
 

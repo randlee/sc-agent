@@ -469,9 +469,9 @@ mod selection_tests {
     #[test]
     fn newest_date_is_chosen_before_keyless_preference() -> Test {
         let root = TempRoot::new()?;
-        let file = json!({"models": {
-            "laya": {"provider":"openai", "id":"new", "released":"2026-12-01"}
-        }});
+        let file = json!({"models": [{
+            "short":"laya", "provider":"openai", "id":"new", "released":"2026-12-01"
+        }]});
         let options = options(
             &root,
             &file,
@@ -621,8 +621,8 @@ mod selection_tests {
     #[test]
     fn a_configured_model_row_overrides_jev_and_its_row_sets_timeout_and_retry() -> Test {
         let root = TempRoot::new()?;
-        let file = json!({"models": {"jev": {"provider": "openrouter", "id": "x/jev", "released":"2026-12-01", "timeout_secs": 7.5,
-            "retry": {"max_sends": 2}}}});
+        let file = json!({"models": [{"short":"jev", "provider": "openrouter", "id": "x/jev", "released":"2026-12-01", "timeout_secs": 7.5,
+            "retry": {"max_sends": 2}}]});
         let options = options(
             &root,
             &file,
@@ -699,7 +699,7 @@ mod selection_tests {
         let file = json!({
             "providers": {"acme": {"base_url": "https://acme.test/v1", "wire": "chat/completions",
                 "key": "ACME_KEY", "timeout_secs": 30, "retry": {"max_sends": 4}}},
-            "models": {"zed": {"provider": "acme", "id": "acme/zed", "released":"2026-12-01", "retry": {"max_sends": 3}}},
+            "models": [{"short":"zed", "provider": "acme", "id": "acme/zed", "released":"2026-12-01", "retry": {"max_sends": 3}}],
         });
         let options = options(&root, &file, "zed", env(&[("ACME_KEY", "ak")]), None)?;
         let selected = select(&options, &nothing)?;
@@ -723,7 +723,7 @@ mod selection_tests {
         let root = TempRoot::new()?;
         let options = options(
             &root,
-            &json!({"models": {"zed": {"provider":"ghost", "id":"g", "released":"2026-01-01"}}}),
+            &json!({"models": [{"short":"zed", "provider":"ghost", "id":"g", "released":"2026-01-01"}]}),
             "zed",
             env(&[]),
             None,
@@ -850,7 +850,7 @@ mod selection_tests {
             .into_iter()
             .filter(|p| matches!(p.name.as_str(), "openrouter" | "together"))
             .collect();
-        let (warnings, _) = doctor_warnings(&providers, &table, &|provider| {
+        let warnings = doctor_warnings(&providers, &table, &|provider| {
             let ids = if provider.name == "openrouter" {
                 vec!["a/one", "a/new", "a/two"]
             } else {
@@ -871,22 +871,19 @@ mod selection_tests {
                 },
             ]
         );
-        let (empty, _) = doctor_warnings(&[], &table, &|_| Ok(Vec::new()))?;
+        let empty = doctor_warnings(&[], &table, &|_| Ok(Vec::new()))?;
         assert!(empty.is_empty());
         Ok(())
     }
 
     #[test]
-    fn doctor_reports_settings_files_log_root_and_detected_keys() -> Test {
+    fn doctor_reports_settings_files_and_detected_keys() -> Test {
         let root = TempRoot::new()?;
         let repository = Repository {
             root: root.0.clone(),
             identity: "repo".into(),
         };
-        let environment = vec![
-            ("TYPESAFE_API_KEY".into(), "doctor-secret".into()),
-            ("SC_TEST_LOG_ROOT".into(), root.0.clone().into_os_string()),
-        ];
+        let environment = vec![("TYPESAFE_API_KEY".into(), "doctor-secret".into())];
         let configuration = load_configuration(
             "sc-test",
             Some(&root.0),
@@ -895,16 +892,11 @@ mod selection_tests {
             project_flags(None),
         )?;
         assert_eq!(repository.identity, "repo");
-        let report = doctor_report(
-            "sc-test",
-            &configuration,
-            &repository,
-            &environment,
-            &nothing,
-        )?;
-        for field in ["settings", "files", "log_root", "keys"] {
+        let report = doctor_report(&configuration, &repository, &environment, &nothing)?;
+        for field in ["settings", "files", "keys"] {
             assert!(report.get(field).is_some(), "{field}");
         }
+        assert!(report.get("log_root").is_none());
         assert_eq!(
             report["keys"],
             json!([{"provider": "typesafe", "variable": "TYPESAFE_API_KEY", "source": "Environment"}])
@@ -918,7 +910,7 @@ mod selection_tests {
         let root = TempRoot::new()?;
         fs::write(
             root.0.join("sc-agent.json"),
-            json!({"model": "custom", "models": {"custom": {"provider": "openrouter", "id": "vendor/custom", "released":"2026-12-01"}}}).to_string(),
+            json!({"model": "custom", "models": [{"short":"custom", "provider": "openrouter", "id": "vendor/custom", "released":"2026-12-01"}]}).to_string(),
         )?;
         let repository = Repository {
             root: root.0.clone(),
@@ -937,13 +929,7 @@ mod selection_tests {
             &environment,
             project_flags(None),
         )?;
-        let report = doctor_report(
-            "sc-test",
-            &configuration,
-            &repository,
-            &environment,
-            &nothing,
-        )?;
+        let report = doctor_report(&configuration, &repository, &environment, &nothing)?;
         let names = report["keys"]
             .as_array()
             .ok_or("missing keys")?
@@ -978,7 +964,7 @@ mod selection_tests {
     fn a_caller_timeout_is_used_unclamped_else_the_model_then_provider_row() -> Test {
         let root = TempRoot::new()?;
         let keys = env(&[("OPENAI_API_KEY", "k")]);
-        let file = json!({"models": {"luna": {"provider": "openai", "id": "gpt-6-luna", "released":"2026-12-01", "timeout_secs": 7.5}}});
+        let file = json!({"models": [{"short":"luna", "provider": "openai", "id": "gpt-6-luna", "released":"2026-12-01", "timeout_secs": 7.5}]});
         let mut chosen = options(&root, &file, "luna", keys, None)?;
         assert_eq!(
             select(&chosen, &nothing)?.timeout,
@@ -997,11 +983,11 @@ mod selection_tests {
         let local = TempRoot::new()?;
         fs::write(
             global.0.join("sc-agent.json"),
-            json!({"models":{"global-model": {"provider":"openai","id":"global-id","released":"2026-01-01"}}}).to_string(),
+            json!({"models":[{"short":"global-model", "provider":"openai","id":"global-id","released":"2026-01-01"}]}).to_string(),
         )?;
         fs::write(
             local.0.join("sc-test.json"),
-            json!({"models":{"project-model": {"provider":"nous","id":"project-id","released":"2026-02-01"}}}).to_string(),
+            json!({"models":[{"short":"project-model", "provider":"nous","id":"project-id","released":"2026-02-01"}]}).to_string(),
         )?;
         let environment = env(&[(
             "SC_TEST_MODELS",
@@ -1056,7 +1042,7 @@ mod selection_tests {
     }
 
     #[test]
-    fn doctor_warnings_lists_unlisted_models_and_separates_unchecked_providers() -> Test {
+    fn doctor_warnings_lists_unlisted_models_and_returns_secret_failures() -> Test {
         let mut providers = Vec::new();
         let seeds = seed_providers()?;
         let entry = |name: &str, key: Option<&str>| ProviderEntry {
@@ -1077,7 +1063,7 @@ mod selection_tests {
             "locked" => Err(error("secrets.keyring_timeout", "waiting")),
             other => Err(error("test.unexpected", other)),
         };
-        let (warnings, unchecked) = doctor_warnings(&providers, &models, &fetch)?;
+        let warnings = doctor_warnings(&providers[..2], &models, &fetch)?;
         assert_eq!(
             warnings,
             vec![MissingModel {
@@ -1085,12 +1071,13 @@ mod selection_tests {
                 model: "new".into()
             }]
         );
-        assert_eq!(
-            unchecked,
-            vec![
-                json!({"provider": "locked", "id": "secrets.keyring_timeout", "message": "waiting"})
-            ]
-        );
+        assert!(matches!(
+            doctor_warnings(&providers, &models, &fetch),
+            Err(Error::Failure {
+                id: "secrets.keyring_timeout",
+                ..
+            })
+        ));
         let broken = |_: &ProviderEntry| Err(error("http.network", "down"));
         assert!(doctor_warnings(&providers, &models, &broken).is_err());
         Ok(())
@@ -1346,7 +1333,7 @@ mod selection_tests {
         fn a_bad_provider_row_timeout_is_found_by_resolve_with_the_provider_id() -> Test {
             let rows = Dir::new(&json!({"providers": {"custom": {
             "base_url": "https://example.test/v1", "wire": "systemone", "key": "CUSTOM_KEY",
-            "timeout_secs": -5}}, "models":{"bad": {"provider":"custom", "id":"bad", "released":"2026-12-01"}}}))?;
+            "timeout_secs": -5}}, "models":[{"short":"bad", "provider":"custom", "id":"bad", "released":"2026-12-01"}]}))?;
             let repo = repository(&rows);
             let plan = plan_run(input(&rows, &repo, |a| {
                 a.model = Some("bad".into());
@@ -1409,12 +1396,7 @@ mod selection_tests {
             let warnings = report["warnings"].as_array().ok_or("warnings")?;
             assert_eq!(warnings.len(), providers);
             assert!(warnings.iter().all(|w| w["model"] == "brand-new-model"));
-            assert!(
-                report["unchecked"]
-                    .as_array()
-                    .ok_or("unchecked")?
-                    .is_empty()
-            );
+            assert!(report.get("unchecked").is_none());
             assert!(report["keys"].is_array());
             Ok(())
         }

@@ -328,7 +328,7 @@ class Wheel(Isolated):
     def test_decidr_models_lists_seed_and_configured_rows(self):
         binary = Path(__file__).resolve().parents[2] / "target/debug/decidr"
         model_config = Path(self.directory.name) / "decidr.json"
-        model_config.write_text(json.dumps({"models": {"luna": {"provider": "nous", "id": "openai/gpt-6.1-luna", "released": "2026-11-20"}}}))
+        model_config.write_text(json.dumps({"models": [{"short": "luna", "provider": "nous", "id": "openai/gpt-6.1-luna", "released": "2026-11-20"}]}))
         found = subprocess.run([str(binary), "--config-dir", self.directory.name, "models"],
                                capture_output=True, text=True, timeout=20, cwd=self.directory.name)
         self.assertEqual(found.returncode, 0, found.stdout + found.stderr)
@@ -1325,7 +1325,7 @@ class Cli(Isolated):
         with tempfile.TemporaryDirectory() as folder, server([(200, {}, ANSWER)]) as (url, received):
             port = int(url.split(":")[2].split("/")[0])
             config = Path(folder) / "decidr.json"
-            config.write_text(json.dumps({"project": "contract", "workers": 2, "providers": {"loop": {"base_url": url, "wire": "systemone", "timeout_secs": 30}}, "models": {"loop-model": {"provider": "loop", "id": "loop-model", "released": "2026-01-01"}}}))
+            config.write_text(json.dumps({"project": "contract", "workers": 2, "providers": {"loop": {"base_url": url, "wire": "systemone", "timeout_secs": 30}}, "models": [{"short": "loop-model", "provider": "loop", "id": "loop-model", "released": "2026-01-01"}]}))
             env = {"PATH": os.defpath, "DECIDR_LOG_ROOT": folder,
                    "GIT_CEILING_DIRECTORIES": str(Path(folder).parent.resolve())}
             doctor = subprocess.run([str(binary), "--config-dir", folder, "doctor"], env=env, cwd=folder, text=True, capture_output=True, timeout=20)
@@ -1383,7 +1383,7 @@ class Cli(Isolated):
                 handled, server_errors = threading.Event(), []
                 with server([None], respond, handled=handled, errors=server_errors) as (url, received):
                     port = int(url.split(":")[2].split("/")[0])
-                    Path(folder, "decidr.json").write_text(json.dumps({"project": "contract", "providers": {"loop": {"base_url": url, "wire": "systemone", "timeout_secs": 30}}, "models": {"loop-model": {"provider": "loop", "id": "loop-model", "released": "2026-01-01"}}}))
+                    Path(folder, "decidr.json").write_text(json.dumps({"project": "contract", "providers": {"loop": {"base_url": url, "wire": "systemone", "timeout_secs": 30}}, "models": [{"short": "loop-model", "provider": "loop", "id": "loop-model", "released": "2026-01-01"}]}))
                     env = {"PATH": os.defpath, "DECIDR_LOG_ROOT": folder,
                    "GIT_CEILING_DIRECTORIES": str(Path(folder).parent.resolve())}
                     try:

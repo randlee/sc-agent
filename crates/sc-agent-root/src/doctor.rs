@@ -87,13 +87,11 @@ pub(crate) struct MissingModel {
     pub model: String,
 }
 /// REQ-SAG-0503: for every keyed provider, fetch its model list and warn about each listed model
-/// that no model row names. Returns `(warnings, unchecked)`.
+/// that no model row names.
 ///
-/// `secrets.key_missing` from `fetch` means the key is set
-/// nowhere: the provider is skipped, not reported. Any other `secrets.*` failure (keyring
-/// unavailable, timeout, malformed key) puts the provider in `unchecked` as
-/// `{"provider", "id", "message"}`. Every other failure is returned. Providers with no key
-/// variable are skipped.
+/// `secrets.key_missing` from `fetch` means the key is set nowhere: the provider is skipped.
+/// Other failures are returned so the report does not imply a provider was checked when it was
+/// not. Providers with no key variable are skipped.
 ///
 /// # Errors
 /// The first non-`secrets.*` failure `fetch` returns.
@@ -101,9 +99,8 @@ pub(crate) fn doctor_warnings(
     providers: &[ProviderEntry],
     models: &[ModelEntry],
     fetch: &dyn Fn(&ProviderEntry) -> Result<Vec<String>, Error>,
-) -> Result<(Vec<MissingModel>, Vec<Value>), Error> {
+) -> Result<Vec<MissingModel>, Error> {
     let mut warnings = Vec::new();
-    let mut unchecked = Vec::new();
     for provider in providers.iter().filter(|p| p.key.is_some()) {
         match fetch(provider) {
             Ok(ids) => warnings.extend(
@@ -122,17 +119,13 @@ pub(crate) fn doctor_warnings(
                 id: "secrets.key_missing",
                 ..
             }) => {}
-            Err(Error::Failure { id, message, .. }) if id.starts_with("secrets.") => {
-                unchecked.push(json!({"provider": provider.name, "id": id, "message": message}));
-            }
             Err(failure) => return Err(failure),
         }
     }
-    Ok((warnings, unchecked))
+    Ok(warnings)
 }
 
 fn doctor_fields(
-    tool: &str,
     configuration: &Configuration,
     repository: &Repository,
     environment: &[(OsString, OsString)],
@@ -159,12 +152,10 @@ fn doctor_fields(
         Err(failure) => return Err(failure),
     }
     let keys = detected_keys(&providers, environment, &repository.root, keyring)?;
-    let log_root = sc_agent_log::log_root(tool, environment)?;
     let detected: Vec<_> = keys.iter().map(|key| &key.report).collect();
     let fields = [
         ("settings".into(), json!(configuration.rows)),
         ("files".into(), json!(configuration.files)),
-        ("log_root".into(), json!(log_root)),
         ("keys".into(), json!(detected)),
     ]
     .into_iter()
@@ -173,13 +164,12 @@ fn doctor_fields(
 }
 #[cfg(test)]
 pub(crate) fn doctor_report(
-    tool: &str,
     configuration: &Configuration,
     repository: &Repository,
     environment: &[(OsString, OsString)],
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<Value, Error> {
-    let (fields, _) = doctor_fields(tool, configuration, repository, environment, keyring)?;
+    let (fields, _) = doctor_fields(configuration, repository, environment, keyring)?;
     Ok(Value::Object(fields))
 }
 /// What the doctor root needs to send one provider's models request.
@@ -211,7 +201,7 @@ pub(crate) fn probe(
     })
 }
 
-/// REQ-SAG-0503: the doctor report plus `warnings` and `unchecked`. Every seed provider and
+/// REQ-SAG-0503: the doctor report plus `warnings`. Every seed provider and
 /// model row, as overridden by configuration, is checked. `fetch` only sends the models request
 /// and returns the listed ids; key lookup and the timeout are done here.
 ///
@@ -229,24 +219,21 @@ pub(crate) fn doctor_with_warnings(
         project_flags(input.project),
     )?;
     let (mut fields, keys) = doctor_fields(
-        input.tool,
         &configuration,
         input.repository,
         input.environment,
         input.keyring,
     )?;
     let models = model_rows(&configuration)?;
-    let (warnings, unchecked) =
-        doctor_warnings(&configuration.config.providers, &models, &|provider| {
-            fetch(&probe(provider, |variable| {
-                keys.iter()
-                    .find(|key| key.report.variable == variable)
-                    .map(|key| key.value.clone())
-                    .ok_or_else(|| missing_key(variable))
-            })?)
-        })?;
+    let warnings = doctor_warnings(&configuration.config.providers, &models, &|provider| {
+        fetch(&probe(provider, |variable| {
+            keys.iter()
+                .find(|key| key.report.variable == variable)
+                .map(|key| key.value.clone())
+                .ok_or_else(|| missing_key(variable))
+        })?)
+    })?;
     fields.insert("warnings".into(), json!(warnings));
-    fields.insert("unchecked".into(), json!(unchecked));
     Ok(Value::Object(fields))
 }
 
