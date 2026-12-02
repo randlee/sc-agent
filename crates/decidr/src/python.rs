@@ -39,43 +39,6 @@ fn decode(value: &Bound<'_, PyAny>) -> Result<Value, Error> {
         .map_err(invalid)?;
     serde_json::from_str(&encoded).map_err(invalid)
 }
-fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
-    match py
-        .import("json")
-        .and_then(|m| m.call_method1("loads", (value.to_string(),)))
-    {
-        Ok(value) => value.unbind(),
-        // REQ-SAG-0002: a result Python cannot load comes back as an error value
-        // carrying the loader's message and the whole result text, never as None.
-        Err(e) => {
-            let failure = sc_agent_types::result(Err(sc_agent_types::error(
-                "sc_agent.result_load",
-                format!("{e}: {value}"),
-            )));
-            let fields = PyDict::new(py);
-            if let Some(envelope) = failure.as_object() {
-                for (key, value) in envelope {
-                    match value {
-                        Value::Bool(value) => {
-                            let _ = fields.set_item(key, value);
-                        }
-                        Value::Object(values) => {
-                            let detail = PyDict::new(py);
-                            for (key, value) in values {
-                                if let Some(value) = value.as_str() {
-                                    let _ = detail.set_item(key, value);
-                                }
-                            }
-                            let _ = fields.set_item(key, detail);
-                        }
-                        _ => {}
-                    }
-                }
-            }
-            fields.into_any().unbind()
-        }
-    }
-}
 fn required<'a, 'py>(value: Option<&'a Bound<'py, PyAny>>) -> Result<&'a Bound<'py, PyAny>, Error> {
     value
         .filter(|v| !v.is_none())
@@ -294,7 +257,7 @@ fn log(
 #[pyfunction(signature=(logger=None,*,tool="decidr"))]
 fn flush(py: Python<'_>, logger: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
     match required(logger).and_then(|v| logger_of(v)) {
-        Ok(logger) => raw(
+        Ok(logger) => sc_agent_log::python::raw(
             py,
             sc_agent_types::result(
                 logger
@@ -507,7 +470,7 @@ fn compose(
 struct PyRun(Result<Live, Value>);
 impl PyRun {
     fn with(&self, py: Python<'_>, f: impl FnOnce(&Live) -> Result<Value, Error>) -> Py<PyAny> {
-        raw(
+        sc_agent_log::python::raw(
             py,
             match &self.0 {
                 Ok(live) => finish(
@@ -526,7 +489,7 @@ impl PyRun {
         py: Python<'_>,
         f: impl FnOnce(&Live) -> Result<Result<Value, Error>, Error>,
     ) -> Py<PyAny> {
-        raw(
+        sc_agent_log::python::raw(
             py,
             match &self.0 {
                 Ok(live) => finish(
@@ -661,7 +624,7 @@ impl PyRun {
             });
             if result.get("ok").and_then(Value::as_bool) == Some(false) {
                 let message = result.to_string();
-                let envelope = raw(py, result);
+                let envelope = sc_agent_log::python::raw(py, result);
                 PyErr::new::<PyRuntimeError, _>(format!("sc-agent Run.close failed: {message}"))
                     .write_unraisable(py, Some(envelope.bind(py)));
             }
@@ -670,7 +633,7 @@ impl PyRun {
     }
     #[getter]
     fn run_id(&self, py: Python<'_>) -> Py<PyAny> {
-        raw(
+        sc_agent_log::python::raw(
             py,
             match &self.0 {
                 Ok(live) => sc_agent_types::result(Ok(json!(live.run_id))),
@@ -728,7 +691,9 @@ impl PyRun {
             let on_result = |index, value: &Value| {
                 if let Some(callback) = &completed {
                     Python::attach(|py| {
-                        if let Err(e) = callback.call1(py, (index, raw(py, value.clone()))) {
+                        if let Err(e) = callback
+                            .call1(py, (index, sc_agent_log::python::raw(py, value.clone())))
+                        {
                             live.cancel.cancel();
                             if !e.is_instance_of::<PyKeyboardInterrupt>(py)
                                 && let Ok(mut first) = callback_error.lock()
@@ -774,11 +739,11 @@ fn provider_keys(py: Python<'_>) -> Py<PyAny> {
                 .collect::<Vec<_>>()
         )
     });
-    raw(py, sc_agent_types::result(keys))
+    sc_agent_log::python::raw(py, sc_agent_types::result(keys))
 }
 #[pyfunction]
 fn models(py: Python<'_>) -> Py<PyAny> {
-    raw(py, sc_agent_types::result(py.detach(catalog)))
+    sc_agent_log::python::raw(py, sc_agent_types::result(py.detach(catalog)))
 }
 /// `decidr doctor`: the configuration report plus REQ-SAG-0503's missing-model warnings.
 fn doctor_value(
@@ -819,7 +784,7 @@ fn doctor(
                 )
             })
         });
-    raw(py, sc_agent_types::result(outcome))
+    sc_agent_log::python::raw(py, sc_agent_types::result(outcome))
 }
 
 /// Run `f` against the shared store with the lock wait and the object's cancellation.
@@ -882,7 +847,7 @@ impl Database {
             let mut db = self.cancel.lock(&self.db)?;
             store(&self.cancel, |ctx| f(&mut db, ctx))
         });
-        raw(py, reported(&self.logger, outcome))
+        sc_agent_log::python::raw(py, reported(&self.logger, outcome))
     }
 }
 #[pymethods]
@@ -905,7 +870,7 @@ impl Database {
             Ok::<_, Error>((owner, version, create, upgrades.unwrap_or_default()))
         })();
         match parsed {
-            Err(e) => raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
             Ok((owner, version, create, upgrades)) => self.with(py, move |db, ctx| {
                 let create = statements(&create);
                 let owned = upgrades
@@ -944,7 +909,7 @@ impl Database {
         kwargs: Option<&Bound<'_, PyDict>>,
     ) -> Py<PyAny> {
         match statement(args, kwargs) {
-            Err(e) => raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
             Ok(stmt) => self.with(py, move |db, ctx| db.execute(&stmt, ctx).map(|n| json!(n))),
         }
     }
@@ -974,7 +939,7 @@ impl Database {
                 .collect::<Result<Vec<_>, Error>>()
         })();
         match parsed {
-            Err(e) => raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
             Ok(batch) => self.with(py, move |db, ctx| {
                 db.execute_batch(&batch, ctx).map(|()| Value::Null)
             }),
@@ -988,7 +953,7 @@ impl Database {
         kwargs: Option<&Bound<'_, PyDict>>,
     ) -> Py<PyAny> {
         match statement(args, kwargs) {
-            Err(e) => raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
             Ok(stmt) => self.with(py, move |db, ctx| {
                 db.query(&stmt, ctx).map(|rows| json!(rows))
             }),
@@ -1072,7 +1037,7 @@ impl Reader {
             .and_then(|v| envelope(py, v))
         {
             Ok(value) => value,
-            Err(e) => raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
         }
     }
 }
@@ -1107,7 +1072,7 @@ impl Reader {
                 },
             )
         })();
-        raw(
+        sc_agent_log::python::raw(
             py,
             reported(&self.logger, outcome.map(|rows| json!(rows.rows))),
         )
@@ -1207,7 +1172,7 @@ macro_rules! record {
 }
 record!(MessageRow(schema::MessageRow) {
     request_sha256: String = |s, py| s.request_sha256.0.clone(),
-    request_json: Py<PyAny> = |s, py| raw(py, s.request_json.clone()),
+    request_json: Py<PyAny> = |s, py| sc_agent_log::python::raw(py, s.request_json.clone()),
 });
 record!(ResponseRow(schema::ResponseRow) {
     insert_seq: i64 = |s, py| s.insert_seq,
@@ -1221,8 +1186,8 @@ record!(ResponseRow(schema::ResponseRow) {
     agent_role: String = |s, py| s.row.agent_role.clone(),
     tool: String = |s, py| s.row.tool.clone(),
     tool_version: String = |s, py| s.row.tool_version.clone(),
-    usage_json: Option<Py<PyAny>> = |s, py| s.row.usage_json.clone().map(|v| raw(py, v)),
-    result_json: Py<PyAny> = |s, py| raw(py, s.row.result_json.clone()),
+    usage_json: Option<Py<PyAny>> = |s, py| s.row.usage_json.clone().map(|v| sc_agent_log::python::raw(py, v)),
+    result_json: Py<PyAny> = |s, py| sc_agent_log::python::raw(py, s.row.result_json.clone()),
 });
 record!(RunRow(schema::RunRow) {
     run_id: String = |s, py| s.run_id.0.clone(),
@@ -1696,7 +1661,7 @@ mod tests {
         Python::initialize();
         Python::attach(|py| {
             let logger = Py::new(py, PyLogger(logger)).map_err(invalid)?;
-            let event = raw(py, event);
+            let event = sc_agent_log::python::raw(py, event);
             let result = log(
                 py,
                 Some(logger.bind(py).as_any()),

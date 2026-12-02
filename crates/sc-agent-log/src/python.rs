@@ -49,7 +49,7 @@ pub fn respond(
         }
         Err(error) => result(Err(error)),
     };
-    raw(py, rebase_error(value, error_prefix), error_prefix)
+    relabel(py, raw(py, rebase_error(value, error_prefix)), error_prefix)
 }
 
 /// Report an existing error without losing it if the supplied logger is invalid.
@@ -71,7 +71,7 @@ pub fn respond_error(
             "log.write",
         ),
     };
-    raw(py, rebase_error(value, error_prefix), error_prefix)
+    relabel(py, raw(py, rebase_error(value, error_prefix)), error_prefix)
 }
 
 /// Relabel a Python result envelope for the wheel that registered the binding.
@@ -81,7 +81,7 @@ pub fn relabel(py: Python<'_>, value: Py<PyAny>, error_prefix: &str) -> Py<PyAny
         && let Ok(id) = error.get_item("id")
         && let Ok(id) = id.extract::<String>()
         && let Some(suffix) = id.rsplit('.').next()
-        && suffix == "invalid_option"
+        && (suffix == "invalid_option" || suffix == "result_load")
     {
         let _ = error.set_item("id", format!("{error_prefix}.{suffix}"));
     }
@@ -103,7 +103,8 @@ fn rebase_error(mut value: Value, error_prefix: &str) -> Value {
     value
 }
 
-fn raw(py: Python<'_>, value: Value, error_prefix: &str) -> Py<PyAny> {
+/// Convert a serialized result envelope into its Python value.
+pub fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
     match py
         .import("json")
         .and_then(|m| m.call_method1("loads", (value.to_string(),)))
@@ -113,14 +114,17 @@ fn raw(py: Python<'_>, value: Value, error_prefix: &str) -> Py<PyAny> {
         // carrying the loader's message and the whole result text, never as None.
         Err(e) => {
             let failure = sc_agent_types::result(Err(sc_agent_types::error(
-                // The ID is assembled at the wheel boundary so this shared crate
-                // does not claim an identity of its own.
                 "config.logger",
                 format!("{e}: {value}"),
             )));
-            let mut failure = rebase_error(failure, error_prefix);
+            let mut failure = failure;
             if let Some(detail) = failure.get_mut("error").and_then(Value::as_object_mut) {
-                detail.insert("id".into(), format!("{error_prefix}.result_load").into());
+                detail.insert("id".into(), "result_load".into());
+                detail.insert("category".into(), "validation".into());
+                detail.insert(
+                    "action".into(),
+                    "Check that Python can decode the returned JSON result.".into(),
+                );
             }
             let fields = PyDict::new(py);
             if let Some(envelope) = failure.as_object() {
