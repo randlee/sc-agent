@@ -1432,7 +1432,7 @@ fn answer_object(py: Python<'_>, answer: schema::Answer) -> PyResult<Py<PyAny>> 
     })
 }
 
-pub(super) fn register(
+pub fn register(
     parent: &Bound<'_, PyModule>,
     module_name: &str,
     error_prefix: &str,
