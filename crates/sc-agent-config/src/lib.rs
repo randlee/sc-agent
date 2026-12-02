@@ -591,6 +591,28 @@ pub fn config(
     project: Option<&str>,
     extra: &[Setting],
 ) -> Result<Configuration, Error> {
+    config_with_flags(
+        tool,
+        local,
+        global,
+        environment,
+        project_flags(project),
+        extra,
+    )
+}
+
+fn project_flags(project: Option<&str>) -> Value {
+    project.map_or(json!({}), |project| json!({"project": project}))
+}
+
+fn config_with_flags(
+    tool: &str,
+    local: Option<&Path>,
+    global: Option<&Path>,
+    environment: &[(OsString, OsString)],
+    flags: Value,
+    extra: &[Setting],
+) -> Result<Configuration, Error> {
     let mut schema = vec![
         Setting::new::<Option<String>>("project", Some(Value::Null)),
         Setting::new::<NonZeroUsize>("workers", Some(json!(8))),
@@ -651,8 +673,15 @@ pub fn config(
             );
         }
     }
-    let flags = project.map_or(json!({}), |project| json!({"project":project}));
-    let flags = ValueSource::new(Source::flag("--project"), flags);
+    let flag_name = if flags
+        .as_object()
+        .is_some_and(|values| values.keys().any(|key| key != "project"))
+    {
+        "CLI flags"
+    } else {
+        "--project"
+    };
+    let flags = ValueSource::new(Source::flag(flag_name), flags);
     let models = configured_models(&files, &env_prefix, environment)?;
     let mut resolved = layers
         .push(EnvSource::new(env_prefix, variables).alias("SC_PROJECT", ["project"]))
@@ -1347,7 +1376,7 @@ pub struct Loaded {
 fn load_with(
     tool: &str,
     config_dir: Option<&Path>,
-    project: Option<&str>,
+    flags: Value,
     repository: &Repository,
     environment: Vec<(OsString, OsString)>,
 ) -> Result<Loaded, Error> {
@@ -1358,7 +1387,7 @@ fn load_with(
         .exists()
         .then_some(local.as_path());
     Ok(Loaded {
-        configuration: config(tool, local, config_dir, &environment, project, &[])?,
+        configuration: config_with_flags(tool, local, config_dir, &environment, flags, &[])?,
         repository: Repository {
             root: repository.root.clone(),
             identity: repository.identity.clone(),
@@ -1398,7 +1427,13 @@ pub fn model_catalog(
     repository: &Repository,
     environment: &[(OsString, OsString)],
 ) -> Result<Value, Error> {
-    let loaded = load_with(tool, config_dir, project, repository, environment.to_vec())?;
+    let loaded = load_with(
+        tool,
+        config_dir,
+        project_flags(project),
+        repository,
+        environment.to_vec(),
+    )?;
     catalog(&loaded.configuration.config)
 }
 fn doctor_fields(
@@ -2095,7 +2130,13 @@ mod selection_tests {
             ("TYPESAFE_API_KEY".into(), "doctor-secret".into()),
             ("SC_TEST_LOG_ROOT".into(), root.0.clone().into_os_string()),
         ];
-        let loaded = load_with("sc-test", Some(&root.0), None, &repository, environment)?;
+        let loaded = load_with(
+            "sc-test",
+            Some(&root.0),
+            project_flags(None),
+            &repository,
+            environment,
+        )?;
         assert_eq!(loaded.repository.identity, "repo");
         let report = doctor_report("sc-test", &loaded, &nothing)?;
         for field in ["settings", "files", "log_root", "keys"] {
@@ -2126,7 +2167,13 @@ mod selection_tests {
             ("TYPESAFE_API_KEY".into(), "t".into()),
             ("SC_TEST_LOG_ROOT".into(), root.0.clone().into_os_string()),
         ];
-        let loaded = load_with("sc-test", Some(&root.0), None, &repository, environment)?;
+        let loaded = load_with(
+            "sc-test",
+            Some(&root.0),
+            project_flags(None),
+            &repository,
+            environment,
+        )?;
         let report = doctor_report("sc-test", &loaded, &nothing)?;
         let names = report["keys"]
             .as_array()
@@ -2356,12 +2403,6 @@ mod selection_tests {
     }
 }
 
-pub fn workers(value: impl TryInto<usize>) -> Result<usize, Error> {
-    NonZeroUsize::new(value.try_into().unwrap_or(0))
-        .map(NonZeroUsize::get)
-        .ok_or_else(|| error("decidr.invalid_workers", "workers must be positive"))
-}
-
 #[derive(Default)]
 pub struct RunArgs {
     pub tool: String,
@@ -2421,32 +2462,37 @@ pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
         environment,
         cache: stamped_cache,
     } = input;
-    let loaded = load_with(
-        &args.tool,
-        args.config_dir.as_deref(),
-        args.project.as_deref(),
-        repository,
-        environment,
-    )?;
-    let log_root = sc_agent_log::log_root(&args.tool, &loaded.environment)?;
-    let mut settings = loaded.configuration.config;
-    if let Some(count) = args.workers
-        && let Some(value) = settings.values.get_mut("workers")
-    {
-        *value = json!(workers(count)?);
+    let mut flags = project_flags(args.project.as_deref());
+    if let Some(count) = args.workers {
+        let count = usize::try_from(count)
+            .ok()
+            .and_then(NonZeroUsize::new)
+            .ok_or_else(|| error("decidr.invalid_workers", "workers must be positive"))?;
+        flags["workers"] = json!(count);
     }
-    let default_model = settings.get::<String>("model");
-    let model = match args.model {
-        Some(model) => model,
-        None => default_model?,
-    };
+    if let Some(model) = args.model {
+        flags["model"] = json!(model);
+    }
     let timeout = args
         .timeout_secs
         .map(Duration::try_from_secs_f64)
         .transpose()
         .map_err(|e| error("decidr.invalid_request_timeout", e))?;
+    if let Some(seconds) = args.timeout_secs {
+        flags["timeout_secs"] = json!(seconds);
+    }
+    let loaded = load_with(
+        &args.tool,
+        args.config_dir.as_deref(),
+        flags,
+        repository,
+        environment,
+    )?;
+    let log_root = sc_agent_log::log_root(&args.tool, &loaded.environment)?;
+    let settings = loaded.configuration.config;
+    let model = settings.get::<String>("model")?;
     let cache = settings.get::<bool>("cache")?;
-    let count = workers(settings.get::<usize>("workers")?)?;
+    let count = settings.get::<NonZeroUsize>("workers")?.get();
     let options = Options {
         environment: loaded.environment,
         settings,
@@ -2548,7 +2594,7 @@ pub fn doctor_with_warnings(
     let loaded = load_with(
         input.tool,
         input.config_dir,
-        input.project,
+        project_flags(input.project),
         input.repository,
         input.environment.to_vec(),
     )?;
