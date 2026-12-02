@@ -573,8 +573,11 @@ pub fn config(
     )
 }
 
-fn project_flags(project: Option<&str>) -> Value {
-    project.map_or(json!({}), |project| json!({"project": project}))
+fn project_flags(project: Option<&str>) -> serde_json::Map<String, Value> {
+    project
+        .into_iter()
+        .map(|project| ("project".into(), json!(project)))
+        .collect()
 }
 
 fn config_with_flags(
@@ -582,7 +585,7 @@ fn config_with_flags(
     local: Option<&Path>,
     global: Option<&Path>,
     environment: &[(OsString, OsString)],
-    flags: Value,
+    flags: serde_json::Map<String, Value>,
     extra: &[Setting],
 ) -> Result<Configuration, Error> {
     let mut schema = vec![
@@ -641,7 +644,7 @@ fn config_with_flags(
     let mut layers = StandardLayers::new(context)
         .user()
         .accepts(&product, accepted())
-        .insert(Slot::System, file(files[0].clone()));
+        .insert(Slot::System, file(global.join("sc-agent.json")));
     for Setting { key, default, .. } in &schema {
         if let Some(value) = default {
             let keys = key.rsplit('.');
@@ -658,15 +661,7 @@ fn config_with_flags(
             files.push(path);
         }
     }
-    let flag_name = if flags
-        .as_object()
-        .is_some_and(|values| values.keys().any(|key| key != "project"))
-    {
-        "CLI flags"
-    } else {
-        "--project"
-    };
-    let flags = ValueSource::new(Source::flag(flag_name), flags);
+    let flags = ValueSource::new(Source::flag("flags"), Value::Object(flags));
     let resolved = layers
         .insert(
             Slot::Env,
@@ -759,7 +754,12 @@ fn config_with_flags(
                 Value::String(text) => text,
                 other => other.to_string(),
             };
-            json!({"path":path,"value":value,"source":source.name})
+            let source = if source.kind == SourceKind::Flag {
+                format!("--{}", path.replace('_', "-"))
+            } else {
+                source.name
+            };
+            json!({"path":path,"value":value,"source":source})
         })
         .collect();
     files.reverse();
@@ -1283,7 +1283,7 @@ pub struct Loaded {
 fn load_with(
     tool: &str,
     config_dir: Option<&Path>,
-    flags: Value,
+    flags: serde_json::Map<String, Value>,
     repository: &Repository,
     environment: Vec<(OsString, OsString)>,
 ) -> Result<Loaded, Error> {
@@ -2373,10 +2373,10 @@ pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
             .ok()
             .and_then(NonZeroUsize::new)
             .ok_or_else(|| error("decidr.invalid_workers", "workers must be positive"))?;
-        flags["workers"] = json!(count);
+        flags.insert("workers".into(), json!(count));
     }
     if let Some(model) = args.model {
-        flags["model"] = json!(model);
+        flags.insert("model".into(), json!(model));
     }
     let timeout = args
         .timeout_secs
@@ -2384,7 +2384,7 @@ pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
         .transpose()
         .map_err(|e| error("decidr.invalid_request_timeout", e))?;
     if let Some(seconds) = args.timeout_secs {
-        flags["timeout_secs"] = json!(seconds);
+        flags.insert("timeout_secs".into(), json!(seconds));
     }
     let loaded = load_with(
         &args.tool,
