@@ -1,3 +1,7 @@
+mod constants;
+
+pub use constants::LOCK_POISONED;
+use constants::{ERROR_ACTION, ERROR_IDS};
 use sc_agent_schema::{
     Answer, CacheKey, DecisionRequest, DecisionResult, LlmRequest, MessageRow, NewResponseRow,
     RequestDigest, ResponseRow, RunEndRow, RunEntryRecord, RunEntryRow, RunId, RunRecord, RunRow,
@@ -11,14 +15,13 @@ use std::{
     hash::{BuildHasher, RandomState},
     ops::RangeInclusive,
     path::PathBuf,
-    sync::{Arc, Condvar, Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
 /// The category of an error. This is the one table of categories, their consumer codes and
 /// retryability (REQ-SAG-0017, ADR-SAG-0019 decision 6).
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Category {
     Busy,
     Quota,
@@ -78,6 +81,22 @@ impl Category {
     /// Worth resubmitting as a new call later: true only for `busy` and `network`.
     pub fn retryable(self) -> bool {
         matches!(self, Category::Busy | Category::Network)
+    }
+}
+
+impl Serialize for Category {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_str(self.as_str())
+    }
+}
+
+impl<'de> Deserialize<'de> for Category {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        let name = String::deserialize(deserializer)?;
+        Self::ALL
+            .into_iter()
+            .find(|category| category.as_str() == name)
+            .ok_or_else(|| serde::de::Error::custom(format!("unknown category {name:?}")))
     }
 }
 
@@ -170,338 +189,6 @@ pub fn after_failure(
         result(Err(error(id, failure)))
     }
 }
-/// The id of a failure caused by a poisoned lock.
-pub const LOCK_POISONED: &str = "internal.lock_poisoned";
-
-const ERROR_ACTION: &str = "Fix the named input or provider response.";
-const ERROR_IDS: &[(&str, Category, &str)] = &[
-    (
-        "agent.no_llm_api",
-        Category::Validation,
-        "Choose a provider that supports the LLM API.",
-    ),
-    (
-        "agent.not_last_turn",
-        Category::Validation,
-        "Resume the latest reply or use fork to branch from this reply.",
-    ),
-    (
-        "config.dotenv",
-        Category::Config,
-        "Correct the named .env file and retry.",
-    ),
-    (
-        "config.home",
-        Category::Config,
-        "Set a home directory or an explicit configuration directory.",
-    ),
-    (
-        "config.identity",
-        Category::Config,
-        "Provide the missing run identity field.",
-    ),
-    (
-        "config.invalid",
-        Category::Config,
-        "Correct the named configuration setting and retry.",
-    ),
-    (
-        "config.key_endpoint",
-        Category::Config,
-        "Remove the base URL override for the keyed provider.",
-    ),
-    (
-        "config.key_variable_shared",
-        Category::Config,
-        "Assign each provider a different credential variable.",
-    ),
-    (
-        "config.logger",
-        Category::Config,
-        "Correct the logger name or configuration and retry.",
-    ),
-    (
-        "config.missing_project",
-        Category::Config,
-        "Set the project through a flag, environment, or configuration file.",
-    ),
-    (
-        "config.missing_setting",
-        Category::Config,
-        "Set the named required setting in one of the listed layers.",
-    ),
-    (
-        "config.provider_exists",
-        Category::Config,
-        "Choose a new provider name instead of an existing one.",
-    ),
-    (
-        "config.provider_missing",
-        Category::Config,
-        "Add a provider row for the named provider.",
-    ),
-    (
-        "config.repo",
-        Category::Config,
-        "Correct the repository location or origin and retry.",
-    ),
-    (
-        "decidr.input_read",
-        Category::Validation,
-        "Provide readable input on standard input.",
-    ),
-    (
-        "decidr.invalid_provider_timeout",
-        Category::Validation,
-        "Set the provider timeout to a valid nonnegative duration.",
-    ),
-    (
-        "decidr.invalid_request_timeout",
-        Category::Validation,
-        "Set the request timeout to a valid nonnegative duration.",
-    ),
-    (
-        "decidr.invalid_workers",
-        Category::Validation,
-        "Set workers to a positive integer.",
-    ),
-    (
-        "decidr.signal",
-        Category::Validation,
-        "Check signal handling and retry the command.",
-    ),
-    (
-        "decidr.usage",
-        Category::Validation,
-        "Correct the command arguments and consult decidr help.",
-    ),
-    (
-        "decision.api_status",
-        Category::Other,
-        "Inspect the provider status and response before retrying.",
-    ),
-    (
-        "decision.cancelled",
-        Category::Cancelled,
-        "Start a new run if the request is still needed.",
-    ),
-    (
-        "decision.encode",
-        Category::Validation,
-        "Provide a request that can be encoded as JSON.",
-    ),
-    (
-        "decision.request_parse",
-        Category::Validation,
-        "Correct the request JSON and its question fields.",
-    ),
-    (
-        "decision.response_parse",
-        Category::ResponseInvalid,
-        "Inspect the provider response and retry with a compatible provider.",
-    ),
-    (
-        "decision.schema_mismatch",
-        Category::ResponseInvalid,
-        "Check that the provider answers match the request schema.",
-    ),
-    (
-        "http.auth",
-        Category::Auth,
-        "Check the provider API key and account access.",
-    ),
-    (
-        "http.key_on_plain_http",
-        Category::Validation,
-        "Use HTTPS or a loopback endpoint for requests carrying a key.",
-    ),
-    (
-        "http.network",
-        Category::Network,
-        "Check the provider endpoint and network connection, then retry.",
-    ),
-    (
-        "http.provider_busy",
-        Category::Busy,
-        "Wait for the provider to become available and retry.",
-    ),
-    (
-        "http.quota_exhausted",
-        Category::Quota,
-        "Restore provider quota or credits before retrying.",
-    ),
-    (
-        LOCK_POISONED,
-        Category::Other,
-        "A thread panicked while holding a lock; restart the run.",
-    ),
-    (
-        "llm.request_invalid",
-        Category::Validation,
-        "Correct the LLM request and its required fields.",
-    ),
-    (
-        "llm.resume_unavailable",
-        Category::Validation,
-        "Resume a stored reply that can be continued.",
-    ),
-    (
-        "llm.session_unknown",
-        Category::Validation,
-        "Use the session ID of an existing stored reply.",
-    ),
-    (
-        "log.flush",
-        Category::Log,
-        "Restore access to the log destination and retry the flush.",
-    ),
-    (
-        "log.invalid_event",
-        Category::Log,
-        "Correct the log event fields and retry.",
-    ),
-    (
-        "log.invalid_slug",
-        Category::Log,
-        "Use lowercase letters, digits, hyphens, underscores, or dots in the named slug.",
-    ),
-    (
-        "log.shutdown",
-        Category::Log,
-        "Restore access to the log destination and retry shutdown.",
-    ),
-    (
-        "log.sqlite",
-        Category::Log,
-        "Correct the SQLite operation using the reported detail.",
-    ),
-    (
-        "log.sqlite_lock",
-        Category::Log,
-        "Wait for the session database lock to clear and retry.",
-    ),
-    (
-        "log.sqlite_open",
-        Category::Log,
-        "Check the session database path and directory permissions.",
-    ),
-    (
-        "log.sqlite_read",
-        Category::Log,
-        "Check the session database and the read query.",
-    ),
-    (
-        "log.sqlite_schema",
-        Category::Log,
-        "Upgrade or repair the session database schema.",
-    ),
-    (
-        "log.sqlite_value",
-        Category::Log,
-        "Check the stored SQLite value and its expected type.",
-    ),
-    (
-        "log.sqlite_write",
-        Category::Log,
-        "Check the session database permissions and available disk space.",
-    ),
-    (
-        "log.write",
-        Category::Log,
-        "Restore access to the log destination and retry the write.",
-    ),
-    (
-        "sc_agent.callback",
-        Category::Validation,
-        "Correct the Python callback or its return value.",
-    ),
-    (
-        "sc_agent.invalid_option",
-        Category::Validation,
-        "Correct the named Python argument and retry.",
-    ),
-    (
-        "sc_agent.not_found",
-        Category::Validation,
-        "Use an identifier that exists in the session store.",
-    ),
-    (
-        "sc_agent.read_decode",
-        Category::Validation,
-        "Check the stored row and requested column types.",
-    ),
-    (
-        "sc_agent.result_load",
-        Category::Validation,
-        "Check that Python can decode the returned JSON result.",
-    ),
-    (
-        "secrets.key_malformed",
-        Category::Auth,
-        "Correct the provider API key format in its credential source.",
-    ),
-    (
-        "secrets.key_missing",
-        Category::Auth,
-        "Set the key in the environment, repository .env, or platform keyring.",
-    ),
-    (
-        "secrets.keyring_read",
-        Category::Auth,
-        "Restore platform keyring access, or set the key in the environment or repository .env.",
-    ),
-    (
-        "secrets.keyring_timeout",
-        Category::Auth,
-        "Approve keychain access, or set the environment variable or .env key.",
-    ),
-    (
-        "treesitter.capture",
-        Category::Validation,
-        "Check the query captures and source text encoding.",
-    ),
-    (
-        "treesitter.file_read",
-        Category::Validation,
-        "Provide a readable source file path.",
-    ),
-    (
-        "treesitter.parse",
-        Category::Validation,
-        "Check the language and source text before parsing again.",
-    ),
-    (
-        "treesitter.query_compile",
-        Category::Validation,
-        "Correct the tree-sitter query for the selected language.",
-    ),
-    (
-        "treesitter.unknown_language",
-        Category::Validation,
-        "Choose a language listed by sitr languages.",
-    ),
-    (
-        "treesitter.unknown_query",
-        Category::Validation,
-        "Choose a query listed by sitr queries for the language.",
-    ),
-    (
-        "treesitter.usage",
-        Category::Validation,
-        "Correct the sitr arguments and consult its help.",
-    ),
-    (
-        "types.unknown_provider",
-        Category::Validation,
-        "Choose a configured provider name.",
-    ),
-    (
-        "types.unknown_short_name",
-        Category::Validation,
-        "Choose a model name or ID from the model table.",
-    ),
-];
-
 pub fn error(id: &'static str, message: impl ToString) -> Error {
     let registered = ERROR_IDS.iter().find(|(known_id, _, _)| *known_id == id);
     debug_assert!(registered.is_some(), "unregistered error id: {id}");
@@ -610,12 +297,7 @@ pub fn digest(request: &Value, question: &str) -> Result<QuestionDigest, Error> 
         .and_then(|v| v.get(question).cloned())
         .ok_or_else(|| error("decision.request_parse", "question id missing"))?;
     input.insert("questions".into(), json!({question:selected}));
-    let text = serde_json::to_vec(&input).map_err(|e| error("decision.encode", e))?;
-    sc_sha::calculate_hash(sc_sha::HashInput::TextFileBytes {
-        utf8_file_bytes: &text,
-    })
-    .map(|h| QuestionDigest(h.template().to_string()))
-    .map_err(|e| error("decision.encode", e))
+    request_digest(&Value::Object(input)).map(|digest| QuestionDigest(digest.0))
 }
 
 /// The request-level digest used for the cache key and for LLM requests.
@@ -1015,81 +697,80 @@ pub trait SessionLog: Send + Sync {
     fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error>;
 }
 
-struct CancelState {
-    state: Mutex<bool>,
-    changed: Condvar,
+struct CancelSignal {
+    sender: Mutex<Option<crossbeam_channel::Sender<()>>>,
+    receiver: crossbeam_channel::Receiver<()>,
+}
+
+impl CancelSignal {
+    fn is_cancelled(&self) -> bool {
+        self.sender.lock().map_or(true, |sender| sender.is_none())
+    }
 }
 
 /// An owned view of a cancellation signal, for callbacks that must be `'static`.
 #[derive(Clone)]
 pub struct CancelWait {
-    inner: Arc<CancelState>,
+    signal: Arc<CancelSignal>,
 }
+
 impl CancelWait {
     pub fn is_cancelled(&self) -> bool {
-        self.inner.state.lock().map_or(true, |state| *state)
+        self.signal.is_cancelled()
     }
 
     /// Wait until cancellation or the duration expires, returning whether it was cancelled.
     pub fn wait(&self, delay: Duration) -> Result<bool, Error> {
-        let state = self
-            .inner
-            .state
-            .lock()
-            .map_err(|e| error(LOCK_POISONED, e))?;
-        let (state, _) = self
-            .inner
-            .changed
-            .wait_timeout_while(state, delay, |state| !*state)
-            .map_err(|e| error(LOCK_POISONED, e))?;
-        Ok(*state)
+        drop(
+            self.signal
+                .sender
+                .lock()
+                .map_err(|e| error(LOCK_POISONED, e))?,
+        );
+        Ok(matches!(
+            self.signal.receiver.recv_timeout(delay),
+            Err(crossbeam_channel::RecvTimeoutError::Disconnected)
+        ))
     }
 }
 
 pub struct Cancel {
-    state: Arc<CancelState>,
-    cancel_sender: Mutex<Option<crossbeam_channel::Sender<()>>>,
-    cancel_receiver: crossbeam_channel::Receiver<()>,
+    signal: Arc<CancelSignal>,
 }
+
 impl Default for Cancel {
     fn default() -> Self {
         let (sender, receiver) = crossbeam_channel::bounded(0);
         Self {
-            state: Arc::new(CancelState {
-                state: Mutex::new(false),
-                changed: Condvar::new(),
+            signal: Arc::new(CancelSignal {
+                sender: Mutex::new(Some(sender)),
+                receiver,
             }),
-            cancel_sender: Mutex::new(Some(sender)),
-            cancel_receiver: receiver,
         }
     }
 }
+
 impl Cancel {
-    fn signal(&self, mut state: MutexGuard<'_, bool>) {
-        *state = true;
-        self.state.changed.notify_all();
-    }
     pub fn cancel(&self) {
-        if let Ok(state) = self.state.state.lock() {
-            self.signal(state);
-        } else {
-            self.state.changed.notify_all();
-        }
         drop(
-            self.cancel_sender
+            self.signal
+                .sender
                 .lock()
                 .unwrap_or_else(|e| e.into_inner())
                 .take(),
         );
     }
+
     pub fn is_cancelled(&self) -> bool {
-        self.state.state.lock().map_or(true, |state| *state)
+        self.signal.is_cancelled()
     }
+
     pub fn wait_handle(&self) -> CancelWait {
         CancelWait {
-            inner: Arc::clone(&self.state),
+            signal: Arc::clone(&self.signal),
         }
     }
+
     pub fn check(&self) -> Result<(), Error> {
         match self.is_cancelled() {
             true => Err(error("decision.cancelled", "request cancelled")),
@@ -1103,7 +784,7 @@ impl Cancel {
     ) -> Result<T, Error> {
         self.check()?;
         crossbeam_channel::select_biased! {
-            recv(self.cancel_receiver) -> _ => Err(error("decision.cancelled", "request cancelled")),
+            recv(self.signal.receiver) -> _ => Err(error("decision.cancelled", "request cancelled")),
             recv(receiver) -> value => {
                 self.check()?;
                 value.map_err(|e| error(id, e))
@@ -1118,7 +799,7 @@ impl Cancel {
     ) -> Result<Option<T>, Error> {
         self.check()?;
         crossbeam_channel::select_biased! {
-            recv(self.cancel_receiver) -> _ => Err(error("decision.cancelled", "request cancelled")),
+            recv(self.signal.receiver) -> _ => Err(error("decision.cancelled", "request cancelled")),
             recv(receiver) -> value => {
                 self.check()?;
                 value.map(Some).map_err(|e| error(disconnect_id, e))
@@ -3333,7 +3014,7 @@ mod tests {
         let cancel = Arc::new(Cancel::default());
         let worker_cancel = Arc::clone(&cancel);
         let joined = std::thread::spawn(move || {
-            let _guard = worker_cancel.state.state.lock().unwrap();
+            let _guard = worker_cancel.signal.sender.lock().unwrap();
             std::panic::resume_unwind(Box::new("poison cancellation lock"));
         })
         .join();
