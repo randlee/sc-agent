@@ -11,10 +11,7 @@ use std::{
     hash::{BuildHasher, RandomState},
     ops::RangeInclusive,
     path::PathBuf,
-    sync::{
-        Arc, Condvar, Mutex, MutexGuard, TryLockError,
-        mpsc::{Receiver, RecvTimeoutError},
-    },
+    sync::{Arc, Condvar, Mutex, MutexGuard},
     time::{Duration, Instant},
 };
 
@@ -852,10 +849,22 @@ pub trait SessionLog: Send + Sync {
     fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error>;
 }
 
-#[derive(Default)]
 pub struct Cancel {
     state: Mutex<bool>,
     changed: Condvar,
+    cancel_sender: Mutex<Option<crossbeam_channel::Sender<()>>>,
+    cancel_receiver: crossbeam_channel::Receiver<()>,
+}
+impl Default for Cancel {
+    fn default() -> Self {
+        let (sender, receiver) = crossbeam_channel::bounded(0);
+        Self {
+            state: Mutex::new(false),
+            changed: Condvar::new(),
+            cancel_sender: Mutex::new(Some(sender)),
+            cancel_receiver: receiver,
+        }
+    }
 }
 impl Cancel {
     fn signal(&self, mut state: MutexGuard<'_, bool>) {
@@ -868,6 +877,12 @@ impl Cancel {
         } else {
             self.changed.notify_all();
         }
+        drop(
+            self.cancel_sender
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .take(),
+        );
     }
     pub fn is_cancelled(&self) -> bool {
         self.state.lock().map_or(true, |state| *state)
@@ -878,26 +893,22 @@ impl Cancel {
             false => Ok(()),
         }
     }
-    pub fn recv<T>(&self, receiver: &Receiver<T>, id: &'static str) -> Result<T, Error> {
-        loop {
-            self.check()?;
-            match receiver.recv_timeout(Duration::from_millis(20)) {
-                Err(RecvTimeoutError::Timeout) => {}
-                other => return other.map_err(|e| error(id, e)),
+    pub fn recv<T>(
+        &self,
+        receiver: &crossbeam_channel::Receiver<T>,
+        id: &'static str,
+    ) -> Result<T, Error> {
+        self.check()?;
+        crossbeam_channel::select_biased! {
+            recv(self.cancel_receiver) -> _ => Err(error("decision.cancelled", "request cancelled")),
+            recv(receiver) -> value => {
+                self.check()?;
+                value.map_err(|e| error(id, e))
             }
         }
     }
     pub fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> Result<MutexGuard<'a, T>, Error> {
-        loop {
-            self.check()?;
-            match mutex.try_lock() {
-                Ok(guard) => return Ok(guard),
-                Err(TryLockError::WouldBlock) => {
-                    std::thread::park_timeout(Duration::from_millis(20))
-                }
-                Err(TryLockError::Poisoned(e)) => return Err(error(LOCK_POISONED, e)),
-            }
-        }
+        mutex.lock().map_err(|e| error(LOCK_POISONED, e))
     }
     pub fn wait(&self, delay: Duration) -> Result<(), Error> {
         let state = self.state.lock().map_err(|e| error(LOCK_POISONED, e))?;
@@ -2783,7 +2794,7 @@ mod tests {
         let cancel = Arc::new(Cancel::default());
         let resolver_cancel = cancel.clone();
         let (started_tx, started_rx) = std::sync::mpsc::channel();
-        let (_continue_tx, continue_rx) = std::sync::mpsc::channel();
+        let (_continue_tx, continue_rx) = crossbeam_channel::unbounded();
         let continue_rx = Mutex::new(continue_rx);
         let p = parts_resolving_with_cancel(
             &s,
@@ -2968,6 +2979,46 @@ mod tests {
         let failure = Cancel::default().lock(&mutex).err().unwrap();
         assert_eq!(id(&failure), "internal.lock_poisoned");
         assert_eq!(id(&failure), LOCK_POISONED);
+    }
+
+    #[test]
+    fn recv_selects_data_or_cancellation() {
+        let cancel = Arc::new(Cancel::default());
+        let (data_tx, data_rx) = crossbeam_channel::bounded(1);
+        data_tx.send(42).unwrap();
+        assert_eq!(cancel.recv(&data_rx, "decidr.input_read").unwrap(), 42);
+        std::thread::scope(|scope| {
+            let (ready_tx, ready_rx) = std::sync::mpsc::channel();
+            let waiting = cancel.clone();
+            let waiter = scope.spawn(move || {
+                ready_tx.send(()).unwrap();
+                waiting.recv(&data_rx, "decidr.input_read")
+            });
+            ready_rx.recv().unwrap();
+            cancel.cancel();
+            assert_eq!(
+                id(&waiter.join().unwrap().unwrap_err()),
+                "decision.cancelled"
+            );
+        });
+    }
+
+    #[test]
+    fn cancelled_lock_still_acquires_an_unpoisoned_mutex() {
+        let cancel = Cancel::default();
+        let mutex = Mutex::new(7);
+        cancel.cancel();
+        assert_eq!(*cancel.lock(&mutex).unwrap(), 7);
+    }
+
+    #[test]
+    fn disconnected_receive_keeps_the_requested_error_id() {
+        let (sender, receiver) = crossbeam_channel::bounded::<()>(1);
+        drop(sender);
+        let failure = Cancel::default()
+            .recv(&receiver, "decidr.input_read")
+            .unwrap_err();
+        assert_eq!(id(&failure), "decidr.input_read");
     }
 
     #[test]

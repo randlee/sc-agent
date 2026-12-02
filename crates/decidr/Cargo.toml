@@ -9,6 +9,7 @@ publish = true
 description = "Command-line client for TypeSafe decisions and language model providers."
 readme.workspace = true
 [dependencies]
+crossbeam-channel.workspace = true
 sc-agent-types.workspace = true
 sc-agent-config.workspace = true
 sc-agent-log.workspace = true

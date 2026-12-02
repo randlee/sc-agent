@@ -281,6 +281,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "crossbeam-channel"
+version = "0.5.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "98b0cc327b5bc766e7fda9c9260cc0fa81b43a8e240440422dff70788e3f9ef1"
+dependencies = [
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-utils"
+version = "0.8.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
+
+[[package]]
 name = "crypto-common"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -338,6 +353,7 @@ name = "decidr"
 version = "0.4.1"
 dependencies = [
  "clap",
+ "crossbeam-channel",
  "ctrlc",
  "pyo3",
  "sc-agent-config",
@@ -1196,11 +1212,6 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 [[package]]
 name = "sc-agent"
 version = "0.4.1"
-dependencies = [
- "pyo3",
- "sc-agent-root",
- "sc-llm",
-]
 
 [[package]]
 name = "sc-agent-config"
@@ -1241,7 +1252,6 @@ version = "0.4.1"
 dependencies = [
  "decidr",
  "pyo3",
- "sc-agent",
  "sitr",
 ]
 
@@ -1282,6 +1292,7 @@ dependencies = [
 name = "sc-agent-types"
 version = "0.4.1"
 dependencies = [
+ "crossbeam-channel",
  "sc-agent-schema",
  "sc-sha",
  "serde",

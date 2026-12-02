@@ -6,7 +6,7 @@ use serde_json::Value;
 use std::{
     io::{Read, Write},
     path::PathBuf,
-    sync::{Arc, mpsc},
+    sync::Arc,
 };
 mod cli;
 mod doctor_probe;
@@ -140,7 +140,7 @@ fn main() {
                         Some(path) => std::fs::read_to_string(path)
                             .map_err(|e| error("decidr.input_read", e))?,
                         None => {
-                            let (sender, receiver) = mpsc::sync_channel(1);
+                            let (sender, receiver) = crossbeam_channel::bounded(1);
                             std::thread::spawn(move || {
                                 let mut text = String::new();
                                 let read = std::io::stdin().read_to_string(&mut text).map(|_| text);
