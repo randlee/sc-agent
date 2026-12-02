@@ -1,5 +1,5 @@
-use crate::planning::candidates;
-use crate::secrets::{KeySource, KeyringError, KeyringFn, key, key_source};
+use crate::planning::{candidates, provider_target};
+use crate::secrets::{KeySource, KeyringError, KeyringFn, key_source};
 use crate::{api, keyring, sender};
 use sc_agent_config::{
     Configuration, ModelEntry, ProviderEntry, load_configuration, model_rows, project_flags,
@@ -159,15 +159,15 @@ fn doctor_fields(
         Err(failure) => return Err(failure),
     }
     let keys = detected_keys(&providers, environment, &repository.root, keyring)?;
-    let mut fields = serde_json::Map::new();
-    fields.insert("settings".into(), json!(configuration.rows));
-    fields.insert("files".into(), json!(configuration.files));
-    fields.insert(
-        "log_root".into(),
-        json!(sc_agent_log::log_root(tool, environment)?),
-    );
-    fields.insert("keys".into(), json!(keys));
-    Ok(fields)
+    let log_root = sc_agent_log::log_root(tool, environment)?;
+    Ok([
+        ("settings".into(), json!(configuration.rows)),
+        ("files".into(), json!(configuration.files)),
+        ("log_root".into(), json!(log_root)),
+        ("keys".into(), json!(keys)),
+    ]
+    .into_iter()
+    .collect())
 }
 #[cfg(test)]
 pub(crate) fn doctor_report(
@@ -207,13 +207,13 @@ pub(crate) fn probe(
     root: &Path,
     keyring: &KeyringFn,
 ) -> Result<Probe, Error> {
-    let endpoint = provider.base_url.clone();
-    let target = match provider.key.as_deref() {
-        Some(variable) => Target::from_keyed_preflight(endpoint, variable, || {
-            key(variable, environment, root, keyring)
-        })?,
-        None => Target::from_preflight(endpoint, || Ok(None))?,
-    };
+    let target = provider_target(
+        provider.base_url.clone(),
+        provider.key.as_deref(),
+        environment,
+        root,
+        keyring,
+    )?;
     let timeout = Duration::try_from_secs_f64(provider.timeout_secs)
         .map_err(|e| error("decidr.invalid_provider_timeout", e))?;
     Ok(Probe {

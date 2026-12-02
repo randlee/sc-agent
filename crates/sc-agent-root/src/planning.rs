@@ -9,7 +9,12 @@ use sc_agent_types::{
     Error, Repository, ResponseRules, RetryPolicy, Selected, Target, contextual, error,
 };
 use serde_json::json;
-use std::{ffi::OsString, num::NonZeroUsize, path::PathBuf, time::Duration};
+use std::{
+    ffi::OsString,
+    num::NonZeroUsize,
+    path::{Path, PathBuf},
+    time::Duration,
+};
 
 fn default_rules() -> ResponseRules {
     ResponseRules {
@@ -27,7 +32,6 @@ fn default_rules() -> ResponseRules {
 struct Options {
     environment: Vec<(OsString, OsString)>,
     settings: Settings,
-    model: String,
     /// A per-run override (`--timeout-secs`, `Run(timeout_secs=)`): used as given, never clamped.
     /// `None` selects the model row's timeout, else the provider row's.
     timeout: Option<Duration>,
@@ -40,17 +44,16 @@ pub(crate) fn candidates(
     providers: &[ProviderEntry],
     seeds: &[ModelEntry],
 ) -> Result<Vec<(ProviderEntry, ModelEntry)>, Error> {
-    let mut rows = seeds
+    let rows = seeds
         .iter()
-        .chain(configured.iter())
-        .filter(|row| row.short == name || row.id == name)
-        .collect::<Vec<_>>();
-    rows.sort_by_key(|row| std::cmp::Reverse(&row.released));
-    let Some(newest) = rows.first().map(|row| row.released.clone()) else {
-        return Err(error("types.unknown_short_name", name));
-    };
-    rows.into_iter()
-        .filter(|row| row.released == newest)
+        .chain(configured)
+        .filter(|row| row.short == name || row.id == name);
+    let newest = rows
+        .clone()
+        .map(|row| &row.released)
+        .max()
+        .ok_or_else(|| error("types.unknown_short_name", name))?;
+    rows.filter(|row| &row.released == newest)
         .map(|row| {
             let provider = providers
                 .iter()
@@ -73,42 +76,42 @@ fn endpoint(provider: &ProviderEntry, options: &Options) -> Result<String, Error
         (None, _) => Ok(provider.base_url.clone()),
     }
 }
-struct Resolution {
-    provider: ProviderEntry,
-    row: ModelEntry,
-    target: Target,
+pub(crate) fn provider_target(
+    endpoint: String,
+    variable: Option<&str>,
+    environment: &[(OsString, OsString)],
+    root: &Path,
+    keyring: &KeyringFn,
+) -> Result<Target, Error> {
+    match variable {
+        Some(variable) => Target::from_keyed_preflight(endpoint, variable, || {
+            key(variable, environment, root, keyring)
+        }),
+        None => Target::from_preflight(endpoint, || Ok(None)),
+    }
 }
 /// Pick the candidate to send to: a keyless provider first, else the first whose key is held.
 /// The endpoint check precedes the one key lookup for a candidate.
-fn resolve(
-    found: Vec<(ProviderEntry, ModelEntry)>,
+fn resolve<'a>(
+    found: &'a [(ProviderEntry, ModelEntry)],
     options: &Options,
     keyring: &KeyringFn,
-) -> Result<Resolution, Error> {
-    if let Some((provider, row)) = found.iter().find(|(p, _)| p.key.is_none()) {
-        return Ok(Resolution {
-            target: Target::from_preflight(endpoint(provider, options)?, || Ok(None))?,
-            provider: provider.clone(),
-            row: row.clone(),
-        });
-    }
+) -> Result<(&'a ProviderEntry, &'a ModelEntry, Target), Error> {
+    let candidates = found
+        .iter()
+        .find(|(provider, _)| provider.key.is_none())
+        .map_or(found, std::slice::from_ref);
     let mut last = None;
-    for (provider, row) in &found {
-        let Some(variable) = provider.key.as_deref() else {
-            continue;
-        };
-        let endpoint = endpoint(provider, options)?;
-        let target = Target::from_keyed_preflight(endpoint, variable, || {
-            key(variable, &options.environment, &options.root, keyring)
-        });
+    for (provider, row) in candidates {
+        let target = provider_target(
+            endpoint(provider, options)?,
+            provider.key.as_deref(),
+            &options.environment,
+            &options.root,
+            keyring,
+        );
         match target {
-            Ok(target) => {
-                return Ok(Resolution {
-                    provider: provider.clone(),
-                    row: row.clone(),
-                    target,
-                });
-            }
+            Ok(target) => return Ok((provider, row, target)),
             Err(mut failure) => {
                 let Error::Failure { id, .. } = &failure;
                 if matches!(*id, "http.network" | "http.key_on_plain_http") {
@@ -125,7 +128,7 @@ fn resolve(
             }
         }
     }
-    Err(last.unwrap_or_else(|| error("types.unknown_short_name", &options.model)))
+    Err(last.unwrap_or_else(|| error("types.unknown_short_name", &options.settings.model)))
 }
 fn retry_policy(provider: &ProviderEntry, row: &ModelEntry, settings: &Settings) -> RetryPolicy {
     let model = row.retry.as_ref();
@@ -163,34 +166,35 @@ fn system_prompt(settings: &Settings, name: &str, provider: &str, id: &str) -> O
 /// The candidate rows for the requested model: needs neither a key nor the project.
 fn found_for(options: &Options) -> Result<Vec<(ProviderEntry, ModelEntry)>, Error> {
     candidates(
-        &options.model,
+        &options.settings.model,
         &options.settings.models,
         &options.settings.providers,
         &seed_models(),
     )
 }
 fn select_found(
-    found: Vec<(ProviderEntry, ModelEntry)>,
+    found: &[(ProviderEntry, ModelEntry)],
     options: &Options,
     keyring: &KeyringFn,
 ) -> Result<Selected, Error> {
-    let Resolution {
-        provider,
-        row,
-        target,
-    } = resolve(found, options, keyring)?;
+    let (provider, row, target) = resolve(found, options, keyring)?;
     let timeout = match options.timeout {
         Some(timeout) => timeout,
         None => Duration::try_from_secs_f64(row.timeout_secs.unwrap_or(provider.timeout_secs))
             .map_err(|e| error("decidr.invalid_provider_timeout", e))?,
     };
-    let system = system_prompt(&options.settings, &options.model, &provider.name, &row.id);
-    let policy = retry_policy(&provider, &row, &options.settings);
+    let system = system_prompt(
+        &options.settings,
+        &options.settings.model,
+        &provider.name,
+        &row.id,
+    );
+    let policy = retry_policy(provider, row, &options.settings);
     Ok(Selected {
-        provider: provider.name.into(),
+        provider: provider.name.as_str().into(),
         wire: provider.wire,
         target,
-        model: row.id,
+        model: row.id.clone(),
         system,
         timeout,
         policy,
@@ -283,13 +287,11 @@ pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
         flags,
     )?
     .config;
-    let model = settings.model.clone();
     let cache = settings.cache;
     let count = settings.workers.get();
     let options = Options {
         environment,
         settings,
-        model,
         timeout,
         base_url: args.base_url,
         root: repository.root.clone(),
@@ -320,7 +322,7 @@ impl RunPlan {
     /// `config.missing_project`, `decidr.invalid_provider_timeout`, and every `select` failure.
     pub fn resolve(&self, keyring: &KeyringFn) -> Result<ResolvedRun, Error> {
         let project = self.options.settings.project_required()?.to_owned();
-        let selected = select_found(self.found.clone(), &self.options, keyring)?;
+        let selected = select_found(&self.found, &self.options, keyring)?;
         Ok(ResolvedRun { selected, project })
     }
 
@@ -329,7 +331,7 @@ impl RunPlan {
     /// # Errors
     /// The selection failures of `resolve`.
     pub fn sends_to(&self, provider: &str, keyring: &KeyringFn) -> Result<bool, Error> {
-        select_found(self.found.clone(), &self.options, keyring)
+        select_found(&self.found, &self.options, keyring)
             .map(|selected| selected.provider.as_str() == provider)
     }
 }
@@ -360,7 +362,7 @@ mod selection_tests {
     }
 
     fn select(options: &Options, keyring: &KeyringFn) -> Result<Selected, Error> {
-        select_found(found_for(options)?, options, keyring)
+        select_found(&found_for(options)?, options, keyring)
     }
 
     use std::{
@@ -412,11 +414,11 @@ mod selection_tests {
         base_url: Option<&str>,
     ) -> Result<Options, Box<dyn std::error::Error>> {
         fs::write(root.0.join("sc-agent.json"), file.to_string())?;
-        let configuration = config("sc-test", None, Some(&root.0), &environment, None, &[])?;
+        let mut settings = config("sc-test", None, Some(&root.0), &environment, None, &[])?.config;
+        settings.model = model.into();
         Ok(Options {
             environment,
-            settings: configuration.config,
-            model: model.into(),
+            settings,
             timeout: None,
             base_url: base_url.map(str::to_owned),
             root: root.0.clone(),
@@ -634,14 +636,10 @@ mod selection_tests {
             (keyed.clone(), row("anthropic", "keyed", "2026-01-01")),
             (keyless, row("laya", "keyless", "2026-01-01")),
         ];
-        let picked = resolve(found, &options, &seam)?;
-        assert!(
-            picked
-                .target
-                .with_send_parts::<_, Error>(|_, key| Ok(key.is_none()))?
-        );
-        assert_eq!(picked.row.id, "keyless");
-        picked.target.with_send_parts::<_, Error>(|endpoint, _| {
+        let (_, row, target) = resolve(&found, &options, &seam)?;
+        assert!(target.with_send_parts::<_, Error>(|_, key| Ok(key.is_none()))?);
+        assert_eq!(row.id, "keyless");
+        target.with_send_parts::<_, Error>(|endpoint, _| {
             assert_eq!(endpoint, "http://localhost:11435/v1");
             Ok(())
         })?;

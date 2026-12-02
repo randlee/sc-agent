@@ -3,20 +3,17 @@
 mod planning;
 pub use planning::{PlanInput, ResolvedRun, RunArgs, RunPlan, plan_run};
 mod secrets;
-pub use secrets::{KeySource, KeyringError, KeyringFn, key, key_source};
+pub use secrets::{KeySource, KeyringError, KeyringFn, key, key_source, keyring};
 mod constants;
 mod doctor;
 pub use doctor::{Probe, doctor, model_ids};
+use sc_agent_http::sender;
 use sc_agent_types::{
     Cancel, Decision, Error, Holdoffs, Llm, Repository, Resolved, ResolvedMemo, RunIdentity,
-    RuntimeParts, SendEffects, SendFn, SessionLog, SessionLogReader, Wire,
+    RuntimeParts, SendEffects, SessionLog, SessionLogReader, Wire,
 };
 use sc_observability::v2::Logger;
-use std::{ffi::OsString, path::Path, sync::Arc};
-
-fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
-    sc_agent_http::sender(cancel)
-}
+use std::{path::Path, sync::Arc};
 
 /// A decision run and the resources needed by its owning surface.
 pub struct DecisionRun {
@@ -112,27 +109,6 @@ pub fn api(wire: Wire) -> Api {
             llm: Some(sc_anthropic::llm()),
         },
     }
-}
-
-/// The OS keyring read through the given environment.
-#[must_use]
-pub fn keyring(environment: Vec<(OsString, OsString)>, cancel: &Arc<Cancel>) -> Arc<KeyringFn> {
-    let cancel = cancel.clone();
-    Arc::new(move |variable| {
-        let lookup = |name: &str| {
-            environment
-                .iter()
-                .find(|(key, _)| key == name)
-                .ok_or(std::env::VarError::NotPresent)
-                .and_then(|(_, value)| {
-                    value
-                        .clone()
-                        .into_string()
-                        .map_err(std::env::VarError::NotUnicode)
-                })
-        };
-        secrets::os_keyring_until(variable, &cancel, &lookup)
-    })
 }
 
 /// Assembles the runtime. The provider, key, project and API are resolved on first use.

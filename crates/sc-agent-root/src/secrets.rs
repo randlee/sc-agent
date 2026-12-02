@@ -1,7 +1,7 @@
 //! Key lookup and platform keyring adapter.
 
 use sc_agent_types::{Cancel, Error, error};
-use std::{ffi::OsString, path::Path, time::Duration};
+use std::{env::VarError, ffi::OsString, path::Path, sync::Arc, time::Duration};
 
 const KEYRING_TIMEOUT: Duration = Duration::from_secs(15);
 
@@ -59,10 +59,8 @@ fn lookup(
     root: &Path,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<(String, KeySource), Error> {
-    let env = environment
-        .iter()
-        .find(|(name, _)| name == variable)
-        .map(|(_, value)| value.to_string_lossy().into_owned());
+    let env =
+        environment_value(environment, variable).map(|value| value.to_string_lossy().into_owned());
     let (value, source) = match env {
         Some(value) => (value, KeySource::Environment),
         None => match dotenv_value(variable, root)? {
@@ -73,7 +71,7 @@ fn lookup(
             ),
         },
     };
-    Ok((value, source))
+    validated(variable, value).map(|value| (value, source))
 }
 
 /// Resolve a key from the injected environment, repository `.env`, then keyring.
@@ -83,8 +81,7 @@ pub fn key(
     root: &Path,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<String, Error> {
-    let (value, _) = lookup(variable, environment, root, keyring)?;
-    validated(variable, value)
+    lookup(variable, environment, root, keyring).map(|(value, _)| value)
 }
 
 /// Where a usable key for `variable` comes from; `None` when no source holds one.
@@ -94,9 +91,8 @@ pub fn key_source(
     root: &Path,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<Option<KeySource>, Error> {
-    let (value, source) = lookup(variable, environment, root, keyring)?;
-    match validated(variable, value) {
-        Ok(_) => Ok(Some(source)),
+    match lookup(variable, environment, root, keyring) {
+        Ok((_, source)) => Ok(Some(source)),
         Err(Error::Failure {
             id: "secrets.key_missing",
             ..
@@ -182,20 +178,38 @@ fn keyring_account(
     }
 }
 
-pub(crate) fn os_keyring_until(
-    variable: &str,
-    cancel: &Cancel,
-    var: &dyn Fn(&str) -> Result<String, std::env::VarError>,
-) -> Result<String, KeyringError> {
-    let variable = variable.to_owned();
-    let Some(account) = keyring_account(var)? else {
-        return Ok(String::new());
-    };
-    keyring_wait_until(
-        move || keyring::Entry::new(&variable, &account).and_then(|entry| entry.get_password()),
-        KEYRING_TIMEOUT,
-        cancel,
-    )
+fn environment_value<'a>(
+    environment: &'a [(OsString, OsString)],
+    name: &str,
+) -> Option<&'a OsString> {
+    environment
+        .iter()
+        .find(|(key, _)| key == name)
+        .map(|(_, value)| value)
+}
+
+/// The OS keyring read through the given environment.
+#[must_use]
+pub fn keyring(environment: Vec<(OsString, OsString)>, cancel: &Arc<Cancel>) -> Arc<KeyringFn> {
+    let cancel = cancel.clone();
+    Arc::new(move |variable| {
+        let Some(account) = keyring_account(&|name| {
+            environment_value(&environment, name)
+                .ok_or(VarError::NotPresent)?
+                .clone()
+                .into_string()
+                .map_err(VarError::NotUnicode)
+        })?
+        else {
+            return Ok(String::new());
+        };
+        let variable = variable.to_owned();
+        keyring_wait_until(
+            move || keyring::Entry::new(&variable, &account).and_then(|entry| entry.get_password()),
+            KEYRING_TIMEOUT,
+            &cancel,
+        )
+    })
 }
 
 #[cfg(test)]
