@@ -16,6 +16,7 @@ Rule (arch-ai, qual.txt):
 
 Deterministic, standard library only, no network. Only the first ask (`answers`) of each repeat is read.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -24,7 +25,11 @@ import sys
 from collections import Counter
 
 THRESHOLD = 0.6
-DEFAULT_ROLES = {"relevance": "relevant", "compliance": "addressed", "conflict": "contradicted"}
+DEFAULT_ROLES = {
+    "relevance": "relevant",
+    "compliance": "addressed",
+    "conflict": "contradicted",
+}
 
 
 def choice_of(answers: dict, qid: str | None) -> tuple:
@@ -55,21 +60,38 @@ def decide_others(answers: dict, roles: dict, kind: str, t: float = THRESHOLD) -
 
 def score_cell(records: list, t: float = THRESHOLD) -> dict:
     first = records[0]
-    out = {"item": first["item_id"], "anchor": first["anchor_id"], "kind": first.get("kind"), "repeats": len(records)}
+    out = {
+        "item": first["item_id"],
+        "anchor": first["anchor_id"],
+        "kind": first.get("kind"),
+        "repeats": len(records),
+    }
     if not any(r.get("answers") for r in records):
-        out.update(verdict=first.get("verdict") or "no_answers", stop=False, full=None, relevance=[])
+        out.update(
+            verdict=first.get("verdict") or "no_answers",
+            stop=False,
+            full=None,
+            relevance=[],
+        )
         return out
     rels, fulls = [], []
     for r in records:
         roles = dict(DEFAULT_ROLES)
         roles.update(r.get("roles") or {})
         rels.append(list(choice_of(r["answers"], roles["relevance"])))
-        fulls.append(decide_others(r["answers"], roles, r.get("kind") or "directive", t))
+        fulls.append(
+            decide_others(r["answers"], roles, r.get("kind") or "directive", t)
+        )
     stop = len(records) >= 2 and all(c == "no" and p >= t for c, p in rels)
     full = fulls[0] if len(set(fulls)) == 1 else "unstable"
-    out.update(relevance=rels, stop=stop, full=full, full_per_repeat=fulls,
-               verdict="candidate_not_applicable" if stop else full,
-               false_stop=stop and full in ("satisfied", "contradicted", "not_addressed"))
+    out.update(
+        relevance=rels,
+        stop=stop,
+        full=full,
+        full_per_repeat=fulls,
+        verdict="candidate_not_applicable" if stop else full,
+        false_stop=stop and full in ("satisfied", "contradicted", "not_addressed"),
+    )
     return out
 
 
@@ -97,11 +119,24 @@ def main(argv=None) -> int:
     ap.add_argument("--out", help="write the cell list as JSON here")
     a = ap.parse_args(argv)
     cells = score(a.results, a.threshold)
-    summary = {"cells": len(cells), "verdicts": dict(sorted(Counter(c["verdict"] for c in cells).items())),
-               "stops": sum(c["stop"] for c in cells), "false_stops": sum(bool(c.get("false_stop")) for c in cells)}
+    summary = {
+        "cells": len(cells),
+        "verdicts": dict(sorted(Counter(c["verdict"] for c in cells).items())),
+        "stops": sum(c["stop"] for c in cells),
+        "false_stops": sum(bool(c.get("false_stop")) for c in cells),
+    }
     if a.out:
         with open(a.out, "w", encoding="utf-8") as fh:
-            json.dump({"threshold": a.threshold, "inputs": a.results, "summary": summary, "cells": cells}, fh, indent=1)
+            json.dump(
+                {
+                    "threshold": a.threshold,
+                    "inputs": a.results,
+                    "summary": summary,
+                    "cells": cells,
+                },
+                fh,
+                indent=1,
+            )
     json.dump(summary, sys.stdout, indent=1)
     print()
     return 0

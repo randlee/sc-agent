@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Report sc-lint production-line totals against provisional per-crate limits."""
+
 import json
 from pathlib import Path
 import subprocess
@@ -18,7 +19,9 @@ def report(totals, limits):
         if limit is None:
             rows.append(f"INFO {name}: {count} production lines; no limit selected")
         elif count > limit:
-            rows.append(f"WARNING {name}: {count} production lines exceeds {limit}; address after wave or phase")
+            rows.append(
+                f"WARNING {name}: {count} production lines exceeds {limit}; address after wave or phase"
+            )
         else:
             rows.append(f"OK {name}: {count}/{limit} production lines")
     return rows
@@ -30,7 +33,9 @@ def main():
     try:
         result = subprocess.run(
             ["sc-lint", "--root", str(ROOT), "lint", "line-counts", "--json"],
-            stdout=subprocess.PIPE, text=True, check=False,
+            stdout=subprocess.PIPE,
+            text=True,
+            check=False,
         )
     except OSError as error:
         print(f"sc-lint line-counts unavailable: {error}", file=sys.stderr)

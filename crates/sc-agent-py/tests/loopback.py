@@ -1,4 +1,5 @@
 """Run rendered consumer modules against the just-installed sc-decidr wheel."""
+
 import importlib.resources
 import importlib.util
 import json
@@ -21,7 +22,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "scripts"))
 from check_consumer_template import render_consumers
 
 
-REQUEST = {"state": "ok", "questions": {"q": {"type": "noul", "instructions": "score", "criteria": ["score"]}}}
+REQUEST = {
+    "state": "ok",
+    "questions": {
+        "q": {"type": "noul", "instructions": "score", "criteria": ["score"]}
+    },
+}
 ANSWER = {"model": "loopback", "answers": {"q": {"type": "noul", "noul": 0.75}}}
 
 
@@ -36,7 +42,9 @@ class Runner:
                 pass
 
             def do_POST(handler):
-                body = json.loads(handler.rfile.read(int(handler.headers["Content-Length"])))
+                body = json.loads(
+                    handler.rfile.read(int(handler.headers["Content-Length"]))
+                )
                 with self.lock:
                     ordinal = len(self.received)
                     self.received.append((handler.path, body))
@@ -82,8 +90,12 @@ def rendered(path):
 def allow_local_runner(client_name, repository_root):
     module_name = client_name.replace("-", "_") + "_settings"
     settings = types.ModuleType(module_name)
-    settings.find_repo_root = lambda path: types.SimpleNamespace(ok=True, value=Path(path))
-    settings.remote_judge_consent = lambda _path: types.SimpleNamespace(ok=True, value=True)
+    settings.find_repo_root = lambda path: types.SimpleNamespace(
+        ok=True, value=Path(path)
+    )
+    settings.remote_judge_consent = lambda _path: types.SimpleNamespace(
+        ok=True, value=True
+    )
     return patch.dict(sys.modules, {module_name: settings})
 
 
@@ -96,13 +108,21 @@ class RenderedWheelLoopback(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         package = importlib.resources.files("sc_agent")
-        for name in ("__init__.pyi", "_native.pyi", "py.typed", "templates/consumer.py.j2"):
+        for name in (
+            "__init__.pyi",
+            "_native.pyi",
+            "py.typed",
+            "templates/consumer.py.j2",
+        ):
             if not (package / name).is_file():
                 raise AssertionError(f"built wheel is missing sc_agent/{name}")
 
     def config(self, root, address):
         host, port = address
-        config = {"project": "phase-i-loopback", "laya": {"host": host, "port": port, "model": "loopback"}}
+        config = {
+            "project": "phase-i-loopback",
+            "laya": {"host": host, "port": port, "model": "loopback"},
+        }
         (root / "decidr.json").write_text(json.dumps(config))
 
     def load_clients(self, root):
@@ -123,48 +143,150 @@ class RenderedWheelLoopback(unittest.TestCase):
             for injected in (False, True):
                 clients = self.load_clients(Path(temporary))
                 for client in clients:
-                    with self.subTest(client=client.CLIENT_NAME, injected=injected), tempfile.TemporaryDirectory() as work:
+                    with (
+                        self.subTest(client=client.CLIENT_NAME, injected=injected),
+                        tempfile.TemporaryDirectory() as work,
+                    ):
                         root = Path(work)
-                        env = {"PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
-                               "DECIDR_LOG_ROOT": str(root / "wrong-root"), "SITR_LOG_ROOT": str(root / "wrong-root"),
-                               "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
-                               "PLAN_ANCHOR_LOG_ROOT": work, "JUDGE_JEV_LOG_ROOT": work, "CONSUMER_TEST_LOG_ROOT": work}
-                        subprocess.run(["git", "init", "--quiet", str(root)], check=True, timeout=20, env=env)
-                        subprocess.run(["git", "-C", str(root), "remote", "add", "origin", "https://example.invalid/test/client.git"], check=True, timeout=20, env=env)
-                        with Runner(1) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(os.environ, env, clear=True), patch.object(sc_agent, "logger", wraps=sc_agent.logger) as create, chdir(root):
+                        env = {
+                            "PATH": os.environ["PATH"],
+                            "GIT_CONFIG_GLOBAL": os.devnull,
+                            "GIT_CONFIG_NOSYSTEM": "1",
+                            "DECIDR_LOG_ROOT": str(root / "wrong-root"),
+                            "SITR_LOG_ROOT": str(root / "wrong-root"),
+                            "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
+                            "PLAN_ANCHOR_LOG_ROOT": work,
+                            "JUDGE_JEV_LOG_ROOT": work,
+                            "CONSUMER_TEST_LOG_ROOT": work,
+                        }
+                        subprocess.run(
+                            ["git", "init", "--quiet", str(root)],
+                            check=True,
+                            timeout=20,
+                            env=env,
+                        )
+                        subprocess.run(
+                            [
+                                "git",
+                                "-C",
+                                str(root),
+                                "remote",
+                                "add",
+                                "origin",
+                                "https://example.invalid/test/client.git",
+                            ],
+                            check=True,
+                            timeout=20,
+                            env=env,
+                        )
+                        with (
+                            Runner(1) as runner,
+                            allow_local_runner(client.CLIENT_NAME, root),
+                            patch.dict(os.environ, env, clear=True),
+                            patch.object(
+                                sc_agent, "logger", wraps=sc_agent.logger
+                            ) as create,
+                            chdir(root),
+                        ):
                             self.config(root, runner.address)
-                            handle = sc_agent.logger("consumer-test")["value"] if injected else None
-                            result = client.call_result(REQUEST, **self.call_options(client, root, handle))
+                            handle = (
+                                sc_agent.logger("consumer-test")["value"]
+                                if injected
+                                else None
+                            )
+                            result = client.call_result(
+                                REQUEST, **self.call_options(client, root, handle)
+                            )
                             self.assertTrue(result["ok"], result)
                             if client.CLIENT_NAME == "judge-jev":
-                                self.assertTrue(client.extract("python", "def f(): pass", "(function_definition) @f", general_log=handle)["ok"])
-                                failed = client.extract("missing-language", "", "", general_log=handle)
+                                self.assertTrue(
+                                    client.extract(
+                                        "python",
+                                        "def f(): pass",
+                                        "(function_definition) @f",
+                                        general_log=handle,
+                                    )["ok"]
+                                )
+                                failed = client.extract(
+                                    "missing-language", "", "", general_log=handle
+                                )
                                 self.assertFalse(failed["ok"])
                             self.assertEqual(create.call_count, 1)
-                            self.assertEqual(create.call_args.args, ("consumer-test" if injected else client.CLIENT_NAME,))
+                            self.assertEqual(
+                                create.call_args.args,
+                                ("consumer-test" if injected else client.CLIENT_NAME,),
+                            )
                             owned = handle if injected else client._logger_handle
                             self.assertTrue(sc_agent.flush(owned)["ok"])
                         name = "consumer-test" if injected else client.CLIENT_NAME
                         files = list((root / "logs").glob("*.jsonl"))
-                        self.assertEqual([file.name for file in files], [name + ".log.jsonl"])
-                        events = [json.loads(line) for line in files[0].read_text().splitlines()]
-                        self.assertTrue(any(event["action"] == "decision.result" for event in events), events)
+                        self.assertEqual(
+                            [file.name for file in files], [name + ".log.jsonl"]
+                        )
+                        events = [
+                            json.loads(line)
+                            for line in files[0].read_text().splitlines()
+                        ]
+                        self.assertTrue(
+                            any(
+                                event["action"] == "decision.result" for event in events
+                            ),
+                            events,
+                        )
                         if client.CLIENT_NAME == "judge-jev":
-                            self.assertTrue(any(event["action"] == "sitr.query" for event in events), events)
-                            self.assertEqual(sum(event["fields"].get("id") == failed["error"]["id"] and "missing-language" in event["fields"].get("message", "") for event in events), 1)
-                        expected = root / "sessions/example.invalid/test/client" / client.CLIENT_NAME / "phase-i-loopback/sessions.jsonl"
-                        self.assertEqual(list((root / "sessions").rglob("sessions.jsonl")), [expected])
+                            self.assertTrue(
+                                any(
+                                    event["action"] == "sitr.query" for event in events
+                                ),
+                                events,
+                            )
+                            self.assertEqual(
+                                sum(
+                                    event["fields"].get("id") == failed["error"]["id"]
+                                    and "missing-language"
+                                    in event["fields"].get("message", "")
+                                    for event in events
+                                ),
+                                1,
+                            )
+                        expected = (
+                            root
+                            / "sessions/example.invalid/test/client"
+                            / client.CLIENT_NAME
+                            / "phase-i-loopback/sessions.jsonl"
+                        )
+                        self.assertEqual(
+                            list((root / "sessions").rglob("sessions.jsonl")),
+                            [expected],
+                        )
                         self.assertFalse((root / "wrong-root").exists())
-                        rows = [json.loads(line) for line in expected.read_text().splitlines()]
+                        rows = [
+                            json.loads(line)
+                            for line in expected.read_text().splitlines()
+                        ]
                         self.assertEqual(len(rows), 1)
                         self.assertEqual(rows[0]["agent_role"], client.CLIENT_NAME)
 
     def test_rendered_modules_only_reference_the_permitted_api(self):
-        allowed = {"send", "send_batch", "digest", "logger", "log", "flush", "Cancel", "sitr"}
+        allowed = {
+            "send",
+            "send_batch",
+            "digest",
+            "logger",
+            "log",
+            "flush",
+            "Cancel",
+            "sitr",
+        }
         with tempfile.TemporaryDirectory() as folder:
             for path in render_consumers(Path(folder)):
-                refs = {node.attr for node in ast.walk(ast.parse(path.read_text()))
-                        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "sc_agent"}
+                refs = {
+                    node.attr
+                    for node in ast.walk(ast.parse(path.read_text()))
+                    if isinstance(node, ast.Attribute)
+                    and isinstance(node.value, ast.Name)
+                    and node.value.id == "sc_agent"
+                }
                 self.assertTrue(refs)
                 self.assertLessEqual(refs, allowed)
                 self.assertEqual("sitr" in refs, path.stem == "judge_jev_client")
@@ -172,29 +294,44 @@ class RenderedWheelLoopback(unittest.TestCase):
     def test_logger_initialization_is_serialized(self):
         with tempfile.TemporaryDirectory() as folder:
             for client in self.load_clients(Path(folder)):
-                entered, contended, release = threading.Event(), threading.Event(), threading.Event()
+                entered, contended, release = (
+                    threading.Event(),
+                    threading.Event(),
+                    threading.Event(),
+                )
                 mutex = threading.Lock()
                 calls, results = [], []
+
                 class Guard:
                     def __enter__(self):
                         if entered.is_set():
                             contended.set()
                         mutex.acquire()
+
                     def __exit__(self, *_):
                         mutex.release()
+
                 def create(name):
                     calls.append(name)
                     entered.set()
                     if not release.wait(5):
                         return {"ok": False, "error": "test release absent"}
                     return {"ok": True, "value": object()}
+
                 client._logger_lock = Guard()
-                threads = [threading.Thread(target=lambda: results.append(client._logger(create, None))) for _ in range(2)]
+                threads = [
+                    threading.Thread(
+                        target=lambda: results.append(client._logger(create, None))
+                    )
+                    for _ in range(2)
+                ]
                 try:
                     threads[0].start()
                     self.assertTrue(entered.wait(5), "factory not reached")
                     threads[1].start()
-                    self.assertTrue(contended.wait(5), "second caller did not take the lock")
+                    self.assertTrue(
+                        contended.wait(5), "second caller did not take the lock"
+                    )
                 finally:
                     release.set()
                     for thread in threads:
@@ -210,19 +347,34 @@ class RenderedWheelLoopback(unittest.TestCase):
             root = Path(temporary)
             clients = self.load_clients(root)
             for client in clients:
-                with self.subTest(client=client.CLIENT_NAME), tempfile.TemporaryDirectory() as work:
+                with (
+                    self.subTest(client=client.CLIENT_NAME),
+                    tempfile.TemporaryDirectory() as work,
+                ):
                     root = Path(work)
-                    sitr_guard = (patch.object(sc_agent, "sitr", UnexpectedSitrAccess())
-                                  if client.CLIENT_NAME == "plan-anchor" else nullcontext())
-                    with Runner(2) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
-                        os.environ,
-                        {
-                            "DECIDR_LOG_ROOT": str(root),
-                            "CONSUMER_TEST_LOG_ROOT": str(root),
-                            "PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
-                            "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
-                        },
-                        clear=True), sitr_guard, chdir(root):
+                    sitr_guard = (
+                        patch.object(sc_agent, "sitr", UnexpectedSitrAccess())
+                        if client.CLIENT_NAME == "plan-anchor"
+                        else nullcontext()
+                    )
+                    with (
+                        Runner(2) as runner,
+                        allow_local_runner(client.CLIENT_NAME, root),
+                        patch.dict(
+                            os.environ,
+                            {
+                                "DECIDR_LOG_ROOT": str(root),
+                                "CONSUMER_TEST_LOG_ROOT": str(root),
+                                "PATH": os.environ["PATH"],
+                                "GIT_CONFIG_GLOBAL": os.devnull,
+                                "GIT_CONFIG_NOSYSTEM": "1",
+                                "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
+                            },
+                            clear=True,
+                        ),
+                        sitr_guard,
+                        chdir(root),
+                    ):
                         self.config(root, runner.address)
                         logger = sc_agent.logger("consumer-test")
                         self.assertTrue(logger["ok"], logger)
@@ -239,11 +391,23 @@ class RenderedWheelLoopback(unittest.TestCase):
                         self.assertEqual(failure["error"].code, "TEST.AUTH")
                         self.assertEqual(
                             runner.received,
-                            [("/v1/systemone", {**REQUEST, "model": "loopback"}),
-                             ("/v1/systemone", {**REQUEST, "state": "unauthorized", "model": "loopback"})],
+                            [
+                                ("/v1/systemone", {**REQUEST, "model": "loopback"}),
+                                (
+                                    "/v1/systemone",
+                                    {
+                                        **REQUEST,
+                                        "state": "unauthorized",
+                                        "model": "loopback",
+                                    },
+                                ),
+                            ],
                             "loopback runner received unexpected requests",
                         )
-                        self.assertEqual(callable(getattr(client, "extract", None)), client.CLIENT_NAME == "judge-jev")
+                        self.assertEqual(
+                            callable(getattr(client, "extract", None)),
+                            client.CLIENT_NAME == "judge-jev",
+                        )
                         self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
                     rows = [
@@ -253,8 +417,14 @@ class RenderedWheelLoopback(unittest.TestCase):
                     ]
                     self.assertEqual(len(rows), 2)
                     for row in rows:
-                        self.assertEqual((row["project"], row["agent_role"]), ("phase-i-loopback", client.CLIENT_NAME))
-                    self.assertEqual({row["request"]["state"] for row in rows}, {"ok", "unauthorized"})
+                        self.assertEqual(
+                            (row["project"], row["agent_role"]),
+                            ("phase-i-loopback", client.CLIENT_NAME),
+                        )
+                    self.assertEqual(
+                        {row["request"]["state"] for row in rows},
+                        {"ok", "unauthorized"},
+                    )
                     log = (root / "logs" / "consumer-test.log.jsonl").read_text()
                     self.assertIn("decision.result", log)
                     self.assertIn("http.auth", log)
@@ -264,17 +434,27 @@ class RenderedWheelLoopback(unittest.TestCase):
             root = Path(temporary)
             client = self.load_clients(root)[1]
             self.assertTrue(callable(getattr(client, "extract", None)))
-            source_path = Path(__file__).resolve().parent / "fixtures" / "sitr_source.py"
+            source_path = (
+                Path(__file__).resolve().parent / "fixtures" / "sitr_source.py"
+            )
             source = source_path.read_text()
-            with Runner(1) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
-                os.environ,
-                {
-                    "DECIDR_LOG_ROOT": str(root),
-                    "CONSUMER_TEST_LOG_ROOT": str(root),
-                    "PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
-                    "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
-                },
-                clear=True), chdir(root):
+            with (
+                Runner(1) as runner,
+                allow_local_runner(client.CLIENT_NAME, root),
+                patch.dict(
+                    os.environ,
+                    {
+                        "DECIDR_LOG_ROOT": str(root),
+                        "CONSUMER_TEST_LOG_ROOT": str(root),
+                        "PATH": os.environ["PATH"],
+                        "GIT_CONFIG_GLOBAL": os.devnull,
+                        "GIT_CONFIG_NOSYSTEM": "1",
+                        "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
+                    },
+                    clear=True,
+                ),
+                chdir(root),
+            ):
                 self.config(root, runner.address)
                 logger = sc_agent.logger("consumer-test")
                 self.assertTrue(logger["ok"], logger)
@@ -291,35 +471,55 @@ class RenderedWheelLoopback(unittest.TestCase):
                 request = {
                     "state": "offline-dry-run",
                     "questions": {
-                        "q": {"type": "noul", "instructions": prompt, "criteria": ["score"]},
+                        "q": {
+                            "type": "noul",
+                            "instructions": prompt,
+                            "criteria": ["score"],
+                        },
                     },
                 }
                 # The local runner is the dry-run decision endpoint; no remote provider is contacted.
-                result = client.call_result(request, **self.call_options(client, root, logger["value"]))
+                result = client.call_result(
+                    request, **self.call_options(client, root, logger["value"])
+                )
                 self.assertTrue(result["ok"], result)
                 self.assertEqual(
                     runner.received,
                     [("/v1/systemone", {**request, "model": "loopback"})],
                     "extracted sitr text did not reach the offline prompt",
                 )
-                received_prompt = runner.received[0][1]["questions"]["q"]["instructions"]
+                received_prompt = runner.received[0][1]["questions"]["q"][
+                    "instructions"
+                ]
                 for name in names:
-                    self.assertIn(name, received_prompt, f"extracted name {name!r} is missing from the sent prompt")
+                    self.assertIn(
+                        name,
+                        received_prompt,
+                        f"extracted name {name!r} is missing from the sent prompt",
+                    )
                 self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
     def test_keyboard_interrupt_cancels_the_passed_cancel(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             client = self.load_clients(root)[0]
-            with Runner(1) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
-                os.environ,
-                {
-                    "DECIDR_LOG_ROOT": str(root),
-                    "CONSUMER_TEST_LOG_ROOT": str(root),
-                    "PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
-                    "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
-                },
-                clear=True), chdir(root):
+            with (
+                Runner(1) as runner,
+                allow_local_runner(client.CLIENT_NAME, root),
+                patch.dict(
+                    os.environ,
+                    {
+                        "DECIDR_LOG_ROOT": str(root),
+                        "CONSUMER_TEST_LOG_ROOT": str(root),
+                        "PATH": os.environ["PATH"],
+                        "GIT_CONFIG_GLOBAL": os.devnull,
+                        "GIT_CONFIG_NOSYSTEM": "1",
+                        "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
+                    },
+                    clear=True,
+                ),
+                chdir(root),
+            ):
                 self.config(root, runner.address)
                 logger = sc_agent.logger("consumer-test")
                 self.assertTrue(logger["ok"], logger)
@@ -343,9 +543,16 @@ class RenderedWheelLoopback(unittest.TestCase):
                 self.assertTrue(batch["ok"], batch)
                 self.assertEqual(len(batch["value"]), 3)
                 self.assertTrue(batch["value"][0]["ok"], batch["value"][0])
-                self.assertEqual([item["error"].code for item in batch["value"][1:]], ["CANCELED", "CANCELED"])
+                self.assertEqual(
+                    [item["error"].code for item in batch["value"][1:]],
+                    ["CANCELED", "CANCELED"],
+                )
 
-                later = client.call_result(REQUEST, cancel=cancel, **self.call_options(client, root, logger["value"]))
+                later = client.call_result(
+                    REQUEST,
+                    cancel=cancel,
+                    **self.call_options(client, root, logger["value"]),
+                )
                 self.assertFalse(later["ok"])
                 self.assertEqual(later["error"].code, "CANCELED")
                 self.assertTrue(sc_agent.flush(logger["value"])["ok"])
@@ -354,25 +561,37 @@ class RenderedWheelLoopback(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             client = self.load_clients(root)[0]
-            with Runner(0) as runner, allow_local_runner(client.CLIENT_NAME, root), patch.dict(
-                os.environ,
-                {
-                    "DECIDR_LOG_ROOT": str(root),
-                    "CONSUMER_TEST_LOG_ROOT": str(root),
-                    "PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
-                    "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
-                },
-                clear=True), chdir(root):
+            with (
+                Runner(0) as runner,
+                allow_local_runner(client.CLIENT_NAME, root),
+                patch.dict(
+                    os.environ,
+                    {
+                        "DECIDR_LOG_ROOT": str(root),
+                        "CONSUMER_TEST_LOG_ROOT": str(root),
+                        "PATH": os.environ["PATH"],
+                        "GIT_CONFIG_GLOBAL": os.devnull,
+                        "GIT_CONFIG_NOSYSTEM": "1",
+                        "GIT_CEILING_DIRECTORIES": str(root.parent.resolve()),
+                    },
+                    clear=True,
+                ),
+                chdir(root),
+            ):
                 self.config(root, runner.address)
                 logger = sc_agent.logger("consumer-test")
                 self.assertTrue(logger["ok"], logger)
                 options = self.call_options(client, root, logger["value"])
 
-                for method, native_call in ((client.call_result, "send"),
-                                            (client.call_batch_results, "send_batch")):
+                for method, native_call in (
+                    (client.call_result, "send"),
+                    (client.call_batch_results, "send_batch"),
+                ):
                     with self.subTest(native_call=native_call):
                         cancel = sc_agent.Cancel()
-                        with patch.object(sc_agent, native_call, side_effect=KeyboardInterrupt):
+                        with patch.object(
+                            sc_agent, native_call, side_effect=KeyboardInterrupt
+                        ):
                             if native_call == "send":
                                 result = method(REQUEST, cancel=cancel, **options)
                                 self.assertFalse(result["ok"], result)
@@ -394,7 +613,11 @@ class RenderedWheelLoopback(unittest.TestCase):
                         self.assertFalse(probe["ok"], probe)
                         self.assertEqual(probe["error"]["id"], "decision.cancelled")
 
-                self.assertEqual(runner.received, [], "KeyboardInterrupt handlers sent unexpected requests")
+                self.assertEqual(
+                    runner.received,
+                    [],
+                    "KeyboardInterrupt handlers sent unexpected requests",
+                )
                 self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
 
