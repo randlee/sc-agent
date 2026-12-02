@@ -1,0 +1,35 @@
+# Composition root, between layers 5 and 6 (ADR-SAG-0004, ADR-SAG-0019 decision 15).
+boundary_id = "BOUNDARY-PHASE-N-sc-agent-root"
+owner_package = "sc-agent-root"
+owner_crate_path = "sc_agent_root"
+name = "sc-agent-root composition root"
+
+[public]
+facade = "sc_agent_root"
+
+[implementation]
+type = "sc_agent_root"
+module = "sc_agent_root"
+visibility = "public"
+constructor = "none"
+
+[composition]
+roots = []
+
+[dependencies]
+allowed_dependencies = ["sc-agent-config", "sc-agent-http", "sc-agent-log", "sc-agent-schema", "sc-agent-sqlite", "sc-agent-types", "sc-anthropic", "sc-decision-runner", "sc-decision-systemone", "sc-openai"]
+allowed_dependents = ["decidr", "sc-agent-py"]
+allowed_dev_dependencies = []
+allowed_dev_dependents = []
+forbidden_edges = []
+
+[references]
+scope = "outside_owner_crate"
+forbidden = []
+
+[testing]
+allowed_test_double_paths = []
+forbidden_test_bypasses = []
+
+[status]
+state = "concrete_landed"

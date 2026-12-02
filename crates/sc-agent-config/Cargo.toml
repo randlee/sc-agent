@@ -5,8 +5,8 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
-authors.workspace = true
 homepage.workspace = true
+authors.workspace = true
 publish = true
 description = "Shared config support for sc-agent."
 readme.workspace = true
@@ -15,10 +15,8 @@ readme.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sc-observability.workspace = true
-dotenvy = "0.15"
 sc-config = "0.3.0"
-keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "vendored"] }
-sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
+sc-agent-types = { path = "../sc-agent-types", version = "0.5.0" }
 
 [lints]
 workspace = true

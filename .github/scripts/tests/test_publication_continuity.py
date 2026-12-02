@@ -372,7 +372,7 @@ def test_changed_wheel_platform_is_a_drop():
 def test_source_ref_uses_committed_policy_and_ref_errors_fail_closed(tmp_path, case):
     def git(*args):
         return subprocess.run(["git", *args], cwd=tmp_path, check=True,
-                              capture_output=True, text=True).stdout.strip()
+                              capture_output=True, text=True, timeout=30).stdout.strip()
     git("init")
     git("config", "user.email", "fixture@example.test")
     git("config", "user.name", "Fixture")

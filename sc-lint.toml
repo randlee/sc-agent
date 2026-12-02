@@ -8,31 +8,45 @@ minimum_version = "0.8.9"
 # sc-lint line-counts supplies the counts; its built-in limits are per file.
 [line_counts]
 
+# Rand 2026-12-02: size counts exclude only constants and test code. A constants file that
+# gains a fn, impl or struct loses its exclusion.
+[line_counts.exclusions]
+"crates/sc-agent-py/src/decidr/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-agent-config/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-agent-schema/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-agent-types/src/constants.rs" = "error ID, category, and action data (Rand 2026-12-02)"
+"crates/sc-anthropic/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-decision-runner/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-decision-systemone/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-llm/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-openai/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+
 [tool.sc-agent.crate-size-limits]
-sc-agent-py = 840
-sc-agent-config = 780
-sc-agent-types = 660
-sc-decision-runner = 432
-sc-agent-log = 288
-sc-agent-schema = 288
-decidr = 264
-sc-llm = 240
-sc-agent-http = 200
-sc-agent-sqlite = 166
-sc-anthropic = 120
-sc-openai = 120
-sitr = 120
-sc-decision-systemone = 84
-sc-treesitter = 84
+# Rand 02:18 2 Dec. A crate over its limit, or with no limit, fails the size gate.
+# Raising a number needs Rand (CODEOWNERS). sc-agent holds no code until wave 9.
+decidr = 200
+sc-agent = 0
+sc-agent-py = 900
+sitr = 180
+sc-agent-types = 1180  # Rand 13:08 2 Dec via arch-ai
+sc-agent-config = 550  # Rand 13:09 2 Dec via arch-ai
+sc-agent-root = 850  # Rand 13:09 2 Dec via arch-ai
+sc-agent-sqlite = 640
+sc-agent-http = 220
+sc-agent-log = 350  # Rand 13:09 2 Dec via arch-ai
+sc-decision-runner = 410
+sc-agent-schema = 300  # Rand 13:08 2 Dec via arch-ai (raised from 260 after F10)
+sc-llm = 220
+sc-anthropic = 70
+sc-openai = 65
+sc-decision-systemone = 50
+sc-treesitter = 85
 
 # Only the boundary analyzer is on (phase-m sprint m-0). Portability, runtime,
 # line-count and function-length checks stay off.
 [tool.sc-lint.analyzers.boundary]
 enabled = true
 reason = "Phase-m layering: each new crate depends only on the layers its boundaries/ record allows."
-# The existing crates have no boundaries/ record and m-0 does not edit them. exclude_paths leaves them out of
-# manifest and source findings, including the rusqlite rule below; package-edge rules still see them.
-exclude_paths = ["crates/decidr/**", "crates/sc-agent-py/**", "crates/sc-treesitter/**", "crates/sitr/**"]
 
 [[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
 dependency = "rusqlite"
@@ -40,6 +54,48 @@ allowed_manifest_paths = ["crates/sc-agent-sqlite/Cargo.toml"]
 allowed_source_roots = ["crates/sc-agent-sqlite/src", "crates/sc-agent-sqlite/tests"]
 manifest_message = "Only sc-agent-sqlite may depend on rusqlite."
 source_message = "Only sc-agent-sqlite may use rusqlite."
+
+[[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
+dependency = "ureq"
+allowed_manifest_paths = ["crates/sc-agent-http/Cargo.toml"]
+allowed_source_roots = ["crates/sc-agent-http/src", "crates/sc-agent-http/tests"]
+manifest_message = "Only sc-agent-http (the HTTP and TLS transport) may depend on ureq."
+source_message = "Only sc-agent-http (the HTTP and TLS transport) may use ureq."
+
+[[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
+dependency = "tree-sitter"
+allowed_manifest_paths = ["crates/sc-treesitter/Cargo.toml"]
+allowed_source_roots = ["crates/sc-treesitter/src", "crates/sc-treesitter/tests"]
+manifest_message = "Only sc-treesitter may depend on tree-sitter."
+source_message = "Only sc-treesitter may use tree-sitter."
+
+[[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
+dependency = "pyo3"
+allowed_manifest_paths = ["crates/sc-agent-schema/Cargo.toml", "crates/sc-agent-log/Cargo.toml", "crates/decidr/Cargo.toml", "crates/sitr/Cargo.toml", "crates/sc-agent/Cargo.toml", "crates/sc-agent-py/Cargo.toml"]
+allowed_source_roots = ["crates/sc-agent-schema/src", "crates/sc-agent-log/src", "crates/sc-agent-log/tests", "crates/decidr/src", "crates/decidr/tests", "crates/sitr/src", "crates/sitr/tests", "crates/sc-agent/src", "crates/sc-agent/tests", "crates/sc-agent-py/src", "crates/sc-agent-py/tests"]
+manifest_message = "Only the Python binding crates (sc-agent-schema python, sc-agent-log python, decidr, sitr, sc-agent, sc-agent-py) may depend on pyo3."
+source_message = "Only the Python binding crates (sc-agent-schema python, sc-agent-log python, decidr, sitr, sc-agent, sc-agent-py) may use pyo3."
+
+[[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
+dependency = "sc-openai"
+allowed_manifest_paths = ["crates/sc-agent-root/Cargo.toml", "crates/sc-openai/Cargo.toml"]
+allowed_source_roots = ["crates/sc-agent-root/src", "crates/sc-agent-root/tests", "crates/sc-openai/src", "crates/sc-openai/tests"]
+manifest_message = "Only sc-agent-root, the composition root, may depend on sc-openai."
+source_message = "Only sc-agent-root, the composition root, may use sc-openai."
+
+[[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
+dependency = "sc-anthropic"
+allowed_manifest_paths = ["crates/sc-agent-root/Cargo.toml", "crates/sc-anthropic/Cargo.toml"]
+allowed_source_roots = ["crates/sc-agent-root/src", "crates/sc-agent-root/tests", "crates/sc-anthropic/src", "crates/sc-anthropic/tests"]
+manifest_message = "Only sc-agent-root, the composition root, may depend on sc-anthropic."
+source_message = "Only sc-agent-root, the composition root, may use sc-anthropic."
+
+[[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
+dependency = "sc-decision-systemone"
+allowed_manifest_paths = ["crates/sc-agent-root/Cargo.toml", "crates/sc-decision-systemone/Cargo.toml"]
+allowed_source_roots = ["crates/sc-agent-root/src", "crates/sc-agent-root/tests", "crates/sc-decision-systemone/src", "crates/sc-decision-systemone/tests"]
+manifest_message = "Only sc-agent-root, the composition root, may depend on sc-decision-systemone."
+source_message = "Only sc-agent-root, the composition root, may use sc-decision-systemone."
 
 [tool.sc-lint.analyzers.portability]
 enabled = false

@@ -36,25 +36,40 @@ mask_rust = load_mask_rust()
 
 
 class CrateSizeReportTests(unittest.TestCase):
-    def test_reports_excess_and_unknown_without_a_failure(self):
-        rows = reporter.report(
+    def test_over_limit_and_unlimited_crates_fail(self):
+        rows, ok = reporter.report(
             [{"crate": "small", "prod": 5}, {"crate": "large", "prod": 11},
              {"crate": "unconfigured", "prod": 900}],
             {"small": 5, "large": 10},
         )
+        self.assertFalse(ok)
         self.assertEqual(rows, [
             "OK small: 5/5 production lines",
-            "WARNING large: 11 production lines exceeds 10; address after wave or phase",
-            "INFO unconfigured: 900 production lines; no limit selected",
+            "FAIL large: 11 production lines exceeds 10",
+            "FAIL unconfigured: 900 production lines; no limit set in sc-lint.toml",
         ])
 
-    def test_constants_excluded_but_other_files_count(self):
+    def test_all_within_limits_passes(self):
+        rows, ok = reporter.report([{"crate": "a", "prod": 3}], {"a": 3})
+        self.assertTrue(ok)
+        self.assertEqual(rows, ["OK a: 3/3 production lines"])
+
+    def test_main_returns_non_zero_when_over_limit(self):
+        payload = {"ok": True, "data": {"crate_totals": [{"crate": "example", "prod": 11}]}}
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "sc-lint.toml").write_text('[tool.sc-agent.crate-size-limits]\nexample = 10\n')
+            completed = SimpleNamespace(returncode=0, stdout=json.dumps(payload))
+            with patch.object(reporter, "ROOT", root), \
+                    patch.object(reporter.subprocess, "run", return_value=completed), \
+                    contextlib.redirect_stdout(io.StringIO()):
+                self.assertEqual(reporter.main(), 1)
+
+    def test_reports_sc_lint_crate_totals(self):
+        # Exclusions (e.g. constants.rs) are applied by sc-lint's
+        # [line_counts.exclusions]; the reporter uses crate_totals as given.
         payload = {"ok": True, "data": {
-            "crate_totals": [{"crate": "example", "prod": 2}],
-            "files": [
-                {"crate": "example", "path": "crates/example/src/constants.rs", "prod": 1},
-                {"crate": "example", "path": "crates/example/src/lib.rs", "prod": 1},
-            ],
+            "crate_totals": [{"crate": "example", "prod": 1}],
         }}
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)

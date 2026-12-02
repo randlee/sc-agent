@@ -1,7 +1,7 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 #[derive(Parser)]
-#[command(version)]
+#[command(name = "sitr", version)]
 pub struct Cli {
     #[command(subcommand)]
     pub command: Command,

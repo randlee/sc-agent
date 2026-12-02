@@ -25,13 +25,6 @@ pub fn llm() -> Box<dyn Llm> {
     Box::new(Messages)
 }
 
-/// The model-list request for this wire format.
-#[must_use]
-pub fn models_request() -> Request {
-    Request::get(MODELS_PATH, AuthTemplate::header(API_KEY_HEADER, ""))
-        .with_header(VERSION_HEADER.0, VERSION_HEADER.1)
-}
-
 fn messages(req: &LlmRequest, ctx: &PrepareContext) -> Request {
     let format = req
         .schema
@@ -64,6 +57,10 @@ impl Decision for Messages {
     }
     fn decode(&self, reply: &Reply) -> Result<Decoded<DecisionResult>, Error> {
         decoded_text(reply, REPLY_TEXT)
+    }
+    fn models(&self) -> Request {
+        Request::get(MODELS_PATH, AuthTemplate::header(API_KEY_HEADER, ""))
+            .with_header(VERSION_HEADER.0, VERSION_HEADER.1)
     }
 }
 
@@ -193,8 +190,8 @@ mod tests {
     }
 
     #[test]
-    fn models_request_is_get_models() {
-        let req = models_request();
+    fn models_is_get_models() {
+        let req = Decision::models(&Messages);
         assert_eq!((req.method, req.path.as_str()), (Method::Get, "/models"));
         assert_eq!(
             req.headers,
@@ -215,7 +212,7 @@ mod tests {
             Decision::prepare(&Messages, &decision, &ctx(None))
                 .unwrap()
                 .path,
-            models_request().path,
+            Decision::models(&Messages).path,
         ];
         for path in paths {
             assert!(path.starts_with('/') && !path.starts_with("//"), "{path}");

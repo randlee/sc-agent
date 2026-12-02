@@ -3,20 +3,21 @@
 //! Everything a Run needs arrives in `RuntimeParts`; this crate names no
 //! configuration, HTTP, SQLite or wire-format crate.
 mod constants;
+mod validation;
+pub use validation::{decode_answer, schema};
 
 use constants::LOG_RESULT;
 use sc_agent_schema::{CacheKey, RequestDigest, RunEntryRow, RunId, SessionId};
 use sc_agent_types::{
-    Decision, Decoded, Error, Exchange, PrepareContext, RunIdentity, RuntimeParts, contextual,
-    digest, error, request_digest, result, schema, slug,
+    Decision, Decoded, Error, Exchange, PrepareContext, QuestionDigest, RunEnd, RunIdentity,
+    RuntimeParts, contextual, digest, error, request_digest, result,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::{
-    cell::Cell,
     collections::BTreeMap,
     sync::{
-        Arc, Mutex,
+        Arc,
         atomic::{AtomicBool, AtomicI64, AtomicUsize, Ordering},
         mpsc::channel,
     },
@@ -29,7 +30,7 @@ pub struct Run {
     run_id: RunId,
     next_entry: AtomicI64,
     failed: AtomicBool,
-    ended: Mutex<bool>,
+    ended: RunEnd,
 }
 
 /// What `answer` found: a stored result to serve, or a fresh validated answer.
@@ -38,10 +39,9 @@ enum Answered {
     Fresh(Decoded<Value>),
 }
 
-type Digests = Option<BTreeMap<String, String>>;
+type Digests = Option<BTreeMap<String, QuestionDigest>>;
 
 fn valid_identity(identity: &RunIdentity) -> Result<(), Error> {
-    slug(&identity.agent_role)?;
     for (name, value) in [
         ("repo", &identity.repo),
         ("tool", &identity.tool),
@@ -89,7 +89,7 @@ impl Run {
             run_id,
             next_entry: AtomicI64::new(0),
             failed: AtomicBool::new(false),
-            ended: Mutex::new(false),
+            ended: RunEnd::default(),
         })
     }
 
@@ -112,9 +112,21 @@ impl Run {
         }
     }
 
+    /// Close the run, preserving an operation error if closing also fails.
+    ///
+    /// # Errors
+    /// Returns the operation or close error, combining both when necessary.
+    pub fn finish(&self, outcome: Result<Value, Error>) -> Result<Value, Error> {
+        match (outcome, self.close()) {
+            (Ok(value), Ok(())) => Ok(value),
+            (Ok(_), Err(closing)) | (Err(closing), Ok(())) => Err(closing),
+            (Err(original), Err(later)) => Err(contextual(original, later, None)),
+        }
+    }
+
     pub fn send(&self, request: &Value) -> Result<Value, Error> {
         let seq = self.next_entry.fetch_add(1, Ordering::SeqCst);
-        self.send_at(request, seq)
+        self.send_at_with_digest(request, seq, digest)
     }
 
     pub fn send_batch(
@@ -137,8 +149,9 @@ impl Run {
                         let Some(request) = requests.get(index) else {
                             break;
                         };
-                        let seq = base.saturating_add(i64::try_from(index).unwrap_or(i64::MAX));
-                        let value = result(self.send_at(request, seq));
+                        // count above checked requests.len(); index is in that range.
+                        let seq = base + index as i64;
+                        let value = result(self.send_at_with_digest(request, seq, digest));
                         on_result(index, &value);
                         let _ = sender.send((index, value));
                     }
@@ -157,26 +170,40 @@ impl Run {
     }
 
     /// One request; `seq` is its entry_seq in submission order.
-    fn send_at(&self, request: &Value, seq: i64) -> Result<Value, Error> {
+    fn send_at_with_digest(
+        &self,
+        request: &Value,
+        seq: i64,
+        question_digest: impl Fn(&Value, &str) -> Result<QuestionDigest, Error>,
+    ) -> Result<Value, Error> {
         let cancel = &*self.parts.cancel;
         let session_id = self.parts.new_session_id();
-        let sends = Cell::new(0);
-        let digests: Digests =
-            request
-                .get("questions")
-                .and_then(Value::as_object)
-                .map(|questions| {
-                    questions
-                        .keys()
-                        .filter_map(|id| digest(request, id).ok().map(|hash| (id.clone(), hash)))
-                        .collect()
-                });
-        let found = self
-            .answer(request, &sends)
-            .and_then(|found| cancel.check().map(|()| found));
+        let mut sends = 0;
+        let digests = request
+            .get("questions")
+            .and_then(Value::as_object)
+            .map(|questions| {
+                questions
+                    .keys()
+                    .map(|id| {
+                        question_digest(request, id)
+                            .map(|hash| (id.clone(), hash))
+                            .map_err(|failure| {
+                                contextual(failure, format!("question {id:?}"), None)
+                            })
+                    })
+                    .collect::<Result<BTreeMap<_, _>, _>>()
+            })
+            .transpose();
+        let found = digests.and_then(|digests| {
+            let (sha, answer, attempts) = self.answer(request)?;
+            sends = attempts;
+            cancel.check()?;
+            Ok((digests, (sha, answer)))
+        });
         let mut outcome = match found {
             Err(failure) => Err(failure),
-            Ok((sha, Answered::Cached(stored))) => {
+            Ok((digests, (sha, Answered::Cached(stored)))) => {
                 let (stored_id, stored_value) = *stored;
                 let entry = RunEntryRow {
                     run_id: self.run_id.clone(),
@@ -190,8 +217,8 @@ impl Run {
                     .record_cached_entry(&entry, cancel)
                     .map(|()| finish(stored_value, 0, &stored_id.0, &digests))
             }
-            Ok((sha, Answered::Fresh(decoded))) => {
-                let value = finish(decoded.value.clone(), sends.get(), &session_id.0, &digests);
+            Ok((digests, (sha, Answered::Fresh(decoded)))) => {
+                let value = finish(decoded.value.clone(), sends, &session_id.0, &digests);
                 let stored = Decoded { value, ..decoded };
                 let call = Exchange {
                     run_id: &self.run_id,
@@ -205,13 +232,9 @@ impl Run {
             }
         };
         if let Err(failure) = outcome {
+            sends = failure.attempts().unwrap_or(sends);
             self.failed.store(true, Ordering::SeqCst);
-            outcome = Err(tag(
-                failure,
-                &session_id.0,
-                sends.get(),
-                cancel.is_cancelled(),
-            ));
+            outcome = Err(tag(failure, &session_id.0, sends, cancel.is_cancelled()));
         }
         let logged = match &outcome {
             Ok(value) => sc_agent_log::log(&self.logger, LOG_RESULT, json!({"response":value})),
@@ -238,16 +261,11 @@ impl Run {
     }
 
     /// Refuse an invalid identity, serve a cache hit, or send and validate.
-    fn answer(
-        &self,
-        request: &Value,
-        sends: &Cell<u32>,
-    ) -> Result<(RequestDigest, Answered), Error> {
+    fn answer(&self, request: &Value) -> Result<(RequestDigest, Answered, u32), Error> {
         let parts = &self.parts;
         parts.cancel.check()?;
         valid_identity(&parts.identity)?;
         let resolved = parts.resolved()?;
-        slug(&resolved.project)?;
         let sha = request_digest(request)?;
         if parts.cache {
             let key = CacheKey {
@@ -256,7 +274,7 @@ impl Run {
             };
             if let Some(hit) = parts.session.lookup_cached(key, &parts.cancel)? {
                 let stored = (hit.row.session_id, hit.row.result_json);
-                return Ok((sha, Answered::Cached(Box::new(stored))));
+                return Ok((sha, Answered::Cached(Box::new(stored)), 0));
             }
         }
         let context = PrepareContext {
@@ -264,14 +282,20 @@ impl Run {
             system: resolved.selected.system.clone(),
         };
         let prepared = resolved.shape.prepare(request, &context)?;
-        let sent = parts.send(&prepared);
-        sends.set(match &sent {
-            Ok(done) => done.attempts,
-            Err(failure) => failure.attempts().unwrap_or(0),
-        });
-        let decoded = resolved.shape.decode(&sent?.reply)?;
-        schema(request, &decoded.value)?;
-        Ok((sha, Answered::Fresh(decoded)))
+        let sent = parts.send(&prepared)?;
+        let attempts = sent.attempts;
+        let decoded = resolved
+            .shape
+            .decode(&sent.reply)
+            .and_then(|decoded| schema(request, &decoded.value).map(|()| decoded))
+            .map_err(|mut failure| {
+                let Error::Failure {
+                    attempts: recorded, ..
+                } = &mut failure;
+                *recorded = Some(attempts);
+                failure
+            })?;
+        Ok((sha, Answered::Fresh(decoded), attempts))
     }
 }
 

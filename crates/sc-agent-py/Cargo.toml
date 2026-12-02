@@ -5,26 +5,26 @@ edition.workspace = true
 license.workspace = true
 rust-version.workspace = true
 repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
 publish = false
+
 [lib]
 name = "_native"
 crate-type = ["cdylib"]
+
 [dependencies]
-sc-agent-types.workspace = true
-sc-agent-schema.workspace = true
 sc-agent-config.workspace = true
-sc-agent-log.workspace = true
-sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.4.1" }
-sc-agent-http = { path = "../sc-agent-http", version = "0.4.1" }
-sc-decision-runner = { path = "../sc-decision-runner", version = "0.4.1" }
-sc-decision-systemone = { path = "../sc-decision-systemone", version = "0.4.1" }
-sc-openai = { path = "../sc-openai", version = "0.4.1" }
-sc-anthropic = { path = "../sc-anthropic", version = "0.4.1" }
-sc-treesitter.workspace = true
+sc-agent-log = { workspace = true, features = ["python"] }
+sc-agent-root.workspace = true
+sc-agent-schema = { workspace = true, features = ["python"] }
+sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.5.0" }
+sc-agent-types.workspace = true
+sc-decision-runner = { path = "../sc-decision-runner", version = "0.5.0" }
 sc-observability.workspace = true
 serde_json.workspace = true
-ulid = "1"
-# Cargo tests embed Python; maturin enables extension-module for wheel builds.
+sitr = { path = "../sitr", version = "0.5.0", features = ["python"] }
 pyo3 = { version = "=0.29.2", features = ["abi3-py311"] }
+
 [lints]
 workspace = true

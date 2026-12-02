@@ -22,6 +22,7 @@ on:
       - "merge/*"
       - "evidence/*"
       - "triage/*"
+      - "scratch/*"
   push:
     branches: [develop, main]
 
@@ -165,8 +166,8 @@ jobs:
         run: cargo test --locked -p sc-treesitter -p sitr
 
   # Product contracts exercise the installed wheel and built CLIs over loopback HTTP.
-  sc-agent-py:
-    name: sc-decidr wheel and CLI contracts
+  wheel:
+    name: sc-agent wheel and CLI contracts
     needs: [detect, fmt]
     if: ${{ needs.detect.outputs.rust == 'true' }}
     runs-on: ubuntu-latest
@@ -192,7 +193,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: ubuntu-sc-agent-py-${{ hashFiles('**/Cargo.lock') }}
+          key: ubuntu-wheel-${{ hashFiles('**/Cargo.lock') }}
 
       - name: Install Python
         uses: actions/setup-python@v5
@@ -211,6 +212,18 @@ jobs:
       - name: Build, install and verify the shipped workspace
         run: python .sc-lint/bootstrap.py exec --config sc-lint.toml -- "$(which python)" scripts/gate/rewrite.py
 
+      - name: Check the installed wheel's public imports
+        run: python -m unittest crates/sc-agent-py/tests/test_wheel_imports.py
+
+      - name: Build and test the standalone SITR wheel
+        run: |
+          wheel_dir="$RUNNER_TEMP/sitr-wheel"
+          maturin build --locked --manifest-path crates/sitr/Cargo.toml --out "$wheel_dir"
+          sitr_python="$RUNNER_TEMP/sitr-venv/bin/python"
+          python -m venv "$RUNNER_TEMP/sitr-venv"
+          "$sitr_python" -m pip install --no-index "$wheel_dir"/*.whl
+          "$sitr_python" -m unittest crates/sitr/tests/test_wheel_imports.py
+
       - name: Type-check both installed-wheel consumer renders
         run: python scripts/check_consumer_template.py
 
@@ -223,6 +236,7 @@ jobs:
         run: |
           python .github/scripts/release_artifacts.py validate-manifest --manifest release/publish-artifacts.toml --workspace-toml Cargo.toml
           python scripts/test_prerelease_tag.py
+          python -m unittest scripts/test_registry_names.py
 
   # Dependency advisories (RustSec) and licenses, from deny.toml (RSH-002).
   # The ureq manifest allows compatible releases while Cargo.lock records the
@@ -269,7 +283,7 @@ jobs:
   ci-result:
     name: CI result
     if: ${{ always() }}
-    needs: [detect, fmt, clippy, test, treesitter, sc-agent-py, deny, boundary]
+    needs: [detect, fmt, clippy, test, treesitter, wheel, deny, boundary]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:

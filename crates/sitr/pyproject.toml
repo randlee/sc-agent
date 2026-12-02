@@ -1,0 +1,16 @@
+[build-system]
+requires = ["maturin>=1.8,<2"]
+build-backend = "maturin"
+
+[project]
+name = "sitr"
+version = "0.5.0"
+description = "Tree-sitter syntax queries for Python and Rust."
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+
+[tool.maturin]
+features = ["python", "pyo3/extension-module"]
+python-source = "python"
+module-name = "sitr._sitr"

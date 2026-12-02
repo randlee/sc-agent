@@ -1,5 +1,8 @@
 //! The private `SessionLog` and `SessionLogReader` implementations over the landed executor.
-use crate::{Context, Db, OperationError, RegisterSchema, Statement, bind, retry, value};
+use crate::{
+    Context, Db, RegisterSchema, SQLITE_LOCK_WAIT_LIMIT, Statement, bind, busy_handler, mismatch,
+    rows, sql_error, stored_version,
+};
 use rusqlite::{
     Connection, OpenFlags,
     hooks::{AuthAction, AuthContext, Authorization},
@@ -7,8 +10,7 @@ use rusqlite::{
 use sc_agent_schema::{
     CORE_CREATE_SQL, CORE_OWNER, CORE_SCHEMA_VERSION, CacheKey, INSERT_ENTRY_SQL,
     INSERT_MESSAGE_SQL, INSERT_RESPONSE_SQL, INSERT_RUN_END_SQL, INSERT_RUN_SQL, LOOKUP_CACHED_SQL,
-    MessageRow, NewResponseRow, READ_VERSION_SQL, RequestDigest, ResponseRow, RunEndRow,
-    RunEntryRow, RunRow, SCHEMA_VERSIONS_TABLE_SQL, SessionId, SuccessfulQuery, WRITE_VERSION_SQL,
+    MessageRow, NewResponseRow, ResponseRow, RunEndRow, RunEntryRow, RunRow, SuccessfulQuery,
 };
 use sc_agent_types::{Cancel, Error, ReadQuery, ReadRows, SessionLog, SessionLogReader, error};
 use serde_json::Value;
@@ -21,26 +23,6 @@ use std::{
     time::{Duration, Instant},
 };
 
-/// Overall bound on one operation; lock waiting inside it stays capped at five seconds.
-const OPERATION_LIMIT: Duration = Duration::from_secs(60);
-/// Longest single lock wait.
-const WAIT_INTERVAL: Duration = Duration::from_millis(50);
-
-fn with_context<T>(
-    cancel: &Cancel,
-    body: impl FnOnce(&Context<'_>) -> Result<T, Error>,
-) -> Result<T, Error> {
-    let cancelled = || cancel.is_cancelled();
-    let wait = |delay: Duration| cancel.wait(delay);
-    let context = Context {
-        cancelled: &cancelled,
-        deadline: Instant::now() + OPERATION_LIMIT,
-        interval: WAIT_INTERVAL,
-        now: &Instant::now,
-        wait: &wait,
-    };
-    body(&context)
-}
 fn statement(sql: &str, params: Vec<Value>) -> Statement {
     Statement {
         sql: sql.to_string(),
@@ -51,58 +33,6 @@ fn json(value: &Value) -> Result<Value, Error> {
     serde_json::to_string(value)
         .map(Value::String)
         .map_err(|e| error("log.sqlite_value", e))
-}
-fn optional_json(value: Option<&Value>) -> Result<Value, Error> {
-    value.map_or(Ok(Value::Null), json)
-}
-fn text(row: &[Value], index: usize, column: &str) -> Result<String, Error> {
-    match row.get(index) {
-        Some(Value::String(s)) => Ok(s.clone()),
-        _ => Err(error(
-            "log.sqlite_value",
-            format!("column {column} is not text"),
-        )),
-    }
-}
-fn optional_text(row: &[Value], index: usize, column: &str) -> Result<Option<String>, Error> {
-    match row.get(index) {
-        Some(Value::Null) => Ok(None),
-        _ => text(row, index, column).map(Some),
-    }
-}
-fn parsed(text: &str) -> Result<Value, Error> {
-    serde_json::from_str(text).map_err(|e| error("log.sqlite_value", e))
-}
-fn response(row: &[Value]) -> Result<ResponseRow, Error> {
-    let Some(Value::Number(seq)) = row.first() else {
-        return Err(error(
-            "log.sqlite_value",
-            "column insert_seq is not an integer",
-        ));
-    };
-    let insert_seq = seq
-        .as_i64()
-        .ok_or_else(|| error("log.sqlite_value", "column insert_seq is not an integer"))?;
-    let usage_json = optional_text(row, 11, "usage_json")?
-        .map(|t| parsed(&t))
-        .transpose()?;
-    Ok(ResponseRow {
-        insert_seq,
-        row: NewResponseRow {
-            session_id: SessionId(text(row, 1, "session_id")?),
-            request_sha256: RequestDigest(text(row, 2, "request_sha256")?),
-            model_requested: text(row, 3, "model_requested")?,
-            model_answered: optional_text(row, 4, "model_answered")?,
-            provider: text(row, 5, "provider")?,
-            repo: text(row, 6, "repo")?,
-            project: text(row, 7, "project")?,
-            agent_role: text(row, 8, "agent_role")?,
-            tool: text(row, 9, "tool")?,
-            tool_version: text(row, 10, "tool_version")?,
-            usage_json,
-            result_json: parsed(&text(row, 12, "result_json")?)?,
-        },
-    })
 }
 fn response_statement(row: &NewResponseRow) -> Result<Statement, Error> {
     Ok(statement(
@@ -120,7 +50,7 @@ fn response_statement(row: &NewResponseRow) -> Result<Statement, Error> {
             Value::String(row.agent_role.clone()),
             Value::String(row.tool.clone()),
             Value::String(row.tool_version.clone()),
-            optional_json(row.usage_json.as_ref())?,
+            row.usage_json.as_ref().map_or(Ok(Value::Null), json)?,
             json(&row.result_json)?,
         ],
     ))
@@ -144,7 +74,10 @@ struct Log {
 impl Log {
     fn write(&self, cancel: &Cancel, statements: &[Statement]) -> Result<(), Error> {
         let mut db = cancel.lock(&self.db)?;
-        with_context(cancel, |ctx| db.execute_batch(statements, ctx))
+        db.execute_batch(
+            statements,
+            &Context::new(cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT),
+        )
     }
 }
 impl SessionLog for Log {
@@ -187,19 +120,18 @@ impl SessionLog for Log {
         cancel: &Cancel,
     ) -> Result<Option<ResponseRow>, Error> {
         let mut db = cancel.lock(&self.db)?;
-        let rows = with_context(cancel, |ctx| {
-            db.query(
-                &statement(
-                    LOOKUP_CACHED_SQL,
-                    vec![
-                        Value::String(key.request_sha256.0.clone()),
-                        Value::String(key.model_requested.to_string()),
-                    ],
-                ),
-                ctx,
-            )
-        })?;
-        rows.first().map(|row| response(row)).transpose()
+        let ctx = Context::new(cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT);
+        let rows = db.query_rows(
+            &statement(
+                LOOKUP_CACHED_SQL,
+                vec![
+                    Value::String(key.request_sha256.0.clone()),
+                    Value::String(key.model_requested.to_string()),
+                ],
+            ),
+            &ctx,
+        )?;
+        sc_agent_types::response_record(&rows)
     }
     fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error> {
         self.write(
@@ -223,32 +155,21 @@ pub fn session_log(path: &Path) -> Result<Arc<dyn SessionLog>, Error> {
         std::fs::create_dir_all(parent).map_err(|e| error("log.sqlite_open", e))?;
     }
     let cancel = Cancel::default();
-    let bootstrap = [statement(
-        &SCHEMA_VERSIONS_TABLE_SQL.replacen("CREATE TABLE", "CREATE TABLE IF NOT EXISTS", 1),
-        vec![],
-    )];
-    // Table 0 of CORE_CREATE_SQL is the version catalog, already made by the bootstrap above.
     let create = CORE_CREATE_SQL
         .iter()
-        .skip(1)
         .map(|sql| statement(sql, vec![]))
         .collect::<Vec<_>>();
-    let db = with_context(&cancel, |ctx| {
-        let mut db = Db::open(path, ctx)?;
-        db.register_schema(
-            &RegisterSchema {
-                owner: CORE_OWNER,
-                version: CORE_SCHEMA_VERSION,
-                bootstrap: &bootstrap,
-                read_version_sql: READ_VERSION_SQL,
-                create: &create,
-                write_version_sql: WRITE_VERSION_SQL,
-                upgrades: &[],
-            },
-            ctx,
-        )?;
-        Ok(db)
-    })?;
+    let ctx = Context::new(&cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT);
+    let mut db = Db::open(path, &ctx)?;
+    db.register_schema(
+        &RegisterSchema {
+            owner: CORE_OWNER,
+            version: CORE_SCHEMA_VERSION,
+            create: &create,
+            upgrades: &[],
+        },
+        &ctx,
+    )?;
     Ok(Arc::new(Log { db: Mutex::new(db) }))
 }
 
@@ -270,84 +191,48 @@ fn read_only(action: &AuthAction<'_>, own: &AtomicBool) -> Authorization {
 fn check_versions(
     conn: &Connection,
     versions: &[sc_agent_schema::SchemaVersionRow],
-) -> Result<(), OperationError> {
+    ctx: &Context,
+) -> Result<(), Error> {
     for expected in versions {
-        let mut q = conn.prepare(READ_VERSION_SQL)?;
-        let stored: Option<String> = q
-            .query_map([&expected.owner], |r| r.get(0))?
-            .next()
-            .transpose()?;
+        let stored = stored_version(conn, &expected.owner, ctx)?;
         if stored.as_deref() != Some(expected.schema_version.as_str()) {
-            return Err(error(
-                "log.sqlite_schema",
-                format!(
-                    "owner {}: schema version {} does not match {}",
-                    expected.owner,
-                    stored.as_deref().unwrap_or("(none)"),
-                    expected.schema_version
-                ),
-            )
-            .into());
+            return Err(mismatch(
+                &expected.owner,
+                &expected.schema_version,
+                stored.as_deref(),
+            ));
         }
     }
     Ok(())
 }
 impl SessionLogReader for Reader {
     fn query(&self, query: &ReadQuery, cancel: &Cancel) -> Result<ReadRows, Error> {
-        let conn = cancel.lock(&self.conn)?;
-        with_context(cancel, |ctx| {
-            let end = ctx.deadline;
-            retry(ctx, end, "log.sqlite", || {
-                self.own.store(true, Ordering::SeqCst);
-                let begun = conn.execute_batch("BEGIN");
-                self.own.store(false, Ordering::SeqCst);
-                begun?;
-                let result = read_rows(&conn, query, ctx, end);
-                self.own.store(true, Ordering::SeqCst);
-                let ended = conn.execute_batch("ROLLBACK");
-                self.own.store(false, Ordering::SeqCst);
-                let rows = result?;
-                ended?;
-                Ok(rows)
-            })
-        })
+        let mut conn = cancel.lock(&self.conn)?;
+        let ctx = &Context::new(cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT);
+        busy_handler(&mut conn, ctx)?;
+        self.own.store(true, Ordering::SeqCst);
+        let begun = conn.execute_batch("BEGIN");
+        self.own.store(false, Ordering::SeqCst);
+        begun.map_err(|e| sql_error(e, "log.sqlite", ctx))?;
+        // Keep version checking and the query in the same read transaction.
+        let result = (|| {
+            check_versions(&conn, &query.versions, ctx)?;
+            let values = query
+                .params
+                .iter()
+                .map(bind)
+                .collect::<Result<Vec<_>, Error>>()?;
+            let (columns, rows) = rows(&conn, &query.sql, &values, ctx, false)?;
+            Ok(ReadRows { columns, rows })
+        })();
+        self.own.store(true, Ordering::SeqCst);
+        let ended = conn.execute_batch("ROLLBACK");
+        self.own.store(false, Ordering::SeqCst);
+        let rows = result?;
+        ended.map_err(|e| sql_error(e, "log.sqlite", ctx))?;
+        Ok(rows)
     }
 }
-/// Check the expected versions, then run the query; the caller holds one read transaction open
-/// around both, so the version checked is the version the query reads.
-fn read_rows(
-    conn: &Connection,
-    query: &ReadQuery,
-    ctx: &Context<'_>,
-    end: Instant,
-) -> Result<ReadRows, OperationError> {
-    check_versions(conn, &query.versions)?;
-    let mut statement = conn.prepare(&query.sql)?;
-    if !statement.readonly() {
-        return Err(error("log.sqlite", "query requires a read-only statement").into());
-    }
-    let values = query
-        .params
-        .iter()
-        .map(bind)
-        .collect::<Result<Vec<_>, Error>>()?;
-    let columns = statement
-        .column_names()
-        .map(str::to_string)
-        .collect::<Vec<_>>();
-    let mut rows = statement.query(rusqlite::params_from_iter(values))?;
-    let mut out = Vec::new();
-    while let Some(row) = rows.next()? {
-        crate::check(ctx, end)?;
-        let mut cells = Vec::new();
-        for index in 0..columns.len() {
-            cells.push(value(row.get_ref(index)?)?);
-        }
-        out.push(cells);
-    }
-    Ok(ReadRows { columns, rows: out })
-}
-
 /// Open a separate read-only handle on an existing store. Its authorizer denies writes, attach
 /// and every other write-capable command; each query checks the expected versions and runs inside one read
 /// transaction, and the reader never upgrades a store.
@@ -370,7 +255,7 @@ fn open_reader(path: &Path) -> Result<Reader, Error> {
         .map_err(|e| error("log.sqlite_open", e))?;
     let own = Arc::new(AtomicBool::new(false));
     let flag = Arc::clone(&own);
-    conn.authorizer(Some(move |context: AuthContext<'_>| {
+    conn.authorizer(Some(move |context: AuthContext| {
         read_only(&context.action, &flag)
     }))
     .map_err(|e| error("log.sqlite_open", e))?;

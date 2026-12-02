@@ -5,18 +5,15 @@ use constants::{
     ASSISTANT, ENCODE_ID, FLUSH_ID, REQUEST_INVALID_ID, RESUME_UNAVAILABLE_ID, SESSION_UNKNOWN_ID,
     USER,
 };
-use sc_agent_schema::{
-    CORE_OWNER, CORE_SCHEMA_VERSION, CacheKey, LlmRequest, RequestDigest, RunEntryRow, RunId,
-    SESSION_BY_ID_SQL, SchemaVersionRow, SessionId,
-};
+use sc_agent_schema::{CacheKey, LlmRequest, RequestDigest, RunEntryRow, RunId, SessionId};
 use sc_agent_types::{
-    Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RunIdentity, RuntimeParts,
-    SessionLogReader, contextual, error, request_digest, session_record, slug,
+    Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RunEnd, RunIdentity, RuntimeParts,
+    SessionLogReader, contextual, error, request_digest, session_record,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::sync::{
-    Arc, Mutex,
+    Arc,
     atomic::{AtomicBool, AtomicI64, Ordering},
 };
 
@@ -27,11 +24,10 @@ pub struct LlmRun {
     run_id: RunId,
     entries: AtomicI64,
     failed: AtomicBool,
-    ended: Mutex<bool>,
+    ended: RunEnd,
 }
 
 fn valid_identity(identity: &RunIdentity) -> Result<(), Error> {
-    slug(&identity.agent_role)?;
     for (name, value) in [
         ("repo", &identity.repo),
         ("tool", &identity.tool),
@@ -58,7 +54,7 @@ impl LlmRun {
             run_id,
             entries: AtomicI64::new(0),
             failed: AtomicBool::new(false),
-            ended: Mutex::new(false),
+            ended: RunEnd::default(),
         })
     }
 
@@ -99,7 +95,6 @@ impl LlmRun {
         parts.cancel.check()?;
         valid_identity(&parts.identity)?;
         let resolved = parts.resolved()?;
-        slug(&resolved.project)?;
         let request_json = serde_json::to_value(req).map_err(|e| error(ENCODE_ID, e))?;
         let sha = request_digest(&request_json)?;
         if parts.cache {
@@ -159,17 +154,7 @@ impl LlmRun {
                 "resume needs a session log reader and none was supplied",
             )
         })?;
-        let rows = reader.query(
-            &ReadQuery {
-                sql: SESSION_BY_ID_SQL.into(),
-                params: vec![json!(session.0)],
-                versions: vec![SchemaVersionRow {
-                    owner: CORE_OWNER.into(),
-                    schema_version: CORE_SCHEMA_VERSION.into(),
-                }],
-            },
-            &self.parts.cancel,
-        )?;
+        let rows = reader.query(&ReadQuery::session(&session.0), &self.parts.cancel)?;
         let record = session_record(&rows)?
             .ok_or_else(|| error(SESSION_UNKNOWN_ID, format!("no session {}", session.0)))?;
         let session_id = &record.response.row.session_id.0;

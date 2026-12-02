@@ -1,1 +1,1 @@
-//! The sc-agent package.
+//! LLM product crate for sc-agent.

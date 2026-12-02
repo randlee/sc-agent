@@ -2,11 +2,29 @@
 mod cli;
 use clap::Parser;
 use std::{
+    ffi::OsString,
     fs,
     path::{Path, PathBuf},
     process::Command,
     time::{Duration, Instant},
 };
+
+fn load_decidr_config(
+    config_dir: &Path,
+    environment: &[(OsString, OsString)],
+) -> Result<sc_agent_config::Configuration, sc_agent_types::Error> {
+    let repository = sc_agent_types::Repository {
+        root: config_dir.to_path_buf(),
+        identity: "test".into(),
+    };
+    sc_agent_config::load_configuration(
+        "decidr",
+        Some(config_dir),
+        &repository,
+        environment,
+        sc_agent_config::project_flags(Some("phase-b")),
+    )
+}
 
 // Failure backstop only: successful tests advance through the request/reply protocol.
 const TEST_DEADLINE: Duration = Duration::from_secs(30);
@@ -195,44 +213,23 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
             assert_eq!(model, None);
             assert_eq!(timeout_secs, None);
             assert_eq!(agent_role, "test");
-            let resolved = sc_agent_config::config(
-                "decidr",
-                None,
-                Some(&config_dir),
-                &[],
-                Some("phase-b"),
-                &[],
-            )?;
-            assert_eq!(resolved.config.get::<String>("model")?, "jev");
-            assert_eq!(resolved.config.get::<f64>("timeout_secs")?, 120.0);
+            let resolved = load_decidr_config(&config_dir, &[])?;
+            assert_eq!(resolved.config.model, "jev");
+            assert_eq!(resolved.config.timeout_secs, 120.0);
             fs::write(
                 config_dir.join("decidr.json"),
                 r#"{"model":"haiku","timeout_secs":37.0}"#,
             )?;
-            let configured = sc_agent_config::config(
-                "decidr",
-                None,
-                Some(&config_dir),
-                &[],
-                Some("phase-b"),
-                &[],
-            )?;
-            assert_eq!(configured.config.get::<String>("model")?, "haiku");
-            assert_eq!(configured.config.get::<f64>("timeout_secs")?, 37.0);
+            let configured = load_decidr_config(&config_dir, &[])?;
+            assert_eq!(configured.config.model, "haiku");
+            assert_eq!(configured.config.timeout_secs, 37.0);
             let overrides = [
                 ("DECIDR_MODEL".into(), "jev".into()),
                 ("DECIDR_TIMEOUT_SECS".into(), "19".into()),
             ];
-            let overridden = sc_agent_config::config(
-                "decidr",
-                None,
-                Some(&config_dir),
-                &overrides,
-                Some("phase-b"),
-                &[],
-            )?;
-            assert_eq!(overridden.config.get::<String>("model")?, "jev");
-            assert_eq!(overridden.config.get::<f64>("timeout_secs")?, 19.0);
+            let overridden = load_decidr_config(&config_dir, &overrides)?;
+            assert_eq!(overridden.config.model, "jev");
+            assert_eq!(overridden.config.timeout_secs, 19.0);
             let override_cli = cli::Cli::try_parse_from([
                 "decidr",
                 "--project",
@@ -295,7 +292,7 @@ fn send_without_a_project_is_refused_before_any_network_send()
         serde_json::json!({
             "providers": {"loop": {"base_url": format!("http://127.0.0.1:{port}"),
                 "wire": "systemone", "key": "LOOP_KEY", "timeout_secs": 5}},
-            "models": {"loop-model": {"provider": "loop", "id": "loop-model"}},
+            "models": [{"short": "loop-model", "provider": "loop", "id": "loop-model", "released": "2026-01-01"}],
         })
         .to_string(),
     )?;
@@ -399,7 +396,7 @@ fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer
         serde_json::json!({
             "providers": {"loop": {"base_url": format!("http://127.0.0.1:{port}"),
                 "wire": "systemone", "key": "LOOP_KEY", "timeout_secs": 10}},
-            "models": {"loop-model": {"provider": "loop", "id": "loop-model"}},
+            "models": [{"short": "loop-model", "provider": "loop", "id": "loop-model", "released": "2026-01-01"}],
         })
         .to_string(),
     )?;

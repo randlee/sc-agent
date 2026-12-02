@@ -1,6 +1,8 @@
+#![cfg(test)]
 use super::*;
 use sc_agent_schema::{
-    CacheKey, RequestDigest, ResponseRow, RunEndRow, RunEntryRow, RunRow, SuccessfulQuery,
+    CacheKey, RequestDigest, ResponseRow, RunEndRow, RunEntryRow, RunRow, SESSION_BY_ID_SQL,
+    SuccessfulQuery,
 };
 use sc_agent_types::{
     BackoffSettings, Cancel, Decoded, Failure, Holdoffs, Method, ReadRows, Reply, Request,
@@ -144,24 +146,7 @@ impl SessionLogReader for Reader {
             .map_err(|e| error("test", e))?
             .push((query.sql.clone(), query.params.clone()));
         Ok(ReadRows {
-            columns: [
-                "insert_seq",
-                "session_id",
-                "request_sha256",
-                "model_requested",
-                "model_answered",
-                "provider",
-                "repo",
-                "project",
-                "agent_role",
-                "tool",
-                "tool_version",
-                "usage_json",
-                "result_json",
-                "request_json",
-            ]
-            .map(String::from)
-            .to_vec(),
+            columns: vec!["record".into()],
             rows: self.rows.clone(),
         })
     }
@@ -285,7 +270,7 @@ fn fixture_with_log(
                 provider: "test".into(),
                 wire: Wire::Chat,
                 system: Some("selected-sys".into()),
-                target: Target::from_preflight("http://localhost/v1".into(), || Ok(None))?,
+                target: Target::new("http://localhost/v1".into(), None)?,
                 model: "m".into(),
                 timeout: Duration::from_secs(1),
                 policy: RetryPolicy {
@@ -304,7 +289,7 @@ fn fixture_with_log(
                 },
             },
             shape: Box::new(Shape),
-            project: "p".into(),
+            project: sc_agent_types::Slug::new("p")?,
         })
     });
     let parts = RuntimeParts::<dyn Llm> {
@@ -319,7 +304,7 @@ fn fixture_with_log(
         cancel: Arc::new(Cancel::default()),
         identity: RunIdentity {
             repo: "r".into(),
-            agent_role: "a".into(),
+            agent_role: sc_agent_types::Slug::new("a").map_err(s)?,
             tool: "t".into(),
             tool_version: "1".into(),
             mode: "llm".into(),
@@ -423,25 +408,7 @@ fn resume_unknown_session_errors_before_send() -> Check {
 fn resume_builds_conversation_from_stored_row() -> Check {
     let stored =
         json!({"system": "sys", "messages": [{"role": "user", "content": "hi"}], "schema": null});
-    let reader = Arc::new(Reader {
-        rows: vec![vec![
-            json!(1),
-            json!("x"),
-            json!("sha"),
-            json!("m"),
-            json!(null),
-            json!("test"),
-            json!("r"),
-            json!("p"),
-            json!("a"),
-            json!("t"),
-            json!("1"),
-            json!(null),
-            json!("\"earlier answer\""),
-            json!(stored.to_string()),
-        ]],
-        seen: Mutex::new(vec![]),
-    });
+    let reader = Arc::new(session_reader("x", stored));
     let f = fixture(false, Some(reader))?;
     f.run.resume(&SessionId("x".into()), "more").map_err(s)?;
     assert_eq!(
@@ -539,7 +506,10 @@ fn failed_send_is_logged_exactly_once() -> Check {
     let fields = &found[0]["fields"];
     assert_eq!(fields["id"], "http.network");
     assert_eq!(fields["message"], "refused");
-    assert_eq!(fields["action"], "Retry later.");
+    assert_eq!(
+        fields["action"],
+        "Check the provider endpoint and network connection, then retry."
+    );
     assert_eq!(fields["category"], "network");
     assert_eq!(fields["attempts"], 1);
     Ok(())
@@ -589,25 +559,7 @@ fn the_first_call_returns_the_resolver_error_logs_it_once_and_the_run_has_no_end
 fn resume_with_a_failing_resolver_returns_its_error() -> Check {
     let stored =
         json!({"system": "sys", "messages": [{"role": "user", "content": "hi"}], "schema": null});
-    let reader = Arc::new(Reader {
-        rows: vec![vec![
-            json!(1),
-            json!("x"),
-            json!("sha"),
-            json!("m"),
-            json!(null),
-            json!("test"),
-            json!("r"),
-            json!("p"),
-            json!("a"),
-            json!("t"),
-            json!("1"),
-            json!(null),
-            json!("\"earlier answer\""),
-            json!(stored.to_string()),
-        ]],
-        seen: Mutex::new(vec![]),
-    });
+    let reader = Arc::new(session_reader("x", stored));
     let f = fixture_resolving(false, Some(reader), Some("secrets.key_missing"))?;
     let Err(Error::Failure { id, .. }) = f.run.resume(&SessionId("x".into()), "more") else {
         return Err("expected failure".into());
@@ -673,10 +625,18 @@ fn invalid_identity_is_refused_before_send_or_session_row() -> Check {
             "tool_version is required",
         ),
     ] {
+        if field == "agent_role" {
+            let failure = sc_agent_types::Slug::new(value).expect_err("invalid role accepted");
+            assert_eq!(
+                serde_json::to_value(failure).map_err(s)?,
+                serde_json::to_value(error(id, message)).map_err(s)?,
+                "{field}={value:?}"
+            );
+            continue;
+        }
         let mut f = fixture(false, None)?;
         let identity = &mut f.run.parts.identity;
         match field {
-            "agent_role" => identity.agent_role = value.into(),
             "repo" => identity.repo = value.into(),
             "tool" => identity.tool = value.into(),
             "tool_version" => identity.tool_version = value.into(),
@@ -709,7 +669,7 @@ fn invalid_project_is_refused_before_send_or_session_row() -> Check {
         let resolve = f.run.parts.resolve.clone();
         f.run.parts.resolve = Arc::new(move || {
             let mut resolved = resolve()?;
-            resolved.project = project.into();
+            resolved.project = sc_agent_types::Slug::new(project)?;
             Ok(resolved)
         });
         let Err(failure) = f.run.call(&request()) else {
@@ -753,11 +713,11 @@ fn invalid_identity_is_refused_before_resolution() -> Check {
 #[test]
 fn valid_identity_accepts_all_slug_characters() -> Check {
     let mut f = fixture(false, None)?;
-    f.run.parts.identity.agent_role = "agent-role_1.2".into();
+    f.run.parts.identity.agent_role = sc_agent_types::Slug::new("agent-role_1.2").map_err(s)?;
     let resolve = f.run.parts.resolve.clone();
     f.run.parts.resolve = Arc::new(move || {
         let mut resolved = resolve()?;
-        resolved.project = "phase-1_2.3".into();
+        resolved.project = sc_agent_types::Slug::new("phase-1_2.3")?;
         Ok(resolved)
     });
     assert_eq!(f.run.call(&request()).map_err(s)?, json!("hello"));
@@ -915,7 +875,7 @@ fn cache_lookup_follows_cancellation_identity_and_resolution_checks() -> Check {
                 let resolve = f.run.parts.resolve.clone();
                 f.run.parts.resolve = Arc::new(move || {
                     let mut resolved = resolve()?;
-                    resolved.project = "Phase B".into();
+                    resolved.project = sc_agent_types::Slug::new("Phase B")?;
                     Ok(resolved)
                 });
                 "log.invalid_slug"
@@ -934,26 +894,27 @@ fn cache_lookup_follows_cancellation_identity_and_resolution_checks() -> Check {
     Ok(())
 }
 
-fn stored_request_reader(request_cell: Value) -> Reader {
+fn session_value(id: &str, request: Value) -> Value {
+    json!({
+        "message": {"request_sha256": "sha", "request_json": request},
+        "response": {"insert_seq": 1, "row": {
+            "session_id": id, "request_sha256": "sha", "model_requested": "m",
+            "model_answered": null, "provider": "test", "repo": "r", "project": "p",
+            "agent_role": "a", "tool": "t", "tool_version": "1", "usage_json": null,
+            "result_json": "earlier answer"
+        }}
+    })
+}
+
+fn session_reader(id: &str, request: Value) -> Reader {
     Reader {
-        rows: vec![vec![
-            json!(1),
-            json!("stored-row-42"),
-            json!("sha"),
-            json!("m"),
-            Value::Null,
-            json!("test"),
-            json!("r"),
-            json!("p"),
-            json!("a"),
-            json!("t"),
-            json!("1"),
-            Value::Null,
-            json!("\"earlier answer\""),
-            request_cell,
-        ]],
+        rows: vec![vec![json!(session_value(id, request).to_string())]],
         seen: Mutex::new(vec![]),
     }
+}
+
+fn stored_request_reader(request: Value) -> Reader {
+    session_reader("stored-row-42", request)
 }
 
 #[test]
@@ -965,7 +926,7 @@ fn resume_invalid_stored_request_names_the_session_and_validation_failure() -> C
         (json!({"messages": {}}), "messages is not an array"),
         (json!({"messages": null}), "messages is not an array"),
     ] {
-        let reader = Arc::new(stored_request_reader(json!(stored.to_string())));
+        let reader = Arc::new(stored_request_reader(stored.clone()));
         let mut f = fixture(false, Some(reader.clone()))?;
         f.run.parts.cache = true;
         let Err(failure) = f.run.resume(&SessionId("stored-row-42".into()), "more") else {
@@ -995,34 +956,25 @@ fn resume_invalid_stored_request_names_the_session_and_validation_failure() -> C
 
 #[test]
 fn resume_malformed_sql_rows_keep_the_shared_schema_error() -> Check {
-    for malformed in [
-        "request_json_text",
-        "request_json_null",
-        "short_row",
-        "insert_seq",
+    for (malformed, detail) in [
+        ("document_text", "EOF"),
+        ("document_null", "expected text"),
+        ("short_row", "row is shorter than the columns"),
+        ("insert_seq", "invalid type"),
     ] {
-        let mut reader = stored_request_reader(json!(
-            serde_json::to_value(request()).map_err(s)?.to_string()
-        ));
-        let column = match malformed {
-            "request_json_text" => {
-                reader.rows[0][13] = json!("{");
-                "request_json"
-            }
-            "request_json_null" => {
-                reader.rows[0][13] = Value::Null;
-                "request_json"
-            }
-            "short_row" => {
-                reader.rows[0].pop();
-                "request_json"
-            }
+        let request = serde_json::to_value(request()).map_err(s)?;
+        let mut reader = stored_request_reader(request.clone());
+        match malformed {
+            "document_text" => reader.rows[0][0] = json!("{"),
+            "document_null" => reader.rows[0][0] = Value::Null,
+            "short_row" => reader.rows[0].clear(),
             "insert_seq" => {
-                reader.rows[0][0] = json!("not an integer");
-                "insert_seq"
+                let mut invalid = session_value("stored-row-42", request);
+                invalid["response"]["insert_seq"] = json!("not an integer");
+                reader.rows[0][0] = json!(invalid.to_string());
             }
             _ => return Err(format!("unknown malformed row {malformed}")),
-        };
+        }
         let f = fixture(false, Some(Arc::new(reader)))?;
         let Err(failure) = f.run.resume(&SessionId("stored-row-42".into()), "more") else {
             return Err(format!("expected SQL schema refusal for {malformed}"));
@@ -1030,12 +982,9 @@ fn resume_malformed_sql_rows_keep_the_shared_schema_error() -> Check {
         let failure = serde_json::to_value(failure).map_err(s)?;
         assert_eq!(failure["id"], "log.sqlite_schema");
         assert_eq!(failure["category"], "log");
-        assert!(
-            failure["message"]
-                .as_str()
-                .ok_or("missing message")?
-                .contains(&format!("column {column}:"))
-        );
+        let message = failure["message"].as_str().ok_or("missing message")?;
+        assert!(message.starts_with("column record:"), "{message}");
+        assert!(message.contains(detail), "{message}");
         assert!(lock(&f.bodies)?.is_empty());
         assert!(lock(&f.log.successes)?.is_empty());
     }
@@ -1133,17 +1082,18 @@ fn failed_resume_reserves_a_position_before_a_later_call() -> Check {
 
 #[test]
 fn refused_identity_reserves_a_position_before_a_later_resume() -> Check {
-    let reader = stored_request_reader(json!(
-        serde_json::to_value(request()).map_err(s)?.to_string()
-    ));
+    let reader = stored_request_reader(serde_json::to_value(request()).map_err(s)?);
     let mut f = fixture(false, Some(Arc::new(reader)))?;
-    f.run.parts.identity.agent_role = "Invalid Role".into();
+    let Error::Failure { id, .. } =
+        sc_agent_types::Slug::new("Invalid Role").expect_err("invalid role accepted");
+    assert_eq!(id, "log.invalid_slug");
+    f.run.parts.identity.repo.clear();
     let Err(Error::Failure { id, .. }) = f.run.call(&request()) else {
         return Err("expected invalid identity".into());
     };
-    assert_eq!(id, "log.invalid_slug");
+    assert_eq!(id, "config.identity");
     assert!(lock(&f.bodies)?.is_empty());
-    f.run.parts.identity.agent_role = "valid-role".into();
+    f.run.parts.identity.repo = "r".into();
     f.run
         .resume(&SessionId("stored-row-42".into()), "more")
         .map_err(s)?;

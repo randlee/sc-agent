@@ -281,6 +281,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "crossbeam-channel"
+version = "0.5.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "98b0cc327b5bc766e7fda9c9260cc0fa81b43a8e240440422dff70788e3f9ef1"
+dependencies = [
+ "crossbeam-utils",
+]
+
+[[package]]
+name = "crossbeam-utils"
+version = "0.8.23"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
+
+[[package]]
 name = "crypto-common"
 version = "0.1.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -335,23 +350,17 @@ dependencies = [
 
 [[package]]
 name = "decidr"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "clap",
+ "crossbeam-channel",
  "ctrlc",
  "sc-agent-config",
- "sc-agent-http",
  "sc-agent-log",
- "sc-agent-schema",
- "sc-agent-sqlite",
+ "sc-agent-root",
  "sc-agent-types",
- "sc-anthropic",
- "sc-decision-runner",
- "sc-decision-systemone",
  "sc-docli",
- "sc-openai",
  "serde_json",
- "ulid",
 ]
 
 [[package]]
@@ -935,9 +944,9 @@ checksum = "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220"
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.18"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c938015719552d665fd0553b90d96cd7ff58e83e4c061ca99e6bb78865a72752"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkg-config"
@@ -1195,14 +1204,12 @@ checksum = "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f"
 
 [[package]]
 name = "sc-agent"
-version = "0.4.1"
+version = "0.5.0"
 
 [[package]]
 name = "sc-agent-config"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
- "dotenvy",
- "keyring",
  "sc-agent-types",
  "sc-config",
  "sc-observability",
@@ -1212,8 +1219,9 @@ dependencies = [
 
 [[package]]
 name = "sc-agent-http"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
+ "crossbeam-channel",
  "sc-agent-types",
  "serde_json",
  "ureq",
@@ -1221,8 +1229,9 @@ dependencies = [
 
 [[package]]
 name = "sc-agent-log"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
+ "pyo3",
  "sc-agent-types",
  "sc-observability",
  "serde_json",
@@ -1230,9 +1239,28 @@ dependencies = [
 
 [[package]]
 name = "sc-agent-py"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "pyo3",
+ "sc-agent-config",
+ "sc-agent-log",
+ "sc-agent-root",
+ "sc-agent-schema",
+ "sc-agent-sqlite",
+ "sc-agent-types",
+ "sc-decision-runner",
+ "sc-observability",
+ "serde_json",
+ "sitr",
+]
+
+[[package]]
+name = "sc-agent-root"
+version = "0.5.0"
+dependencies = [
+ "crossbeam-channel",
+ "dotenvy",
+ "keyring",
  "sc-agent-config",
  "sc-agent-http",
  "sc-agent-log",
@@ -1244,22 +1272,23 @@ dependencies = [
  "sc-decision-systemone",
  "sc-observability",
  "sc-openai",
- "sc-treesitter",
+ "serde",
  "serde_json",
  "ulid",
 ]
 
 [[package]]
 name = "sc-agent-schema"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
+ "pyo3",
  "serde",
  "serde_json",
 ]
 
 [[package]]
 name = "sc-agent-sqlite"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "rusqlite",
  "sc-agent-schema",
@@ -1269,18 +1298,18 @@ dependencies = [
 
 [[package]]
 name = "sc-agent-types"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
+ "crossbeam-channel",
  "sc-agent-schema",
  "sc-sha",
  "serde",
  "serde_json",
- "thiserror",
 ]
 
 [[package]]
 name = "sc-anthropic"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "sc-agent-schema",
  "sc-agent-types",
@@ -1299,7 +1328,7 @@ dependencies = [
 
 [[package]]
 name = "sc-decision-runner"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "sc-agent-log",
  "sc-agent-schema",
@@ -1310,7 +1339,7 @@ dependencies = [
 
 [[package]]
 name = "sc-decision-systemone"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "sc-agent-schema",
  "sc-agent-types",
@@ -1355,7 +1384,7 @@ dependencies = [
 
 [[package]]
 name = "sc-llm"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "sc-agent-log",
  "sc-agent-schema",
@@ -1392,7 +1421,7 @@ dependencies = [
 
 [[package]]
 name = "sc-openai"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "sc-agent-schema",
  "sc-agent-types",
@@ -1410,7 +1439,7 @@ dependencies = [
 
 [[package]]
 name = "sc-treesitter"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "serde_json",
  "tree-sitter",
@@ -1544,10 +1573,10 @@ checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
 name = "sitr"
-version = "0.4.1"
+version = "0.5.0"
 dependencies = [
  "clap",
- "sc-agent-config",
+ "pyo3",
  "sc-agent-log",
  "sc-agent-types",
  "sc-docli",

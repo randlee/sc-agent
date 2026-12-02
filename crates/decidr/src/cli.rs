@@ -1,7 +1,7 @@
 use clap::{Parser, Subcommand};
 use std::path::PathBuf;
 #[derive(Parser)]
-#[command(version)]
+#[command(name = "decidr", version)]
 pub struct Cli {
     #[arg(long, global = true)]
     pub config_dir: Option<PathBuf>,

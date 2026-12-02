@@ -1,17 +1,11 @@
-"""One native wheel for decisions, syntax queries and the entry point's logger."""
-from ._native import (
-    Bounds, BoxAnswer, CategoryInfo, ChoiceAnswer, NoulAnswer, ScoreAnswer, categories, request_digest, typed_answer,
-    validate_answers, Database, Logger, MessageRow, Reader, ResponseRow, Run, RunEntryRecord, RunEntryRow, RunRecord, RunRow,
-    SessionRecord, TYPESAFE, database, digest, doctor, flush, log, logger, models, provider_keys, reader,
-)
-from . import sitr
+"""Python bindings for sc-agent."""
+from importlib import import_module as _import_module
 from importlib.metadata import version as _version
 
-__version__ = _version("sc-decidr")
-__all__ = [
-    "Bounds", "BoxAnswer", "CategoryInfo", "ChoiceAnswer", "NoulAnswer", "ScoreAnswer", "categories", "request_digest",
-    "typed_answer", "validate_answers",
-    "Database", "Logger", "MessageRow", "Reader", "ResponseRow", "Run", "RunEntryRecord", "RunEntryRow", "RunRecord",
-    "RunRow", "SessionRecord", "TYPESAFE", "database", "digest", "doctor", "flush", "log", "logger", "models",
-    "provider_keys", "reader", "sitr",
-]
+__version__ = _version("sc-agent")
+__all__ = ["decidr", "sitr"]
+
+def __getattr__(name: str):
+    if name in __all__:
+        return _import_module(f".{name}", __name__)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")

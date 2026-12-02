@@ -74,7 +74,7 @@ class SprintReportTests(unittest.TestCase):
         skills = Path(__file__).resolve().parents[2]  # .claude/skills installed, skills/ in the package
         with tempfile.TemporaryDirectory() as directory:
             repo = Path(directory)
-            subprocess.run(['git', 'init', '-q'], cwd=repo, check=True)
+            subprocess.run(['git', 'init', '-q'], cwd=repo, check=True, timeout=30)
             helper_dir = repo / '.claude/skills/atm-beads/scripts'
             helper_dir.mkdir(parents=True)
             for name in ('phase-index-path', 'sprint_index_common.py', 'operation_models.py', 'repo_config.py'):

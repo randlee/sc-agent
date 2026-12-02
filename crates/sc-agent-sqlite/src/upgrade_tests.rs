@@ -1,3 +1,4 @@
+#![cfg(test)]
 //! Ordered forward upgrades for tool owners (ADR-SAG-0023), on real temp-file databases.
 use super::*;
 use sc_agent_types::Cancel;
@@ -34,17 +35,12 @@ fn sql(text: &str) -> Statement {
         params: vec![],
     }
 }
-fn with<T>(body: impl FnOnce(&Context<'_>) -> Result<T, Error>) -> Result<T, Error> {
+fn with<T>(body: impl FnOnce(&Context) -> Result<T, Error>) -> Result<T, Error> {
     let cancel = Cancel::default();
-    let cancelled = || cancel.is_cancelled();
-    let wait = |d: Duration| cancel.wait(d);
-    body(&Context {
-        cancelled: &cancelled,
-        deadline: Instant::now() + Duration::from_secs(60),
-        interval: Duration::from_millis(10),
-        now: &Instant::now,
-        wait: &wait,
-    })
+    body(&Context::new(
+        &cancel,
+        Instant::now() + Duration::from_secs(60),
+    ))
 }
 fn register(
     file: &File,
@@ -52,18 +48,12 @@ fn register(
     create: &[Statement],
     upgrades: &[UpgradeStep<'_>],
 ) -> Result<(), Error> {
-    let bootstrap = [sql(
-        "CREATE TABLE IF NOT EXISTS schema_versions(owner TEXT NOT NULL PRIMARY KEY, schema_version TEXT NOT NULL)",
-    )];
     with(|ctx| {
         Db::open(&file.0, ctx)?.register_schema(
             &RegisterSchema {
                 owner: "tool",
                 version,
-                bootstrap: &bootstrap,
-                read_version_sql: sc_agent_schema::READ_VERSION_SQL,
                 create,
-                write_version_sql: sc_agent_schema::WRITE_VERSION_SQL,
                 upgrades,
             },
             ctx,

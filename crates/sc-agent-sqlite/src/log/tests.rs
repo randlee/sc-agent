@@ -1,5 +1,8 @@
+#![cfg(test)]
 use super::*;
-use sc_agent_schema::{RUN_BY_ID_SQL, RunId, SESSION_BY_ID_SQL, SchemaVersionRow};
+use sc_agent_schema::{
+    RUN_BY_ID_SQL, RequestDigest, RunId, SESSION_BY_ID_SQL, SchemaVersionRow, SessionId,
+};
 use serde_json::json;
 use std::{
     path::PathBuf,
@@ -138,19 +141,14 @@ fn round_trip_with_and_without_optional_columns() -> Test {
             vec![session.into()],
             core(),
         )?;
-        let row = rows.rows.first().ok_or("no session row")?;
-        let column = |name: &str| {
-            rows.columns
-                .iter()
-                .position(|c| c == name)
-                .and_then(|i| row.get(i))
-        };
-        assert_eq!(column("session_id"), Some(&json!(session)));
-        assert_eq!(column("tool"), Some(&json!("judge-jev")));
-        assert_eq!(column("tool_version"), Some(&json!("1.2.3")));
-        assert_eq!(column("request_json"), Some(&json!("{\"q\":\"d1\"}")));
-        assert_eq!(column("model_answered").is_some_and(Value::is_null), !some);
-        assert_eq!(column("usage_json").is_some_and(Value::is_null), !some);
+        let record = sc_agent_types::session_record(&rows)?.ok_or("no session row")?;
+        let row = record.response.row;
+        assert_eq!(row.session_id.0, session);
+        assert_eq!(row.tool, "judge-jev");
+        assert_eq!(row.tool_version, "1.2.3");
+        assert_eq!(record.message.request_json, json!({"q": "d1"}));
+        assert_eq!(row.model_answered.is_some(), some);
+        assert_eq!(row.usage_json.is_some(), some);
     }
     assert_eq!(count(&store.file(), "messages")?, json!(1));
     // The typed reads decode back field for field.
@@ -174,6 +172,40 @@ fn round_trip_with_and_without_optional_columns() -> Test {
         )?
         .ok_or("no cached row")?;
     assert_eq!(some.row, response("s-some", "d1", "m2", "judge-jev", true));
+    Ok(())
+}
+
+#[test]
+fn cached_response_preserves_json_null_usage_and_rejects_invalid_json() -> Test {
+    let store = Store::new();
+    let log = session_log(&store.file())?;
+    let cancel = Cancel::default();
+    log.record_run(&run("run1", "t"), &cancel)?;
+    success(&*log, ("d1", "s1"), ("m", "t", false), ("run1", 1))?;
+    let conn = Connection::open(store.file())?;
+    conn.execute("UPDATE responses SET usage_json = 'null'", [])?;
+    let digest = RequestDigest("d1".into());
+    let key = || CacheKey {
+        request_sha256: &digest,
+        model_requested: "m",
+    };
+    let row = log
+        .lookup_cached(key(), &cancel)?
+        .ok_or("missing cache hit")?;
+    assert_eq!(row.row.usage_json, Some(Value::Null));
+    conn.execute("UPDATE responses SET usage_json = '{'", [])?;
+    let failure = log
+        .lookup_cached(key(), &cancel)
+        .err()
+        .ok_or("expected usage schema error")?;
+    assert_eq!(serde_json::to_value(failure)?["id"], "log.sqlite_schema");
+    conn.execute("UPDATE responses SET usage_json = NULL", [])?;
+    conn.execute("UPDATE responses SET result_json = '{'", [])?;
+    let failure = log
+        .lookup_cached(key(), &cancel)
+        .err()
+        .ok_or("expected schema error")?;
+    assert_eq!(serde_json::to_value(failure)?["id"], "log.sqlite_schema");
     Ok(())
 }
 
@@ -257,13 +289,9 @@ fn run_end_accepts_empty_run_and_refuses_unknown_run() -> Test {
         .is_err()
     );
     let rows = read(&store.file(), RUN_BY_ID_SQL, vec!["empty".into()], core())?;
-    let row = rows.rows.first().ok_or("no run row")?;
-    let ended = rows
-        .columns
-        .iter()
-        .position(|c| c == "ended")
-        .and_then(|i| row.get(i));
-    assert_eq!(ended, Some(&json!(1)));
+    let record = sc_agent_types::run_record(&rows)?.ok_or("no run row")?;
+    assert!(record.ended);
+    assert!(record.entries.is_empty());
     Ok(())
 }
 
@@ -277,18 +305,14 @@ fn cached_entry_keeps_the_original_answer_identity() -> Test {
     log.record_run(&run("run-b", "consumer"), &cancel)?;
     log.record_cached_entry(&entry("run-b", 1, "d1", "s1", true), &cancel)?;
     let rows = read(&store.file(), RUN_BY_ID_SQL, vec!["run-b".into()], core())?;
-    let row = rows.rows.first().ok_or("no run row")?;
-    let column = |name: &str| {
-        rows.columns
-            .iter()
-            .position(|c| c == name)
-            .and_then(|i| row.get(i))
-    };
-    assert_eq!(column("run_tool"), Some(&json!("consumer")));
-    assert_eq!(column("response_tool"), Some(&json!("producer")));
-    assert_eq!(column("tool_version"), Some(&json!("1.2.3")));
-    assert_eq!(column("session_id"), Some(&json!("s1")));
-    assert_eq!(column("cached"), Some(&json!(1)));
+    let record = sc_agent_types::run_record(&rows)?.ok_or("no run row")?;
+    let entry = record.entries.first().ok_or("no run entry")?;
+    let answer = &entry.session.response.row;
+    assert_eq!(record.run.tool, "consumer");
+    assert_eq!(answer.tool, "producer");
+    assert_eq!(answer.tool_version, "1.2.3");
+    assert_eq!(answer.session_id.0, "s1");
+    assert!(entry.entry.cached);
     assert_eq!(count(&store.file(), "responses")?, json!(1));
     Ok(())
 }

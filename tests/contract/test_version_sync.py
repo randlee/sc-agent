@@ -40,7 +40,7 @@ class VersionSync(unittest.TestCase):
 
     def test_installed_wheel_license_summary_and_version_rewrite(self):
         # The gate installs the wheel it just built before running this suite.
-        distribution = importlib.metadata.distribution("sc-decidr")
+        distribution = importlib.metadata.distribution("sc-agent")
         metadata = distribution.metadata
         source = (ROOT / "crates/sc-agent-py/pyproject.toml").read_text()
         project = tomllib.loads(source)["project"]

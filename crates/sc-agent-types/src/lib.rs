@@ -1,7 +1,10 @@
+mod constants;
+
+use constants::{ERROR_ACTION, ERROR_IDS, LOCK_POISONED};
 use sc_agent_schema::{
-    Answer, CacheKey, DecisionRequest, DecisionResult, LlmRequest, MessageRow, NewResponseRow,
-    RequestDigest, ResponseRow, RunEndRow, RunEntryRecord, RunEntryRow, RunId, RunRecord, RunRow,
-    SchemaVersionRow, SessionId, SessionRecord, SuccessfulQuery,
+    CacheKey, DecisionRequest, DecisionResult, LlmRequest, MessageRow, NewResponseRow,
+    RequestDigest, ResponseRow, RunEndRow, RunEntryRow, RunId, RunRecord, RunRow, SchemaVersionRow,
+    SessionId, SessionRecord, SuccessfulQuery,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -11,17 +14,13 @@ use std::{
     hash::{BuildHasher, RandomState},
     ops::RangeInclusive,
     path::PathBuf,
-    sync::{
-        Arc, Condvar, Mutex, MutexGuard, TryLockError,
-        mpsc::{Receiver, RecvTimeoutError},
-    },
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
 
 /// The category of an error. This is the one table of categories, their consumer codes and
 /// retryability (REQ-SAG-0017, ADR-SAG-0019 decision 6).
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Category {
     Busy,
     Quota,
@@ -84,20 +83,72 @@ impl Category {
     }
 }
 
-#[derive(Debug, Serialize, thiserror::Error)]
-#[serde(untagged)]
-#[error("{id}: {message}")]
+#[derive(Debug)]
 pub enum Error {
     Failure {
         id: &'static str,
         message: String,
         action: &'static str,
         category: Category,
-        #[serde(skip_serializing_if = "Option::is_none")]
         attempts: Option<u32>,
-        #[serde(skip_serializing_if = "Option::is_none")]
         session_id: Option<String>,
+        causes: Box<Vec<String>>,
     },
+}
+impl Error {
+    fn combined_message(message: &str, causes: &[String]) -> String {
+        let mut combined = message.to_owned();
+        for cause in causes {
+            combined.push_str("; ");
+            combined.push_str(cause);
+        }
+        combined
+    }
+}
+impl std::fmt::Display for Error {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self::Failure {
+            id,
+            message,
+            causes,
+            ..
+        } = self;
+        write!(
+            formatter,
+            "{id}: {}",
+            Self::combined_message(message, causes)
+        )
+    }
+}
+impl std::error::Error for Error {}
+impl Serialize for Error {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let Self::Failure {
+            id,
+            message,
+            action,
+            category,
+            attempts,
+            session_id,
+            causes,
+        } = self;
+        let mut fields = serializer.serialize_struct("Failure", 7)?;
+        fields.serialize_field("id", id)?;
+        fields.serialize_field("message", &Self::combined_message(message, causes))?;
+        fields.serialize_field("action", action)?;
+        fields.serialize_field("category", category.as_str())?;
+        if let Some(attempts) = attempts {
+            fields.serialize_field("attempts", attempts)?;
+        }
+        if let Some(session_id) = session_id {
+            fields.serialize_field("session_id", session_id)?;
+        }
+        if !causes.is_empty() {
+            fields.serialize_field("causes", causes)?;
+        }
+        fields.end()
+    }
 }
 /// Keep an earlier error and append a later failure's detail.
 pub fn after_failure(
@@ -109,151 +160,22 @@ pub fn after_failure(
         return value;
     };
     if let Some(detail) = value.get_mut("error").and_then(Value::as_object_mut) {
+        let cause = format!("{id}: {}", failure.to_string());
         let message = detail.get("message").and_then(Value::as_str).unwrap_or("");
-        detail.insert(
-            "message".into(),
-            json!(format!("{message}; {id}: {}", failure.to_string())),
-        );
+        detail.insert("message".into(), json!(format!("{message}; {cause}")));
+        let causes = detail.entry("causes").or_insert_with(|| json!([]));
+        if let Some(causes) = causes.as_array_mut() {
+            causes.push(json!(cause));
+        }
         value
     } else {
         result(Err(error(id, failure)))
     }
 }
-/// The id of a failure caused by a poisoned lock.
-pub const LOCK_POISONED: &str = "internal.lock_poisoned";
-
-const ERROR_ACTION: &str = "Fix the named input or provider response.";
-const ERROR_RETRY: &str = "Retry later.";
-const ERROR_IDS: &[(&str, Category, &str)] = &[
-    ("config.dotenv", Category::Config, ERROR_ACTION),
-    ("config.home", Category::Config, ERROR_ACTION),
-    ("config.identity", Category::Config, ERROR_ACTION),
-    ("config.invalid", Category::Config, ERROR_ACTION),
-    ("config.logger", Category::Config, ERROR_ACTION),
-    ("config.missing_project", Category::Config, ERROR_ACTION),
-    ("config.missing_setting", Category::Config, ERROR_ACTION),
-    ("config.repo", Category::Config, ERROR_ACTION),
-    ("decidr.input_read", Category::Validation, ERROR_ACTION),
-    (
-        "decidr.invalid_provider_timeout",
-        Category::Validation,
-        ERROR_ACTION,
-    ),
-    (
-        "decidr.invalid_request_timeout",
-        Category::Validation,
-        ERROR_ACTION,
-    ),
-    ("decidr.invalid_workers", Category::Validation, ERROR_ACTION),
-    ("decidr.signal", Category::Validation, ERROR_ACTION),
-    ("decidr.usage", Category::Validation, ERROR_ACTION),
-    ("decision.api_status", Category::Other, ERROR_ACTION),
-    ("decision.cancelled", Category::Cancelled, ERROR_ACTION),
-    ("decision.encode", Category::Validation, ERROR_ACTION),
-    ("decision.request_parse", Category::Validation, ERROR_ACTION),
-    (
-        "decision.response_parse",
-        Category::ResponseInvalid,
-        ERROR_ACTION,
-    ),
-    (
-        "decision.schema_mismatch",
-        Category::ResponseInvalid,
-        ERROR_ACTION,
-    ),
-    ("http.auth", Category::Auth, "Check the provider API key."),
-    ("http.key_on_plain_http", Category::Validation, ERROR_ACTION),
-    ("http.network", Category::Network, ERROR_RETRY),
-    ("http.provider_busy", Category::Busy, ERROR_RETRY),
-    ("http.quota_exhausted", Category::Quota, ERROR_ACTION),
-    (
-        LOCK_POISONED,
-        Category::Other,
-        "A thread panicked while holding a lock; restart the run.",
-    ),
-    ("llm.request_invalid", Category::Validation, ERROR_ACTION),
-    ("llm.resume_unavailable", Category::Validation, ERROR_ACTION),
-    ("llm.session_unknown", Category::Validation, ERROR_ACTION),
-    ("log.flush", Category::Log, ERROR_ACTION),
-    ("log.invalid_event", Category::Log, ERROR_ACTION),
-    ("log.invalid_slug", Category::Log, ERROR_ACTION),
-    ("log.shutdown", Category::Log, ERROR_ACTION),
-    ("log.sqlite", Category::Log, ERROR_ACTION),
-    ("log.sqlite_lock", Category::Log, ERROR_ACTION),
-    ("log.sqlite_open", Category::Log, ERROR_ACTION),
-    ("log.sqlite_read", Category::Log, ERROR_ACTION),
-    ("log.sqlite_schema", Category::Log, ERROR_ACTION),
-    ("log.sqlite_value", Category::Log, ERROR_ACTION),
-    ("log.sqlite_write", Category::Log, ERROR_ACTION),
-    ("log.write", Category::Log, ERROR_ACTION),
-    ("sc_agent_py.callback", Category::Validation, ERROR_ACTION),
-    (
-        "sc_agent_py.invalid_option",
-        Category::Validation,
-        ERROR_ACTION,
-    ),
-    ("sc_agent_py.not_found", Category::Validation, ERROR_ACTION),
-    (
-        "sc_agent_py.read_decode",
-        Category::Validation,
-        ERROR_ACTION,
-    ),
-    (
-        "sc_agent_py.result_load",
-        Category::Validation,
-        ERROR_ACTION,
-    ),
-    (
-        "secrets.key_malformed",
-        Category::Auth,
-        "Check the provider API key.",
-    ),
-    (
-        "secrets.key_missing",
-        Category::Auth,
-        "Set the key in the environment, repository .env, or platform keyring.",
-    ),
-    (
-        "secrets.keyring_read",
-        Category::Auth,
-        "Restore platform keyring access, or set the key in the environment or repository .env.",
-    ),
-    (
-        "secrets.keyring_timeout",
-        Category::Auth,
-        "Approve keychain access, or set the environment variable or .env key.",
-    ),
-    ("treesitter.capture", Category::Validation, ERROR_ACTION),
-    ("treesitter.file_read", Category::Validation, ERROR_ACTION),
-    ("treesitter.parse", Category::Validation, ERROR_ACTION),
-    (
-        "treesitter.query_compile",
-        Category::Validation,
-        ERROR_ACTION,
-    ),
-    (
-        "treesitter.unknown_language",
-        Category::Validation,
-        ERROR_ACTION,
-    ),
-    (
-        "treesitter.unknown_query",
-        Category::Validation,
-        ERROR_ACTION,
-    ),
-    ("treesitter.usage", Category::Validation, ERROR_ACTION),
-    ("types.unknown_provider", Category::Validation, ERROR_ACTION),
-    (
-        "types.unknown_short_name",
-        Category::Validation,
-        ERROR_ACTION,
-    ),
-];
-
 pub fn error(id: &'static str, message: impl ToString) -> Error {
-    let (category, action) = ERROR_IDS
-        .iter()
-        .find(|(known_id, _, _)| *known_id == id)
+    let registered = ERROR_IDS.iter().find(|(known_id, _, _)| *known_id == id);
+    debug_assert!(registered.is_some(), "unregistered error id: {id}");
+    let (category, action) = registered
         .map(|(_, category, action)| (*category, *action))
         .unwrap_or((Category::Other, ERROR_ACTION));
     Error::Failure {
@@ -263,6 +185,7 @@ pub fn error(id: &'static str, message: impl ToString) -> Error {
         action,
         attempts: None,
         session_id: None,
+        causes: Box::default(),
     }
 }
 
@@ -273,7 +196,28 @@ pub fn result(value: Result<Value, Error>) -> Value {
     }
 }
 
-pub fn slug(value: &str) -> Result<(), Error> {
+/// A validated lowercase path-safe name.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Slug(String);
+
+impl Slug {
+    /// Validate and retain a slug.
+    pub fn new(value: impl Into<String>) -> Result<Self, Error> {
+        let value = value.into();
+        slug(&value)?;
+        Ok(Self(value))
+    }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+impl std::fmt::Display for Slug {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+fn slug(value: &str) -> Result<(), Error> {
     if value.is_empty()
         || value == "."
         || value == ".."
@@ -289,7 +233,36 @@ pub fn slug(value: &str) -> Result<(), Error> {
     Ok(())
 }
 
-pub fn digest(request: &Value, question: &str) -> Result<String, Error> {
+/// The provider selected for a model request.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct ProviderName(String);
+impl ProviderName {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+impl From<&str> for ProviderName {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
+impl std::fmt::Display for ProviderName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+/// Digest of one question within a decision request.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct QuestionDigest(String);
+impl QuestionDigest {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+pub fn digest(request: &Value, question: &str) -> Result<QuestionDigest, Error> {
     let mut input = request
         .as_object()
         .cloned()
@@ -299,12 +272,7 @@ pub fn digest(request: &Value, question: &str) -> Result<String, Error> {
         .and_then(|v| v.get(question).cloned())
         .ok_or_else(|| error("decision.request_parse", "question id missing"))?;
     input.insert("questions".into(), json!({question:selected}));
-    let text = serde_json::to_vec(&input).map_err(|e| error("decision.encode", e))?;
-    sc_sha::calculate_hash(sc_sha::HashInput::TextFileBytes {
-        utf8_file_bytes: &text,
-    })
-    .map(|h| h.template().to_string())
-    .map_err(|e| error("decision.encode", e))
+    request_digest(&Value::Object(input)).map(|digest| QuestionDigest(digest.0))
 }
 
 /// The request-level digest used for the cache key and for LLM requests.
@@ -321,15 +289,6 @@ pub fn request_digest(request: &Value) -> Result<RequestDigest, Error> {
 }
 
 pub const DEFAULT_SYSTEM_PROMPT: &str = "Answer every question in the decision request. Reply with one JSON object that matches the supplied schema, including probabilities and confidence.";
-
-/// Cancellation and whole-send timeout supplied by the caller.
-///
-/// Per-thread: each sending thread builds its own `SendContext` from the shared
-/// cancel signal; its callback need not be `Sync`.
-pub struct SendContext<'a> {
-    pub cancelled: &'a dyn Fn() -> bool,
-    pub timeout: std::time::Duration,
-}
 
 /// Header template supplied by the wire adapter.
 #[derive(Clone, Debug)]
@@ -353,27 +312,69 @@ impl AuthTemplate {
     }
 }
 
+/// Whether a URL host is a loopback IP address or localhost.
+#[must_use]
+fn is_loopback_host(host: &str) -> bool {
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .trim_matches(['[', ']'])
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
+}
+
+/// REQ-SAG-0013: a plain-http endpoint on a non-loopback host must not carry a key.
+fn check_key_destination(variable: &str, endpoint: &str) -> Result<(), Error> {
+    let (scheme, rest) = endpoint
+        .split_once("://")
+        .ok_or_else(|| error("http.network", format!("endpoint {endpoint} has no scheme")))?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let authority = authority.rsplit('@').next().unwrap_or("");
+    let host = match authority.strip_prefix('[') {
+        Some(inner) => inner.split(']').next().unwrap_or(""),
+        None => authority.split(':').next().unwrap_or(""),
+    };
+    if host.is_empty() {
+        return Err(error("http.network", "endpoint has no host"));
+    }
+    let host = host.to_ascii_lowercase();
+    if !scheme.eq_ignore_ascii_case("https") && !is_loopback_host(&host) {
+        return Err(error(
+            "http.key_on_plain_http",
+            format!("{variable} is never sent to the plain-http host {host}"),
+        ));
+    }
+    Ok(())
+}
 /// An endpoint and credential already checked by the caller's preflight.
 pub struct Target {
     endpoint: String,
     key: Option<String>,
 }
 impl Target {
-    /// Build a target after the caller validates its endpoint and provider policy.
-    ///
-    /// The caller owns URL, provider, bound-origin, and plain-HTTP preflight.
-    /// `lookup_key` runs exactly once after that preflight; a keyless target is
-    /// represented by `Ok(None)`. The endpoint and resolved key stay private.
+    /// Build a target from an optional credential.
     ///
     /// # Errors
-    /// Returns the original error from `lookup_key` without changing it.
-    pub fn from_preflight(
+    /// Returns an invalid credential destination.
+    pub fn new(endpoint: String, key: Option<String>) -> Result<Self, Error> {
+        if key.is_some() {
+            check_key_destination("credential", &endpoint)?;
+        }
+        Ok(Self { endpoint, key })
+    }
+
+    /// Check the endpoint before looking up its required credential.
+    ///
+    /// # Errors
+    /// Returns an invalid credential destination or the lookup error.
+    pub fn from_keyed_preflight(
         endpoint: String,
-        lookup_key: impl FnOnce() -> Result<Option<String>, Error>,
+        variable: &str,
+        lookup_key: impl FnOnce() -> Result<String, Error>,
     ) -> Result<Self, Error> {
+        check_key_destination(variable, &endpoint)?;
         Ok(Self {
             endpoint,
-            key: lookup_key()?,
+            key: Some(lookup_key()?),
         })
     }
     /// Lend the checked endpoint and optional key to one operation.
@@ -464,6 +465,8 @@ pub struct Decoded<T> {
 pub trait Decision: Send + Sync {
     fn prepare(&self, req: &DecisionRequest, ctx: &PrepareContext) -> Result<Request, Error>;
     fn decode(&self, reply: &Reply) -> Result<Decoded<DecisionResult>, Error>;
+    /// Builds the provider request used to list models.
+    fn models(&self) -> Request;
 }
 /// An open extension point for adding an LLM API shape.
 pub trait Llm: Send + Sync {
@@ -537,7 +540,6 @@ pub struct ResendState<'a> {
     pub cancel: &'a Cancel,
     pub attempts: u32,
     pub holdoffs: &'a Holdoffs,
-    pub provider: &'a str,
     pub timeout: Duration,
 }
 /// The type of `SendEffects::send`: one send of a request to a target within a timeout.
@@ -567,7 +569,7 @@ pub enum Wire {
 }
 /// A resolved model selection.
 pub struct Selected {
-    pub provider: String,
+    pub provider: ProviderName,
     pub wire: Wire,
     pub target: Target,
     pub model: String,
@@ -585,7 +587,7 @@ pub struct Repository {
 #[derive(Clone, Debug)]
 pub struct RunIdentity {
     pub repo: String,
-    pub agent_role: String,
+    pub agent_role: Slug,
     pub tool: String,
     pub tool_version: String,
     pub mode: String,
@@ -594,7 +596,7 @@ pub struct RunIdentity {
 pub struct Resolved<P: ?Sized> {
     pub selected: Selected,
     pub shape: Box<P>,
-    pub project: String,
+    pub project: Slug,
 }
 /// Resolves the project, provider, key and wire shape; the composition root supplies it.
 pub type ResolveFn<P> = dyn Fn() -> Result<Resolved<P>, Error> + Send + Sync;
@@ -605,6 +607,10 @@ impl<P: ?Sized> Default for ResolvedMemo<P> {
         Self(Mutex::new(None))
     }
 }
+/// Tracks whether the run-end row has already been written.
+#[derive(Default)]
+pub struct RunEnd(Mutex<bool>);
+
 /// Everything a runtime needs, as plain owned data.
 pub struct RuntimeParts<P: ?Sized> {
     pub resolve: Arc<ResolveFn<P>>,
@@ -626,6 +632,31 @@ pub struct ReadQuery {
     pub params: Vec<Value>,
     pub versions: Vec<SchemaVersionRow>,
 }
+impl ReadQuery {
+    /// Read a session and its message from the core log.
+    #[must_use]
+    pub fn session(id: &str) -> Self {
+        Self::core_record(sc_agent_schema::SESSION_BY_ID_SQL, id)
+    }
+
+    /// Read a run and its ordered entries from the core log.
+    #[must_use]
+    pub fn run(id: &str) -> Self {
+        Self::core_record(sc_agent_schema::RUN_BY_ID_SQL, id)
+    }
+
+    fn core_record(sql: &str, id: &str) -> Self {
+        Self {
+            sql: sql.into(),
+            params: vec![json!(id)],
+            versions: vec![SchemaVersionRow {
+                owner: sc_agent_schema::CORE_OWNER.into(),
+                schema_version: sc_agent_schema::CORE_SCHEMA_VERSION.into(),
+            }],
+        }
+    }
+}
+
 /// Rows returned by a read statement.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReadRows {
@@ -649,197 +680,116 @@ pub trait SessionLog: Send + Sync {
     fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error>;
 }
 
-#[derive(Default)]
-pub struct Cancel {
-    state: Mutex<bool>,
-    changed: Condvar,
+struct CancelSignal {
+    sender: Mutex<Option<crossbeam_channel::Sender<()>>>,
+    receiver: crossbeam_channel::Receiver<()>,
 }
-impl Cancel {
-    fn signal(&self, mut state: MutexGuard<'_, bool>) {
-        *state = true;
-        self.changed.notify_all();
+
+impl CancelSignal {
+    fn is_cancelled(&self) -> bool {
+        self.sender.lock().map_or(true, |sender| sender.is_none())
     }
-    pub fn cancel(&self) {
-        if let Ok(state) = self.state.lock() {
-            self.signal(state);
-        } else {
-            self.changed.notify_all();
+}
+
+/// An owned view of a cancellation signal, for callbacks that must be `'static`.
+#[derive(Clone)]
+pub struct CancelWait {
+    signal: Arc<CancelSignal>,
+}
+
+impl CancelWait {
+    pub fn is_cancelled(&self) -> bool {
+        self.signal.is_cancelled()
+    }
+
+    /// Wait until cancellation or the duration expires, returning whether it was cancelled.
+    pub fn wait(&self, delay: Duration) -> Result<bool, Error> {
+        drop(
+            self.signal
+                .sender
+                .lock()
+                .map_err(|e| error(LOCK_POISONED, e))?,
+        );
+        Ok(matches!(
+            self.signal.receiver.recv_timeout(delay),
+            Err(crossbeam_channel::RecvTimeoutError::Disconnected)
+        ))
+    }
+}
+
+pub struct Cancel {
+    signal: Arc<CancelSignal>,
+}
+
+impl Default for Cancel {
+    fn default() -> Self {
+        let (sender, receiver) = crossbeam_channel::bounded(0);
+        Self {
+            signal: Arc::new(CancelSignal {
+                sender: Mutex::new(Some(sender)),
+                receiver,
+            }),
         }
     }
-    pub fn is_cancelled(&self) -> bool {
-        self.state.lock().map_or(true, |state| *state)
+}
+
+impl Cancel {
+    pub fn cancel(&self) {
+        drop(
+            self.signal
+                .sender
+                .lock()
+                .unwrap_or_else(|e| e.into_inner())
+                .take(),
+        );
     }
+
+    pub fn is_cancelled(&self) -> bool {
+        self.signal.is_cancelled()
+    }
+
+    pub fn wait_handle(&self) -> CancelWait {
+        CancelWait {
+            signal: Arc::clone(&self.signal),
+        }
+    }
+
     pub fn check(&self) -> Result<(), Error> {
         match self.is_cancelled() {
             true => Err(error("decision.cancelled", "request cancelled")),
             false => Ok(()),
         }
     }
-    pub fn recv<T>(&self, receiver: &Receiver<T>, id: &'static str) -> Result<T, Error> {
-        loop {
-            self.check()?;
-            match receiver.recv_timeout(Duration::from_millis(20)) {
-                Err(RecvTimeoutError::Timeout) => {}
-                other => return other.map_err(|e| error(id, e)),
+    pub fn recv<T>(
+        &self,
+        receiver: &crossbeam_channel::Receiver<T>,
+        id: &'static str,
+    ) -> Result<T, Error> {
+        self.check()?;
+        crossbeam_channel::select_biased! {
+            recv(self.signal.receiver) -> _ => Err(error("decision.cancelled", "request cancelled")),
+            recv(receiver) -> value => {
+                self.check()?;
+                value.map_err(|e| error(id, e))
             }
         }
     }
     pub fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> Result<MutexGuard<'a, T>, Error> {
-        loop {
-            self.check()?;
-            match mutex.try_lock() {
-                Ok(guard) => return Ok(guard),
-                Err(TryLockError::WouldBlock) => {
-                    std::thread::park_timeout(Duration::from_millis(20))
-                }
-                Err(TryLockError::Poisoned(e)) => return Err(error(LOCK_POISONED, e)),
-            }
-        }
+        mutex.lock().map_err(|e| error(LOCK_POISONED, e))
     }
     pub fn wait(&self, delay: Duration) -> Result<(), Error> {
-        if let Ok(state) = self.state.lock() {
-            let _ = self
-                .changed
-                .wait_timeout_while(state, delay, |state| !*state);
-        }
+        self.wait_handle().wait(delay)?;
         Ok(())
     }
 }
 
 pub fn contextual(mut failure: Error, context: impl Display, session: Option<&str>) -> Error {
     let Error::Failure {
-        message,
-        session_id,
-        ..
+        causes, session_id, ..
     } = &mut failure;
-    message.push_str(&format!("; {context}"));
+    causes.push(context.to_string());
     *session_id = session.map(str::to_owned).or_else(|| session_id.take());
     failure
-}
-pub fn schema(request: &Value, response: &Value) -> Result<(), Error> {
-    fn check_shape(value: &Value, shape: &Value, path: &str) -> Result<(), Error> {
-        if let Some(values) = shape.get("enum").and_then(Value::as_array)
-            && !values.contains(value)
-        {
-            return Err(error(
-                "decision.schema_mismatch",
-                format!("{path}: value is outside requested choices"),
-            ));
-        }
-        if let Some(properties) = shape.get("properties").and_then(Value::as_object)
-            && !value.is_null()
-        {
-            let fields = value.as_object().ok_or_else(|| {
-                error(
-                    "decision.schema_mismatch",
-                    format!("{path}: expected an object"),
-                )
-            })?;
-            for key in shape
-                .get("required")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-            {
-                if !fields.contains_key(key) {
-                    return Err(error(
-                        "decision.schema_mismatch",
-                        format!("{path}.{key}: required field is missing"),
-                    ));
-                }
-            }
-            for (key, child) in fields {
-                if let Some(rule) = properties.get(key) {
-                    check_shape(child, rule, &format!("{path}.{key}"))?;
-                } else if shape.get("additionalProperties").and_then(Value::as_bool) == Some(false)
-                {
-                    return Err(error(
-                        "decision.schema_mismatch",
-                        format!("{path}.{key}: unexpected field"),
-                    ));
-                }
-            }
-        }
-        Ok(())
-    }
-    let questions = request
-        .get("questions")
-        .and_then(Value::as_object)
-        .ok_or_else(|| error("decision.request_parse", "questions must be an object"))?;
-    let answers = response
-        .get("answers")
-        .and_then(Value::as_object)
-        .ok_or_else(|| error("decision.schema_mismatch", "answers must be an object"))?;
-    if questions.len() != answers.len() {
-        return Err(error(
-            "decision.schema_mismatch",
-            "answer ids do not match question ids",
-        ));
-    }
-    for (id, question) in questions {
-        let answer = answers
-            .get(id)
-            .ok_or_else(|| error("decision.schema_mismatch", format!("missing answer {id}")))?;
-        let typed =
-            decode_answer(answer).map_err(|e| contextual(e, format!("answer {id}"), None))?;
-        check_probability_rules(id, &typed)?;
-        check_shape(answer, &answer_schema(question), id)?;
-    }
-    Ok(())
-}
-/// Decode one answer value into the typed answer (tagged by `type`).
-pub fn decode_answer(value: &Value) -> Result<Answer, Error> {
-    serde_json::from_value(value.clone())
-        .map_err(|e| error("decision.schema_mismatch", format!("invalid answer: {e}")))
-}
-// T3: probability rules, the same as the consumer fixture validator.
-fn probability_ok(value: f64) -> bool {
-    value.is_finite() && (0.0..=1.0).contains(&value)
-}
-fn probabilities_ok(values: &BTreeMap<String, f64>) -> bool {
-    values.values().all(|value| probability_ok(*value))
-}
-fn check_probability_rules(id: &str, answer: &Answer) -> Result<(), Error> {
-    let bad = |what: &str| Err(error("decision.schema_mismatch", format!("{id}: {what}")));
-    match answer {
-        Answer::Noul { noul } if !probability_ok(*noul) => bad("noul must be within 0 to 1"),
-        Answer::Choice {
-            confidence,
-            probabilities,
-            ..
-        } => {
-            if !probability_ok(*confidence) {
-                return bad("confidence must be within 0 to 1");
-            }
-            if !probabilities_ok(probabilities) {
-                return bad("each probability must be within 0 to 1");
-            }
-            let sum: f64 = probabilities.values().sum();
-            if (sum - 1.0).abs() > 0.01 * probabilities.len().max(1) as f64 {
-                return bad("probabilities must sum to 1");
-            }
-            Ok(())
-        }
-        Answer::Score {
-            confidence,
-            probabilities,
-            ..
-        } => {
-            if !probability_ok(*confidence) {
-                return bad("confidence must be within 0 to 1");
-            }
-            if !probabilities_ok(probabilities) {
-                return bad("each probability must be within 0 to 1");
-            }
-            Ok(())
-        }
-        Answer::Box {
-            confidence: Some(confidence),
-            ..
-        } if !probability_ok(*confidence) => bad("confidence must be within 0 to 1"),
-        _ => Ok(()),
-    }
 }
 pub fn answer_schema(question: &Value) -> Value {
     let kind = question.get("type").and_then(Value::as_str).unwrap_or("");
@@ -978,7 +928,6 @@ impl<P: ?Sized> RuntimeParts<P> {
             cancel: &self.cancel,
             attempts: 0,
             holdoffs: &self.holdoffs,
-            provider: &selected.provider,
             timeout: selected.timeout,
         };
         let sent = resend(
@@ -1015,10 +964,10 @@ impl<P: ?Sized> RuntimeParts<P> {
             request_sha256: call.sha.clone(),
             model_requested: resolved.selected.model.clone(),
             model_answered: call.decoded.model_answered.clone(),
-            provider: resolved.selected.provider.clone(),
+            provider: resolved.selected.provider.as_str().to_owned(),
             repo: identity.repo.clone(),
-            project: resolved.project.clone(),
-            agent_role: identity.agent_role.clone(),
+            project: resolved.project.as_str().to_owned(),
+            agent_role: identity.agent_role.as_str().to_owned(),
             tool: identity.tool.clone(),
             tool_version: identity.tool_version.clone(),
             usage_json: call.decoded.usage.clone(),
@@ -1044,17 +993,14 @@ impl<P: ?Sized> RuntimeParts<P> {
     ///
     /// # Errors
     /// The lock or session log error.
-    pub fn end_run_once(&self, ended: &Mutex<bool>, run_id: &RunId) -> Result<(), Error> {
-        ended
-            .lock()
-            .map_err(|e| error(LOCK_POISONED, e))
-            .and_then(|mut ended| {
-                if !*ended {
-                    self.end_run(run_id)?;
-                    *ended = true;
-                }
-                Ok(())
-            })
+    pub fn end_run_once(&self, ended: &RunEnd, run_id: &RunId) -> Result<(), Error> {
+        self.cancel.lock(&ended.0).and_then(|mut ended| {
+            if !*ended {
+                self.end_run(run_id)?;
+                *ended = true;
+            }
+            Ok(())
+        })
     }
 
     /// Write the run end row (the caller decides whether a run may end).
@@ -1067,11 +1013,6 @@ impl<P: ?Sized> RuntimeParts<P> {
         };
         self.session.record_run_end(&end, &self.cancel)
     }
-}
-
-/// Exponential backoff, limited to the request policy's maximum send count.
-pub fn next_delay(settings: &BackoffSettings) -> Arc<dyn Fn(u32) -> Duration + Send + Sync> {
-    next_delay_with_max_sends(settings, u32::MAX)
 }
 
 fn next_delay_with_max_sends(
@@ -1096,6 +1037,26 @@ fn next_delay_with_max_sends(
     })
 }
 
+/// The clock of a run whose waits are the caller's `sleep` callback: a fixed `base` plus the sum of
+/// the delays handed to `advance`, shared by every worker. Nothing else moves it, so the holdoff
+/// loop in `resend` sees each wait end exactly at its deadline.
+fn virtual_clock(base: Instant) -> (Arc<NowFn>, Arc<WaitFn>) {
+    let current = Arc::new(Mutex::new(base));
+    let read = current.clone();
+    let now: Arc<NowFn> = Arc::new(move || *read.lock().unwrap_or_else(PoisonError::into_inner));
+    let advance: Arc<WaitFn> = Arc::new(move |delay| {
+        let mut current = current.lock().unwrap_or_else(PoisonError::into_inner);
+        *current = current.checked_add(delay).ok_or_else(|| {
+            error(
+                "sc_agent.callback",
+                "sleep duration exceeds the supported clock range",
+            )
+        })?;
+        Ok(())
+    });
+    (now, advance)
+}
+
 impl SendEffects {
     /// The production effects: the caller's send, `cancel`'s wait and the real clock.
     #[must_use]
@@ -1105,6 +1066,21 @@ impl SendEffects {
             wait: Arc::new(move |delay| cancel.wait(delay)),
             now: Arc::new(Instant::now),
         }
+    }
+
+    /// Replace waiting with a callback and advance a virtual clock after successful waits.
+    #[must_use]
+    pub fn with_wait(
+        mut self,
+        wait: impl Fn(Duration) -> Result<(), Error> + Send + Sync + 'static,
+    ) -> Self {
+        let (now, advance) = virtual_clock(Instant::now());
+        self.now = now;
+        self.wait = Arc::new(move |delay| {
+            wait(delay)?;
+            advance(delay)
+        });
+        self
     }
 }
 
@@ -1192,7 +1168,7 @@ pub fn decision_llm_request(req: &DecisionRequest, ctx: &PrepareContext) -> LlmR
 }
 
 /// Classify a failed reply against the supplied rules; a success is `None`.
-pub fn classify(reply: &Reply, rules: &ResponseRules) -> Option<ProviderErrorKind> {
+fn classify(reply: &Reply, rules: &ResponseRules) -> Option<ProviderErrorKind> {
     if (200..300).contains(&reply.status) {
         return None;
     }
@@ -1359,120 +1335,48 @@ fn text(rows: &ReadRows, row: &[Value], name: &str) -> Result<String, Error> {
         .map(str::to_owned)
         .ok_or_else(|| column_error(name, "expected text"))
 }
-fn optional_text(rows: &ReadRows, row: &[Value], name: &str) -> Result<Option<String>, Error> {
-    match cell(rows, row, name)? {
-        Value::Null => Ok(None),
-        Value::String(value) => Ok(Some(value.clone())),
-        _ => Err(column_error(name, "expected text or null")),
-    }
-}
-fn integer(rows: &ReadRows, row: &[Value], name: &str) -> Result<i64, Error> {
-    cell(rows, row, name)?
-        .as_i64()
-        .ok_or_else(|| column_error(name, "expected an integer"))
-}
-fn flag(rows: &ReadRows, row: &[Value], name: &str) -> Result<bool, Error> {
-    match cell(rows, row, name)? {
-        Value::Bool(value) => Ok(*value),
-        other => match other.as_i64() {
-            Some(0) => Ok(false),
-            Some(1) => Ok(true),
-            _ => Err(column_error(name, "expected 0, 1 or a boolean")),
-        },
-    }
-}
-fn json_cell(value: &Value, name: &str) -> Result<Value, Error> {
-    match value {
-        Value::String(text) => {
-            serde_json::from_str(text).map_err(|e| column_error(name, &e.to_string()))
-        }
-        other => Ok(other.clone()),
-    }
-}
-fn json(rows: &ReadRows, row: &[Value], name: &str) -> Result<Value, Error> {
-    match cell(rows, row, name)? {
-        Value::Null => Err(column_error(name, "expected JSON, found null")),
-        value => json_cell(value, name),
-    }
-}
-fn optional_json(rows: &ReadRows, row: &[Value], name: &str) -> Result<Option<Value>, Error> {
-    match cell(rows, row, name)? {
-        Value::Null => Ok(None),
-        value => json_cell(value, name).map(Some),
-    }
-}
-fn session_from(rows: &ReadRows, row: &[Value], tool_column: &str) -> Result<SessionRecord, Error> {
-    let request_sha256 = RequestDigest(text(rows, row, "request_sha256")?);
-    Ok(SessionRecord {
-        message: MessageRow {
-            request_sha256: request_sha256.clone(),
-            request_json: json(rows, row, "request_json")?,
-        },
-        response: ResponseRow {
-            insert_seq: integer(rows, row, "insert_seq")?,
-            row: NewResponseRow {
-                session_id: SessionId(text(rows, row, "session_id")?),
-                request_sha256,
-                model_requested: text(rows, row, "model_requested")?,
-                model_answered: optional_text(rows, row, "model_answered")?,
-                provider: text(rows, row, "provider")?,
-                repo: text(rows, row, "repo")?,
-                project: text(rows, row, "project")?,
-                agent_role: text(rows, row, "agent_role")?,
-                tool: text(rows, row, tool_column)?,
-                tool_version: text(rows, row, "tool_version")?,
-                usage_json: optional_json(rows, row, "usage_json")?,
-                result_json: json(rows, row, "result_json")?,
-            },
-        },
-    })
-}
-
-/// Decode rows produced by `sc_agent_schema::SESSION_BY_ID_SQL`.
+/// Decode the response row selected by the cache query.
 ///
 /// # Errors
 /// Returns `log.sqlite_schema` for a missing column or a cell of the wrong type.
-pub fn session_record(rows: &ReadRows) -> Result<Option<SessionRecord>, Error> {
-    rows.rows
-        .first()
-        .map(|row| session_from(rows, row, "tool"))
-        .transpose()
-}
-
-/// Decode rows produced by `sc_agent_schema::RUN_BY_ID_SQL`.
-///
-/// # Errors
-/// Returns `log.sqlite_schema` for a missing column or a cell of the wrong type.
-pub fn run_record(rows: &ReadRows) -> Result<Option<RunRecord>, Error> {
-    let Some(first) = rows.rows.first() else {
+pub fn response_record(rows: &ReadRows) -> Result<Option<ResponseRow>, Error> {
+    let Some(mut response): Option<ResponseRow> = decode_one(rows)? else {
         return Ok(None);
     };
-    let mut entries = Vec::new();
-    for row in &rows.rows {
-        if cell(rows, row, "entry_seq")?.is_null() {
-            continue;
-        }
-        let session = session_from(rows, row, "response_tool")?;
-        entries.push(RunEntryRecord {
-            entry: RunEntryRow {
-                run_id: RunId(text(rows, row, "run_id")?),
-                entry_seq: integer(rows, row, "entry_seq")?,
-                request_sha256: session.message.request_sha256.clone(),
-                session_id: session.response.row.session_id.clone(),
-                cached: flag(rows, row, "cached")?,
-            },
-            session,
-        });
-    }
-    Ok(Some(RunRecord {
-        run: RunRow {
-            run_id: RunId(text(rows, first, "run_id")?),
-            tool: text(rows, first, "run_tool")?,
-            mode: text(rows, first, "mode")?,
-        },
-        ended: flag(rows, first, "ended")?,
-        entries,
-    }))
+    response.row.usage_json = match response.row.usage_json.take() {
+        Some(Value::String(raw)) => Some(
+            serde_json::from_str(&raw)
+                .map_err(|failure| column_error("usage_json", &failure.to_string()))?,
+        ),
+        other => other,
+    };
+    Ok(Some(response))
+}
+
+fn decode_one<T: serde::de::DeserializeOwned>(rows: &ReadRows) -> Result<Option<T>, Error> {
+    let Some(row) = rows.rows.first() else {
+        return Ok(None);
+    };
+    let record = text(rows, row, "record")?;
+    serde_json::from_str(&record)
+        .map(Some)
+        .map_err(|failure| column_error("record", &failure.to_string()))
+}
+
+/// Decode the session returned by `ReadQuery::session`.
+///
+/// # Errors
+/// Returns `log.sqlite_schema` if the record column is missing or malformed.
+pub fn session_record(rows: &ReadRows) -> Result<Option<SessionRecord>, Error> {
+    decode_one(rows)
+}
+
+/// Decode the run returned by `ReadQuery::run`.
+///
+/// # Errors
+/// Returns `log.sqlite_schema` if the record column is missing or malformed.
+pub fn run_record(rows: &ReadRows) -> Result<Option<RunRecord>, Error> {
+    decode_one(rows)
 }
 
 #[cfg(test)]
@@ -1567,10 +1471,10 @@ mod tests {
         }
     }
     fn target() -> Target {
-        Target::from_preflight("http://h".into(), || Ok(None)).unwrap()
+        Target::new("http://h".into(), None).unwrap()
     }
     fn target_for(endpoint: &str) -> Target {
-        Target::from_preflight(endpoint.into(), || Ok(None)).unwrap()
+        Target::new(endpoint.into(), None).unwrap()
     }
     fn run(
         script: &Script,
@@ -1590,7 +1494,7 @@ mod tests {
         run_for_target(provider, &target(), script, policy, cancel, holdoffs)
     }
     fn run_for_target(
-        provider: &str,
+        _provider: &str,
         target: &Target,
         script: &Script,
         policy: &RetryPolicy,
@@ -1601,7 +1505,6 @@ mod tests {
             cancel,
             attempts: 0,
             holdoffs,
-            provider,
             timeout: Duration::from_secs(5),
         };
         let out = resend(&request(), target, policy, &mut state, &script.effects);
@@ -1861,7 +1764,7 @@ mod tests {
 
     fn with_failing_wait(s: Script) -> Script {
         let mut effects = s.effects.clone();
-        effects.wait = Arc::new(move |_| Err(error("sc_agent_py.callback", "sleep exploded")));
+        effects.wait = Arc::new(move |_| Err(error("sc_agent.callback", "sleep exploded")));
         Script { effects, ..s }
     }
 
@@ -1886,19 +1789,23 @@ mod tests {
     fn a_failing_wait_before_a_retry_keeps_the_send_error_and_adds_the_wait_text() {
         let s = with_failing_wait(script(vec![Ok(reply(503, "busy body"))]));
         let (out, n) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        let failure = out.unwrap_err();
+        assert_eq!(
+            json!(failure)["message"],
+            "status 503: busy body; sc_agent.callback: sleep exploded"
+        );
         let Error::Failure {
             id,
             message,
             attempts,
+            causes,
             ..
-        } = out.unwrap_err();
+        } = failure;
         assert_eq!(id, "http.provider_busy");
         assert_eq!(attempts, Some(1));
         assert_eq!(n, 1);
-        assert_eq!(
-            message,
-            "status 503: busy body; sc_agent_py.callback: sleep exploded"
-        );
+        assert_eq!(message, "status 503: busy body");
+        assert_eq!(causes.as_ref(), &["sc_agent.callback: sleep exploded"]);
         assert_eq!(*s.sends.lock().unwrap(), 1);
     }
 
@@ -1912,7 +1819,7 @@ mod tests {
             .unwrap();
         let (out, n) = run(&s, &policy(3), &Cancel::default(), &holdoffs);
         let e = out.unwrap_err();
-        assert_eq!(id(&e), "sc_agent_py.callback");
+        assert_eq!(id(&e), "sc_agent.callback");
         assert_eq!(attempts(&e), Some(0));
         assert_eq!(n, 0);
         assert_eq!(*s.sends.lock().unwrap(), 0);
@@ -1926,28 +1833,64 @@ mod tests {
         let flag = cancel.clone();
         effects.wait = Arc::new(move |_| {
             flag.cancel();
-            Err(error("sc_agent_py.callback", "sleep exploded"))
+            Err(error("sc_agent.callback", "sleep exploded"))
         });
         let s = Script { effects, ..s };
         let (out, _) = run(&s, &policy(5), &cancel, &Holdoffs::default());
         let e = out.unwrap_err();
-        assert_eq!(id(&e), "sc_agent_py.callback");
+        assert_eq!(id(&e), "sc_agent.callback");
         assert_eq!(attempts(&e), Some(1));
         assert_eq!(*s.sends.lock().unwrap(), 1);
     }
 
     #[test]
     fn next_delay_without_jitter_is_exponential() {
-        let delay = next_delay(&BackoffSettings {
-            initial: Duration::from_secs(2),
-            factor: 2.0,
-            jitter: false,
-        });
+        let delay = next_delay_with_max_sends(
+            &BackoffSettings {
+                initial: Duration::from_secs(2),
+                factor: 2.0,
+                jitter: false,
+            },
+            u32::MAX,
+        );
         assert_eq!(delay(1), Duration::from_secs(2));
         assert_eq!(delay(2), Duration::from_secs(4));
         assert_eq!(delay(9), Duration::from_secs(512));
     }
 
+    #[test]
+    fn virtual_clock_moves_only_by_the_delays_it_is_given() {
+        let base = Instant::now();
+        let (now, advance) = virtual_clock(base);
+        assert_eq!(now(), base);
+        assert_eq!(now(), base);
+        assert!(advance(Duration::from_millis(125)).is_ok());
+        assert!(advance(Duration::from_millis(125)).is_ok());
+        assert_eq!(now(), base + Duration::from_millis(250));
+        let shared = now.clone();
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| assert!(advance(Duration::from_millis(10)).is_ok()));
+            }
+        });
+        assert_eq!(shared(), base + Duration::from_millis(290));
+    }
+    #[test]
+    fn virtual_clock_rejects_an_unrepresentable_advance_without_moving() {
+        let base = Instant::now();
+        let (now, advance) = virtual_clock(base);
+        let failure = advance(Duration::MAX);
+        assert!(matches!(
+            failure,
+            Err(Error::Failure {
+                id: "sc_agent.callback",
+                ..
+            })
+        ));
+        assert_eq!(now(), base);
+        assert!(advance(Duration::from_millis(1)).is_ok());
+        assert_eq!(now(), base + Duration::from_millis(1));
+    }
     #[test]
     fn next_delay_caps_at_the_last_retry_allowed_by_policy() {
         let delay = next_delay_with_max_sends(
@@ -1979,11 +1922,14 @@ mod tests {
 
     #[test]
     fn next_delay_with_jitter_stays_near_the_curve() {
-        let delay = next_delay(&BackoffSettings {
-            initial: Duration::from_secs(2),
-            factor: 2.0,
-            jitter: true,
-        });
+        let delay = next_delay_with_max_sends(
+            &BackoffSettings {
+                initial: Duration::from_secs(2),
+                factor: 2.0,
+                jitter: true,
+            },
+            u32::MAX,
+        );
         let d = delay(2);
         assert!(
             d >= Duration::from_secs(4) && d <= Duration::from_secs(8),
@@ -2002,27 +1948,52 @@ mod tests {
     }
 
     #[test]
+    fn contextual_error_keeps_ordered_structured_causes() {
+        let failure = contextual(
+            contextual(error("http.network", "boom"), "first", None),
+            "second",
+            None,
+        );
+        assert_eq!(failure.to_string(), "http.network: boom; first; second");
+        let encoded = json!(failure);
+        assert_eq!(encoded["message"], "boom; first; second");
+        assert_eq!(encoded["causes"], json!(["first", "second"]));
+        let Error::Failure { message, .. } = failure;
+        assert_eq!(message, "boom");
+    }
+
+    #[test]
+    fn after_failure_appends_ordered_causes_without_losing_message() {
+        let original = result(Err(error("http.network", "boom")));
+        let first = after_failure(original, Err::<(), _>("first"), "log.write");
+        let second = after_failure(first, Err::<(), _>("second"), "log.flush");
+        assert_eq!(
+            second["error"]["message"],
+            "boom; log.write: first; log.flush: second"
+        );
+        assert_eq!(
+            second["error"]["causes"],
+            json!(["log.write: first", "log.flush: second"])
+        );
+    }
+
+    #[test]
     fn contextual_appends_and_sets_session() {
         let e = contextual(error("http.network", "boom"), "while sending", Some("S1"));
+        assert_eq!(json!(e)["message"], "boom; while sending");
         let Error::Failure {
             message,
             session_id,
+            causes,
             ..
         } = e;
-        assert_eq!(message, "boom; while sending");
+        assert_eq!(message, "boom");
+        assert_eq!(causes.as_ref(), &["while sending"]);
         assert_eq!(session_id.as_deref(), Some("S1"));
     }
 
     #[test]
-    fn schema_accepts_matching_and_rejects_bad_answers() {
-        let request = json!({"questions":{"q":{"type":"choice","criteria":{"a":"x","b":"y"}}}});
-        let good = json!({"answers":{"q":{"type":"choice","choice":"a","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}}});
-        assert!(schema(&request, &good).is_ok());
-        let bad = json!({"answers":{"q":{"type":"choice","choice":"z","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}}});
-        assert_eq!(
-            id(&schema(&request, &bad).unwrap_err()),
-            "decision.schema_mismatch"
-        );
+    fn generated_noul_schema_requires_noul_and_type() {
         assert_eq!(
             answer_schema(&json!({"type":"noul"}))["required"],
             json!(["noul", "type"])
@@ -2139,11 +2110,14 @@ mod tests {
 
     #[test]
     fn next_delay_is_exponential_without_jitter() {
-        let delay = next_delay(&BackoffSettings {
-            initial: Duration::from_secs(1),
-            factor: 2.0,
-            jitter: false,
-        });
+        let delay = next_delay_with_max_sends(
+            &BackoffSettings {
+                initial: Duration::from_secs(1),
+                factor: 2.0,
+                jitter: false,
+            },
+            u32::MAX,
+        );
         for (attempt, secs) in [1u32, 2, 3, 4, 5, 6, 7]
             .into_iter()
             .zip([1u64, 2, 4, 8, 16, 32, 64])
@@ -2192,50 +2166,32 @@ mod tests {
         assert_ne!(a, request_digest(&json!({"a":2,"b":[2]})).unwrap());
     }
 
-    const SESSION_COLUMNS: [&str; 14] = [
-        "insert_seq",
-        "session_id",
-        "request_sha256",
-        "model_requested",
-        "model_answered",
-        "provider",
-        "repo",
-        "project",
-        "agent_role",
-        "tool",
-        "tool_version",
-        "usage_json",
-        "result_json",
-        "request_json",
-    ];
-    fn session_cells(seq: i64, session: &str) -> Vec<Value> {
-        vec![
-            json!(seq),
-            json!(session),
-            json!(format!("sha-{session}")),
-            json!("model-a"),
-            json!("model-b"),
-            json!("prov"),
-            json!("repo"),
-            json!("proj"),
-            json!("role"),
-            json!("tool"),
-            json!("1.0"),
-            json!("{\"tokens\":3}"),
-            json!({"answers":{}}),
-            json!("{\"questions\":{}}"),
-        ]
+    fn session_value(seq: i64, session: &str) -> Value {
+        let sha = format!("sha-{session}");
+        json!({
+            "message": {"request_sha256": sha, "request_json": {"questions": {}}},
+            "response": {"insert_seq": seq, "row": {
+                "session_id": session, "request_sha256": sha, "model_requested": "model-a",
+                "model_answered": "model-b", "provider": "prov", "repo": "repo",
+                "project": "proj", "agent_role": "role", "tool": "tool",
+                "tool_version": "1.0", "usage_json": {"tokens": 3}, "result_json": {"answers": {}}
+            }}
+        })
     }
-    fn session_rows(rows: Vec<Vec<Value>>) -> ReadRows {
+
+    fn record_rows(records: Vec<Value>) -> ReadRows {
         ReadRows {
-            columns: SESSION_COLUMNS.iter().map(|c| (*c).to_owned()).collect(),
-            rows,
+            columns: vec!["record".into()],
+            rows: records
+                .into_iter()
+                .map(|record| vec![json!(record.to_string())])
+                .collect(),
         }
     }
 
     #[test]
     fn session_record_decodes_one_session() {
-        let rows = session_rows(vec![session_cells(7, "S1")]);
+        let rows = record_rows(vec![session_value(7, "S1")]);
         let record = session_record(&rows).unwrap().unwrap();
         assert_eq!(record.response.insert_seq, 7);
         assert_eq!(record.message.request_json, json!({"questions":{}}));
@@ -2253,58 +2209,43 @@ mod tests {
 
     #[test]
     fn session_record_unknown_id_is_none() {
-        assert_eq!(session_record(&session_rows(vec![])).unwrap(), None);
+        assert_eq!(session_record(&record_rows(vec![])).unwrap(), None);
     }
 
     #[test]
     fn session_record_missing_column_is_error() {
-        let mut rows = session_rows(vec![session_cells(1, "S1")]);
-        rows.columns.retain(|c| c != "provider");
-        rows.rows[0].remove(5);
+        let mut rows = record_rows(vec![session_value(1, "S1")]);
+        rows.columns.clear();
         assert_eq!(id(&session_record(&rows).unwrap_err()), "log.sqlite_schema");
-        let mut wrong = session_rows(vec![session_cells(1, "S1")]);
-        wrong.rows[0][0] = json!("not a number");
+        let mut invalid = session_value(1, "S1");
+        invalid["response"]["insert_seq"] = json!("not a number");
+        let wrong = record_rows(vec![invalid]);
         assert_eq!(
             id(&session_record(&wrong).unwrap_err()),
             "log.sqlite_schema"
         );
     }
 
-    fn run_rows(entries: &[(Option<i64>, &str)], ended: Value) -> ReadRows {
-        let mut columns = vec!["run_id", "run_tool", "mode", "ended", "entry_seq", "cached"];
-        columns.extend(SESSION_COLUMNS.iter().map(
-            |c| {
-                if *c == "tool" { "response_tool" } else { *c }
-            },
-        ));
-        let rows = entries
+    fn run_rows(entries: &[(i64, &str)], ended: bool) -> ReadRows {
+        let entries: Vec<_> = entries
             .iter()
             .map(|(seq, session)| {
-                let mut row = vec![
-                    json!("R1"),
-                    json!("run-tool"),
-                    json!("mode"),
-                    ended.clone(),
-                    json!(seq),
-                    json!(1),
-                ];
-                if seq.is_some() {
-                    row.extend(session_cells(seq.unwrap_or(0) + 10, session));
-                } else {
-                    row.extend(SESSION_COLUMNS.iter().map(|_| Value::Null));
-                }
-                row
+                json!({
+                    "entry": {"run_id": "R1", "entry_seq": seq, "cached": true,
+                              "request_sha256": format!("sha-{session}"), "session_id": session},
+                    "session": session_value(seq + 10, session)
+                })
             })
             .collect();
-        ReadRows {
-            columns: columns.into_iter().map(str::to_owned).collect(),
-            rows,
-        }
+        record_rows(vec![
+            json!({"run": {"run_id": "R1", "tool": "run-tool", "mode": "mode"},
+                               "ended": ended, "entries": entries}),
+        ])
     }
 
     #[test]
     fn run_record_has_entries_in_order() {
-        let rows = run_rows(&[(Some(1), "S1"), (Some(2), "S2")], json!(1));
+        let rows = run_rows(&[(1, "S1"), (2, "S2")], true);
         let record = run_record(&rows).unwrap().unwrap();
         assert_eq!(record.run.run_id, RunId("R1".into()));
         assert_eq!(record.run.tool, "run-tool");
@@ -2319,19 +2260,17 @@ mod tests {
 
     #[test]
     fn run_record_empty_run_and_unknown_run() {
-        let rows = run_rows(&[(None, "")], json!(false));
+        let rows = run_rows(&[], false);
         let record = run_record(&rows).unwrap().unwrap();
         assert!(record.entries.is_empty());
         assert!(!record.ended);
-        assert_eq!(run_record(&run_rows(&[], json!(0))).unwrap(), None);
+        assert_eq!(run_record(&record_rows(vec![])).unwrap(), None);
     }
 
     #[test]
     fn run_record_missing_column_is_error() {
-        let mut rows = run_rows(&[(Some(1), "S1")], json!(0));
-        let index = rows.columns.iter().position(|c| c == "run_tool").unwrap();
-        rows.columns.remove(index);
-        rows.rows[0].remove(index);
+        let mut rows = run_rows(&[(1, "S1")], false);
+        rows.columns.clear();
         assert_eq!(id(&run_record(&rows).unwrap_err()), "log.sqlite_schema");
     }
 
@@ -2462,7 +2401,7 @@ mod tests {
                 policy: policy(max_sends),
             },
             shape: Box::new(()),
-            project: "proj".into(),
+            project: Slug::new("proj").unwrap(),
         }
     }
     fn parts(script: &Script, log: &Arc<Log>, max_sends: u32) -> RuntimeParts<()> {
@@ -2490,7 +2429,7 @@ mod tests {
             cancel,
             identity: RunIdentity {
                 repo: "r".into(),
-                agent_role: "role".into(),
+                agent_role: Slug::new("role").unwrap(),
                 tool: "tool".into(),
                 tool_version: "1".into(),
                 mode: "mode".into(),
@@ -2580,7 +2519,7 @@ mod tests {
         let cancel = Arc::new(Cancel::default());
         let resolver_cancel = cancel.clone();
         let (started_tx, started_rx) = std::sync::mpsc::channel();
-        let (_continue_tx, continue_rx) = std::sync::mpsc::channel();
+        let (_continue_tx, continue_rx) = crossbeam_channel::unbounded();
         let continue_rx = Mutex::new(continue_rx);
         let p = parts_resolving_with_cancel(
             &s,
@@ -2627,27 +2566,38 @@ mod tests {
     }
 
     #[test]
+    fn run_end_guard_closes_only_once() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        let p = parts(&s, &log, 1);
+        let guard = RunEnd::default();
+        let run = RunId("R".into());
+        p.end_run_once(&guard, &run).unwrap();
+        p.end_run_once(&guard, &run).unwrap();
+        assert_eq!(calls(&log), vec!["end R"]);
+    }
+
+    #[test]
     fn end_run_once_writes_one_end_for_repeated_calls() {
         let (s, log) = (script(vec![]), Arc::new(Log::default()));
         let p = parts(&s, &log, 1);
-        let ended = Mutex::new(false);
+        let ended = RunEnd::default();
         let run = RunId("run".into());
         p.end_run_once(&ended, &run).unwrap();
         p.end_run_once(&ended, &run).unwrap();
         assert_eq!(calls(&log), vec!["end run"]);
-        assert!(*ended.lock().unwrap());
+        assert!(*ended.0.lock().unwrap());
     }
 
     #[test]
     fn end_run_once_leaves_failure_retryable() {
         let (s, log) = (script(vec![]), Arc::new(Log::default()));
         let p = parts(&s, &log, 1);
-        let ended = Mutex::new(false);
+        let ended = RunEnd::default();
         let run = RunId("run".into());
         log.fail_end
             .store(true, std::sync::atomic::Ordering::SeqCst);
         assert!(p.end_run_once(&ended, &run).is_err());
-        assert!(!*ended.lock().unwrap());
+        assert!(!*ended.0.lock().unwrap());
         log.fail_end
             .store(false, std::sync::atomic::Ordering::SeqCst);
         p.end_run_once(&ended, &run).unwrap();
@@ -2768,6 +2718,82 @@ mod tests {
     }
 
     #[test]
+    fn recv_selects_data_or_cancellation() {
+        let cancel = Arc::new(Cancel::default());
+        let (data_tx, data_rx) = crossbeam_channel::bounded(1);
+        data_tx.send(42).unwrap();
+        assert_eq!(cancel.recv(&data_rx, "decidr.input_read").unwrap(), 42);
+        std::thread::scope(|scope| {
+            let (ready_tx, ready_rx) = std::sync::mpsc::channel();
+            let waiting = cancel.clone();
+            let waiter = scope.spawn(move || {
+                ready_tx.send(()).unwrap();
+                waiting.recv(&data_rx, "decidr.input_read")
+            });
+            ready_rx.recv().unwrap();
+            cancel.cancel();
+            assert_eq!(
+                id(&waiter.join().unwrap().unwrap_err()),
+                "decision.cancelled"
+            );
+        });
+    }
+
+    #[test]
+    fn cancelled_lock_still_acquires_an_unpoisoned_mutex() {
+        let cancel = Cancel::default();
+        let mutex = Mutex::new(7);
+        cancel.cancel();
+        assert_eq!(*cancel.lock(&mutex).unwrap(), 7);
+    }
+
+    #[test]
+    fn disconnected_receive_keeps_the_requested_error_id() {
+        let (sender, receiver) = crossbeam_channel::bounded::<()>(1);
+        drop(sender);
+        let failure = Cancel::default()
+            .recv(&receiver, "decidr.input_read")
+            .unwrap_err();
+        assert_eq!(id(&failure), "decidr.input_read");
+    }
+
+    #[test]
+    fn provider_and_question_digest_have_distinct_types() {
+        let provider: ProviderName = "typesafe".into();
+        assert_eq!(provider.as_str(), "typesafe");
+        let question: QuestionDigest =
+            digest(&json!({"questions":{"q":{"type":"noul"}}}), "q").unwrap();
+        assert!(!question.as_str().is_empty());
+        assert_eq!(json!(provider), json!("typesafe"));
+        assert_eq!(json!(question), json!(question.as_str()));
+    }
+
+    #[test]
+    fn slug_newtype_validates_on_construction() {
+        let slug = Slug::new("phase-a").expect("valid slug");
+        assert_eq!(slug.as_str(), "phase-a");
+        for invalid in ["", ".", "..", "Upper", "bad/path", "white space"] {
+            assert!(Slug::new(invalid).is_err(), "accepted {invalid:?}");
+        }
+    }
+
+    #[test]
+    fn wait_reports_poisoned_cancellation_lock() {
+        let cancel = Arc::new(Cancel::default());
+        let worker_cancel = Arc::clone(&cancel);
+        let joined = std::thread::spawn(move || {
+            let _guard = worker_cancel.signal.sender.lock().unwrap();
+            std::panic::resume_unwind(Box::new("poison cancellation lock"));
+        })
+        .join();
+        assert!(joined.is_err());
+        let failure = cancel
+            .wait(Duration::ZERO)
+            .expect_err("poison must be reported");
+        assert_eq!(id(&failure), LOCK_POISONED);
+    }
+
+    #[test]
     fn request_builders_set_method_path_auth_and_headers() {
         let get = Request::get("/models", AuthTemplate::bearer());
         assert_eq!((get.method, get.path.as_str()), (Method::Get, "/models"));
@@ -2821,142 +2847,35 @@ mod tests {
             assert_eq!(category.as_str(), name);
             assert_eq!(category.code(), code);
             assert_eq!(category.retryable(), retryable);
-            assert_eq!(serde_json::to_value(category).unwrap(), json!(name));
-            assert_eq!(
-                serde_json::from_value::<Category>(json!(name)).unwrap(),
-                category
-            );
         }
     }
 
     #[test]
-    fn error_json_uses_the_known_id_table_and_other_for_unknown_ids() {
+    fn error_json_uses_the_known_id_table() {
         assert_eq!(
             json!(error("http.network", "m")),
-            json!({"id":"http.network","message":"m","action":"Retry later.","category":"network"})
+            json!({"id":"http.network","message":"m","action":"Check the provider endpoint and network connection, then retry.","category":"network"})
         );
         assert_eq!(
             json!(error("http.provider_busy", "m")),
-            json!({"id":"http.provider_busy","message":"m","action":"Retry later.","category":"busy"})
+            json!({"id":"http.provider_busy","message":"m","action":"Wait for the provider to become available and retry.","category":"busy"})
         );
         assert_eq!(
             json!(error("decision.schema_mismatch", "m")),
-            json!({"id":"decision.schema_mismatch","message":"m","action":"Fix the named input or provider response.","category":"response_invalid"})
-        );
-        assert_eq!(
-            json!(error("something.unlisted", "m")),
-            json!({"id":"something.unlisted","message":"m","action":"Fix the named input or provider response.","category":"other"})
+            json!({"id":"decision.schema_mismatch","message":"m","action":"Check that the provider answers match the request schema.","category":"response_invalid"})
         );
         assert_eq!(
             json!(error("llm.request_invalid", "m")),
-            json!({"id":"llm.request_invalid","message":"m","action":"Fix the named input or provider response.","category":"validation"})
+            json!({"id":"llm.request_invalid","message":"m","action":"Correct the LLM request and its required fields.","category":"validation"})
         );
         assert_eq!(
             json!(error("treesitter.unknown_language", "m")),
-            json!({"id":"treesitter.unknown_language","message":"m","action":"Fix the named input or provider response.","category":"validation"})
+            json!({"id":"treesitter.unknown_language","message":"m","action":"Choose a language listed by sitr languages.","category":"validation"})
         );
         assert_eq!(
             json!(error("log.sqlite_lock", "m")),
-            json!({"id":"log.sqlite_lock","message":"m","action":"Fix the named input or provider response.","category":"log"})
+            json!({"id":"log.sqlite_lock","message":"m","action":"Wait for the session database lock to clear and retry.","category":"log"})
         );
-    }
-
-    #[test]
-    fn decode_answer_reads_each_kind() {
-        let choice = decode_answer(
-            &json!({"type":"choice","choice":"a","confidence":0.5,"probabilities":{"a":1.0}}),
-        );
-        assert!(matches!(choice, Ok(Answer::Choice { .. })));
-        let score = decode_answer(
-            &json!({"type":"score","score":3,"confidence":0.5,"legend":{"0":"x"},"probabilities":{"0":1.0}}),
-        );
-        assert!(matches!(score, Ok(Answer::Score { .. })));
-        let noul = decode_answer(&json!({"type":"noul","noul":0.25}));
-        assert!(matches!(noul, Ok(Answer::Noul { .. })));
-        let bounds = decode_answer(
-            &json!({"type":"box","box":{"top":1,"bottom":2,"left":3,"right":4},"confidence":null}),
-        );
-        assert!(matches!(
-            bounds,
-            Ok(Answer::Box {
-                r#box: Some(_),
-                confidence: None
-            })
-        ));
-    }
-
-    #[test]
-    fn decode_answer_allows_a_null_box_and_rejects_bad_tags() {
-        let null_box = decode_answer(&json!({"type":"box","box":null,"confidence":null}));
-        assert!(matches!(null_box, Ok(Answer::Box { r#box: None, .. })));
-        for bad in [
-            json!({"noul":0.5}),
-            json!({"type":"mystery","noul":0.5}),
-            json!(3),
-        ] {
-            let failure = decode_answer(&bad).unwrap_err();
-            assert_eq!(id(&failure), "decision.schema_mismatch");
-        }
-    }
-
-    fn rule_check(question: Value, answer: Value) -> Result<(), Error> {
-        schema(
-            &json!({"questions":{"q":question}}),
-            &json!({"answers":{"q":answer}}),
-        )
-    }
-    fn choice_question() -> Value {
-        json!({"type":"choice","criteria":{"a":"x","b":"y"}})
-    }
-    fn choice(confidence: f64, a: f64, b: f64) -> Value {
-        json!({"type":"choice","choice":"a","confidence":confidence,"probabilities":{"a":a,"b":b}})
-    }
-
-    #[test]
-    fn probability_rules_choice_boundaries() {
-        assert!(rule_check(choice_question(), choice(0.0, 1.0, 0.0)).is_ok());
-        assert!(rule_check(choice_question(), choice(1.0, 0.0, 1.0)).is_ok());
-        assert!(rule_check(choice_question(), choice(0.5, 0.6, 0.41)).is_ok());
-        assert!(rule_check(choice_question(), choice(-0.01, 0.5, 0.5)).is_err());
-        assert!(rule_check(choice_question(), choice(1.01, 0.5, 0.5)).is_err());
-        assert!(rule_check(choice_question(), choice(0.5, 1.5, -0.5)).is_err());
-        assert!(rule_check(choice_question(), choice(0.5, 0.6, 0.45)).is_err());
-        assert!(rule_check(choice_question(), choice(0.5, 0.4, 0.4)).is_err());
-    }
-
-    #[test]
-    fn probability_rules_score_noul_and_box() {
-        let question = json!({"type":"score","criteria":["x","y"]});
-        let score = |confidence: f64, p0: f64| json!({"type":"score","score":2,"confidence":confidence,"legend":{"0":"l","1":"m"},"probabilities":{"0":p0,"1":0.5}});
-        assert!(rule_check(question.clone(), score(0.0, 0.0)).is_ok());
-        assert!(rule_check(question.clone(), score(1.0, 1.0)).is_ok());
-        assert!(rule_check(question.clone(), score(1.01, 0.5)).is_err());
-        assert!(rule_check(question.clone(), score(0.5, -0.01)).is_err());
-        assert!(rule_check(question, score(0.5, 1.01)).is_err());
-        let noul = json!({"type":"noul"});
-        assert!(rule_check(noul.clone(), json!({"type":"noul","noul":0.0})).is_ok());
-        assert!(rule_check(noul.clone(), json!({"type":"noul","noul":1.0})).is_ok());
-        assert!(rule_check(noul.clone(), json!({"type":"noul","noul":1.01})).is_err());
-        assert!(rule_check(noul, json!({"type":"noul","noul":-0.01})).is_err());
-        let bounds = json!({"type":"box"});
-        let sides = json!({"top":1,"bottom":2,"left":3,"right":4});
-        for confidence in [json!(0.0), json!(1.0), json!(null)] {
-            assert!(
-                rule_check(
-                    bounds.clone(),
-                    json!({"type":"box","box":sides,"confidence":confidence})
-                )
-                .is_ok()
-            );
-        }
-        assert!(
-            rule_check(
-                bounds.clone(),
-                json!({"type":"box","box":null,"confidence":null})
-            )
-            .is_ok()
-        );
-        assert!(rule_check(bounds, json!({"type":"box","box":sides,"confidence":1.01})).is_err());
     }
 }
 

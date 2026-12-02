@@ -1,13 +1,53 @@
-use sc_agent_types::{Error, Repository, after_failure, error, result, slug};
-use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
+#[cfg(feature = "python")]
+pub mod python;
+
+use sc_agent_types::{Error, Repository, Slug, after_failure, error, result};
+use sc_observability::{Level, LoggerConfig, ServiceName, v2::Logger};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
 
-pub fn log(logger: &Logger, action: &str, fields: Value) -> Result<(), Error> {
-    let event = serde_json::from_value(
-        json!({"version":"v1","timestamp":sc_observability::Timestamp::now_utc(),"level":if action=="error" {sc_observability::Level::Error}else{sc_observability::Level::Info},"service":logger.service_name(),"target":"sc-agent","action":action,"identity":sc_observability::ProcessIdentity::default(),"fields":fields}),
-    ).map_err(|e| error("log.invalid_event", e))?;
+macro_rules! event_envelope {
+    ($logger:expr, $level:expr, $fields:expr $(, $action:expr)?) => {
+        json!({"version":"v1", "timestamp":sc_observability::Timestamp::now_utc(),
+               "service":$logger.service_name(), "identity":sc_observability::ProcessIdentity::default(),
+               "target":"sc-agent", "level":$level, "fields":$fields $(, "action":$action)?})
+    };
+}
+
+fn write_event(logger: &Logger, envelope: Value, invalid_id: &'static str) -> Result<(), Error> {
+    let event = serde_json::from_value(envelope).map_err(|e| error(invalid_id, e))?;
     logger.log(event).map_err(|e| error("log.write", e))
+}
+
+pub fn log(logger: &Logger, action: &str, fields: Value) -> Result<(), Error> {
+    let level = if action == "error" {
+        Level::Error
+    } else {
+        Level::Info
+    };
+    let envelope = event_envelope!(logger, level, fields, action);
+    write_event(logger, envelope, "log.invalid_event")
+}
+
+/// Write a wheel event, rejecting fields owned by the wheel.
+///
+/// # Errors
+/// Returns an error for an invalid event or a logging failure.
+pub fn log_event(logger: &Logger, supplied: Value) -> Result<(), Error> {
+    let mut event = event_envelope!(logger, Level::Info, json!({}));
+    let (Some(fields), Value::Object(supplied)) = (event.as_object_mut(), supplied) else {
+        return Err(error("sc_agent.invalid_option", "event must be an object"));
+    };
+    for field in ["service", "identity", "version", "timestamp"] {
+        if supplied.contains_key(field) {
+            return Err(error(
+                "log.write",
+                format!("event field {field} is set by the wheel"),
+            ));
+        }
+    }
+    fields.extend(supplied);
+    write_event(logger, event, "sc_agent.invalid_option")
 }
 
 /// Log a failed send as the one shared event: target "sc-agent", action "error", the error's fields flat.
@@ -31,11 +71,9 @@ fn repository_at(cwd: PathBuf) -> Result<Repository, Error> {
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
     };
     let git_root = git(&["rev-parse", "--show-toplevel"]);
-    let origin = if git_root.is_some() {
-        git(&["remote", "get-url", "origin"])
-    } else {
-        None
-    };
+    let origin = git_root
+        .as_ref()
+        .and_then(|_| git(&["remote", "get-url", "origin"]));
     let root = git_root.map(PathBuf::from).unwrap_or(cwd);
     let host = hostname(std::process::Command::new("hostname").output())?;
     let name = repository_identity(origin.as_deref(), &host, &root)?;
@@ -95,10 +133,30 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
     Ok(name)
 }
 
-pub fn default_logger(name: &str, root: &Path) -> Result<Logger, Error> {
-    slug(name)?;
+/// Resolve the log directory from the caller's environment snapshot.
+///
+/// # Errors
+/// Returns `config.home` when the snapshot specifies neither a log root nor a home.
+pub fn log_root(
+    name: &str,
+    environment: &[(std::ffi::OsString, std::ffi::OsString)],
+) -> Result<PathBuf, Error> {
+    let variable = format!("{}_LOG_ROOT", name.to_uppercase().replace('-', "_"));
+    let get = |variable: &str| {
+        environment
+            .iter()
+            .find(|(name, value)| name == variable && !value.is_empty())
+            .map(|(_, value)| PathBuf::from(value))
+    };
+    let home = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    get(&variable)
+        .or_else(|| get(home).map(|home| home.join(".sc-agent")))
+        .ok_or_else(|| error("config.home", "Home directory unavailable"))
+}
+
+pub fn default_logger(name: &Slug, root: &Path) -> Result<Logger, Error> {
     let mut config = LoggerConfig::default_for(
-        ServiceName::new(name).map_err(|e| error("config.logger", e))?,
+        ServiceName::new(name.as_str()).map_err(|e| error("config.logger", e))?,
         root.to_path_buf(),
     );
     config.enable_console_sink = false;
@@ -107,10 +165,61 @@ pub fn default_logger(name: &str, root: &Path) -> Result<Logger, Error> {
 
 pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
     let logged = match &outcome {
-        Err(original) => log(logger, "error", json!(original)),
+        Err(original) => log_failure(logger, original),
         Ok(_) => Ok(()),
     };
     after_failure(result(outcome), logged, "log.write")
+}
+
+/// Open a tool logger, run an operation, and return its final envelope.
+pub fn respond(
+    name: &str,
+    log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
+    run: impl FnOnce(&Logger) -> Result<Value, Error>,
+) -> Value {
+    match open_tool_logger(name, log_root) {
+        Ok(logger) => respond_with_logger(&logger, true, run),
+        Err(error) => result(Err(error)),
+    }
+}
+
+/// Validate the tool name, resolve its log root, and open its default logger.
+///
+/// # Errors
+/// Returns the name validation, log root resolution, or logger initialization error.
+pub fn open_tool_logger(
+    name: &str,
+    log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
+) -> Result<Logger, Error> {
+    let name = Slug::new(name)?;
+    default_logger(&name, &log_root(name.as_str())?)
+}
+
+fn respond_with_logger(
+    logger: &Logger,
+    owned: bool,
+    run: impl FnOnce(&Logger) -> Result<Value, Error>,
+) -> Value {
+    finish(logger, owned, report(logger, run(logger)))
+}
+
+/// Flush the logger and shut it down when owned, preserving the result envelope.
+pub fn finish(logger: &Logger, owned: bool, value: Value) -> Value {
+    let value = after_failure(value, logger.flush(), "log.flush");
+    if owned {
+        after_failure(value, logger.shutdown(), "log.shutdown")
+    } else {
+        value
+    }
+}
+
+/// Report and flush through an optional borrowed logger.
+#[cfg(feature = "python")]
+pub fn report_optional(logger: Option<&Logger>, outcome: Result<Value, Error>) -> Value {
+    match logger {
+        Some(logger) => finish(logger, false, report(logger, outcome)),
+        None => result(outcome),
+    }
 }
 
 #[cfg(test)]
@@ -216,7 +325,8 @@ mod tests {
     fn default_logger_rejects_an_invalid_name_before_touching_the_root() -> Test {
         let dir = TempDir::new()?;
         let root = dir.0.join("never-created");
-        let failure = super::default_logger("../bad", &root)
+        let failure = sc_agent_types::Slug::new("../bad")
+            .and_then(|name| super::default_logger(&name, &root))
             .err()
             .ok_or("invalid logger name accepted")?;
         let value = result(Err(failure));
@@ -233,6 +343,7 @@ mod tests {
             category: sc_agent_types::Category::Network,
             attempts,
             session_id,
+            causes: Box::default(),
         }
     }
 
@@ -253,8 +364,47 @@ mod tests {
     #[test]
     fn log_failure_writes_through_a_real_logger() -> Test {
         let root = TempDir::new()?;
-        let logger = super::default_logger("sc-agent-log-test", &root.0)?;
+        let logger =
+            super::default_logger(&sc_agent_types::Slug::new("sc-agent-log-test")?, &root.0)?;
         super::log_failure(&logger, &failure(Some(3), Some("S1".into())))?;
+        logger.flush()?;
+        Ok(())
+    }
+
+    #[cfg(feature = "python")]
+    #[test]
+    fn python_response_uses_the_injected_logger_instance() -> Test {
+        use super::python::{PyLogger, logger_for, respond};
+        use pyo3::prelude::*;
+        use std::sync::Arc;
+
+        let root = TempDir::new()?;
+        let logger = Arc::new(super::default_logger(
+            &sc_agent_types::Slug::new("sc-agent-log-test")?,
+            &root.0,
+        )?);
+        Python::initialize();
+        Python::attach(|py| -> Test {
+            let handle = Bound::new(py, PyLogger(Arc::clone(&logger)))?.into_any();
+            let given = Some(&handle);
+            assert!(Arc::ptr_eq(
+                &logger,
+                &logger_for(given, "unused", |_| Ok(root.0.clone()))?
+            ));
+            let value = respond(
+                py,
+                given,
+                "unused",
+                "sc_agent",
+                |_| Ok(root.0.clone()),
+                |actual| {
+                    assert!(std::ptr::eq(actual, logger.as_ref()));
+                    Ok(serde_json::Value::Null)
+                },
+            );
+            assert!(value.bind(py).get_item("ok")?.extract::<bool>()?);
+            Ok(())
+        })?;
         logger.flush()?;
         Ok(())
     }

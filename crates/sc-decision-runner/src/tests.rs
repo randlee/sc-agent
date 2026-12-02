@@ -1,3 +1,4 @@
+#![cfg(test)]
 use super::*;
 use sc_agent_schema::{NewResponseRow, ResponseRow, RunEndRow, RunRow, SuccessfulQuery};
 use sc_agent_types::{
@@ -164,6 +165,15 @@ impl Decision for Fake {
             auth: None,
         })
     }
+    fn models(&self) -> Request {
+        Request {
+            method: Method::Get,
+            path: "/models".into(),
+            headers: vec![],
+            body: Value::Null,
+            auth: None,
+        }
+    }
     fn decode(&self, reply: &Reply) -> Result<Decoded<Value>, Error> {
         Ok(Decoded {
             value: serde_json::from_str(&reply.body)
@@ -315,7 +325,7 @@ fn fixture_with_log(
             selected: Selected {
                 provider: "p".into(),
                 wire: Wire::Jev,
-                target: Target::from_preflight("http://localhost".into(), || Ok(None))?,
+                target: Target::new("http://localhost".into(), None)?,
                 model: "m".into(),
                 system: Some("selected-system".into()),
                 timeout: Duration::from_secs(5),
@@ -335,7 +345,7 @@ fn fixture_with_log(
                 },
             },
             shape: Box::new(Fake(resolve_systems.clone())),
-            project: project.into(),
+            project: sc_agent_types::Slug::new(project)?,
         })
     });
     let parts = RuntimeParts {
@@ -346,7 +356,7 @@ fn fixture_with_log(
         cancel: cancel.clone(),
         identity: RunIdentity {
             repo: "github.com/o/r".into(),
-            agent_role: "tester".into(),
+            agent_role: sc_agent_types::Slug::new("tester")?,
             tool: "decidr".into(),
             tool_version: "1.0.0".into(),
             mode: "decide".into(),
@@ -360,7 +370,10 @@ fn fixture_with_log(
         }),
     };
     let root = temporary.path.clone();
-    let logger = Arc::new(sc_agent_log::default_logger("runner-test", &root)?);
+    let logger = Arc::new(sc_agent_log::default_logger(
+        &sc_agent_types::Slug::new("runner-test")?,
+        &root,
+    )?);
     temporary.logger = Some(logger.clone());
     let run = Run::new(parts, logger)?;
     Ok(Fixture {
@@ -488,6 +501,24 @@ fn zero_workers_is_an_error_value() -> Test {
 }
 
 #[test]
+fn failed_question_digest_is_returned_before_sending() -> Test {
+    let f = fixture(1, false, None)?;
+    let outcome = f.run.send_at_with_digest(&request(7), 0, |_, _| {
+        Err(error("decision.encode", "controlled digest failure"))
+    });
+    let failure = outcome.err().ok_or("digest failure was dropped")?;
+    let value = serde_json::to_value(failure)?;
+    assert_eq!(value["id"], "decision.encode");
+    assert!(value.get("attempts").is_none());
+    let message = value["message"].as_str().ok_or("missing error message")?;
+    assert!(message.contains("controlled digest failure"), "{message}");
+    assert!(message.contains("question \"q\""), "{message}");
+    assert_eq!(f.calls.load(Ordering::SeqCst), 0);
+    assert!(f.log.successes().is_empty());
+    Ok(())
+}
+
+#[test]
 fn single_send_writes_one_row_with_the_identity() -> Test {
     let f = fixture(1, false, None)?;
     let value = f.run.send(&request(7))?;
@@ -578,10 +609,19 @@ fn cache_key_and_message_key_are_the_request_digest() -> Test {
 #[test]
 fn entries_follow_submissions_across_refusals_failures_cache_and_batches() -> Test {
     let mut f = fixture(2, true, None)?;
-    f.run.parts.identity.agent_role = "invalid role".into();
+    assert!(
+        sc_agent_types::Slug::new("invalid role").is_err_and(|e| matches!(
+            e,
+            Error::Failure {
+                id: "log.invalid_slug",
+                ..
+            }
+        ))
+    );
+    f.run.parts.identity.repo.clear();
     assert!(f.run.send(&request(0)).is_err());
     assert_eq!(f.calls.load(Ordering::SeqCst), 0);
-    f.run.parts.identity.agent_role = "tester".into();
+    f.run.parts.identity.repo = "github.com/o/r".into();
     assert!(f.run.send(&failing(1)).is_err());
     *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
         request_digest(&request(2))?.0,
@@ -782,6 +822,50 @@ fn run_end_is_written_only_when_all_work_succeeded() -> Test {
 }
 
 #[test]
+fn finish_preserves_operation_and_close_failures() -> Test {
+    for operation_fails in [false, true] {
+        for close_fails in [false, true] {
+            let f = fixture(1, false, None)?;
+            if close_fails {
+                *f.log
+                    .end_failure
+                    .lock()
+                    .map_err(|e| error("test.lock", e))? = Some("log.sqlite_write");
+            }
+            let operation = if operation_fails {
+                Err(error("decision.request_parse", "operation failed"))
+            } else {
+                Ok(json!("success"))
+            };
+            let result = f.run.finish(operation);
+            if !operation_fails && !close_fails {
+                assert_eq!(result?, json!("success"));
+            } else {
+                let failure = result.err().ok_or("expected failure")?;
+                let value = serde_json::to_value(failure)?;
+                assert_eq!(
+                    value["id"],
+                    if operation_fails {
+                        "decision.request_parse"
+                    } else {
+                        "log.sqlite_write"
+                    }
+                );
+                if operation_fails && close_fails {
+                    assert!(
+                        value["message"]
+                            .as_str()
+                            .ok_or("missing message")?
+                            .contains("run end failed")
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn close_retries_failed_run_end_until_success_then_remains_idempotent() -> Test {
     for completed_call in [false, true] {
         let f = fixture(1, false, None)?;
@@ -835,6 +919,19 @@ fn with_action<'a>(events: &'a [Value], action: &str) -> Vec<&'a Value> {
 }
 
 #[test]
+fn schema_failure_retains_the_send_attempt_count() -> Test {
+    let f = fixture(1, false, None)?;
+    let request = json!({"questions":{"q":{"type":"choice","criteria":{"a":"x","b":"y"}}}});
+    let Err(Error::Failure { id, attempts, .. }) = f.run.send(&request) else {
+        return Err("expected a schema mismatch".into());
+    };
+    assert_eq!(id, "decision.schema_mismatch");
+    assert_eq!(attempts, Some(1));
+    assert_eq!(f.calls.load(Ordering::SeqCst), 1);
+    Ok(())
+}
+
+#[test]
 fn a_failed_send_is_logged_exactly_once() -> Test {
     let f = fixture(1, false, None)?;
     assert!(f.run.send(&failing(0)).is_err());
@@ -849,7 +946,10 @@ fn a_failed_send_is_logged_exactly_once() -> Test {
     let fields = &event["fields"];
     assert_eq!(fields["id"], "http.auth");
     assert_eq!(fields["message"], "denied");
-    assert_eq!(fields["action"], "Check the provider API key.");
+    assert_eq!(
+        fields["action"],
+        "Check the provider API key and account access."
+    );
     assert_eq!(fields["category"], "auth");
     assert_eq!(fields["attempts"], 1);
     assert!(with_action(&events, "decision.result").is_empty());

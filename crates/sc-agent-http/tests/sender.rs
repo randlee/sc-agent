@@ -131,9 +131,7 @@ fn serve(listener: TcpListener) -> Result<Server, Error> {
 }
 fn target(listener: &TcpListener, prefix: &str) -> Result<Target, Error> {
     let port = listener.local_addr().map_err(io)?.port();
-    Target::from_preflight(format!("http://127.0.0.1:{port}{prefix}"), || {
-        Ok(Some(KEY.into()))
-    })
+    Target::new(format!("http://127.0.0.1:{port}{prefix}"), Some(KEY.into()))
 }
 fn send_with(target: &Target, request: &Request) -> Result<Reply, Failure> {
     let cancel = Arc::new(Cancel::default());
@@ -166,29 +164,5 @@ fn sender_posts_to_endpoint_path_with_body_and_bound_key() -> Result<(), Error> 
     );
     assert_eq!(reply.status, 201);
     assert_eq!(reply.body, REPLY);
-    Ok(())
-}
-
-#[test]
-fn sender_refuses_a_path_without_leading_slash_and_sends_nothing() -> Result<(), Error> {
-    let listener = TcpListener::bind("127.0.0.1:0").map_err(io)?;
-    let target = target(&listener, "/v1")?;
-    listener.set_nonblocking(true).map_err(io)?;
-    let Err(Failure::Other(Error::Failure { id, message, .. })) =
-        send_with(&target, &request("messages"))
-    else {
-        return Err(error("test.expected", "expected a refused path"));
-    };
-    assert_eq!(id, "http.network");
-    assert!(
-        message.contains("invalid origin-relative request path"),
-        "{message}"
-    );
-    assert!(!message.contains(KEY));
-    let accepted = listener.accept();
-    assert!(
-        matches!(&accepted, Err(e) if e.kind() == std::io::ErrorKind::WouldBlock),
-        "the server received a connection: {accepted:?}"
-    );
     Ok(())
 }

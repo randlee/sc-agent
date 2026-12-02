@@ -19,8 +19,17 @@ fn error(id: &'static str, message: impl std::fmt::Display) -> Error {
         message: message.to_string(),
     }
 }
+
+const PREDEFINED: &[(&str, &str, &str)] = &[
+    ("python", "branches", "(case_clause (case_pattern) @arm)"),
+    ("rust", "match-arms", "(match_arm pattern: (_) @arm)"),
+];
+
 pub fn languages() -> Value {
-    json!(["python", "rust"])
+    let mut names = PREDEFINED.iter().map(|entry| entry.0).collect::<Vec<_>>();
+    names.sort_unstable();
+    names.dedup();
+    json!(names)
 }
 pub fn language(name: &str) -> Result<Language, Error> {
     match name {
@@ -34,11 +43,12 @@ pub fn language(name: &str) -> Result<Language, Error> {
 }
 pub fn queries(name: &str) -> Result<Value, Error> {
     language(name)?;
-    Ok(if name == "rust" {
-        json!(["match-arms"])
-    } else {
-        json!(["branches"])
-    })
+    Ok(json!(
+        PREDEFINED
+            .iter()
+            .filter_map(|(language, query, _)| (*language == name).then_some(*query))
+            .collect::<Vec<_>>()
+    ))
 }
 pub fn query(language: &Language, source: &str, query: &str) -> Result<Value, Error> {
     let query = Query::new(language, query).map_err(|e| error("treesitter.query_compile", e))?;
@@ -65,15 +75,14 @@ pub fn query(language: &Language, source: &str, query: &str) -> Result<Value, Er
     Ok(json!(captures))
 }
 pub fn predefined(language_name: &str, name: &str, source: &str) -> Result<Value, Error> {
-    let text = match (language_name, name) {
-        ("rust", "match-arms") => "(match_arm pattern: (_) @arm)",
-        ("python", "branches") => "(case_clause (case_pattern) @arm)",
-        _ => {
-            return Err(error(
-                "treesitter.unknown_query",
-                format!("unknown query {name:?}; use sitr queries"),
-            ));
-        }
+    let Some((_, _, query_text)) = PREDEFINED
+        .iter()
+        .find(|(language, query, _)| *language == language_name && *query == name)
+    else {
+        return Err(error(
+            "treesitter.unknown_query",
+            format!("unknown query {name:?}; use sitr queries"),
+        ));
     };
-    query(&language(language_name)?, source, text)
+    query(&language(language_name)?, source, query_text)
 }
