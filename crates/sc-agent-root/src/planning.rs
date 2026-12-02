@@ -1,7 +1,7 @@
 use crate::constants::{
     AUTH_STATUSES, DEFAULT_BACKOFF, QUOTA_MARKERS, QUOTA_STATUSES, TRANSIENT_STATUSES,
 };
-use crate::secrets::{KeyringFn, key};
+use crate::secrets::{KeyringFn, provider_target};
 use sc_agent_config::{
     ModelEntry, ProviderEntry, Settings, load_configuration, project_flags, seed_models,
 };
@@ -9,12 +9,7 @@ use sc_agent_types::{
     Error, Repository, ResponseRules, RetryPolicy, Selected, Target, contextual, error,
 };
 use serde_json::json;
-use std::{
-    ffi::OsString,
-    num::NonZeroUsize,
-    path::{Path, PathBuf},
-    time::Duration,
-};
+use std::{ffi::OsString, num::NonZeroUsize, path::PathBuf, time::Duration};
 
 fn default_rules() -> ResponseRules {
     ResponseRules {
@@ -74,20 +69,6 @@ fn endpoint(provider: &ProviderEntry, options: &Options) -> Result<String, Error
         (Some(_), Some(_)) => Err(error("config.key_endpoint", &provider.name)),
         (Some(base), None) => Ok(base.clone()),
         (None, _) => Ok(provider.base_url.clone()),
-    }
-}
-pub(crate) fn provider_target(
-    endpoint: String,
-    variable: Option<&str>,
-    environment: &[(OsString, OsString)],
-    root: &Path,
-    keyring: &KeyringFn,
-) -> Result<Target, Error> {
-    match variable {
-        Some(variable) => Target::from_keyed_preflight(endpoint, variable, || {
-            key(variable, environment, root, keyring)
-        }),
-        None => Target::from_preflight(endpoint, || Ok(None)),
     }
 }
 /// Pick the candidate to send to: a keyless provider first, else the first whose key is held.

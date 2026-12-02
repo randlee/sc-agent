@@ -1,6 +1,6 @@
 # sc-agent-root size justification
 
-Rand's limit is 760 production lines. The F10 move brought the crate from 691 to 872. This review brings it to 860 as measured by `sc-lint lint line-counts`, leaving 100 lines over the limit. The file counts are `constants.rs` 22, `doctor.rs` 225, `lib.rs` 128, `planning.rs` 294, and `secrets.rs` 191. Rand uses this note to review the remaining excess. Delete it when the crate fits the approved limit.
+Rand's limit is 760 production lines. The F10 move brought the crate from 691 to 872. This review brings it to 860 as measured by `sc-lint lint line-counts`, leaving 100 lines over the limit. The file counts are `constants.rs` 22, `doctor.rs` 225, `lib.rs` 128, `planning.rs` 280, and `secrets.rs` 205. Rand uses this note to review the remaining excess. Delete it when the crate fits the approved limit.
 
 ## Ordered review
 

@@ -1,6 +1,6 @@
 //! Key lookup and platform keyring adapter.
 
-use sc_agent_types::{Cancel, Error, error};
+use sc_agent_types::{Cancel, Error, Target, error};
 use std::{env::VarError, ffi::OsString, path::Path, sync::Arc, time::Duration};
 
 const KEYRING_TIMEOUT: Duration = Duration::from_secs(15);
@@ -51,6 +51,21 @@ fn dotenv_value(variable: &str, root: &Path) -> Result<Option<String>, Error> {
         }
     }
     Ok(None)
+}
+
+pub(crate) fn provider_target(
+    endpoint: String,
+    variable: Option<&str>,
+    environment: &[(OsString, OsString)],
+    root: &Path,
+    keyring: &KeyringFn,
+) -> Result<Target, Error> {
+    match variable {
+        Some(variable) => Target::from_keyed_preflight(endpoint, variable, || {
+            key(variable, environment, root, keyring)
+        }),
+        None => Target::from_preflight(endpoint, || Ok(None)),
+    }
 }
 
 fn lookup(

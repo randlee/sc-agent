@@ -1,5 +1,5 @@
-use crate::planning::{candidates, provider_target};
-use crate::secrets::{KeySource, KeyringError, KeyringFn, key_source};
+use crate::planning::candidates;
+use crate::secrets::{KeySource, KeyringError, KeyringFn, key_source, provider_target};
 use crate::{api, keyring, sender};
 use sc_agent_config::{
     Configuration, ModelEntry, ProviderEntry, load_configuration, model_rows, project_flags,
