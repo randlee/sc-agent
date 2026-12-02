@@ -9,7 +9,7 @@ use pyo3::{
     prelude::*,
     types::{PyDict, PyList, PyTuple},
 };
-use sc_agent_config::KeyringError;
+use sc_agent_root::KeyringError;
 use sc_agent_log::python::{PyLogger, respond};
 use sc_agent_root::{PlanInput, RunArgs, RunPlan};
 use sc_agent_schema as schema;
@@ -310,7 +310,7 @@ struct Live {
     owned: bool,
     cancel: Arc<Cancel>,
     plan: RunPlan,
-    keyring: Arc<sc_agent_config::KeyringFn>,
+    keyring: Arc<sc_agent_root::KeyringFn>,
     run_id: String,
 }
 fn with_sleep(effects: SendEffects, callback: Py<PyAny>, waiting: Arc<Cancel>) -> SendEffects {
@@ -449,7 +449,7 @@ impl PyRun {
             let cache = arg(cache, "cache")?;
             let cancel = Arc::new(Cancel::default());
             let environment = std::env::vars_os().collect::<Vec<_>>();
-            let keyring: Arc<sc_agent_config::KeyringFn> = match lookup {
+            let keyring: Arc<sc_agent_root::KeyringFn> = match lookup {
                 Some(callback) => {
                     let waiting = cancel.clone();
                     Arc::new(move |name: &str| {
@@ -1295,7 +1295,7 @@ mod tests {
         repository: Repository,
         environment: Vec<(OsString, OsString)>,
         send: Option<Arc<SendFn>>,
-        keyring: Arc<sc_agent_config::KeyringFn>,
+        keyring: Arc<sc_agent_root::KeyringFn>,
     }
     fn compose(
         deps: Deps,
@@ -1518,7 +1518,7 @@ mod tests {
     fn live(
         f: &Fixture,
         send: Arc<SendFn>,
-        keyring: Arc<sc_agent_config::KeyringFn>,
+        keyring: Arc<sc_agent_root::KeyringFn>,
     ) -> Result<Live, Error> {
         let stamp = Stamp {
             tool_version: None,
@@ -1547,10 +1547,10 @@ mod tests {
             .ok_or("no id")?
             .to_owned())
     }
-    fn counted() -> (Arc<AtomicUsize>, Arc<sc_agent_config::KeyringFn>) {
+    fn counted() -> (Arc<AtomicUsize>, Arc<sc_agent_root::KeyringFn>) {
         let calls = Arc::new(AtomicUsize::new(0));
         let seen = calls.clone();
-        let keyring: Arc<sc_agent_config::KeyringFn> = Arc::new(move |_: &str| {
+        let keyring: Arc<sc_agent_root::KeyringFn> = Arc::new(move |_: &str| {
             seen.fetch_add(1, Ordering::SeqCst);
             Err(KeyringError::Read("must not be called".into()))
         });
@@ -1666,7 +1666,7 @@ mod tests {
                 counter.fetch_add(1, Ordering::SeqCst);
                 Err(Failure::Other(error("test.never", "sender called")))
             });
-            let keyring: Arc<sc_agent_config::KeyringFn> = if empty_key {
+            let keyring: Arc<sc_agent_root::KeyringFn> = if empty_key {
                 Arc::new(|_: &str| Ok(String::new()))
             } else {
                 counted().1
