@@ -107,6 +107,8 @@ pub(crate) fn busy_handler(conn: &mut Connection, ctx: &Context) -> Result<(), E
     // limited to shared-cache locks. Retry until the cap, waking on cancellation.
     let mut started = None;
     conn.busy_handler(Some(move |_| {
+        #[cfg(test)]
+        tests::signal_busy();
         let start = *started.get_or_insert_with(Instant::now);
         let remaining = end
             .saturating_duration_since(Instant::now())
@@ -482,18 +484,62 @@ impl Db {
 mod tests {
     use super::*;
     use std::{
-        cell::Cell,
         fs,
         sync::Arc,
         sync::atomic::{AtomicU64, Ordering},
     };
 
     static NEXT: AtomicU64 = AtomicU64::new(0);
+    fn far_deadline(now: Instant) -> Instant {
+        now.checked_add(Duration::from_secs(365 * 24 * 60 * 60))
+            .expect("year-long deadline")
+    }
+    thread_local! {
+        static BUSY_SIGNAL: std::cell::RefCell<Option<std::sync::mpsc::SyncSender<()>>> =
+            const { std::cell::RefCell::new(None) };
+    }
+    pub(super) fn signal_busy() {
+        BUSY_SIGNAL.with(|slot| {
+            if let Some(sender) = slot.borrow_mut().take() {
+                let _ = sender.send(());
+            }
+        });
+    }
+    #[test]
+    fn held_write_lock_cancellation_returns_cancel_error() -> Result<(), Box<dyn std::error::Error>>
+    {
+        let file = path();
+        let holder = Connection::open(&*file)?;
+        holder.execute_batch("BEGIN IMMEDIATE")?;
+        let cancel = Arc::new(Cancel::default());
+        let worker_cancel = Arc::clone(&cancel);
+        let worker_path = file.file.clone();
+        let (entered, observe) = std::sync::mpsc::sync_channel(0);
+        let worker = std::thread::spawn(move || -> Result<(), Error> {
+            let deadline = Instant::now()
+                .checked_add(Duration::from_secs(365 * 24 * 60 * 60))
+                .expect("year-long deadline");
+            let context = Context::new(&worker_cancel, deadline);
+            let mut connection =
+                Connection::open(worker_path).map_err(|e| error("log.sqlite_open", e))?;
+            BUSY_SIGNAL.with(|slot| *slot.borrow_mut() = Some(entered));
+            busy_handler(&mut connection, &context)?;
+            connection
+                .execute_batch("BEGIN IMMEDIATE")
+                .map_err(|e| sql_error(e, "log.sqlite", &context))
+        });
+        observe.recv()?;
+        cancel.cancel();
+        let result = worker.join().map_err(|_| "worker panicked")?;
+        assert_eq!(result.err().as_ref().map(id), Some("decision.cancelled"));
+        holder.execute_batch("ROLLBACK")?;
+        Ok(())
+    }
     #[test]
     fn uncontended_work_runs_without_a_lock_wait() -> Result<(), Box<dyn std::error::Error>> {
         let file = path();
         let cancel = Cancel::default();
-        let setup = Context::new(&cancel, Instant::now() + Duration::from_secs(600));
+        let setup = Context::new(&cancel, far_deadline(Instant::now()));
         let mut db = Db::open(&file, &setup)?;
         db.execute(&stmt("CREATE TABLE t(v)", vec![]), &setup)?;
         db.execute_batch(
@@ -548,12 +594,7 @@ mod tests {
             }
         }
     }
-    fn ctx(
-        cancelled: &dyn Fn() -> bool,
-        deadline: Instant,
-        _now: &dyn Fn() -> Instant,
-        _wait: &dyn Fn(Duration) -> Result<(), Error>,
-    ) -> Context {
+    fn ctx(cancelled: &dyn Fn() -> bool, deadline: Instant) -> Context {
         let cancel = Cancel::default();
         if cancelled() {
             cancel.cancel();
@@ -623,10 +664,8 @@ mod tests {
     {
         let file = path();
         let cancelled = || false;
-        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
-        let now = || base;
-        let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
+        let context = ctx(&cancelled, far_deadline(base));
         let mut db = Db::open(&file, &context)?;
         assert_eq!(
             db.conn
@@ -716,10 +755,8 @@ mod tests {
     {
         let file = path();
         let cancelled = || false;
-        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
-        let now = || base;
-        let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
+        let context = ctx(&cancelled, far_deadline(base));
         let mut db = Db::open(&file, &context)?;
         db.execute_batch(
             &[
@@ -756,7 +793,7 @@ mod tests {
     fn batch_cancellation_rolls_back_without_sleeping() -> Result<(), Box<dyn std::error::Error>> {
         let file = path();
         let cancel = Arc::new(Cancel::default());
-        let setup = Context::new(&cancel, Instant::now() + Duration::from_secs(20));
+        let setup = Context::new(&cancel, far_deadline(Instant::now()));
         let mut db = Db::open(&file, &setup)?;
         db.execute(&stmt("CREATE TABLE t(v)", vec![]), &setup)?;
         let trigger_cancel = Arc::clone(&cancel);
@@ -772,7 +809,7 @@ mod tests {
         db.conn.execute_batch(
             "CREATE TRIGGER cancel_after_insert AFTER INSERT ON t BEGIN SELECT cancel_now(); END",
         )?;
-        let context = Context::new(&cancel, Instant::now() + Duration::from_secs(20));
+        let context = Context::new(&cancel, far_deadline(Instant::now()));
         let result = db.execute_batch(
             &[
                 stmt("INSERT INTO t VALUES(1)", vec![]),
@@ -782,7 +819,7 @@ mod tests {
         );
         assert_eq!(result.err().as_ref().map(id), Some("decision.cancelled"));
         let clean_cancel = Cancel::default();
-        let clean = Context::new(&clean_cancel, Instant::now() + Duration::from_secs(20));
+        let clean = Context::new(&clean_cancel, far_deadline(Instant::now()));
         assert_eq!(
             scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &clean)?),
             Ok(0.into())
@@ -796,7 +833,7 @@ mod tests {
     fn expired_batch_does_not_write() -> Result<(), Box<dyn std::error::Error>> {
         let file = path();
         let cancel = Cancel::default();
-        let setup = Context::new(&cancel, Instant::now() + Duration::from_secs(20));
+        let setup = Context::new(&cancel, far_deadline(Instant::now()));
         let mut db = Db::open(&file, &setup)?;
         db.execute(&stmt("CREATE TABLE t(v)", vec![]), &setup)?;
         let expiring = Context::new(
@@ -808,7 +845,7 @@ mod tests {
         let result = db.execute_batch(&[stmt("INSERT INTO t VALUES(1)", vec![])], &expiring);
         let error = result.err().ok_or("expected lock expiry")?;
         assert_lock_error(&error, "SQLite operation deadline reached");
-        let clean = Context::new(&cancel, Instant::now() + Duration::from_secs(20));
+        let clean = Context::new(&cancel, far_deadline(Instant::now()));
         assert_eq!(
             scalar(db.query(&stmt("SELECT count(*) FROM t", vec![]), &clean)?),
             Ok(0.into())
@@ -821,7 +858,12 @@ mod tests {
     #[test]
     fn busy_lock_errors_keep_the_typed_contract() -> Result<(), Box<dyn std::error::Error>> {
         let cancel = Cancel::default();
-        let context = Context::new(&cancel, Instant::now() + Duration::from_secs(10));
+        let context = Context::new(
+            &cancel,
+            Instant::now()
+                .checked_add(Duration::from_secs(365 * 24 * 60 * 60))
+                .expect("year-long deadline"),
+        );
         let busy = || {
             rusqlite::Error::SqliteFailure(
                 rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
@@ -858,10 +900,8 @@ mod tests {
     {
         let file = path();
         let cancelled = || false;
-        let wait = |_| Err(error("decision.cancelled", "unexpected contention"));
         let base = Instant::now();
-        let now = || base;
-        let context = ctx(&cancelled, base + Duration::from_secs(20), &now, &wait);
+        let context = ctx(&cancelled, far_deadline(base));
         let mut db = Db::open(&file, &context)?;
         let noop = [stmt("CREATE TABLE must_not_exist(v)", vec![])];
         db.register_schema(&registration("tool", "1", &[]), &context)?;
@@ -953,7 +993,7 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         let file = path();
         let cancel = Arc::new(Cancel::default());
-        let setup = Context::new(&cancel, Instant::now() + Duration::from_secs(20));
+        let setup = Context::new(&cancel, far_deadline(Instant::now()));
         let mut db = Db::open(&file, &setup)?;
         let trigger_cancel = Arc::clone(&cancel);
         db.conn.create_scalar_function(
@@ -986,7 +1026,7 @@ mod tests {
             .ok_or("expected cancellation")?;
         assert_eq!(id(&failure), "decision.cancelled", "{}", message(&failure));
         let clean_cancel = Cancel::default();
-        let clean = Context::new(&clean_cancel, Instant::now() + Duration::from_secs(20));
+        let clean = Context::new(&clean_cancel, far_deadline(Instant::now()));
         assert_eq!(
             scalar(db.query(
                 &stmt(
@@ -1006,13 +1046,7 @@ mod tests {
     -> Result<(), Box<dyn std::error::Error>> {
         let start = Instant::now();
         let never = || false;
-        let now = || start;
-        let waits = Cell::new(0);
-        let wait = |_| {
-            waits.set(waits.get() + 1);
-            Err(error("decision.cancelled", "unexpected wait"))
-        };
-        let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let ctx = ctx(&never, far_deadline(start));
         let err = Db::open(Path::new(":memory:"), &ctx)
             .err()
             .ok_or("memory unexpectedly accepted")?;
@@ -1029,7 +1063,6 @@ mod tests {
             .ok_or("trigger accepted")?;
         assert_eq!(id(&err), "log.sqlite");
         assert!(message(&err).contains("database is locked"));
-        assert_eq!(waits.get(), 0);
         let err = db
             .execute(&stmt("SELECT ?1", vec![serde_json::json!({"a":1})]), &ctx)
             .err()
@@ -1057,9 +1090,7 @@ mod tests {
         let file = path();
         let start = Instant::now();
         let never = || false;
-        let now = || start;
-        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
-        let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let ctx = ctx(&never, far_deadline(start));
         let mut db = Db::open(&file, &ctx)?;
         db.execute(&stmt("CREATE TABLE t(v INTEGER UNIQUE)", vec![]), &ctx)?;
         let e = db
@@ -1086,7 +1117,7 @@ mod tests {
     fn expired_schema_registration_changes_nothing() -> Result<(), Box<dyn std::error::Error>> {
         let file = path();
         let cancel = Cancel::default();
-        let setup = Context::new(&cancel, Instant::now() + Duration::from_secs(20));
+        let setup = Context::new(&cancel, far_deadline(Instant::now()));
         let mut db = Db::open(&file, &setup)?;
         let create = [stmt("CREATE TABLE owner_data(v)", vec![])];
         let spec = RegisterSchema {
@@ -1122,9 +1153,7 @@ mod tests {
         let file = path();
         let start = Instant::now();
         let never = || false;
-        let now = || start;
-        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
-        let context = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let context = ctx(&never, far_deadline(start));
         let missing = file.dir.join("missing").join("db.sqlite");
         let e = Db::open(&missing, &context)
             .err()
@@ -1181,7 +1210,7 @@ mod tests {
         assert!(message(&e).contains("tool"));
         assert!(message(&e).contains("version 1"));
         let cancelled = || true;
-        let cancelled_ctx = ctx(&cancelled, start + Duration::from_secs(10), &now, &wait);
+        let cancelled_ctx = ctx(&cancelled, far_deadline(start));
         let e = db
             .execute(&stmt("SELECT 1", vec![]), &cancelled_ctx)
             .err()
@@ -1203,9 +1232,7 @@ mod tests {
         let file = path();
         let start = Instant::now();
         let never = || false;
-        let now = || start;
-        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
-        let context = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let context = ctx(&never, far_deadline(start));
         let mut db = Db::open(&file, &context)?;
         db.execute(&stmt("CREATE TABLE t(v)", vec![]), &context)?;
         let failure = db
@@ -1227,9 +1254,7 @@ mod tests {
         let file = path();
         let start = Instant::now();
         let never = || false;
-        let now = || start;
-        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
-        let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let ctx = ctx(&never, far_deadline(start));
         let mut db = Db::open(&file, &ctx)?;
         db.execute(&stmt("CREATE TABLE u(v UNIQUE)", vec![]), &ctx)?;
         let failure = db
@@ -1249,9 +1274,7 @@ mod tests {
         let file = path();
         let start = Instant::now();
         let never = || false;
-        let now = || start;
-        let wait = |_| Err(error("decision.cancelled", "unexpected wait"));
-        let ctx = ctx(&never, start + Duration::from_secs(10), &now, &wait);
+        let ctx = ctx(&never, far_deadline(start));
         let mut db = Db::open(&file, &ctx)?;
         db.execute(&stmt("CREATE TABLE t(v)", vec![]), &ctx)?;
         let failure = db
