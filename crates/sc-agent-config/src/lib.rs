@@ -19,8 +19,7 @@ use std::{
     ffi::OsString,
     num::{NonZeroU32, NonZeroUsize},
     path::{Path, PathBuf},
-    sync::mpsc::RecvTimeoutError,
-    time::{Duration, Instant},
+    time::Duration,
 };
 
 fn seed_providers() -> Vec<ProviderEntry> {
@@ -803,32 +802,29 @@ fn keyring_wait_until(
     timeout: Duration,
     cancel: &Cancel,
 ) -> Result<String, KeyringError> {
-    let (sender, receiver) = std::sync::mpsc::sync_channel(1);
+    cancel.check().map_err(|_| KeyringError::Cancelled)?;
+    if timeout.is_zero() {
+        return Err(KeyringError::Timeout);
+    }
+    let (sender, receiver) = crossbeam_channel::bounded(1);
     std::thread::spawn(move || {
         let _ = sender.send(reader());
     });
-    let start = Instant::now();
-    loop {
-        cancel.check().map_err(|_| KeyringError::Cancelled)?;
-        let remaining = timeout.saturating_sub(start.elapsed());
-        if remaining.is_zero() {
-            return Err(KeyringError::Timeout);
-        }
-        match receiver.recv_timeout(remaining.min(Duration::from_millis(20))) {
-            Err(RecvTimeoutError::Timeout) => {}
-            result => return keyring_result(result),
-        }
+    match cancel.recv_timeout(&receiver, timeout, "secrets.keyring_read") {
+        Ok(Some(value)) => keyring_result(value),
+        Ok(None) => Err(KeyringError::Timeout),
+        Err(Error::Failure {
+            id: "decision.cancelled",
+            ..
+        }) => Err(KeyringError::Cancelled),
+        Err(Error::Failure { message, .. }) => Err(KeyringError::Read(message)),
     }
 }
 
-fn keyring_result(
-    received: Result<Result<String, keyring::Error>, RecvTimeoutError>,
-) -> Result<String, KeyringError> {
+fn keyring_result(received: Result<String, keyring::Error>) -> Result<String, KeyringError> {
     match received {
-        Ok(Err(keyring::Error::NoEntry)) => Ok(String::new()),
-        Ok(value) => value.map_err(|error| KeyringError::Read(error.to_string())),
-        Err(RecvTimeoutError::Timeout) => Err(KeyringError::Timeout),
-        Err(error) => Err(KeyringError::Read(error.to_string())),
+        Err(keyring::Error::NoEntry) => Ok(String::new()),
+        other => other.map_err(|error| KeyringError::Read(error.to_string())),
     }
 }
 
@@ -946,7 +942,7 @@ mod keyring_timeout_test {
 
     #[test]
     fn nonresponding_reader_is_a_typed_timeout() -> Result<(), Box<dyn std::error::Error>> {
-        let value = keyring_result(Err(RecvTimeoutError::Timeout));
+        let value = keyring_wait_until(|| Ok("unused".into()), Duration::ZERO, &Cancel::default());
         let result = key(
             "TYPESAFE_API_KEY",
             &[],
@@ -989,40 +985,16 @@ mod keyring_timeout_test {
     }
 
     #[test]
-    fn keyring_wait_zero_timeout_does_not_wait_for_reader() -> Result<(), Box<dyn std::error::Error>>
-    {
-        let (release, reader_gate) = std::sync::mpsc::channel();
-        let watchdog_release = release.clone();
-        let (done, watchdog_done) = std::sync::mpsc::channel();
-        let watchdog = std::thread::spawn(move || {
-            if watchdog_done.recv_timeout(Duration::from_secs(30)).is_err() {
-                let _ = watchdog_release.send(());
-                true
-            } else {
-                false
-            }
-        });
-        let value = keyring_wait_until(
-            move || {
-                let _ = reader_gate.recv();
-                Ok("released".into())
-            },
-            Duration::ZERO,
-            &Cancel::default(),
-        );
-        let _ = release.send(());
-        let _ = done.send(());
-        let fired = watchdog.join().map_err(|_| "keyring watchdog panicked")?;
-        assert!(!fired, "keyring watchdog fired");
+    fn keyring_wait_zero_timeout_does_not_wait_for_reader() {
+        let value = keyring_wait_until(|| Ok("ready".into()), Duration::ZERO, &Cancel::default());
         assert!(matches!(value, Err(KeyringError::Timeout)), "{value:?}");
-        Ok(())
     }
 
     #[test]
     fn reader_failure_keeps_read_error() -> Result<(), Box<dyn std::error::Error>> {
-        let value = keyring_result(Ok(Err(keyring::Error::PlatformFailure(Box::new(
+        let value = keyring_result(Err(keyring::Error::PlatformFailure(Box::new(
             std::io::Error::other("controlled refusal"),
-        )))));
+        ))));
         let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
             Err(match &value {
                 Err(KeyringError::Read(message)) => KeyringError::Read(message.clone()),
@@ -1052,8 +1024,7 @@ mod keyring_timeout_test {
     #[test]
     fn missing_key_names_environment_dotenv_and_keyring() -> Result<(), Box<dyn std::error::Error>>
     {
-        let value =
-            keyring_result(Ok(Err(keyring::Error::NoEntry))).map_err(|e| format!("{e:?}"))?;
+        let value = keyring_result(Err(keyring::Error::NoEntry)).map_err(|e| format!("{e:?}"))?;
         assert!(value.is_empty());
         let result = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
             Ok(value.clone())
@@ -1086,7 +1057,7 @@ mod keyring_timeout_test {
             keyring::Error::PlatformFailure(Box::new(std::io::Error::other("missing service"))),
         ];
         for cause in errors {
-            let detail = match keyring_result(Ok(Err(cause))) {
+            let detail = match keyring_result(Err(cause)) {
                 Err(KeyringError::Read(detail)) => detail,
                 other => return Err(format!("keyring error lost: {other:?}").into()),
             };
