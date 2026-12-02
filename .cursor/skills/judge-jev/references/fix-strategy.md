@@ -1,6 +1,6 @@
 ---
 name: fix-strategy
-version: 0.11.4
+version: 0.11.7
 description: How to fix a REQ, NFR or ADR record that fails Jev or passes below the confidence gate - ask Jev why with the diagnostic tree, pick strategies from the table, run one proposer per strategy in parallel, measure, accept and freeze. Rules, stop conditions, commit and report format.
 ---
 
@@ -60,9 +60,9 @@ For each weak statement, take every row whose trigger matches, three at most.
 
 | Strategy | Trigger: gate answer weak or failing, with these `d_*` answers | The one edit |
 | --- | --- | --- |
-| `name-referent` | `term`; `d_term_where` or `d_ambiguous` = `reference`, or `d_term_fix` = `replace reference` | Replace the back-reference ("that type", "as follows", "it", "the same") with the full noun phrase or the named table. |
-| `define-term` | `term` weak or `no`; `d_term_why` = `definition missing`, `acronym` or `sure no`, or `d_term_kind` = `project term defined nowhere` or `undefined acronym`, or `d_term_fix` = `define in record` | Only the term Jev blames, as [definitions.md](definitions.md) says. When the proposer returns it as a need, add it as that page says, then run step 1 (verify, three runs) again: accepting needs `pass=true`, not a compare result. |
-| `plain-words` | `term`; `d_term_fix` = `plain words`, or `d_term_where` = `qualifier` | Replace the jargon or qualifier with plain words that say the same thing. A vague qualifier takes the number the code or tests use; no number in the repository means unresolved. |
+| `name-referent` | Any weak answer; `d_term_where` or `d_ambiguous` = `reference`, or `d_term_fix` = `replace reference` | Replace the back-reference ("that type", "as follows", "it", "the same") with the full noun phrase or the named table. |
+| `define-term` | Any weak answer; `d_term_why` = `definition missing`, `acronym` or `sure no`, or `d_term_kind` = `project term defined nowhere` or `undefined acronym`, or `d_term_fix` = `define in record` | Only the term Jev blames, as [definitions.md](definitions.md) says. When the proposer returns it as a need, add it as that page says, then run step 1 (verify, three runs) again: accepting needs `pass=true`, not a compare result. |
+| `plain-words` | Any weak answer; `d_term_fix` = `plain words`, or `d_term_where` = `qualifier` | Replace the jargon or qualifier with plain words that say the same thing. A vague qualifier takes the number the code or tests use; no number in the repository means unresolved. |
 | `observable` | `checkable` weak or not `yes`; `d_check_method` = `needs a measure` or `none`, or `d_check_kind` = `runtime` or `unclear`; `d_check_why` = `observable` or `trigger` | State what can be observed in place of an internal property: "use the base URL" becomes "each request goes to the URL ...". |
 | `inspect-target` | `checkable` weak or not `yes`; `d_check_kind` = `static`; `d_check_why` = `location` or `test kind` | Name the file or command to inspect and what it shows. Do not recast the statement as behaviour: that adds a condition and reads as two obligations. Never write "checked by ...". |
 | `split` | `obligations` 2+ with `and-list`; `d_obligations_why` = `list` | One statement per item, same subject and modal, every item and gloss kept. |
@@ -75,11 +75,11 @@ For each weak statement, take every row whose trigger matches, three at most.
 | `adr-alternatives` | ADR `alternatives`; `d_alt_gap` | `#### Alternative <n>: <name>` with `**Description:**` and `**Why Rejected:**`, taken from the record or other records, citing the id that rules it out. |
 | `adr-consequences` | ADR `consequences`; `d_cons_gap`, `d_cons_weak` | The cost the record or the code already shows. |
 
-Fix `term` answers first and re-diagnose before the others: structure answers often settle once the terms are clear.
+Fix terms first and re-diagnose before the others: structure answers often settle once the terms are clear.
 
-### When `term` is weak or `no`
+### Terms are not gated
 
-`term` is one verdict over every term in the statement, so its confidence falls with every term Jev cannot see a definition for. Walk this tree per weak statement, in order; each step names one edit, then `verify`:
+`term` is not a gate question (REQ-JEV-0226, #170): Jev answered it near 0.63 P(yes) whatever the author supplied. Definitions still help: Jev reads them when it answers `obligations`, `checkable` and `joined_by`, and the `d_term_*` diagnostics name the term it cannot place. When a weak statement's `d_term_why`, `d_term_kind` or `d_which_part` blames a term, walk this tree, in order; each step names one edit, then `verify`:
 
 1. **Every project term is an entry.** List the statement's project terms: each backticked span, named component, command, error id, role and coined phrase. Each one must be a `jj:term` in a definitions file attached to this record, spelled exactly as the statement uses it ([definitions.md](definitions.md)). The run file's `definitions` lists what the request carried: a term missing from it is undefined to Jev, whatever the record's prose says. Move any term defined only in a `Definitions:` paragraph into a definitions file. This is the usual cause (#170) and the first edit to make.
 2. **Ask why.** `diagnose` and read `d_term_why`, then apply its row:
@@ -91,10 +91,10 @@ Fix `term` answers first and re-diagnose before the others: structure answers of
    | `definition unclear` | Rewrite the blamed definition's `jj:text` in common words or other defined terms. |
    | `term differs` | Use the defined form in the statement, or make `jj:term` the form the statement uses. |
    | `acronym` | Define the acronym or product name as its own entry. |
-   | `sure yes` at 0.6 or above, while `term` is still below `T` | Go to step 3. |
+   | `sure yes` at 0.6 or above, while the statement is still weak | Go to step 3. |
 
 3. **Fewer terms per statement.** A statement passes more easily the fewer project terms it carries. Lead with the condition ("When <condition>, <subject> MUST ..."), keep one condition and one obligation, drop a qualifier a definition already implies (the profile name inside a defined hook name), and replace "when one exists" and other back-references with the noun.
-4. **Stop.** If `d_term_why` answers `sure yes` at 0.6 or above in all three runs and `term` stays below `T`, stop rewording: report the record unresolved with each run's `term` and `d_term_why` probabilities. Do not lower `T`, do not move terms back into prose, and do not reword the statement further.
+4. **Stop.** If `d_term_why` answers `sure yes` at 0.6 or above in all three runs, terms are not the cause: stop editing terms and pick a strategy from the other answers. Do not move terms back into prose.
 
 Every report names the step that ended the walk and the definitions the request carried.
 
@@ -113,7 +113,7 @@ Launch one `jev-fix-proposer` per statement and strategy, all in one message, wi
   "record_text": "<the record as it is now>",
   "original_text": "<the record as its author wrote it>",
   "statement": {"index": 3, "text": "<statement text>"},
-  "answers": "term=none median 0.41, nearly project term defined nowhere (0.38); checkable=yes @0.94; d_term_where=reference @0.83; d_term_fix=replace reference @0.80",
+  "answers": "checkable=yes @0.94; d_term_kind=project term defined nowhere @0.38; d_term_where=reference @0.83; d_term_fix=replace reference @0.80",
   "blocked": ["<an edit rejected in an earlier round, with the reason>"],
   "sources": ["docs/", "src/"]
 }
