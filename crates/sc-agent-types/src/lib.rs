@@ -15,7 +15,7 @@ use std::{
     hash::{BuildHasher, RandomState},
     ops::RangeInclusive,
     path::PathBuf,
-    sync::{Arc, Mutex, MutexGuard},
+    sync::{Arc, Mutex, MutexGuard, PoisonError},
     time::{Duration, Instant},
 };
 
@@ -1103,6 +1103,26 @@ fn next_delay_with_max_sends(
     })
 }
 
+/// The clock of a run whose waits are the caller's `sleep` callback: a fixed `base` plus the sum of
+/// the delays handed to `advance`, shared by every worker. Nothing else moves it, so the holdoff
+/// loop in `resend` sees each wait end exactly at its deadline.
+fn virtual_clock(base: Instant) -> (Arc<NowFn>, Arc<WaitFn>) {
+    let current = Arc::new(Mutex::new(base));
+    let read = current.clone();
+    let now: Arc<NowFn> = Arc::new(move || *read.lock().unwrap_or_else(PoisonError::into_inner));
+    let advance: Arc<WaitFn> = Arc::new(move |delay| {
+        let mut current = current.lock().unwrap_or_else(PoisonError::into_inner);
+        *current = current.checked_add(delay).ok_or_else(|| {
+            error(
+                "sc_agent.callback",
+                "sleep duration exceeds the supported clock range",
+            )
+        })?;
+        Ok(())
+    });
+    (now, advance)
+}
+
 impl SendEffects {
     /// The production effects: the caller's send, `cancel`'s wait and the real clock.
     #[must_use]
@@ -1112,6 +1132,21 @@ impl SendEffects {
             wait: Arc::new(move |delay| cancel.wait(delay)),
             now: Arc::new(Instant::now),
         }
+    }
+
+    /// Replace waiting with a callback and advance a virtual clock after successful waits.
+    #[must_use]
+    pub fn with_wait(
+        mut self,
+        wait: impl Fn(Duration) -> Result<(), Error> + Send + Sync + 'static,
+    ) -> Self {
+        let (now, advance) = virtual_clock(Instant::now());
+        self.now = now;
+        self.wait = Arc::new(move |delay| {
+            wait(delay)?;
+            advance(delay)
+        });
+        self
     }
 }
 
@@ -1937,6 +1972,39 @@ mod tests {
         assert_eq!(delay(9), Duration::from_secs(512));
     }
 
+    #[test]
+    fn virtual_clock_moves_only_by_the_delays_it_is_given() {
+        let base = Instant::now();
+        let (now, advance) = virtual_clock(base);
+        assert_eq!(now(), base);
+        assert_eq!(now(), base);
+        assert!(advance(Duration::from_millis(125)).is_ok());
+        assert!(advance(Duration::from_millis(125)).is_ok());
+        assert_eq!(now(), base + Duration::from_millis(250));
+        let shared = now.clone();
+        std::thread::scope(|scope| {
+            for _ in 0..4 {
+                scope.spawn(|| assert!(advance(Duration::from_millis(10)).is_ok()));
+            }
+        });
+        assert_eq!(shared(), base + Duration::from_millis(290));
+    }
+    #[test]
+    fn virtual_clock_rejects_an_unrepresentable_advance_without_moving() {
+        let base = Instant::now();
+        let (now, advance) = virtual_clock(base);
+        let failure = advance(Duration::MAX);
+        assert!(matches!(
+            failure,
+            Err(Error::Failure {
+                id: "sc_agent.callback",
+                ..
+            })
+        ));
+        assert_eq!(now(), base);
+        assert!(advance(Duration::from_millis(1)).is_ok());
+        assert_eq!(now(), base + Duration::from_millis(1));
+    }
     #[test]
     fn next_delay_caps_at_the_last_retry_allowed_by_policy() {
         let delay = next_delay_with_max_sends(
