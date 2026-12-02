@@ -210,25 +210,7 @@ fn log(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, logger, tool, "sc_agent", log_root, |logger| {
-        let supplied = decode(required(event)?)?;
-        let mut event = json!({"version":"v1", "timestamp":sc_observability::Timestamp::now_utc(),
-                              "service":logger.service_name(), "identity":sc_observability::ProcessIdentity::default(),
-                              "target":"sc-agent", "level":sc_observability::Level::Info, "fields":{}});
-        if let (Some(event), Some(supplied)) = (event.as_object_mut(), supplied.as_object()) {
-            for field in ["service", "identity", "version", "timestamp"] {
-                if supplied.contains_key(field) {
-                    return Err(error(
-                        "log.write",
-                        format!("event field {field} is set by the wheel"),
-                    ));
-                }
-            }
-            event.extend(supplied.clone());
-        } else {
-            return Err(invalid("event must be an object"));
-        }
-        let event = serde_json::from_value(event).map_err(invalid)?;
-        logger.log(event).map_err(|e| error("log.write", e))?;
+        sc_agent_log::log_event(logger, decode(required(event)?)?)?;
         Ok(Value::Null)
     })
 }

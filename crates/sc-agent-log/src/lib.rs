@@ -13,6 +13,31 @@ pub fn log(logger: &Logger, action: &str, fields: Value) -> Result<(), Error> {
     logger.log(event).map_err(|e| error("log.write", e))
 }
 
+/// Write a wheel event, rejecting fields owned by the wheel.
+///
+/// # Errors
+/// Returns an error for an invalid event or a logging failure.
+pub fn log_event(logger: &Logger, supplied: Value) -> Result<(), Error> {
+    let mut event = json!({"version":"v1", "timestamp":sc_observability::Timestamp::now_utc(),
+                          "service":logger.service_name(), "identity":sc_observability::ProcessIdentity::default(),
+                          "target":"sc-agent", "level":sc_observability::Level::Info, "fields":{}});
+    if let (Some(event), Some(supplied)) = (event.as_object_mut(), supplied.as_object()) {
+        for field in ["service", "identity", "version", "timestamp"] {
+            if supplied.contains_key(field) {
+                return Err(error(
+                    "log.write",
+                    format!("event field {field} is set by the wheel"),
+                ));
+            }
+        }
+        event.extend(supplied.clone());
+    } else {
+        return Err(error("sc_agent.invalid_option", "event must be an object"));
+    }
+    let event = serde_json::from_value(event).map_err(|e| error("sc_agent.invalid_option", e))?;
+    logger.log(event).map_err(|e| error("log.write", e))
+}
+
 /// Log a failed send as the one shared event: target "sc-agent", action "error", the error's fields flat.
 pub fn log_failure(logger: &Logger, failure: &Error) -> Result<(), Error> {
     log(logger, "error", json!(failure))
