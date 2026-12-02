@@ -31,11 +31,9 @@ def configure_fake_provider(directory, url, wire="systemone", model_id="jev-late
     path = Path(directory) / filename
     config = json.loads(path.read_text()) if path.exists() else {}
     config.setdefault("providers", {})["fake"] = {"base_url": url, "wire": wire, "key": "FAKE_PROVIDER_KEY", "timeout_secs": 30}
-    models = config.setdefault("models", [])
-    models[:] = [row for row in models if row["short"] != "fake-model"]
-    models.append({
-        "short": "fake-model", "provider": "fake", "id": model_id, "released": "2026-01-01"
-    })
+    config.setdefault("models", {})["fake-model"] = {
+        "provider": "fake", "id": model_id, "released": "2026-01-01"
+    }
     path.write_text(json.dumps(config))
 
 
