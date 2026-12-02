@@ -184,18 +184,6 @@ pub struct Configuration {
 fn config_error(failure: ConfigError) -> Error {
     error("config.invalid", failure)
 }
-fn has_environment_source(resolved: &Resolved, path: &str) -> bool {
-    let path = path.split('.').collect::<Vec<_>>();
-    resolved.rows().iter().any(|row| {
-        row.source.kind == SourceKind::Env
-            && row.path.len() >= path.len()
-            && row
-                .path
-                .iter()
-                .zip(&path)
-                .all(|(segment, expected)| segment == expected)
-    })
-}
 fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> Error {
     let rows = resolved
         .rows()
@@ -356,14 +344,7 @@ fn config_with_flags(
     for declaration in &schema {
         let path = &declaration.key;
         if let Some(value) = at(&resolved.value, path) {
-            (declaration.validate)(value).map_err(|e| {
-                let detail = if has_environment_source(&resolved, path) {
-                    "invalid value".to_owned()
-                } else {
-                    e.to_string()
-                };
-                invalid_setting(&resolved, path, detail)
-            })?;
+            (declaration.validate)(value).map_err(|e| invalid_setting(&resolved, path, e))?;
         }
     }
     let mut config = Settings::deserialize(&resolved.value)
