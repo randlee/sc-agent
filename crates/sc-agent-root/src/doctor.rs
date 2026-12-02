@@ -1,10 +1,10 @@
 use crate::planning::candidates;
-use crate::{keyring, model_ids};
+use crate::{api, keyring, sender};
 use sc_agent_config::{
     Configuration, KeySource, KeyringError, KeyringFn, ModelEntry, ProviderEntry, key, key_source,
     load_configuration, model_rows, project_flags, provider_rows, seed_models,
 };
-use sc_agent_types::{Cancel, Error, Repository, Target, Wire, error};
+use sc_agent_types::{Cancel, Error, Failure, Repository, SendFn, Target, Wire, error};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{ffi::OsString, path::Path, sync::Arc, time::Duration};
@@ -33,6 +33,22 @@ pub fn doctor(
         },
         &|probe| model_ids(probe, cancel),
     )
+}
+
+/// Fetch a provider's model IDs using its models request.
+///
+/// # Errors
+/// Returns the send or response parsing error unchanged.
+pub fn model_ids(probe: &Probe, cancel: &Arc<Cancel>) -> Result<Vec<String>, Error> {
+    model_ids_with(probe, &*sender(cancel))
+}
+
+fn model_ids_with(probe: &Probe, send: &SendFn) -> Result<Vec<String>, Error> {
+    let request = api(probe.wire).decision.models();
+    let reply = send(&request, &probe.target, probe.timeout).map_err(|failure| match failure {
+        Failure::Timeout(error) | Failure::Other(error) => error,
+    })?;
+    sc_agent_types::model_ids(&reply)
 }
 
 /// A key that was found, by provider and variable name; never the key value.
@@ -243,4 +259,46 @@ pub(crate) fn doctor_with_warnings(
     fields.insert("warnings".into(), json!(warnings));
     fields.insert("unchecked".into(), json!(unchecked));
     Ok(Value::Object(fields))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn model_probe_sends_the_models_request_and_decodes_ids() -> Result<(), Error> {
+        use sc_agent_types::{Method, Reply, Target};
+
+        let probe = Probe {
+            wire: Wire::Jev,
+            target: Target::from_preflight("https://example.test".into(), || {
+                Ok(Some("key".into()))
+            })?,
+            timeout: Duration::from_secs(3),
+        };
+        let send = |request: &sc_agent_types::Request, target: &Target, timeout| {
+            assert_eq!(request.method, Method::Get);
+            assert_eq!(request.path, "/models");
+            assert!(request.body.is_null());
+            let auth = request.auth.as_ref().expect("bearer authentication");
+            assert_eq!(
+                (&*auth.header_name, &*auth.value_prefix),
+                ("Authorization", "Bearer ")
+            );
+            target
+                .with_send_parts(|endpoint, key| {
+                    assert_eq!((endpoint, key), ("https://example.test", Some("key")));
+                    Ok::<(), Error>(())
+                })
+                .map_err(Failure::Other)?;
+            assert_eq!(timeout, Duration::from_secs(3));
+            Ok(Reply {
+                status: 200,
+                headers: vec![],
+                body: r#"{"data":[{"id":"model-a"}]}"#.into(),
+            })
+        };
+        assert_eq!(model_ids_with(&probe, &send)?, vec!["model-a"]);
+        Ok(())
+    }
 }
