@@ -50,10 +50,7 @@ pub fn decision_run(
         Some(logger) => logger,
         None => {
             let root = sc_agent_log::log_root(&tool, plan.environment())?;
-            Arc::new(sc_agent_log::default_logger(
-                &sc_agent_types::Slug::new(&tool)?,
-                &root,
-            )?)
+            Arc::new(sc_agent_log::open_tool_logger(&tool, |_| Ok(root))?)
         }
     };
     match sc_decision_runner::Run::new(parts, logger.clone()) {

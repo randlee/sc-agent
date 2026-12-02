@@ -215,6 +215,15 @@ jobs:
       - name: Check the installed wheel's public imports
         run: python -m unittest crates/sc-agent-py/tests/test_wheel_imports.py
 
+      - name: Build and test the standalone SITR wheel
+        run: |
+          wheel_dir="$RUNNER_TEMP/sitr-wheel"
+          maturin build --locked --manifest-path crates/sitr/Cargo.toml --out "$wheel_dir"
+          sitr_python="$RUNNER_TEMP/sitr-venv/bin/python"
+          python -m venv "$RUNNER_TEMP/sitr-venv"
+          "$sitr_python" -m pip install --no-index "$wheel_dir"/*.whl
+          "$sitr_python" -m unittest crates/sitr/tests/test_wheel_imports.py
+
       - name: Type-check both installed-wheel consumer renders
         run: python scripts/check_consumer_template.py
 

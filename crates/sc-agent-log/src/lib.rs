@@ -183,7 +183,11 @@ pub fn respond(
     }
 }
 
-fn open_tool_logger(
+/// Validate the tool name, resolve its log root, and open its default logger.
+///
+/// # Errors
+/// Returns the name validation, log root resolution, or logger initialization error.
+pub fn open_tool_logger(
     name: &str,
     log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
 ) -> Result<Logger, Error> {
