@@ -29,9 +29,6 @@ sc-treesitter = 84
 [tool.sc-lint.analyzers.boundary]
 enabled = true
 reason = "Phase-m layering: each new crate depends only on the layers its boundaries/ record allows."
-# The existing crates have no boundaries/ record and m-0 does not edit them. exclude_paths leaves them out of
-# manifest and source findings, including the rusqlite rule below; package-edge rules still see them.
-exclude_paths = ["crates/sc-agent-py/**", "crates/decidr/**", "crates/sc-treesitter/**", "crates/sitr/**"]
 
 [[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
 dependency = "rusqlite"
