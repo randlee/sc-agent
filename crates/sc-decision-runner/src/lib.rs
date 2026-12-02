@@ -112,6 +112,18 @@ impl Run {
         }
     }
 
+    /// Close the run, preserving an operation error if closing also fails.
+    ///
+    /// # Errors
+    /// Returns the operation or close error, combining both when necessary.
+    pub fn finish(&self, outcome: Result<Value, Error>) -> Result<Value, Error> {
+        match (outcome, self.close()) {
+            (Ok(value), Ok(())) => Ok(value),
+            (Ok(_), Err(closing)) | (Err(closing), Ok(())) => Err(closing),
+            (Err(original), Err(later)) => Err(contextual(original, later, None)),
+        }
+    }
+
     pub fn send(&self, request: &Value) -> Result<Value, Error> {
         let seq = self.next_entry.fetch_add(1, Ordering::SeqCst);
         self.send_at(request, seq)

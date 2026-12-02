@@ -822,6 +822,50 @@ fn run_end_is_written_only_when_all_work_succeeded() -> Test {
 }
 
 #[test]
+fn finish_preserves_operation_and_close_failures() -> Test {
+    for operation_fails in [false, true] {
+        for close_fails in [false, true] {
+            let f = fixture(1, false, None)?;
+            if close_fails {
+                *f.log
+                    .end_failure
+                    .lock()
+                    .map_err(|e| error("test.lock", e))? = Some("log.sqlite_write");
+            }
+            let operation = if operation_fails {
+                Err(error("decision.request_parse", "operation failed"))
+            } else {
+                Ok(json!("success"))
+            };
+            let result = f.run.finish(operation);
+            if !operation_fails && !close_fails {
+                assert_eq!(result?, json!("success"));
+            } else {
+                let failure = result.err().ok_or("expected failure")?;
+                let value = serde_json::to_value(failure)?;
+                assert_eq!(
+                    value["id"],
+                    if operation_fails {
+                        "decision.request_parse"
+                    } else {
+                        "log.sqlite_write"
+                    }
+                );
+                if operation_fails && close_fails {
+                    assert!(
+                        value["message"]
+                            .as_str()
+                            .ok_or("missing message")?
+                            .contains("run end failed")
+                    );
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
 fn close_retries_failed_run_end_until_success_then_remains_idempotent() -> Test {
     for completed_call in [false, true] {
         let f = fixture(1, false, None)?;

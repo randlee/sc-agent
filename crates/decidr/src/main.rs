@@ -136,13 +136,7 @@ fn main() {
                         )
                     }
                 })();
-                match (sent, run.close()) {
-                    (Ok(value), Ok(())) => Ok(value),
-                    (Ok(_), Err(closing)) | (Err(closing), Ok(())) => Err(closing),
-                    (Err(original), Err(later)) => {
-                        Err(sc_agent_types::contextual(original, later, None))
-                    }
-                }
+                run.finish(sent)
             })();
             let value = if doctor_run {
                 sc_agent_types::result(outcome)
