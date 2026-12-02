@@ -1,10 +1,13 @@
 //! Converts the wheel's shared Logger and result envelopes at the Python boundary.
 
-use pyo3::{prelude::*, types::PyDict};
+use pyo3::{
+    prelude::*,
+    types::{PyCFunction, PyDict, PyTuple},
+};
 use sc_agent_types::{Error, error, result};
 use sc_observability::v2::Logger;
 use serde_json::Value;
-use std::{path::PathBuf, sync::Arc};
+use std::{ffi::CStr, path::PathBuf, sync::Arc};
 
 /// The native logger handle shared by the wheel's bindings.
 #[pyclass(name = "Logger", frozen)]
@@ -14,6 +17,47 @@ pub struct PyLogger(pub Arc<Logger>);
 pub fn register_logger(module: &Bound<'_, PyModule>, module_name: &str) -> PyResult<()> {
     module.add_class::<PyLogger>()?;
     module.getattr("Logger")?.setattr("__module__", module_name)
+}
+
+/// Register a Python function with the wheel's error-envelope handling.
+///
+/// # Errors
+/// Returns a Python error if the wrapper cannot be installed.
+pub fn register_function(
+    module: &Bound<'_, PyModule>,
+    name: &'static CStr,
+    function: Py<PyCFunction>,
+    default_tool: &str,
+    error_prefix: &str,
+    log_root: fn(&str) -> Result<PathBuf, Error>,
+) -> PyResult<()> {
+    let default_tool = default_tool.to_owned();
+    let error_prefix = error_prefix.to_owned();
+    module.add_function(PyCFunction::new_closure(
+        module.py(),
+        Some(name),
+        None,
+        move |args: &Bound<'_, PyTuple>, kwargs: Option<&Bound<'_, PyDict>>| {
+            let py = args.py();
+            match function.bind(py).call(args, kwargs) {
+                Ok(value) => relabel(py, value.unbind(), &error_prefix),
+                Err(failure) => {
+                    let given = kwargs.and_then(|v| v.get_item("general_log").ok().flatten());
+                    let tool = kwargs
+                        .and_then(|v| v.get_item("tool").ok().flatten())
+                        .and_then(|v| v.extract::<String>().ok());
+                    respond_error(
+                        py,
+                        given.as_ref(),
+                        tool.as_deref().unwrap_or(&default_tool),
+                        &error_prefix,
+                        log_root,
+                        error("sc_agent.invalid_option", failure),
+                    )
+                }
+            }
+        },
+    )?)
 }
 
 /// Use the supplied logger handle, or open the tool's default logger.

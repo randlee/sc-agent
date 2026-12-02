@@ -1,8 +1,5 @@
-use pyo3::{
-    prelude::*,
-    types::{PyCFunction, PyDict, PyTuple},
-};
-use sc_agent_log::python::{respond, respond_error};
+use pyo3::prelude::*;
+use sc_agent_log::python::respond;
 use sc_agent_types::{Error, error};
 use serde_json::json;
 
@@ -84,25 +81,9 @@ fn run(
 
 fn register_functions(module: &Bound<'_, PyModule>, error_prefix: &str) -> PyResult<()> {
     macro_rules! add {
-        ($($function:ident => $name:expr),* $(,)?) => {$({
-            let error_prefix = error_prefix.to_owned();
-            let function = wrap_pyfunction!($function, module)?.unbind();
-            module.add_function(PyCFunction::new_closure(
-                module.py(), Some($name), None,
-                move |args: &Bound<'_, PyTuple>, kwargs: Option<&Bound<'_, PyDict>>| {
-                    let py = args.py();
-                    match function.bind(py).call(args, kwargs) {
-                        Ok(value) => sc_agent_log::python::relabel(py, value.unbind(), &error_prefix),
-                        Err(failure) => {
-                            let given = kwargs.and_then(|v| v.get_item("general_log").ok().flatten());
-                            let tool = kwargs.and_then(|v| v.get_item("tool").ok().flatten())
-                                .and_then(|v| v.extract::<String>().ok());
-                            respond_error(py, given.as_ref(), tool.as_deref().unwrap_or("sitr"), &error_prefix, log_root, invalid(failure))
-                        },
-                    }
-                },
-            )?)?;
-        })*};
+        ($($function:ident => $name:expr),* $(,)?) => {$(
+            sc_agent_log::python::register_function(module, $name, wrap_pyfunction!($function, module)?.unbind(), "sitr", error_prefix, log_root)?;
+        )*};
     }
     add!(languages => c"languages", queries => c"queries", query => c"query", run => c"run");
     Ok(())
@@ -124,6 +105,7 @@ fn sitr(module: &Bound<'_, PyModule>) -> PyResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use pyo3::types::PyDict;
 
     #[test]
     fn standalone_logger_module_uses_sitr_identity() -> PyResult<()> {

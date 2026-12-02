@@ -5,8 +5,10 @@ use pyo3::{
     BoundObject,
     exceptions::{PyKeyboardInterrupt, PyRuntimeError},
     prelude::*,
-    types::{PyCFunction, PyDict, PyList, PyTuple},
+    types::{PyDict, PyList, PyTuple},
 };
+#[cfg(test)]
+use pyo3::types::PyCFunction;
 use sc_agent_config::{KeyringError, PlanInput, RunArgs, RunPlan};
 use sc_agent_log::python::{PyLogger, respond};
 use sc_agent_schema as schema;
@@ -1286,27 +1288,9 @@ pub fn register(
 ) -> PyResult<()> {
     let module = PyModule::new(parent.py(), "decidr")?;
     macro_rules! register {
-        ($($function:ident => $name:expr),* $(,)?) => {$({
-            let error_prefix = error_prefix.to_owned();
-            let function = wrap_pyfunction!($function, &module)?.unbind();
-            module.add_function(PyCFunction::new_closure(
-                module.py(), Some($name), None,
-                move |args: &Bound<'_, PyTuple>, kwargs: Option<&Bound<'_, PyDict>>| {
-                    let py = args.py();
-                    match function.bind(py).call(args, kwargs) {
-                        Ok(value) => {
-                            sc_agent_log::python::relabel(py, value.unbind(), &error_prefix)
-                        }
-                        Err(failure) => {
-                            let given = kwargs.and_then(|v| v.get_item("general_log").ok().flatten());
-                            let tool = kwargs.and_then(|v| v.get_item("tool").ok().flatten())
-                                .and_then(|v| v.extract::<String>().ok());
-                            sc_agent_log::python::respond_error(py, given.as_ref(), tool.as_deref().unwrap_or("decidr"), &error_prefix, log_root, error("sc_agent.invalid_option", failure))
-                        },
-                    }
-                },
-            )?)?;
-        })*};
+        ($($function:ident => $name:expr),* $(,)?) => {$(
+            sc_agent_log::python::register_function(&module, $name, wrap_pyfunction!($function, &module)?.unbind(), "decidr", error_prefix, log_root)?;
+        )*};
     }
     register!(
         logger => c"logger", log => c"log", flush => c"flush", digest => c"digest",
