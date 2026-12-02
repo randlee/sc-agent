@@ -357,7 +357,6 @@ dependencies = [
  "ctrlc",
  "pyo3",
  "sc-agent-config",
- "sc-agent-http",
  "sc-agent-log",
  "sc-agent-root",
  "sc-agent-schema",

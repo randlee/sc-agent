@@ -9,7 +9,6 @@ use std::{
     sync::Arc,
 };
 mod cli;
-mod doctor_probe;
 const TOOL: &str = "decidr";
 /// REQ-SAG-0503: the doctor report plus a warning for every listed model in no model row.
 fn doctor(cli: &Cli, repository: &Repository, cancel: &Arc<Cancel>) -> Result<Value, Error> {
@@ -21,7 +20,7 @@ fn doctor(cli: &Cli, repository: &Repository, cancel: &Arc<Cancel>) -> Result<Va
             repository,
             keyring: &os_keyring,
         },
-        &|probe| doctor_probe::model_ids(probe, cancel),
+        &|probe| sc_agent_root::model_ids(probe, cancel),
     )
 }
 struct SendArgs {

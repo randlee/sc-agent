@@ -1,11 +1,31 @@
 //! Shared provider selection and runtime assembly.
 
-use sc_agent_config::{KeyringFn, ResolvedRun, RunPlan};
+use sc_agent_config::{KeyringFn, Probe, ResolvedRun, RunPlan};
 use sc_agent_types::{
-    Cancel, Decision, Error, Holdoffs, Llm, Repository, Resolved, ResolvedMemo, RunIdentity,
-    RuntimeParts, SendEffects, SessionLog, SessionLogReader, Wire,
+    Cancel, Decision, Error, Failure, Holdoffs, Llm, Repository, Resolved, ResolvedMemo,
+    RunIdentity, RuntimeParts, SendEffects, SendFn, SessionLog, SessionLogReader, Wire,
 };
 use std::{ffi::OsString, path::Path, sync::Arc};
+
+fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
+    sc_agent_http::sender(cancel)
+}
+
+/// Fetch a provider's model IDs using its models request.
+///
+/// # Errors
+/// Returns the send or response parsing error unchanged.
+pub fn model_ids(probe: &Probe, cancel: &Arc<Cancel>) -> Result<Vec<String>, Error> {
+    model_ids_with(probe, &*sender(cancel))
+}
+
+fn model_ids_with(probe: &Probe, send: &SendFn) -> Result<Vec<String>, Error> {
+    let request = api(probe.wire).decision.models();
+    let reply = send(&request, &probe.target, probe.timeout).map_err(|failure| match failure {
+        Failure::Timeout(error) | Failure::Other(error) => error,
+    })?;
+    sc_agent_types::model_ids(&reply)
+}
 
 /// Open and register the shared session log.
 ///
@@ -81,7 +101,7 @@ pub fn runtime<P: ?Sized + 'static>(
     pick: fn(Api) -> Result<Box<P>, Error>,
     keyring: Arc<KeyringFn>,
 ) -> Result<RuntimeParts<P>, Error> {
-    let effects = SendEffects::standard(sc_agent_http::sender(cancel), cancel.clone());
+    let effects = SendEffects::standard(sender(cancel), cancel.clone());
     let session = session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
     let resolve = {
         let plan = plan.clone();
@@ -120,6 +140,44 @@ mod tests {
     use sc_agent_config::{PlanInput, RunArgs, plan_run};
     use sc_agent_types::{Method, error};
     use std::{fs, path::PathBuf};
+
+    #[test]
+    fn model_probe_sends_the_models_request_and_decodes_ids() -> Result<(), Error> {
+        use sc_agent_types::{Reply, Target};
+        use std::time::Duration;
+
+        let probe = Probe {
+            wire: Wire::Jev,
+            target: Target::from_preflight("https://example.test".into(), || {
+                Ok(Some("key".into()))
+            })?,
+            timeout: Duration::from_secs(3),
+        };
+        let send = |request: &sc_agent_types::Request, target: &Target, timeout| {
+            assert_eq!(request.method, Method::Get);
+            assert_eq!(request.path, "/models");
+            assert!(request.body.is_null());
+            let auth = request.auth.as_ref().expect("bearer authentication");
+            assert_eq!(
+                (&*auth.header_name, &*auth.value_prefix),
+                ("Authorization", "Bearer ")
+            );
+            target
+                .with_send_parts(|endpoint, key| {
+                    assert_eq!((endpoint, key), ("https://example.test", Some("key")));
+                    Ok::<(), Error>(())
+                })
+                .map_err(Failure::Other)?;
+            assert_eq!(timeout, Duration::from_secs(3));
+            Ok(Reply {
+                status: 200,
+                headers: vec![],
+                body: r#"{"data":[{"id":"model-a"}]}"#.into(),
+            })
+        };
+        assert_eq!(model_ids_with(&probe, &send)?, vec!["model-a"]);
+        Ok(())
+    }
 
     #[test]
     fn api_selects_the_decision_and_llm_for_each_wire() {

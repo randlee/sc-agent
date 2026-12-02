@@ -829,7 +829,7 @@ fn doctor_value(
             repository: &repository,
             keyring: &sc_agent_config::os_keyring,
         },
-        &|probe| crate::doctor_probe::model_ids(probe, cancel),
+        &|probe| sc_agent_root::model_ids(probe, cancel),
     )
 }
 #[pyfunction(signature=(*,tool="decidr",config_dir=None,project=None))]
