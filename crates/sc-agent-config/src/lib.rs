@@ -769,22 +769,6 @@ fn home_root() -> Result<PathBuf, Error> {
         .map(|home| home.join(".sc-agent"))
         .ok_or_else(|| error("config.home", "Home directory unavailable"))
 }
-pub fn log_root(name: &str) -> Result<PathBuf, Error> {
-    std::env::var_os(format!("{}LOG_ROOT", prefix(name)))
-        .filter(|s| !s.is_empty())
-        .map(PathBuf::from)
-        .map_or_else(home_root, Ok)
-}
-fn log_root_from(name: &str, environment: &[(OsString, OsString)]) -> Result<PathBuf, Error> {
-    let variable = format!("{}LOG_ROOT", prefix(name));
-    environment
-        .iter()
-        .find(|(name, _)| name == variable.as_str())
-        .map(|(_, value)| value)
-        .filter(|value| !value.is_empty())
-        .map(PathBuf::from)
-        .map_or_else(home_root, Ok)
-}
 fn keyring_wait_until(
     reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
     timeout: Duration,
@@ -1464,7 +1448,10 @@ fn doctor_fields(
     let mut fields = serde_json::Map::new();
     fields.insert("settings".into(), json!(loaded.configuration.rows));
     fields.insert("files".into(), json!(loaded.configuration.files));
-    fields.insert("log_root".into(), json!(log_root(tool)?));
+    fields.insert(
+        "log_root".into(),
+        json!(sc_agent_log::log_root(tool, &loaded.environment)?),
+    );
     fields.insert("keys".into(), json!(keys));
     Ok(fields)
 }
@@ -2458,7 +2445,7 @@ pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
         repository,
         environment,
     )?;
-    let log_root = log_root_from(&args.tool, &loaded.environment)?;
+    let log_root = sc_agent_log::log_root(&args.tool, &loaded.environment)?;
     let mut settings = loaded.configuration.config;
     if let Some(count) = args.workers
         && let Some(value) = settings.values.get_mut("workers")

@@ -98,6 +98,27 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
     Ok(name)
 }
 
+/// Resolve the log directory from the caller's environment snapshot.
+///
+/// # Errors
+/// Returns `config.home` when the snapshot specifies neither a log root nor a home.
+pub fn log_root(
+    name: &str,
+    environment: &[(std::ffi::OsString, std::ffi::OsString)],
+) -> Result<PathBuf, Error> {
+    let variable = format!("{}_LOG_ROOT", name.to_uppercase().replace('-', "_"));
+    let get = |variable: &str| {
+        environment
+            .iter()
+            .find(|(name, value)| name == variable && !value.is_empty())
+            .map(|(_, value)| PathBuf::from(value))
+    };
+    let home = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    get(&variable)
+        .or_else(|| get(home).map(|home| home.join(".sc-agent")))
+        .ok_or_else(|| error("config.home", "Home directory unavailable"))
+}
+
 pub fn default_logger(name: &Slug, root: &Path) -> Result<Logger, Error> {
     let mut config = LoggerConfig::default_for(
         ServiceName::new(name.as_str()).map_err(|e| error("config.logger", e))?,

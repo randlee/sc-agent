@@ -19,7 +19,7 @@ fn main() {
         }
         return;
     }
-    let value = match sc_agent_config::log_root("sitr")
+    let value = match sc_agent_log::log_root("sitr", &std::env::vars_os().collect::<Vec<_>>())
         .and_then(|root| sc_agent_log::default_logger(&sc_agent_types::Slug::new("sitr")?, &root))
     {
         Err(error) => sc_agent_types::result(Err(error)),
@@ -107,7 +107,8 @@ mod tests {
     #[test]
     fn closed_logger_flush_returns_the_original_failure() -> Result<(), Box<dyn std::error::Error>>
     {
-        let root = sc_agent_config::log_root("sitr-flush-test")?;
+        let root =
+            sc_agent_log::log_root("sitr-flush-test", &std::env::vars_os().collect::<Vec<_>>())?;
         let logger =
             sc_agent_log::default_logger(&sc_agent_types::Slug::new("sitr-flush-test")?, &root)?;
         logger.shutdown()?;

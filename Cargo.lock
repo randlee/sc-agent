@@ -1217,6 +1217,7 @@ version = "0.4.1"
 dependencies = [
  "dotenvy",
  "keyring",
+ "sc-agent-log",
  "sc-agent-types",
  "sc-config",
  "sc-observability",
@@ -1566,7 +1567,6 @@ version = "0.4.1"
 dependencies = [
  "clap",
  "pyo3",
- "sc-agent-config",
  "sc-agent-log",
  "sc-agent-types",
  "sc-docli",

@@ -27,6 +27,9 @@ use std::{
     time::{Duration, Instant},
 };
 
+fn log_root(name: &str) -> Result<std::path::PathBuf, Error> {
+    sc_agent_log::log_root(name, &std::env::vars_os().collect::<Vec<_>>())
+}
 fn invalid(value: impl ToString) -> Error {
     error("sc_agent.invalid_option", value)
 }
@@ -56,7 +59,7 @@ fn logger_of(value: &Bound<'_, PyAny>) -> Result<Arc<Logger>, Error> {
 fn default_logger(name: &str) -> Result<Logger, Error> {
     sc_agent_log::default_logger(
         &sc_agent_types::Slug::new(name)?,
-        &sc_agent_config::log_root(name)?,
+        &sc_agent_log::log_root(name, &std::env::vars_os().collect::<Vec<_>>())?,
     )
 }
 fn finish(logger: &Logger, owned: bool, mut value: Value) -> Value {
@@ -201,14 +204,7 @@ fn logger(py: Python<'_>, name: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyA
         envelope(py, value.into_any())
     })();
     created.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(
-            py,
-            None,
-            tool,
-            "sc_agent",
-            sc_agent_config::log_root,
-            e,
-        )
+        sc_agent_log::python::respond_error(py, None, tool, "sc_agent", log_root, e)
     })
 }
 fn envelope(py: Python<'_>, value: Py<PyAny>) -> Result<Py<PyAny>, Error> {
@@ -225,35 +221,28 @@ fn log(
     event: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(
-        py,
-        logger,
-        tool,
-        "sc_agent",
-        sc_agent_config::log_root,
-        |logger| {
-            let supplied = decode(required(event)?)?;
-            let mut event = json!({"version":"v1", "timestamp":sc_observability::Timestamp::now_utc(),
+    respond(py, logger, tool, "sc_agent", log_root, |logger| {
+        let supplied = decode(required(event)?)?;
+        let mut event = json!({"version":"v1", "timestamp":sc_observability::Timestamp::now_utc(),
                               "service":logger.service_name(), "identity":sc_observability::ProcessIdentity::default(),
                               "target":"sc-agent", "level":sc_observability::Level::Info, "fields":{}});
-            if let (Some(event), Some(supplied)) = (event.as_object_mut(), supplied.as_object()) {
-                for field in ["service", "identity", "version", "timestamp"] {
-                    if supplied.contains_key(field) {
-                        return Err(error(
-                            "log.write",
-                            format!("event field {field} is set by the wheel"),
-                        ));
-                    }
+        if let (Some(event), Some(supplied)) = (event.as_object_mut(), supplied.as_object()) {
+            for field in ["service", "identity", "version", "timestamp"] {
+                if supplied.contains_key(field) {
+                    return Err(error(
+                        "log.write",
+                        format!("event field {field} is set by the wheel"),
+                    ));
                 }
-                event.extend(supplied.clone());
-            } else {
-                return Err(invalid("event must be an object"));
             }
-            let event = serde_json::from_value(event).map_err(invalid)?;
-            logger.log(event).map_err(|e| error("log.write", e))?;
-            Ok(Value::Null)
-        },
-    )
+            event.extend(supplied.clone());
+        } else {
+            return Err(invalid("event must be an object"));
+        }
+        let event = serde_json::from_value(event).map_err(invalid)?;
+        logger.log(event).map_err(|e| error("log.write", e))?;
+        Ok(Value::Null)
+    })
 }
 #[pyfunction(signature=(logger=None,*,tool="decidr"))]
 fn flush(py: Python<'_>, logger: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
@@ -267,14 +256,9 @@ fn flush(py: Python<'_>, logger: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<Py
                     .map_err(|e| error("log.flush", e)),
             ),
         ),
-        Err(error) => sc_agent_log::python::respond_error(
-            py,
-            None,
-            tool,
-            "sc_agent",
-            sc_agent_config::log_root,
-            error,
-        ),
+        Err(error) => {
+            sc_agent_log::python::respond_error(py, None, tool, "sc_agent", log_root, error)
+        }
     }
 }
 #[pyfunction(signature=(request=None,question=None,*,general_log=None,tool="decidr"))]
@@ -285,17 +269,10 @@ fn digest(
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(
-        py,
-        general_log,
-        tool,
-        "sc_agent",
-        sc_agent_config::log_root,
-        |_| {
-            sc_agent_types::digest(&decode(required(request)?)?, &text(question)?)
-                .map(|digest| Value::String(digest.as_str().to_owned()))
-        },
-    )
+    respond(py, general_log, tool, "sc_agent", log_root, |_| {
+        sc_agent_types::digest(&decode(required(request)?)?, &text(question)?)
+            .map(|digest| Value::String(digest.as_str().to_owned()))
+    })
 }
 
 /// The answer a request question got, typed (`sc_agent_types::decode_answer`).
@@ -312,14 +289,7 @@ fn typed_answer(
         .and_then(|answer| answer_object(py, answer).map_err(invalid))
         .and_then(|value| envelope(py, value));
     typed.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(
-            py,
-            general_log,
-            tool,
-            "sc_agent",
-            sc_agent_config::log_root,
-            e,
-        )
+        sc_agent_log::python::respond_error(py, general_log, tool, "sc_agent", log_root, e)
     })
 }
 /// The check a live reply passes (`sc_agent_types::schema`); the value is the response's answers.
@@ -331,18 +301,11 @@ fn validate_answers(
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(
-        py,
-        general_log,
-        tool,
-        "sc_agent",
-        sc_agent_config::log_root,
-        |_| {
-            let response = decode(required(response)?)?;
-            sc_agent_types::schema(&decode(required(request)?)?, &response)?;
-            Ok(response.get("answers").cloned().unwrap_or(Value::Null))
-        },
-    )
+    respond(py, general_log, tool, "sc_agent", log_root, |_| {
+        let response = decode(required(response)?)?;
+        sc_agent_types::schema(&decode(required(request)?)?, &response)?;
+        Ok(response.get("answers").cloned().unwrap_or(Value::Null))
+    })
 }
 #[pyfunction(signature=(value=None,*,general_log=None,tool="decidr"))]
 fn request_digest(
@@ -351,17 +314,10 @@ fn request_digest(
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(
-        py,
-        general_log,
-        tool,
-        "sc_agent",
-        sc_agent_config::log_root,
-        |_| {
-            sc_agent_types::request_digest(&decode(required(value)?)?)
-                .map(|digest| Value::String(digest.0))
-        },
-    )
+    respond(py, general_log, tool, "sc_agent", log_root, |_| {
+        sc_agent_types::request_digest(&decode(required(value)?)?)
+            .map(|digest| Value::String(digest.0))
+    })
 }
 /// The error categories in `Category::ALL` order, read from the Rust enum.
 #[pyfunction(signature=(*,general_log=None,tool="decidr"))]
@@ -376,14 +332,7 @@ fn categories(py: Python<'_>, general_log: Option<&Bound<'_, PyAny>>, tool: &str
         envelope(py, list.into_any().unbind())
     })();
     listed.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(
-            py,
-            general_log,
-            tool,
-            "sc_agent",
-            sc_agent_config::log_root,
-            e,
-        )
+        sc_agent_log::python::respond_error(py, general_log, tool, "sc_agent", log_root, e)
     })
 }
 
@@ -607,7 +556,7 @@ impl PyRun {
                 general_log,
                 name.unwrap_or("decidr"),
                 "sc_agent",
-                sc_agent_config::log_root,
+                log_root,
                 e,
             );
             decode(value.bind(extra.py()))
@@ -1069,14 +1018,7 @@ fn database(
         envelope(py, value.into_any())
     })();
     made.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(
-            py,
-            general_log,
-            tool,
-            "sc_agent",
-            sc_agent_config::log_root,
-            e,
-        )
+        sc_agent_log::python::respond_error(py, general_log, tool, "sc_agent", log_root, e)
     })
 }
 
@@ -1221,14 +1163,7 @@ fn reader(
         envelope(py, value.into_any())
     })();
     made.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(
-            py,
-            general_log,
-            tool,
-            "sc_agent",
-            sc_agent_config::log_root,
-            e,
-        )
+        sc_agent_log::python::respond_error(py, general_log, tool, "sc_agent", log_root, e)
     })
 }
 
@@ -1463,7 +1398,7 @@ pub fn register(
                             let given = kwargs.and_then(|v| v.get_item("general_log").ok().flatten());
                             let tool = kwargs.and_then(|v| v.get_item("tool").ok().flatten())
                                 .and_then(|v| v.extract::<String>().ok());
-                            sc_agent_log::python::respond_error(py, given.as_ref(), tool.as_deref().unwrap_or("decidr"), &error_prefix, sc_agent_config::log_root, error("sc_agent.invalid_option", failure))
+                            sc_agent_log::python::respond_error(py, given.as_ref(), tool.as_deref().unwrap_or("decidr"), &error_prefix, log_root, error("sc_agent.invalid_option", failure))
                         },
                     }
                 },

@@ -12,6 +12,7 @@ description = "Shared config support for sc-agent."
 readme.workspace = true
 
 [dependencies]
+sc-agent-log.workspace = true
 serde.workspace = true
 serde_json.workspace = true
 sc-observability.workspace = true

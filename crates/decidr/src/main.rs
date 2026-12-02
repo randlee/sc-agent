@@ -84,7 +84,7 @@ fn main() {
         .is_ok_and(|cli| matches!(cli.command, Command::Doctor));
     let setup = signal.and_then(|()| {
         let repository = sc_agent_log::repository()?;
-        let root: PathBuf = sc_agent_config::log_root(TOOL)?;
+        let root: PathBuf = sc_agent_log::log_root(TOOL, &std::env::vars_os().collect::<Vec<_>>())?;
         let logger = sc_agent_log::default_logger(&sc_agent_types::Slug::new(TOOL)?, &root)?;
         Ok((repository, Arc::new(logger)))
     });
