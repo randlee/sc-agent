@@ -203,8 +203,8 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
                 Some("phase-b"),
                 &[],
             )?;
-            assert_eq!(resolved.config.get::<String>("model")?, "jev");
-            assert_eq!(resolved.config.get::<f64>("timeout_secs")?, 120.0);
+            assert_eq!(resolved.config.model, "jev");
+            assert_eq!(resolved.config.timeout_secs, 120.0);
             fs::write(
                 config_dir.join("decidr.json"),
                 r#"{"model":"haiku","timeout_secs":37.0}"#,
@@ -217,8 +217,8 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
                 Some("phase-b"),
                 &[],
             )?;
-            assert_eq!(configured.config.get::<String>("model")?, "haiku");
-            assert_eq!(configured.config.get::<f64>("timeout_secs")?, 37.0);
+            assert_eq!(configured.config.model, "haiku");
+            assert_eq!(configured.config.timeout_secs, 37.0);
             let overrides = [
                 ("DECIDR_MODEL".into(), "jev".into()),
                 ("DECIDR_TIMEOUT_SECS".into(), "19".into()),
@@ -231,8 +231,8 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
                 Some("phase-b"),
                 &[],
             )?;
-            assert_eq!(overridden.config.get::<String>("model")?, "jev");
-            assert_eq!(overridden.config.get::<f64>("timeout_secs")?, 19.0);
+            assert_eq!(overridden.config.model, "jev");
+            assert_eq!(overridden.config.timeout_secs, 19.0);
             let override_cli = cli::Cli::try_parse_from([
                 "decidr",
                 "--project",

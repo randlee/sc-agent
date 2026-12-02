@@ -450,11 +450,22 @@ impl Setting {
         }
     }
 }
-#[derive(Clone, Debug, Serialize)]
+#[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Settings {
-    pub values: Value,
+    project: Option<String>,
+    workers: NonZeroUsize,
+    pub model: String,
+    pub timeout_secs: f64,
+    cache: bool,
+    max_sends: NonZeroU32,
+    models: Models,
+    decidr: Prompts,
+    #[serde(rename = "providers")]
+    configured_providers: Providers,
     #[serde(skip)]
-    pub tool: String,
+    providers: Vec<ProviderEntry>,
+    #[serde(skip)]
+    tool: String,
 }
 fn prefix(tool: &str) -> String {
     format!("{}_", tool.to_uppercase().replace('-', "_"))
@@ -468,12 +479,9 @@ fn at<'a>(value: &'a Value, path: &str) -> Option<&'a Value> {
     path.split('.').try_fold(value, |value, key| value.get(key))
 }
 impl Settings {
-    pub fn get<'a, T: Deserialize<'a>>(&'a self, path: &str) -> Result<T, Error> {
-        T::deserialize(at(&self.values, path).unwrap_or(&Value::Null))
-            .map_err(|e| error("config.invalid", format!("{path}: {e}")))
-    }
     pub fn project_required(&self) -> Result<&str, Error> {
-        self.get::<Option<&str>>("project")?
+        self.project
+            .as_deref()
             .filter(|s| !s.is_empty())
             .ok_or_else(|| {
                 let files = layers(&self.tool);
@@ -722,20 +730,18 @@ fn config_with_flags(
             })?;
         }
     }
-    let config = Settings {
-        values: resolved.value.clone(),
-        tool: tool.into(),
-    };
-    Duration::try_from_secs_f64(config.get("timeout_secs")?)
+    let mut config = Settings::deserialize(&resolved.value)
+        .map_err(|failure| error("config.invalid", failure))?;
+    config.tool = tool.into();
+    Duration::try_from_secs_f64(config.timeout_secs)
         .map_err(|e| invalid_setting(&resolved, "timeout_secs", e))?;
-    let providers = provider_table(&config)?;
-    let models = config.get::<Models>("models")?;
-    for provider in &providers {
+    config.providers = provider_table(&config.configured_providers)?;
+    for provider in &config.providers {
         validate_retry(&provider.retry).map_err(|e| {
             invalid_setting(&resolved, &format!("providers.{}.retry", provider.name), e)
         })?;
     }
-    for model in &models {
+    for model in &config.models {
         if let Some(retry) = &model.retry {
             validate_retry(retry).map_err(|e| {
                 invalid_setting(&resolved, &format!("models.{}.retry", model.short), e)
@@ -747,7 +753,7 @@ fn config_with_flags(
     let names = builtin
         .iter()
         .flat_map(|entry| [entry.short.as_str(), entry.id.as_str()]);
-    for model in names.chain(models.iter().map(|entry| entry.short.as_str())) {
+    for model in names.chain(config.models.iter().map(|entry| entry.short.as_str())) {
         let key = format!("decidr.{model}-system-prompt");
         schema.push(Setting::new::<String>(key, None));
     }
@@ -1112,13 +1118,11 @@ pub struct Options {
 pub type KeyringFn = dyn Fn(&str) -> Result<String, KeyringError> + Send + Sync;
 
 /// Configured providers add rows; existing names and key variables cannot be reused.
-fn provider_table(settings: &Settings) -> Result<Vec<ProviderEntry>, Error> {
-    let configured = settings
-        .get::<Option<Providers>>("providers")?
-        .unwrap_or_default();
+fn provider_table(configured: &Providers) -> Result<Vec<ProviderEntry>, Error> {
     let mut table = seed_providers();
-    for (name, mut entry) in configured {
-        if table.iter().any(|p| p.name == name) {
+    for (name, entry) in configured {
+        let mut entry = entry.clone();
+        if table.iter().any(|p| p.name == *name) {
             return Err(error("config.provider_exists", name));
         }
         if entry.base_url.trim().is_empty() {
@@ -1139,17 +1143,17 @@ fn provider_table(settings: &Settings) -> Result<Vec<ProviderEntry>, Error> {
                 format!("provider {name} key variable {variable}"),
             ));
         }
-        entry.name = name;
+        entry.name.clone_from(name);
         table.push(entry);
     }
     Ok(table)
 }
 pub fn provider_rows(configuration: &Configuration) -> Result<Vec<ProviderEntry>, Error> {
-    provider_table(&configuration.config)
+    Ok(configuration.config.providers.clone())
 }
 pub fn model_rows(configuration: &Configuration) -> Result<Vec<ModelEntry>, Error> {
     let mut rows = seed_models();
-    rows.extend(configuration.config.get::<Models>("models")?);
+    rows.extend(configuration.config.models.iter().cloned());
     rows.sort_by_key(|row| std::cmp::Reverse(row.released.clone()));
     Ok(rows)
 }
@@ -1246,55 +1250,44 @@ fn resolve(
     }
     Err(last.unwrap_or_else(|| error("types.unknown_short_name", &options.model)))
 }
-fn retry_policy(
-    provider: &ProviderEntry,
-    row: &ModelEntry,
-    settings: &Settings,
-) -> Result<RetryPolicy, Error> {
+fn retry_policy(provider: &ProviderEntry, row: &ModelEntry, settings: &Settings) -> RetryPolicy {
     let model = row.retry.clone().unwrap_or_else(crate::no_retry);
     let provider = provider.retry.clone();
-    let max_sends = match model.max_sends.or(provider.max_sends) {
-        Some(count) => count.get(),
-        None => settings
-            .get::<Option<NonZeroU32>>("max_sends")?
-            .map_or(DEFAULT_MAX_SENDS, NonZeroU32::get),
-    };
-    Ok(RetryPolicy {
-        max_sends,
+    let max_sends = model
+        .max_sends
+        .or(provider.max_sends)
+        .unwrap_or(settings.max_sends);
+    RetryPolicy {
+        max_sends: max_sends.get(),
         rules: model.rules.or(provider.rules).unwrap_or_else(default_rules),
         backoff: model
             .backoff
             .or(provider.backoff)
             .unwrap_or_else(default_backoff),
-    })
+    }
 }
 /// The `decidr.<model>-system-prompt` setting for the requested name, else for the short name
 /// of the selected row; `None` when neither is set (legacy `ask`).
-fn system_prompt(
-    settings: &Settings,
-    name: &str,
-    provider: &str,
-    id: &str,
-) -> Result<Option<String>, Error> {
-    let prompts = settings.get::<Prompts>("decidr")?;
+fn system_prompt(settings: &Settings, name: &str, provider: &str, id: &str) -> Option<String> {
+    let prompts = &settings.decidr;
     let seeds = seed_models();
     let short = seeds
         .iter()
         .find(|e| e.provider == provider && e.id == id)
         .map_or(name, |entry| entry.short.as_str());
-    Ok(prompts
+    prompts
         .get(&format!("{name}-system-prompt"))
         .or_else(|| prompts.get(&format!("{short}-system-prompt")))
-        .cloned())
+        .cloned()
 }
 /// The candidate rows for the requested model: needs neither a key nor the project.
 fn found_for(options: &Options) -> Result<Vec<(ProviderEntry, ModelEntry)>, Error> {
-    let providers = provider_table(&options.settings)?;
-    let configured = options
-        .settings
-        .get::<Option<Models>>("models")?
-        .unwrap_or_default();
-    candidates(&options.model, &configured, &providers, &seed_models())
+    candidates(
+        &options.model,
+        &options.settings.models,
+        &options.settings.providers,
+        &seed_models(),
+    )
 }
 fn select_found(
     found: Vec<(ProviderEntry, ModelEntry)>,
@@ -1311,8 +1304,8 @@ fn select_found(
         None => Duration::try_from_secs_f64(row.timeout_secs.unwrap_or(provider.timeout_secs))
             .map_err(|e| error("decidr.invalid_provider_timeout", e))?,
     };
-    let system = system_prompt(&options.settings, &options.model, &provider.name, &row.id)?;
-    let policy = retry_policy(&provider, &row, &options.settings)?;
+    let system = system_prompt(&options.settings, &options.model, &provider.name, &row.id);
+    let policy = retry_policy(&provider, &row, &options.settings);
     Ok(Selected {
         provider: provider.name.into(),
         wire: provider.wire,
@@ -1351,16 +1344,13 @@ fn load_with(
         environment,
     })
 }
-fn catalog(settings: &Settings) -> Result<Value, Error> {
-    let configured = settings
-        .get::<Option<Models>>("models")?
-        .unwrap_or_default();
+fn catalog(settings: &Settings) -> Value {
     let seeds = seed_models();
     let mut catalog = Vec::new();
-    for provider in provider_table(settings)? {
+    for provider in &settings.providers {
         let models = seeds
             .iter()
-            .chain(&configured)
+            .chain(&settings.models)
             .filter(|entry| entry.provider == provider.name)
             .map(|entry| json!([entry.short, entry.id, entry.released]))
             .collect::<Vec<_>>();
@@ -1374,7 +1364,7 @@ fn catalog(settings: &Settings) -> Result<Value, Error> {
             "models": models,
         }));
     }
-    Ok(json!(catalog))
+    json!(catalog)
 }
 pub fn model_catalog(
     tool: &str,
@@ -1390,7 +1380,7 @@ pub fn model_catalog(
         repository,
         environment.to_vec(),
     )?;
-    catalog(&loaded.configuration.config)
+    Ok(catalog(&loaded.configuration.config))
 }
 fn doctor_fields(
     tool: &str,
@@ -1398,9 +1388,13 @@ fn doctor_fields(
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<serde_json::Map<String, Value>, Error> {
     let mut providers = provider_rows(&loaded.configuration)?;
-    let model = loaded.configuration.config.get::<String>("model")?;
-    let configured = loaded.configuration.config.get::<Models>("models")?;
-    match candidates(&model, &configured, &providers, &seed_models()) {
+    let settings = &loaded.configuration.config;
+    match candidates(
+        &settings.model,
+        &settings.models,
+        &providers,
+        &seed_models(),
+    ) {
         Ok(ordered) => providers.sort_by_key(|provider| {
             ordered
                 .iter()
@@ -1786,14 +1780,6 @@ mod selection_tests {
         let (Some(keyed), Some(keyless)) = (pick("anthropic"), pick("laya")) else {
             return Err("seed providers missing".into());
         };
-        let runner = json!({"decider_4b": {"host": "localhost", "port": 9}});
-        let options = Options {
-            settings: Settings {
-                values: runner,
-                tool: "sc-test".into(),
-            },
-            ..options
-        };
         let seam = |_: &str| -> Result<String, KeyringError> { Err(KeyringError::Timeout) };
         let found = vec![
             (keyed.clone(), row("anthropic", "keyed", "2026-01-01")),
@@ -1832,7 +1818,7 @@ mod selection_tests {
             parts(&selected),
             ("https://acme.test/v1".to_owned(), Some("ak".to_owned()))
         );
-        let table = provider_table(&options.settings)?;
+        let table = &options.settings.providers;
         assert!(table.iter().any(|p| p.name == "acme"));
         assert!(table.iter().any(|p| p.name == "typesafe"), "seeds remain");
         Ok(())
@@ -2153,7 +2139,7 @@ mod selection_tests {
         let root = TempRoot::new()?;
         let file = json!({"models": [{"short":"zed", "provider": "nous", "id": "n/zed", "released": "2026-11-20"}]});
         let options = options(&root, &file, "jev", env(&[]), None)?;
-        let catalog = catalog(&options.settings)?;
+        let catalog = catalog(&options.settings);
         let nous = catalog
             .as_array()
             .and_then(|rows| rows.iter().find(|r| r["name"] == "nous"))
@@ -2247,7 +2233,7 @@ mod selection_tests {
             None,
             &[],
         )?;
-        let models = configuration.config.get::<Models>("models")?;
+        let models = configuration.config.models;
         for (short, provider_name) in [
             ("global-model", "openai"),
             ("project-model", "nous"),
@@ -2276,7 +2262,7 @@ mod selection_tests {
         )?;
 
         let configuration = config("sc-test", Some(&local.0), Some(&global.0), &[], None, &[])?;
-        let models = configuration.config.get::<Models>("models")?;
+        let models = configuration.config.models;
         let matches = models
             .iter()
             .filter(|model| model.short == "same")
@@ -2319,9 +2305,9 @@ mod selection_tests {
     fn cache_defaults_to_true_and_a_file_can_set_false() -> Test {
         let root = TempRoot::new()?;
         let default = options(&root, &json!({}), "jev", Vec::new(), None)?;
-        assert!(default.settings.get::<bool>("cache")?);
+        assert!(default.settings.cache);
         let off = options(&root, &json!({"cache": false}), "jev", Vec::new(), None)?;
-        assert!(!off.settings.get::<bool>("cache")?);
+        assert!(!off.settings.cache);
         Ok(())
     }
 
@@ -2453,9 +2439,9 @@ pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
     )?;
     let log_root = sc_agent_log::log_root(&args.tool, &loaded.environment)?;
     let settings = loaded.configuration.config;
-    let model = settings.get::<String>("model")?;
-    let cache = settings.get::<bool>("cache")?;
-    let count = settings.get::<NonZeroUsize>("workers")?.get();
+    let model = settings.model.clone();
+    let cache = settings.cache;
+    let count = settings.workers.get();
     let options = Options {
         environment: loaded.environment,
         settings,
