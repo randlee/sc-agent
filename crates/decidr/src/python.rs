@@ -468,13 +468,7 @@ impl PyRun {
         let parsed: Value = if let Ok(text) = value.extract::<String>() {
             serde_json::from_str(&text).map_err(|e| error("decision.request_parse", e))?
         } else {
-            let encoded = value
-                .py()
-                .import("json")
-                .and_then(|module| module.call_method1("dumps", (value,)))
-                .and_then(|value| value.extract::<String>())
-                .map_err(invalid)?;
-            serde_json::from_str(&encoded).map_err(invalid)?
+            decode(value)?
         };
         if !parsed.is_object() {
             return Err(error(
