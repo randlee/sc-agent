@@ -918,6 +918,10 @@ impl<P: ?Sized> Default for ResolvedMemo<P> {
         Self(Mutex::new(None))
     }
 }
+/// Tracks whether the run-end row has already been written.
+#[derive(Default)]
+pub struct RunEnd(Mutex<bool>);
+
 /// Everything a runtime needs, as plain owned data.
 pub struct RuntimeParts<P: ?Sized> {
     pub resolve: Arc<ResolveFn<P>>,
@@ -1369,8 +1373,9 @@ impl<P: ?Sized> RuntimeParts<P> {
     ///
     /// # Errors
     /// The lock or session log error.
-    pub fn end_run_once(&self, ended: &Mutex<bool>, run_id: &RunId) -> Result<(), Error> {
+    pub fn end_run_once(&self, ended: &RunEnd, run_id: &RunId) -> Result<(), Error> {
         ended
+            .0
             .lock()
             .map_err(|e| error(LOCK_POISONED, e))
             .and_then(|mut ended| {
@@ -2990,27 +2995,38 @@ mod tests {
     }
 
     #[test]
+    fn run_end_guard_closes_only_once() {
+        let (s, log) = (script(vec![]), Arc::new(Log::default()));
+        let p = parts(&s, &log, 1);
+        let guard = RunEnd::default();
+        let run = RunId("R".into());
+        p.end_run_once(&guard, &run).unwrap();
+        p.end_run_once(&guard, &run).unwrap();
+        assert_eq!(calls(&log), vec!["end R"]);
+    }
+
+    #[test]
     fn end_run_once_writes_one_end_for_repeated_calls() {
         let (s, log) = (script(vec![]), Arc::new(Log::default()));
         let p = parts(&s, &log, 1);
-        let ended = Mutex::new(false);
+        let ended = RunEnd::default();
         let run = RunId("run".into());
         p.end_run_once(&ended, &run).unwrap();
         p.end_run_once(&ended, &run).unwrap();
         assert_eq!(calls(&log), vec!["end run"]);
-        assert!(*ended.lock().unwrap());
+        assert!(*ended.0.lock().unwrap());
     }
 
     #[test]
     fn end_run_once_leaves_failure_retryable() {
         let (s, log) = (script(vec![]), Arc::new(Log::default()));
         let p = parts(&s, &log, 1);
-        let ended = Mutex::new(false);
+        let ended = RunEnd::default();
         let run = RunId("run".into());
         log.fail_end
             .store(true, std::sync::atomic::Ordering::SeqCst);
         assert!(p.end_run_once(&ended, &run).is_err());
-        assert!(!*ended.lock().unwrap());
+        assert!(!*ended.0.lock().unwrap());
         log.fail_end
             .store(false, std::sync::atomic::Ordering::SeqCst);
         p.end_run_once(&ended, &run).unwrap();

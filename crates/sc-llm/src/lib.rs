@@ -10,13 +10,13 @@ use sc_agent_schema::{
     SESSION_BY_ID_SQL, SchemaVersionRow, SessionId,
 };
 use sc_agent_types::{
-    Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RunIdentity, RuntimeParts,
+    Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RunEnd, RunIdentity, RuntimeParts,
     SessionLogReader, contextual, error, request_digest, session_record,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::sync::{
-    Arc, Mutex,
+    Arc,
     atomic::{AtomicBool, AtomicI64, Ordering},
 };
 
@@ -27,7 +27,7 @@ pub struct LlmRun {
     run_id: RunId,
     entries: AtomicI64,
     failed: AtomicBool,
-    ended: Mutex<bool>,
+    ended: RunEnd,
 }
 
 fn valid_identity(identity: &RunIdentity) -> Result<(), Error> {
@@ -57,7 +57,7 @@ impl LlmRun {
             run_id,
             entries: AtomicI64::new(0),
             failed: AtomicBool::new(false),
-            ended: Mutex::new(false),
+            ended: RunEnd::default(),
         })
     }
 

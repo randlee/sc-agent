@@ -874,6 +874,19 @@ fn with_action<'a>(events: &'a [Value], action: &str) -> Vec<&'a Value> {
 }
 
 #[test]
+fn schema_failure_retains_the_send_attempt_count() -> Test {
+    let f = fixture(1, false, None)?;
+    let request = json!({"questions":{"q":{"type":"choice","criteria":{"a":"x","b":"y"}}}});
+    let Err(Error::Failure { id, attempts, .. }) = f.run.send(&request) else {
+        return Err("expected a schema mismatch".into());
+    };
+    assert_eq!(id, "decision.schema_mismatch");
+    assert_eq!(attempts, Some(1));
+    assert_eq!(f.calls.load(Ordering::SeqCst), 1);
+    Ok(())
+}
+
+#[test]
 fn a_failed_send_is_logged_exactly_once() -> Test {
     let f = fixture(1, false, None)?;
     assert!(f.run.send(&failing(0)).is_err());
