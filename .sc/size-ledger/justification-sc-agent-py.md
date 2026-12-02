@@ -13,8 +13,8 @@ The ordered review found these candidates and dispositions:
 | --- | ---: | --- | --- |
 | Imports | 26 | Dependencies required by the binding rows below. | ADR-SAG-0019 |
 | Error and value conversion | 26 | Converts Python values and reports typed error envelopes. | ADR-SAG-0019 decision 5; REQ-SAG-0002 |
-| Logger extraction, F4 held | 12 | Preserves existing invalid-handle IDs and borrowed/default logger behavior until F4 is resolved. | ADR-SAG-0021; Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md` |
-| Argument binder, F6 held | 55 | Preserves method argument-error envelopes; direct PyO3 binding raises instead. | REQ-SAG-0002; Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md` |
+| Logger extraction, F4 held | 12 | Preserves existing invalid-handle IDs and borrowed/default logger behavior until F4 is resolved. | ADR-SAG-0021; lead decline on `agt-iiaj`, pending arch-ai ruling requested 2026-12-02 |
+| Argument binder, F6 held | 55 | Preserves method argument-error envelopes; direct PyO3 binding raises instead. | REQ-SAG-0002; lead decline on `agt-iiaj`, pending arch-ai ruling requested 2026-12-02 |
 | Callback handling | 39 | Runs callbacks and retains callback errors alongside prior outcomes. | ADR-SAG-0019 decision 14 |
 | Interrupt handling | 25 | Checks Python signals during native waits so cancellation reaches the run. | ADR-SAG-0019 decision 14; Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md` F18 |
 | Logger API | 42 | Exposes logger, log and flush to Python. | ADR-SAG-0019 decision 1; ADR-SAG-0021 |
@@ -26,8 +26,8 @@ The ordered review found these candidates and dispositions:
 | Provider catalog and keys | 23 | Supports the documented provider-keys API; catalog is also shared with models. | ADR-SAG-0019 decision 1 |
 | Models and doctor, F17 held | 25 | Existing Python model and doctor exports remain pending F17. | agt-pp2w (F17 Hold) |
 | Database and reader | 362 | Preserves the wheel's shared-store write and read APIs; the concrete SQLite edge is exception X1 until the store port exists. | ADR-SAG-0023; arch-ai exception X1, 2026-12-02, `/Users/randlee/github/sc-agent/.sc/hexide/exception.yaml` |
-| Record mirrors, F10 held | 124 | Preserves frozen Python record getters and nested/flattened shapes pending a schema-binding design. | ADR-SAG-0019 decision 1; Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md` |
-| Answer mirrors, F10 held | 72 | Preserves the Python answer variants, attributes, equality and representation pending that design. | ADR-SAG-0019 decision 1; Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md` |
+| Record mirrors, F10 held | 124 | Preserves frozen Python record getters and nested/flattened shapes pending a schema-binding design. | ADR-SAG-0019 decision 1; lead decline on `agt-iiaj`, pending arch-ai ruling requested 2026-12-02 |
+| Answer mirrors, F10 held | 72 | Preserves the Python answer variants, attributes, equality and representation pending that design. | ADR-SAG-0019 decision 1; lead decline on `agt-iiaj`, pending arch-ai ruling requested 2026-12-02 |
 | Function and class registration | 38 | Registers the existing public API and applies wheel-specific error relabeling. | ADR-SAG-0019 decision 1 |
 | Wheel assembly (`src/lib.rs`) | 17 | Registers decidr and sitr in the wheel. | ADR-SAG-0005; ADR-SAG-0019 |
 | **Total** | **1,258** | | |
