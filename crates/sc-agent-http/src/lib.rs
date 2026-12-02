@@ -1,5 +1,7 @@
 //! A single blocking HTTP send with caller-supplied preflight and cancellation.
-use sc_agent_types::{Cancel, Error, Failure, Method, Reply, Request, SendContext, Target, error};
+use sc_agent_types::{
+    Cancel, Error, Failure, Method, Reply, Request, SendContext, SendFn, Target, error,
+};
 use std::{
     sync::Arc,
     time::{Duration, Instant},
@@ -12,12 +14,9 @@ fn network(detail: impl ToString) -> Failure {
     Failure::Other(error("http.network", detail))
 }
 fn with_context(mut failure: Failure, context: &str) -> Failure {
-    match &mut failure {
-        Failure::Timeout(inner) | Failure::Other(inner) => {
-            let Error::Failure { message, .. } = inner;
-            *message = format!("{context}: {message}");
-        }
-    }
+    let (Failure::Timeout(inner) | Failure::Other(inner)) = &mut failure;
+    let Error::Failure { message, .. } = inner;
+    *message = format!("{context}: {message}");
     failure
 }
 fn transport_error(e: ureq::Error) -> Failure {
@@ -107,16 +106,13 @@ fn redact(text: &mut String, key: Option<&str>) {
     }
 }
 fn redact_failure(mut failure: Failure, key: Option<&str>) -> Failure {
-    match &mut failure {
-        Failure::Timeout(inner) | Failure::Other(inner) => {
-            let Error::Failure {
-                message, causes, ..
-            } = inner;
-            redact(message, key);
-            for cause in causes.iter_mut() {
-                redact(cause, key);
-            }
-        }
+    let (Failure::Timeout(inner) | Failure::Other(inner)) = &mut failure;
+    let Error::Failure {
+        message, causes, ..
+    } = inner;
+    redact(message, key);
+    for cause in causes.iter_mut() {
+        redact(cause, key);
     }
     failure
 }
@@ -156,24 +152,20 @@ fn perform_with(
     send: impl FnOnce(&Prepared) -> Result<Reply, Failure>,
 ) -> Result<Reply, Failure> {
     let key = prepared.key.as_deref();
-    match send(&prepared) {
-        Ok(mut reply) => {
-            redact(&mut reply.body, key);
-            for (name, value) in &mut reply.headers {
-                if key.is_some_and(|key| {
-                    name.to_ascii_lowercase()
-                        .contains(&key.to_ascii_lowercase())
-                }) {
-                    *name = "[redacted]".into();
-                } else {
-                    redact(name, key);
-                }
-                redact(value, key);
-            }
-            Ok(reply)
+    let mut reply = send(&prepared).map_err(|failure| redact_failure(failure, key))?;
+    redact(&mut reply.body, key);
+    for (name, value) in &mut reply.headers {
+        if key.is_some_and(|key| {
+            name.to_ascii_lowercase()
+                .contains(&key.to_ascii_lowercase())
+        }) {
+            *name = "[redacted]".into();
+        } else {
+            redact(name, key);
         }
-        Err(failure) => Err(redact_failure(failure, key)),
+        redact(value, key);
     }
+    Ok(reply)
 }
 fn transport(agent: &ureq::Agent, prepared: Prepared, timeout: Duration) -> Result<Reply, Failure> {
     perform_with(prepared, |p| {
@@ -243,17 +235,18 @@ fn wait_with(
         }
     }
 }
+type WorkerResult = crossbeam_channel::Receiver<Result<Reply, Failure>>;
+
 fn start_worker(
     agent: ureq::Agent,
     prepared: Prepared,
     timeout: Duration,
-) -> Result<crossbeam_channel::Receiver<Result<Reply, Failure>>, Failure> {
+) -> Result<WorkerResult, Failure> {
     let (sender, receiver) = crossbeam_channel::bounded(1);
-    let work = Box::new(move || {
-        let _ = sender.send(transport(&agent, prepared, timeout));
-    });
     std::thread::Builder::new()
-        .spawn(work)
+        .spawn(move || {
+            let _ = sender.send(transport(&agent, prepared, timeout));
+        })
         .map_err(|e| with_context(network(e), "starting HTTP worker"))?;
     Ok(receiver)
 }
@@ -262,11 +255,8 @@ fn begin(
     target: &Target,
     timeout: Duration,
     cancelled: &dyn Fn() -> bool,
-    start: impl FnOnce(
-        Prepared,
-        Duration,
-    ) -> Result<crossbeam_channel::Receiver<Result<Reply, Failure>>, Failure>,
-) -> Result<crossbeam_channel::Receiver<Result<Reply, Failure>>, Failure> {
+    start: impl FnOnce(Prepared, Duration) -> Result<WorkerResult, Failure>,
+) -> Result<WorkerResult, Failure> {
     let prepared = prepare(request, target)?;
     if Instant::now().checked_add(timeout).is_none() {
         return Err(network(format!(
@@ -283,10 +273,7 @@ fn dispatch(
     request: &Request,
     target: &Target,
     ctx: &SendContext<'_>,
-    start: impl FnOnce(
-        Prepared,
-        Duration,
-    ) -> Result<crossbeam_channel::Receiver<Result<Reply, Failure>>, Failure>,
+    start: impl FnOnce(Prepared, Duration) -> Result<WorkerResult, Failure>,
 ) -> Result<Reply, Failure> {
     let receiver = begin(request, target, ctx.timeout, ctx.cancelled, start)?;
     wait_with(ctx, || {
@@ -298,10 +285,7 @@ fn dispatch(
     })
 }
 
-fn receive(
-    cancel: &Cancel,
-    receiver: &crossbeam_channel::Receiver<Result<Reply, Failure>>,
-) -> Result<Reply, Failure> {
+fn receive(cancel: &Cancel, receiver: &WorkerResult) -> Result<Reply, Failure> {
     cancel.recv(receiver, "http.network").map_err(|error| {
         let Error::Failure { id, .. } = &error;
         let disconnected = *id == "http.network";
@@ -341,8 +325,6 @@ pub fn send_once(
     })
 }
 
-/// The type of `SendEffects::send`'s target, as `sc-agent-types` declares it.
-type SendFn = dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync;
 /// Reuse one HTTP agent and wake pending sends on the run's cancellation signal.
 #[must_use]
 pub fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
