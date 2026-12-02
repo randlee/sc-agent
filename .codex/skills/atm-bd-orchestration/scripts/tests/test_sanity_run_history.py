@@ -266,7 +266,7 @@ with socket.socket(fileno=fd) as control, open(path, 'a') as output:
                         with self.assertRaises(json.JSONDecodeError):
                             json.loads(self.log.read_text())
                         reader = executor.submit(retry)
-                        self.assertTrue(reader_attempted.wait(HANG_GUARD_SECONDS), "retry never attempted the ledger lock")
+                        self.assertTrue(reader_attempted.wait(timeout=HANG_GUARD_SECONDS), "retry never attempted the ledger lock")
                     finally:
                         parent.sendall(b"G")
                     writer.result(timeout=HANG_GUARD_SECONDS)

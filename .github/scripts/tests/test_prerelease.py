@@ -85,7 +85,7 @@ class PrereleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             write_manifest(root)
-            result = subprocess.run([sys.executable, str(SCRIPT), "--manifest", "release/publish-artifacts.toml", "--publish", "--dry-run"], cwd=root, text=True, capture_output=True, check=False)
+            result = subprocess.run([sys.executable, str(SCRIPT), "--manifest", "release/publish-artifacts.toml", "--publish", "--dry-run"], cwd=root, text=True, capture_output=True, check=False, timeout=30)
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("would create tag: prerelease/v1.5.11", result.stdout)
         self.assertIn("would wait for prerelease-archive.yml", result.stdout)
@@ -94,7 +94,7 @@ class PrereleaseTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             write_manifest(root)
-            result = subprocess.run([sys.executable, str(SCRIPT), "--manifest", "release/publish-artifacts.toml", "--publish"], cwd=root, text=True, capture_output=True, check=False)
+            result = subprocess.run([sys.executable, str(SCRIPT), "--manifest", "release/publish-artifacts.toml", "--publish"], cwd=root, text=True, capture_output=True, check=False, timeout=30)
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("authorization", result.stderr)
 
@@ -114,7 +114,7 @@ class PrereleaseTests(unittest.TestCase):
                 cwd=root,
                 text=True,
                 capture_output=True,
-                check=False,
+                check=False, timeout=30,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("would create tag: prerelease/v1.5.11", result.stdout)
@@ -164,7 +164,7 @@ class PrereleaseTests(unittest.TestCase):
                 cwd=root,
                 text=True,
                 capture_output=True,
-                check=False,
+                check=False, timeout=30,
             )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unrecognized arguments: 1.5.11", result.stderr)
@@ -372,7 +372,7 @@ class PrereleaseTests(unittest.TestCase):
             [sys.executable, str(SCRIPT), "--help"],
             text=True,
             capture_output=True,
-            check=False,
+            check=False, timeout=30,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--publish", result.stdout)
@@ -568,7 +568,7 @@ class PrereleaseWheelTests(unittest.TestCase):
                 encoding="utf-8",
             )
             dry_run = subprocess.run(
-                [sys.executable, str(SCRIPT), "--publish", "--dry-run"], cwd=root, text=True, capture_output=True, check=False
+                [sys.executable, str(SCRIPT), "--publish", "--dry-run"], cwd=root, text=True, capture_output=True, check=False, timeout=30
             )
             self.assertEqual(dry_run.returncode, 0, dry_run.stderr)
             self.assertIn("would verify 0 binary archive(s), 2 wheel(s), 1 sdist(s), and checksums.txt", dry_run.stdout)
