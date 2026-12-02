@@ -101,6 +101,14 @@ pub(crate) fn sql_error(e: rusqlite::Error, id: &'static str, ctx: &Context) -> 
     error(id, e)
 }
 pub(crate) fn busy_handler(conn: &mut Connection, ctx: &Context) -> Result<(), Error> {
+    busy_handler_with(conn, ctx, SQLITE_LOCK_WAIT_LIMIT, LOCK_WAIT_INTERVAL)
+}
+fn busy_handler_with(
+    conn: &mut Connection,
+    ctx: &Context,
+    limit: Duration,
+    interval: Duration,
+) -> Result<(), Error> {
     let cancel = ctx.cancel.clone();
     let end = ctx.deadline;
     // A different connection holds a file lock; SQLite unlock notification is
@@ -112,12 +120,12 @@ pub(crate) fn busy_handler(conn: &mut Connection, ctx: &Context) -> Result<(), E
         let start = *started.get_or_insert_with(Instant::now);
         let remaining = end
             .saturating_duration_since(Instant::now())
-            .min(SQLITE_LOCK_WAIT_LIMIT.saturating_sub(start.elapsed()));
+            .min(limit.saturating_sub(start.elapsed()));
         if remaining.is_zero() || cancel.is_cancelled() {
             return false;
         }
         cancel
-            .wait(remaining.min(LOCK_WAIT_INTERVAL))
+            .wait(remaining.min(interval))
             .is_ok_and(|was_cancelled| !was_cancelled)
     }))
     .map_err(|e| sql_error(e, "log.sqlite", ctx))
@@ -523,7 +531,7 @@ mod tests {
             let mut connection =
                 Connection::open(worker_path).map_err(|e| error("log.sqlite_open", e))?;
             BUSY_SIGNAL.with(|slot| *slot.borrow_mut() = Some(entered));
-            busy_handler(&mut connection, &context)?;
+            busy_handler_with(&mut connection, &context, Duration::MAX, Duration::MAX)?;
             connection
                 .execute_batch("BEGIN IMMEDIATE")
                 .map_err(|e| sql_error(e, "log.sqlite", &context))
