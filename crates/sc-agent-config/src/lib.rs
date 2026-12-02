@@ -76,7 +76,7 @@ fn default_rules() -> ResponseRules {
 #[serde(deny_unknown_fields)]
 pub struct RetrySettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub max_sends: Option<u32>,
+    pub max_sends: Option<NonZeroU32>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub backoff: Option<BackoffSettings>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -90,9 +90,6 @@ pub(crate) fn no_retry() -> RetrySettings {
     }
 }
 fn validate_retry(retry: &RetrySettings) -> Result<(), &'static str> {
-    if retry.max_sends == Some(0) {
-        return Err("max_sends must be positive");
-    }
     if retry
         .backoff
         .is_some_and(|backoff| !backoff.factor.is_finite() || backoff.factor < 1.0)
@@ -1308,14 +1305,11 @@ fn retry_policy(
     let model = row.retry.clone().unwrap_or_else(crate::no_retry);
     let provider = provider.retry.clone();
     let max_sends = match model.max_sends.or(provider.max_sends) {
-        Some(count) => count,
+        Some(count) => count.get(),
         None => settings
-            .get::<Option<u32>>("max_sends")?
-            .unwrap_or(DEFAULT_MAX_SENDS),
+            .get::<Option<NonZeroU32>>("max_sends")?
+            .map_or(DEFAULT_MAX_SENDS, NonZeroU32::get),
     };
-    if max_sends == 0 {
-        return Err(error("config.invalid", "max_sends: must be positive"));
-    }
     Ok(RetryPolicy {
         max_sends,
         rules: model.rules.or(provider.rules).unwrap_or_else(default_rules),
