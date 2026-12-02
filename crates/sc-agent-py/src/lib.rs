@@ -1,11 +1,10 @@
-//! Assemble the combined Python wheel from the three product bindings.
+//! Assemble the combined Python wheel from the product bindings.
 
 use pyo3::prelude::*;
 
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
     decidr::register(module)?;
-    sc_agent::register(module)?;
     sitr::python::register(module)?;
     // Keep the native names consumed by the Python wrappers and type stubs.
     for name in ["decidr", "sitr"] {

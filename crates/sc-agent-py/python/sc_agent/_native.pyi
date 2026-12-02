@@ -9,7 +9,6 @@ from collections.abc import Callable, Iterable
 from types import ModuleType
 from typing import Any, Literal, Self
 
-agent: ModuleType
 decidr: ModuleType
 sitr: ModuleType
 

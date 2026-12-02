@@ -1,4 +1,4 @@
-from . import agent as agent, decidr as decidr, sitr as sitr
+from . import decidr as decidr, sitr as sitr
 
 __version__: str
-__all__ = ["agent", "decidr", "sitr"]
+__all__ = ["decidr", "sitr"]

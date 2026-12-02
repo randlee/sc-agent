@@ -31,10 +31,9 @@ from sc_agent.sitr import languages, queries, query, run
 assert all(callable(item) for item in (languages, queries, query, run))
 assert "sc_agent.decidr" not in sys.modules
 
-import sc_agent.agent
 from sc_agent import _native, decidr
-assert sc_agent.agent.__name__ == "sc_agent.agent"
-assert _native.agent.__name__ == "agent"
+assert not hasattr(sc_agent, "agent")
+assert not hasattr(_native, "agent")
 from sc_agent.decidr import (
     Bounds, BoxAnswer, CategoryInfo, ChoiceAnswer, Database, Logger, MessageRow,
     NoulAnswer, Reader, ResponseRow, Run, RunEntryRecord, RunEntryRow, RunRecord,

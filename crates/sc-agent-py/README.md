@@ -1,6 +1,6 @@
 # sc-agent Python wheel
 
-Install `sc-agent` and import `sc_agent`. The wheel contains the native decision API, the `sc_agent.agent` submodule, `sc_agent.sitr` syntax queries and `sc_agent.decidr.logger(name)`. Pass that same Logger to the consumer and every decision/query call. Calls return `{ok: true, value: ...}` or `{ok: false, error: ...}`. Cancellation keeps finished results and returns cancelled values for unfinished requests.
+Install `sc-agent` and import `sc_agent`. The wheel contains the native decision API, `sc_agent.sitr` syntax queries and `sc_agent.decidr.logger(name)`. Pass that same Logger to the consumer and every decision/query call. Calls return `{ok: true, value: ...}` or `{ok: false, error: ...}`. Cancellation keeps finished results and returns cancelled values for unfinished requests.
 
 ## Public API
 
