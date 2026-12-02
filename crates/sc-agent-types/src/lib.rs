@@ -20,7 +20,8 @@ use std::{
 
 /// The category of an error. This is the one table of categories, their consumer codes and
 /// retryability (REQ-SAG-0017, ADR-SAG-0019 decision 6).
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[serde(rename_all = "snake_case")]
 pub enum Category {
     Busy,
     Quota,
@@ -80,22 +81,6 @@ impl Category {
     /// Worth resubmitting as a new call later: true only for `busy` and `network`.
     pub fn retryable(self) -> bool {
         matches!(self, Category::Busy | Category::Network)
-    }
-}
-
-impl Serialize for Category {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.as_str())
-    }
-}
-
-impl<'de> Deserialize<'de> for Category {
-    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let name = String::deserialize(deserializer)?;
-        Self::ALL
-            .into_iter()
-            .find(|category| category.as_str() == name)
-            .ok_or_else(|| serde::de::Error::custom(format!("unknown category {name:?}")))
     }
 }
 
