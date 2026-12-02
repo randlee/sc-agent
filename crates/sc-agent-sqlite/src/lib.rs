@@ -77,11 +77,11 @@ fn detail(mut failure: Error, text: impl std::fmt::Display) -> Error {
     message.push_str(&format!("; {text}"));
     failure
 }
-fn check(ctx: &Context, end: Instant) -> Result<(), Error> {
+fn check(ctx: &Context) -> Result<(), Error> {
     if ctx.cancel.is_cancelled() {
         return Err(error("decision.cancelled", "database operation cancelled"));
     }
-    if Instant::now() >= end {
+    if Instant::now() >= ctx.deadline {
         return Err(error(
             "log.sqlite_lock",
             "SQLite operation deadline reached",
@@ -89,31 +89,20 @@ fn check(ctx: &Context, end: Instant) -> Result<(), Error> {
     }
     Ok(())
 }
-pub(crate) fn sql_error(
-    e: rusqlite::Error,
-    id: &'static str,
-    ctx: &Context,
-    end: Instant,
-) -> Error {
+pub(crate) fn sql_error(e: rusqlite::Error, id: &'static str, ctx: &Context) -> Error {
     if e.sqlite_error_code()
         .is_some_and(|code| matches!(code, ErrorCode::DatabaseBusy | ErrorCode::DatabaseLocked))
     {
-        if ctx.cancel.is_cancelled() {
-            return error("decision.cancelled", "database operation cancelled");
-        }
-        if Instant::now() >= end {
-            return error("log.sqlite_lock", "SQLite operation deadline reached");
+        if let Err(failure) = check(ctx) {
+            return failure;
         }
         return error("log.sqlite_lock", format!("{e}; lock wait expired"));
     }
     error(id, e)
 }
-pub(crate) fn busy_handler(
-    conn: &mut Connection,
-    ctx: &Context,
-    end: Instant,
-) -> Result<(), Error> {
+pub(crate) fn busy_handler(conn: &mut Connection, ctx: &Context) -> Result<(), Error> {
     let cancel = ctx.cancel.clone();
+    let end = ctx.deadline;
     let mut started = None;
     conn.busy_handler(Some(move |_| {
         let start = *started.get_or_insert_with(Instant::now);
@@ -127,7 +116,7 @@ pub(crate) fn busy_handler(
             .wait(remaining.min(LOCK_WAIT_INTERVAL))
             .is_ok_and(|was_cancelled| !was_cancelled)
     }))
-    .map_err(|e| sql_error(e, "log.sqlite", ctx, end))
+    .map_err(|e| sql_error(e, "log.sqlite", ctx))
 }
 fn bind(v: &Value) -> Result<ToSqlOutput<'_>, Error> {
     match v {
@@ -212,19 +201,15 @@ pub(crate) fn stored_version(
     c: &Connection,
     owner: &str,
     ctx: &Context,
-    end: Instant,
 ) -> Result<Option<String>, Error> {
-    check(ctx, end)?;
+    check(ctx)?;
     let mut q = c
         .prepare(sc_agent_schema::READ_VERSION_SQL)
-        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
+        .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
     let mut rows = q
         .query([owner])
-        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
-    let Some(r) = rows
-        .next()
-        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?
-    else {
+        .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
+    let Some(r) = rows.next().map_err(|e| sql_error(e, "log.sqlite", ctx))? else {
         return Ok(None);
     };
     let v: String = r
@@ -232,7 +217,7 @@ pub(crate) fn stored_version(
         .map_err(|e| error("log.sqlite_schema", format!("owner {owner}: {e}")))?;
     if rows
         .next()
-        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?
+        .map_err(|e| sql_error(e, "log.sqlite", ctx))?
         .is_some()
     {
         return Err(error(
@@ -242,27 +227,26 @@ pub(crate) fn stored_version(
     }
     Ok(Some(v))
 }
-fn run(conn: &Connection, s: &Statement, ctx: &Context, end: Instant) -> Result<usize, Error> {
-    check(ctx, end)?;
+fn run(conn: &Connection, s: &Statement, ctx: &Context) -> Result<usize, Error> {
+    check(ctx)?;
     let mut statement = conn
         .prepare(&s.sql)
-        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
+        .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
     let values = params(s)?;
     statement
         .execute(rusqlite::params_from_iter(values))
-        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))
+        .map_err(|e| sql_error(e, "log.sqlite", ctx))
 }
 pub(crate) fn rows(
     conn: &Connection,
     sql: &str,
     values: &[ToSqlOutput<'_>],
     ctx: &Context,
-    end: Instant,
     require_readonly: bool,
 ) -> Result<(Vec<String>, Vec<Vec<Value>>), Error> {
     let mut statement = conn
         .prepare(sql)
-        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
+        .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
     if require_readonly && !statement.readonly() {
         return Err(error("log.sqlite", "query requires a read-only statement"));
     }
@@ -272,18 +256,18 @@ pub(crate) fn rows(
         .collect::<Vec<_>>();
     let mut statement_rows = statement
         .query(rusqlite::params_from_iter(values.iter()))
-        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
+        .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
     let mut output = Vec::new();
     while let Some(row) = statement_rows
         .next()
-        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?
+        .map_err(|e| sql_error(e, "log.sqlite", ctx))?
     {
-        check(ctx, end)?;
+        check(ctx)?;
         let mut cells = Vec::with_capacity(columns.len());
         for index in 0..columns.len() {
             let cell = row
                 .get_ref(index)
-                .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
+                .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
             cells.push(value(cell)?);
         }
         output.push(cells);
@@ -298,20 +282,19 @@ impl Db {
     /// Returns a typed error on cancellation, deadline expiry, a wait-callback
     /// error, or SQLite open/pragma failure.
     pub fn open(path: &Path, ctx: &Context) -> Result<Self, Error> {
-        let end = ctx.deadline;
-        check(ctx, end)?;
+        check(ctx)?;
         let conn = Connection::open(path).map_err(|e| error("log.sqlite_open", e))?;
         conn.busy_timeout(Duration::ZERO)
             .map_err(|e| error("log.sqlite_open", e))?;
         let mut db = Self { conn };
-        busy_handler(&mut db.conn, ctx, end)?;
+        busy_handler(&mut db.conn, ctx)?;
         db.conn
             .pragma_update(None, "foreign_keys", "ON")
-            .map_err(|e| sql_error(e, "log.sqlite_open", ctx, end))?;
+            .map_err(|e| sql_error(e, "log.sqlite_open", ctx))?;
         let mode: String = db
             .conn
             .query_row("PRAGMA journal_mode=WAL", [], |r| r.get(0))
-            .map_err(|e| sql_error(e, "log.sqlite_open", ctx, end))?;
+            .map_err(|e| sql_error(e, "log.sqlite_open", ctx))?;
         if !mode.eq_ignore_ascii_case("wal") {
             return Err(error(
                 "log.sqlite_open",
@@ -333,7 +316,7 @@ impl Db {
     /// a row-returning statement, a statement that ends the transaction, or one SQLite disallows
     /// within a transaction.
     pub fn execute(&mut self, stmt: &Statement, ctx: &Context) -> Result<usize, Error> {
-        self.atomic(ctx, |conn, ctx, end| run(conn, stmt, ctx, end))
+        self.atomic(ctx, |conn, ctx| run(conn, stmt, ctx))
     }
     /// Query rows with a read-only statement.
     ///
@@ -350,10 +333,9 @@ impl Db {
         stmt: &Statement,
         ctx: &Context,
     ) -> Result<ReadRows, Error> {
-        let end = ctx.deadline;
-        busy_handler(&mut self.conn, ctx, end)?;
+        busy_handler(&mut self.conn, ctx)?;
         let values = params(stmt)?;
-        let (columns, rows) = rows(&self.conn, &stmt.sql, &values, ctx, end, true)?;
+        let (columns, rows) = rows(&self.conn, &stmt.sql, &values, ctx, true)?;
         Ok(ReadRows { columns, rows })
     }
     /// Execute all statements atomically.
@@ -364,9 +346,9 @@ impl Db {
     /// error, invalid parameter values (`log.sqlite_value`), SQLite failure,
     /// or a statement that ends the transaction.
     pub fn execute_batch(&mut self, stmts: &[Statement], ctx: &Context) -> Result<(), Error> {
-        self.atomic(ctx, |c, ctx, end| {
+        self.atomic(ctx, |c, ctx| {
             for s in stmts {
-                run(c, s, ctx, end)?;
+                run(c, s, ctx)?;
             }
             Ok(())
         })
@@ -384,7 +366,7 @@ impl Db {
         spec: &RegisterSchema<'_>,
         ctx: &Context,
     ) -> Result<(), Error> {
-        let stored = self.atomic(ctx, |c, ctx, end| {
+        let stored = self.atomic(ctx, |c, ctx| {
             run(
                 c,
                 &Statement {
@@ -392,18 +374,17 @@ impl Db {
                     params: Vec::new(),
                 },
                 ctx,
-                end,
             )?;
-            let Some(v) = stored_version(c, spec.owner, ctx, end)? else {
+            let Some(v) = stored_version(c, spec.owner, ctx)? else {
                 for s in spec.create {
-                    run(c, s, ctx, end)?;
+                    run(c, s, ctx)?;
                 }
-                check(ctx, end)?;
+                check(ctx)?;
                 if c.execute(
                     sc_agent_schema::WRITE_VERSION_SQL,
                     rusqlite::params![spec.owner, spec.version],
                 )
-                .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?
+                .map_err(|e| sql_error(e, "log.sqlite", ctx))?
                     != 1
                 {
                     return Err(error(
@@ -426,8 +407,8 @@ impl Db {
         if let Some(from) = stored {
             let steps = upgrade_path(spec, &from)?;
             for step in steps {
-                self.atomic(ctx, |c, ctx, end| {
-                    let now = stored_version(c, spec.owner, ctx, end)?;
+                self.atomic(ctx, |c, ctx| {
+                    let now = stored_version(c, spec.owner, ctx)?;
                     if now.as_deref() == Some(step.to_version) {
                         return Ok(());
                     }
@@ -435,15 +416,15 @@ impl Db {
                         return Err(mismatch(spec.owner, spec.version, now.as_deref()));
                     }
                     for s in step.statements {
-                        run(c, s, ctx, end)?;
+                        run(c, s, ctx)?;
                     }
-                    check(ctx, end)?;
+                    check(ctx)?;
                     let changed = c
                         .execute(
                             sc_agent_schema::UPDATE_VERSION_SQL,
                             rusqlite::params![spec.owner, step.to_version, step.from_version],
                         )
-                        .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
+                        .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
                     if changed != 1 {
                         return Err(error(
                             "log.sqlite_schema",
@@ -462,24 +443,23 @@ impl Db {
     fn atomic<T>(
         &mut self,
         ctx: &Context,
-        body: impl FnOnce(&Connection, &Context, Instant) -> Result<T, Error>,
+        body: impl FnOnce(&Connection, &Context) -> Result<T, Error>,
     ) -> Result<T, Error> {
-        let end = ctx.deadline;
-        busy_handler(&mut self.conn, ctx, end)?;
+        busy_handler(&mut self.conn, ctx)?;
         self.conn
             .execute_batch("BEGIN IMMEDIATE")
-            .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
-        let result = body(&self.conn, ctx, end).and_then(|value| {
+            .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
+        let result = body(&self.conn, ctx).and_then(|value| {
             if self.conn.is_autocommit() {
                 return Err(error(
                     "log.sqlite",
                     "caller statement ended the transaction",
                 ));
             }
-            check(ctx, end)?;
+            check(ctx)?;
             self.conn
                 .execute_batch("COMMIT")
-                .map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
+                .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
             Ok(value)
         });
         match result {
@@ -846,13 +826,13 @@ mod tests {
                 None,
             )
         };
-        let lock = sql_error(busy(), "log.sqlite", &context, context.deadline);
+        let lock = sql_error(busy(), "log.sqlite", &context);
         assert_lock_error(&lock, "lock wait expired");
 
         let wait = cancel.wait_handle();
         cancel.cancel();
         assert!(wait.wait(Duration::from_secs(60))?);
-        let cancelled = sql_error(busy(), "log.sqlite", &context, context.deadline);
+        let cancelled = sql_error(busy(), "log.sqlite", &context);
         assert_eq!(id(&cancelled), "decision.cancelled");
         Ok(())
     }
@@ -867,7 +847,7 @@ mod tests {
             rusqlite::ffi::Error::new(rusqlite::ffi::SQLITE_BUSY),
             None,
         );
-        let failure = sql_error(busy, "log.sqlite", &context, deadline);
+        let failure = sql_error(busy, "log.sqlite", &context);
         assert_lock_error(&failure, "SQLite operation deadline reached");
         Ok(())
     }

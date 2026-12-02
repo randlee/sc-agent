@@ -201,10 +201,9 @@ fn check_versions(
     conn: &Connection,
     versions: &[sc_agent_schema::SchemaVersionRow],
     ctx: &Context,
-    end: Instant,
 ) -> Result<(), Error> {
     for expected in versions {
-        let stored = stored_version(conn, &expected.owner, ctx, end)?;
+        let stored = stored_version(conn, &expected.owner, ctx)?;
         if stored.as_deref() != Some(expected.schema_version.as_str()) {
             return Err(mismatch(
                 &expected.owner,
@@ -219,28 +218,27 @@ impl SessionLogReader for Reader {
     fn query(&self, query: &ReadQuery, cancel: &Cancel) -> Result<ReadRows, Error> {
         let mut conn = cancel.lock(&self.conn)?;
         with_context(cancel, |ctx| {
-            let end = ctx.deadline;
-            busy_handler(&mut conn, ctx, end)?;
+            busy_handler(&mut conn, ctx)?;
             self.own.store(true, Ordering::SeqCst);
             let begun = conn.execute_batch("BEGIN");
             self.own.store(false, Ordering::SeqCst);
-            begun.map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
+            begun.map_err(|e| sql_error(e, "log.sqlite", ctx))?;
             // Keep version checking and the query in the same read transaction.
             let result = (|| {
-                check_versions(&conn, &query.versions, ctx, end)?;
+                check_versions(&conn, &query.versions, ctx)?;
                 let values = query
                     .params
                     .iter()
                     .map(bind)
                     .collect::<Result<Vec<_>, Error>>()?;
-                let (columns, rows) = rows(&conn, &query.sql, &values, ctx, end, false)?;
+                let (columns, rows) = rows(&conn, &query.sql, &values, ctx, false)?;
                 Ok(ReadRows { columns, rows })
             })();
             self.own.store(true, Ordering::SeqCst);
             let ended = conn.execute_batch("ROLLBACK");
             self.own.store(false, Ordering::SeqCst);
             let rows = result?;
-            ended.map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
+            ended.map_err(|e| sql_error(e, "log.sqlite", ctx))?;
             Ok(rows)
         })
     }
