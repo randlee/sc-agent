@@ -1827,11 +1827,7 @@ fn optional_json(rows: &ReadRows, row: &[Value], name: &str) -> Result<Option<Va
         value => json_cell(value, name).map(Some),
     }
 }
-fn response_from(
-    rows: &ReadRows,
-    row: &[Value],
-    tool_column: &str,
-) -> Result<ResponseRow, Error> {
+fn response_from(rows: &ReadRows, row: &[Value], tool_column: &str) -> Result<ResponseRow, Error> {
     let request_sha256 = RequestDigest(text(rows, row, "request_sha256")?);
     Ok(ResponseRow {
         insert_seq: integer(rows, row, "insert_seq")?,
