@@ -1364,8 +1364,11 @@ class Cli(Isolated):
                 release, expired = threading.Event(), threading.Event()
                 process_ready = threading.Event()
                 process = None
+                expired_backstops = []
                 def respond(body):
-                    process_ready.wait()
+                    if not process_ready.wait(10):
+                        expired_backstops.append("process_ready.wait(10)")
+                        return None
                     if process is None:
                         raise RuntimeError("decidr failed to start")
                     process.send_signal(interrupt)
@@ -1422,6 +1425,9 @@ class Cli(Isolated):
                                 f"{interrupt.name} handled.wait(20) backstop expired; "
                                 f"received={received!r}; stdout={stdout!r}; stderr={stderr!r}")
                 sessions = session_diagnostics(folder)
+                self.assertFalse(expired_backstops,
+                                 f"{interrupt.name} event backstop(s) expired: {expired_backstops!r}; "
+                                 f"sessions={sessions!r}; received={received!r}")
                 self.assertFalse(expired.is_set(),
                                  f"{interrupt.name} respond release.wait(40) backstop expired; "
                                  f"sessions={sessions!r}; "
