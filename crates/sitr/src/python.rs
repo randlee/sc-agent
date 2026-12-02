@@ -84,7 +84,7 @@ pub fn register(parent: &Bound<'_, PyModule>, error_prefix: &str) -> PyResult<()
     parent.add_submodule(&module)
 }
 
-#[pymodule(name = "_native")]
+#[pymodule(name = "_sitr")]
 fn sitr(module: &Bound<'_, PyModule>) -> PyResult<()> {
     sc_agent_log::python::register_logger(module, "sitr")?;
     register_functions(module, "sitr")
