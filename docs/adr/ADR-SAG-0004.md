@@ -1,9 +1,9 @@
 # Decision: Crate layering and error values
 
 **Status:** Approved
-**Version:** 0.6.0
+**Version:** 0.7.0
 **Created:** 2026-11-09
-**Last Updated:** 2026-11-28
+**Last Updated:** 2026-12-01
 **Owner:** Rand Lee
 **Decision Date:** 2026-11-09
 
@@ -43,7 +43,10 @@ Crates depend only on lower layers, with core dependencies limited to those in t
 | 3, core services | `sc-agent-http` | `sc-agent-types` |
 | 4, one crate per API shape | `sc-decision-systemone`, `sc-anthropic`, `sc-openai` | — |
 | 5, shared behaviour and the API | `sc-decision-runner`, `sc-llm` | — |
+| composition root, above 5 and below 6 | `sc-agent-root` | `sc-agent-http`, `sc-agent-sqlite`, `sc-openai`, `sc-anthropic`, `sc-decision-systemone`, `sc-decision-runner`, `sc-agent-types`, `sc-agent-config` |
 | 6, thin public surface | the `decidr` CLI, the Python wheel | — |
+
+`sc-agent-root` is the one composition root. The front-ends and bindings `decidr`, `sitr`, `sc-agent` and `sc-agent-py` reach adapter crates only through `sc-agent-root`, and no crate above `sc-agent-root` names a provider crate. The `python` feature of `sc-agent-log` takes configuration values passed in by the assembling binding crate and does not depend on `sc-agent-config`.
 
 `sc-treesitter` depends on no sc-agent crate. Its root, `sitr`, uses the shared result envelope, logger and log root. Behaviour shared by crates in one layer is placed in a lower layer. A difference between them stays in the higher layer. A provider, a model and a URL are data: adding one changes configuration and no Rust code.
 
@@ -65,6 +68,8 @@ Owner ruling (2026-11-21), Rand Lee: "Errors are discriminated unions Result<t,e
 Owner ruling (2026-11-21), Rand Lee: "always return descriminated unions w/ error info"
 
 Owner approval 2026-11-27 23:27, Rand Lee: "ADR-SAG-0004 change approved" (version 0.5.0 on develop, 31c8ee33); the Decision text above is the later layer-table version from the phase-m record waves of 2026-11-28.
+
+Architect ruling 2026-12-01 16:10 PT, arch-ai (ai-lead-w8-rulings.md, items f4 and f5), under Rand Lee's approved layout of 2026-12-01 07:45 PT (ai-lead-712-final.md): "add sc-agent-root to the ADR-SAG-0004 layer table as the composition root"; "There is one composition root; bindings build through it and never name a concrete adapter"; sc-agent-log has no sc-agent-config edge, and "Whatever the python feature reads from config is passed in as a value by the assembling binding crate."
 
 ### Consequences
 

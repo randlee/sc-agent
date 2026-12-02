@@ -1,9 +1,9 @@
 # Decision: sc-decidr is the one Python decision harness: error values with a stored category, per-call limits and a generated consumer module
 
 **Status:** Approved  
-**Version:** 2.0.0  
+**Version:** 2.1.0  
 **Created:** 2026-11-14  
-**Last Updated:** 2026-11-26  
+**Last Updated:** 2026-12-01  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-14  
 
@@ -15,7 +15,7 @@
 
 ### Related Documents
 
-New with this ADR: REQ-SAG-0016 (typed error fields), REQ-SAG-0017 (categories), REQ-SAG-0702 (limits and batch order), REQ-SAG-0018 (the generated consumer module) and NFR-SAG-0003 (one Python floor). ADR-SAG-0004 sets the crate layering and that errors are `Result<T, E>`; ADR-SAG-0021 sets the log paths and the session sink.
+New with this ADR: REQ-SAG-0016 (typed error fields), REQ-SAG-0017 (categories), REQ-SAG-0702 (limits and batch order), REQ-SAG-0018 (the generated consumer module) and NFR-SAG-0003 (one Python floor). Decision 15 records Rand's crate, wheel and release layout, approved 1 Dec 2026 07:45 PT. ADR-SAG-0004 sets the crate layering and that errors are `Result<T, E>`; ADR-SAG-0021 sets the log paths and the session sink.
 
 **Requirements:**
 
@@ -45,6 +45,8 @@ New with this ADR: REQ-SAG-0016 (typed error fields), REQ-SAG-0017 (categories),
 sc-decidr is the harness through which sc-agent's Python consumers reach decision models (Jev, decider, Laya, Haiku, Luna). The owner requires judge-jev, plan-anchor and every later consumer to integrate identically for errors, API keys, model selection, the injectable general logger and session logging, differing only in prompt authoring and result handling.
 
 The two existing consumers each rebuilt the wheel boundary, and the copies diverged: judge-jev pins an id list with a `JEV.UNMAPPED` fallback while plan-anchor matches message text (`"http 401"`); plan-anchor pins `provider="typesafe"`, disabling Haiku and Luna; both re-sort `send_batch` results; judge-jev refuses `--timeout` while plan-anchor calls the unreleased `timeout_secs`. Consumers had no category to branch on and no per-call worker count or timeout.
+
+The Python packaging also has to fit registry names: on PyPI `sc-decidr` and `sitr` are ours, `decidr` and `agent` are taken and `sc-agent` is free. A CLI or application that uses the `sc-agent` crate must not pull the decidr and sitr dependencies, yet Python users need the products combined with one shared logger and one config load, and sitr must still be installable alone. Writing the PyO3 code twice, once per wheel, would let the copies diverge as the consumer glue did.
 
 ### Decision
 
@@ -80,9 +82,16 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
     For the wheel's `log()` event, the caller may set `level`, `target`, and `fields`. The wheel sets `service`, `identity`, `version`, and `timestamp`; a caller-supplied value for one of those four fields is refused with an error value.
 
+15. **Wheel and release layout** (Rand approved, 1 Dec 2026 07:45 PT).
+    - sc-agent-py builds the one PyPI `sc-agent` wheel. It registers the bindings from the `python` features of decidr, sc-agent and sitr as `sc_agent.decidr`, `sc_agent.agent` and `sc_agent.sitr`, with one sc-observability logger and one sc-config load shared.
+    - sc-agent-py only assembles: it writes no binding code of its own, and it is not published to crates.io.
+    - Each product crate (decidr, sc-agent, sitr) holds its own PyO3 binding code, only behind its off-by-default `python` feature.
+    - The logger seam is in sc-agent-log's `python` feature.
+    - sitr also builds a standalone PyPI `sitr` wheel (`import sitr`), whose README says "sitr is also packaged as part of sc-agent with shared infrastructure".
+
 ### Rationale
 
-Two consumers rebuilt the boundary and diverged, so the boundary moves into the wheel and integration code is generated from one template. A stored category and the send count replace message parsing and pinned id lists, and per-run limits and position-tagged results remove consumer workarounds.
+Two consumers rebuilt the boundary and diverged, so the boundary moves into the wheel and integration code is generated from one template. A stored category and the send count replace message parsing and pinned id lists, and per-run limits and position-tagged results remove consumer workarounds. Keeping each binding in its product crate behind an off-by-default feature means no binding code is written twice and non-Python users of a crate do not build it; one assembling wheel gives Python users the products with shared infrastructure.
 
 ### Consequences
 
@@ -90,10 +99,13 @@ Two consumers rebuilt the boundary and diverged, so the boundary moves into the 
 
 - Every Python consumer renders the same integration module and holds only its prompts and result handling.
 - No consumer parses error text or pins id lists, and all Jev data takes one session-log path.
+- One `sc-agent` wheel shares one logger and one config load across decidr, agent and sitr, and each product's binding code exists once.
 
 **Negative:**
 
 - The wheel moves to maturin's mixed layout.
+- sitr ships in two PyPI wheels (`sc-agent` and `sitr`), so its binding is built twice.
+- The PyPI `sc-decidr` name gets one final release with no code that depends on `sc-agent`, then stops; its users must move to `sc-agent`.
 
 ### Alternatives Considered
 
@@ -115,6 +127,18 @@ Two consumers rebuilt the boundary and diverged, so the boundary moves into the 
 
 **Why Rejected:** It hinders troubleshooting and development; mixed versions are documented as unsupported, not enforced.
 
+#### Alternative 4: Binding code in sc-agent-py
+
+**Description:** Write the PyO3 bindings for all products in sc-agent-py.
+
+**Why Rejected:** The standalone `sitr` wheel would need a second copy of sitr's binding; binding code must not be written twice.
+
+#### Alternative 5: Keep the `sc-decidr` PyPI wheel as the combined package
+
+**Description:** Continue publishing the combined wheel under the `sc-decidr` name.
+
+**Why Rejected:** Rand directed PyPI `sc-decidr` to point to `sc-agent`, which is free and names the combined package.
+
 ### Implementation
 
-The work lands on `rewrite/v1` and merges into `develop` in one PR; the tests are the acceptance criteria of REQ-SAG-0016, REQ-SAG-0017, REQ-SAG-0018, REQ-SAG-0702 and NFR-SAG-0003. Beyond the code: `CHANGELOG.md` (new) with "Breaking" and "Consumer migration" sections, the migration naming what judge-jev and plan-anchor delete (pinned id lists, `JEV.UNMAPPED`, message-text parsing, the `--timeout` refusal, the ignored `--max-workers`, the `provider="typesafe"` pin, result re-sorting, their retry loops and hand-written glue); the consumer template, `sc_agent/testing.py` and `sc_agent/__init__.pyi`; `floors.toml`; and the sc-decidr wheel, with the decidr and sitr APIs, on PyPI. Consumer-repository changes are out of scope.
+The work lands on `rewrite/v1` and merges into `develop` in one PR; the tests are the acceptance criteria of REQ-SAG-0016, REQ-SAG-0017, REQ-SAG-0018, REQ-SAG-0702 and NFR-SAG-0003. Beyond the code: `CHANGELOG.md` (new) with "Breaking" and "Consumer migration" sections, the migration naming what judge-jev and plan-anchor delete (pinned id lists, `JEV.UNMAPPED`, message-text parsing, the `--timeout` refusal, the ignored `--max-workers`, the `provider="typesafe"` pin, result re-sorting, their retry loops and hand-written glue); the consumer template, `sc_agent/testing.py` and `sc_agent/__init__.pyi`; `floors.toml`; and, per decision 15, the `sc-agent` wheel (built by sc-agent-py) and the standalone `sitr` wheel on PyPI. Consumer-repository changes are out of scope.
