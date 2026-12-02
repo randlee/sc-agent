@@ -1,14 +1,14 @@
 mod constants;
 
-use constants::{LOCK_POLL, RUN_MODE, SIGNAL_POLL};
+use constants::{RUN_MODE, SIGNAL_POLL};
+#[cfg(test)]
+use pyo3::types::PyCFunction;
 use pyo3::{
     BoundObject,
     exceptions::{PyKeyboardInterrupt, PyRuntimeError},
     prelude::*,
     types::{PyDict, PyList, PyTuple},
 };
-#[cfg(test)]
-use pyo3::types::PyCFunction;
 use sc_agent_config::KeyringError;
 use sc_agent_log::python::{PyLogger, respond};
 use sc_agent_root::{PlanInput, RunArgs, RunPlan};
@@ -694,16 +694,11 @@ fn doctor(
 }
 
 /// Run `f` against the shared store with the lock wait and the object's cancellation.
-fn store<T>(cancel: &Cancel, f: impl FnOnce(&Context<'_>) -> Result<T, Error>) -> Result<T, Error> {
-    let cancelled = || cancel.is_cancelled();
-    let wait = |delay: Duration| cancel.wait(delay);
-    f(&Context {
-        cancelled: &cancelled,
-        deadline: Instant::now() + SQLITE_LOCK_WAIT_LIMIT,
-        interval: LOCK_POLL,
-        now: &Instant::now,
-        wait: &wait,
-    })
+fn store<T>(cancel: &Cancel, f: impl FnOnce(&Context) -> Result<T, Error>) -> Result<T, Error> {
+    f(&Context::new(
+        cancel,
+        Instant::now() + SQLITE_LOCK_WAIT_LIMIT,
+    ))
 }
 fn store_path(root: Option<String>) -> Result<PathBuf, Error> {
     let root = match root {
@@ -747,7 +742,7 @@ impl Database {
     fn with(
         &self,
         py: Python<'_>,
-        f: impl FnOnce(&mut Db, &Context<'_>) -> Result<Value, Error> + Send,
+        f: impl FnOnce(&mut Db, &Context) -> Result<Value, Error> + Send,
     ) -> Py<PyAny> {
         let outcome = interruptible(py, &self.cancel, || {
             let mut db = self.cancel.lock(&self.db)?;
@@ -801,10 +796,7 @@ impl Database {
                     &RegisterSchema {
                         owner: &owner,
                         version: &version,
-                        bootstrap: &[],
-                        read_version_sql: schema::READ_VERSION_SQL,
                         create: &create,
-                        write_version_sql: schema::WRITE_VERSION_SQL,
                         upgrades: &steps,
                     },
                     ctx,

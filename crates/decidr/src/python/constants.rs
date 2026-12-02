@@ -1,7 +1,5 @@
 use std::time::Duration;
 
-/// Cancellation-check interval while waiting for the store's lock.
-pub const LOCK_POLL: Duration = Duration::from_millis(50);
 /// Poll interval of the Python signal check while a native call runs.
 pub const SIGNAL_POLL: Duration = Duration::from_millis(20);
 
