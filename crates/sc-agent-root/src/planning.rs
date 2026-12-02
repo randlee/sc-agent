@@ -585,7 +585,7 @@ mod selection_tests {
         assert_eq!(selected.model, "x/jev");
         assert_eq!(selected.timeout, Duration::from_secs_f64(7.5));
         assert_eq!(selected.policy.max_sends, 2);
-        assert_eq!(selected.policy.backoff, default_backoff());
+        assert_eq!(selected.policy.backoff, DEFAULT_BACKOFF);
         Ok(())
     }
 
