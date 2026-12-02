@@ -359,7 +359,6 @@ dependencies = [
  "sc-agent-log",
  "sc-agent-root",
  "sc-agent-types",
- "sc-decision-runner",
  "sc-docli",
  "serde_json",
 ]
