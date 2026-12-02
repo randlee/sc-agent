@@ -168,15 +168,15 @@ def server(replies, respond=None, host="127.0.0.1", handled=None, errors=None):
 
         shutdown_thread = threading.Thread(target=shutdown, daemon=True)
         shutdown_thread.start()
-        shutdown_thread.join(15)
+        shutdown_thread.join(timeout=15)
         if shutdown_thread.is_alive():
             shutdown_failures.append("http.shutdown backstop expired")
         if shutdown_errors:
             shutdown_failures.append("http.shutdown failed")
-        if not handlers_done.wait(15):
+        if not handlers_done.wait(timeout=15):
             shutdown_failures.append("handlers_done.wait(15) backstop expired")
         http.server_close()
-        thread.join(15)
+        thread.join(timeout=15)
         if thread.is_alive():
             shutdown_failures.append("serve thread.join(15) backstop expired")
         if shutdown_failures:
@@ -538,7 +538,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         release, arrived, expired = threading.Event(), threading.Event(), threading.Event()
         def respond(body):
             arrived.set()
-            if not release.wait(20):
+            if not release.wait(timeout=20):
                 expired.set()
                 expired_backstops.append("respond release.wait(20)")
             return 200, {}, ANSWER
@@ -558,17 +558,17 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
 
                 try:
                     call.start()
-                    self.assertTrue(arrived.wait(10), f"arrived.wait(10) backstop expired; "
+                    self.assertTrue(arrived.wait(timeout=10), f"arrived.wait(10) backstop expired; "
                                     f"{diagnostics()}")
                     run.cancel()
-                    call.join(5)
+                    call.join(timeout=5)
                     self.assertFalse(call.is_alive(), f"call.join(5) backstop expired; "
                                      f"{diagnostics()}")
                 finally:
                     run.cancel()
                     release.set()
                     if call.is_alive():
-                        call.join(10)
+                        call.join(timeout=10)
                         self.assertFalse(call.is_alive(),
                                          f"cleanup call.join(10) backstop expired; {diagnostics()}; "
                                          f"expired_backstops={expired_backstops!r}")
@@ -886,7 +886,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         def sleep(delay):
             waits.append(delay)
             entered.set()
-            completed_during_holdoff.append(finished.wait(10))
+            completed_during_holdoff.append(finished.wait(timeout=10))
         def send(url, wait):
             configure_fake_provider(self.directory.name, url)
             with self.api.Run(tool="decidr", model="fake-model", project="contract", agent_role="contract", config_dir=self.directory.name, general_log=logger, sleep=wait) as run_9:
@@ -902,13 +902,13 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             worker = threading.Thread(target=lambda: results.append(send(first, sleep)), daemon=True)
             worker.start()
             try:
-                self.assertTrue(entered.wait(10),
+                self.assertTrue(entered.wait(timeout=10),
                                 f"entered.wait(10) backstop expired; {diagnostics()}")
                 other = send(second, lambda _: None)
                 self.assertTrue(other.get("ok"), f"second host result failed; {other!r}; {diagnostics()}")
             finally:
                 finished.set()
-                worker.join(15)
+                worker.join(timeout=15)
                 self.assertFalse(worker.is_alive(),
                                  f"worker.join(15) backstop expired; {diagnostics()}")
         state = diagnostics()
@@ -928,18 +928,18 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             nonlocal busy_replies
             if body["state"] == "finished":
                 in_flight.set()
-                if not holding.wait(10):
+                if not holding.wait(timeout=10):
                     expired_backstops.append("holding.wait(10)")
                     return 500, {}, {}
                 return 200, {}, ANSWER
-            if not in_flight.wait(10):
+            if not in_flight.wait(timeout=10):
                 expired_backstops.append("in_flight.wait(10)")
                 return 500, {}, {}
             busy_replies += 1
             return (429, {}, {}) if busy_replies == 1 else (200, {}, ANSWER)
         def sleep(_):
             holding.set()
-            if not persisted.wait(10):
+            if not persisted.wait(timeout=10):
                 expired_backstops.append("persisted.wait(10)")
                 observed.append(False)
             else:
@@ -978,10 +978,10 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         def respond(body):
             if body["state"] == "0":
                 first_started.set()
-                if not release_first.wait(10):
+                if not release_first.wait(timeout=10):
                     expired_backstops.append("release_first.wait(10)")
                     return 500, {}, {"error": "first result was never released"}
-            elif not first_started.wait(10):
+            elif not first_started.wait(timeout=10):
                 expired_backstops.append("first_started.wait(10)")
                 return 500, {}, {"error": "workers did not overlap"}
             return 200, {}, {**ANSWER, "marker": body["state"]}
@@ -1068,7 +1068,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
         expired = threading.Event()
         def respond(body):
             _thread.interrupt_main()
-            if not release.wait(20):
+            if not release.wait(timeout=20):
                 expired.set()
                 release.set()
                 return 500, {}, {"error": "send_batch did not return while reply was withheld"}
@@ -1366,13 +1366,13 @@ class Cli(Isolated):
                 process = None
                 expired_backstops = []
                 def respond(body):
-                    if not process_ready.wait(10):
+                    if not process_ready.wait(timeout=10):
                         expired_backstops.append("process_ready.wait(10)")
                         return None
                     if process is None:
                         raise RuntimeError("decidr failed to start")
                     process.send_signal(interrupt)
-                    if not release.wait(40):  # Outlasts communicate, the drain and the process wait.
+                    if not release.wait(timeout=40):  # Outlasts communicate, the drain and the process wait.
                         expired.set()
                     return None
                 handled, server_errors = threading.Event(), []
@@ -1421,7 +1421,7 @@ class Cli(Isolated):
                                         pipe.close()
                             finally:
                                 release.set()
-                self.assertTrue(handled.wait(20),
+                self.assertTrue(handled.wait(timeout=20),
                                 f"{interrupt.name} handled.wait(20) backstop expired; "
                                 f"received={received!r}; stdout={stdout!r}; stderr={stderr!r}")
                 sessions = session_diagnostics(folder)

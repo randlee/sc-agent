@@ -52,6 +52,7 @@ assert set(decidr.__all__) == {
 """,
             ],
             check=True,
+            timeout=20,
         )
 
 

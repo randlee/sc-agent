@@ -128,13 +128,13 @@ class Runner:
 
         shutdown_thread = threading.Thread(target=shutdown, daemon=True)
         shutdown_thread.start()
-        shutdown_thread.join(15)
+        shutdown_thread.join(timeout=15)
         if shutdown_thread.is_alive():
             failures.append("shutdown backstop expired")
-        if not self.handlers_done.wait(15):
+        if not self.handlers_done.wait(timeout=15):
             failures.append("handler drain backstop expired")
         self.server.server_close()
-        self.thread.join(15)
+        self.thread.join(timeout=15)
         if self.thread.is_alive():
             failures.append("serve-thread join backstop expired")
         if failures:
@@ -297,7 +297,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                         release.set()
                         raise AssertionError("logger factory ran twice")
                     events.put("entered")
-                    if not release.wait(15):
+                    if not release.wait(timeout=15):
                         raise AssertionError(f"logger release backstop expired for {client.CLIENT_NAME}; "
                                              f"calls={calls!r}; errors={errors!r}")
                     return {"ok": True, "value": object()}
@@ -325,7 +325,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                     release.set()
                     for thread in threads:
                         if thread.ident is not None:
-                            thread.join(15)
+                            thread.join(timeout=15)
                     self.assertFalse([thread.name for thread in threads if thread.is_alive()],
                                      f"logger join backstop expired for {client.CLIENT_NAME}; "
                                      f"calls={calls!r}; errors={errors!r}")
