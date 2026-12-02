@@ -508,7 +508,44 @@ fn slug(value: &str) -> Result<(), Error> {
     Ok(())
 }
 
-pub fn digest(request: &Value, question: &str) -> Result<String, Error> {
+/// The provider selected for a model request.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct ProviderName(String);
+impl ProviderName {
+    pub fn new(value: impl Into<String>) -> Self {
+        Self(value.into())
+    }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+impl From<String> for ProviderName {
+    fn from(value: String) -> Self {
+        Self(value)
+    }
+}
+impl From<&str> for ProviderName {
+    fn from(value: &str) -> Self {
+        Self(value.to_owned())
+    }
+}
+impl std::fmt::Display for ProviderName {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(f)
+    }
+}
+/// Digest of one question within a decision request.
+#[derive(Clone, Debug, Eq, PartialEq, Serialize)]
+#[serde(transparent)]
+pub struct QuestionDigest(String);
+impl QuestionDigest {
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+
+pub fn digest(request: &Value, question: &str) -> Result<QuestionDigest, Error> {
     let mut input = request
         .as_object()
         .cloned()
@@ -522,7 +559,7 @@ pub fn digest(request: &Value, question: &str) -> Result<String, Error> {
     sc_sha::calculate_hash(sc_sha::HashInput::TextFileBytes {
         utf8_file_bytes: &text,
     })
-    .map(|h| h.template().to_string())
+    .map(|h| QuestionDigest(h.template().to_string()))
     .map_err(|e| error("decision.encode", e))
 }
 
@@ -758,7 +795,7 @@ pub struct ResendState<'a> {
     pub cancel: &'a Cancel,
     pub attempts: u32,
     pub holdoffs: &'a Holdoffs,
-    pub provider: &'a str,
+    pub provider: &'a ProviderName,
     pub timeout: Duration,
 }
 /// The type of `SendEffects::send`: one send of a request to a target within a timeout.
@@ -788,7 +825,7 @@ pub enum Wire {
 }
 /// A resolved model selection.
 pub struct Selected {
-    pub provider: String,
+    pub provider: ProviderName,
     pub wire: Wire,
     pub target: Target,
     pub model: String,
@@ -1250,7 +1287,7 @@ impl<P: ?Sized> RuntimeParts<P> {
             request_sha256: call.sha.clone(),
             model_requested: resolved.selected.model.clone(),
             model_answered: call.decoded.model_answered.clone(),
-            provider: resolved.selected.provider.clone(),
+            provider: resolved.selected.provider.as_str().to_owned(),
             repo: identity.repo.clone(),
             project: resolved.project.as_str().to_owned(),
             agent_role: identity.agent_role.as_str().to_owned(),
@@ -1832,11 +1869,12 @@ mod tests {
         cancel: &Cancel,
         holdoffs: &Holdoffs,
     ) -> (Result<Reply, Error>, u32) {
+        let provider_name = ProviderName::new(provider);
         let mut state = ResendState {
             cancel,
             attempts: 0,
             holdoffs,
-            provider,
+            provider: &provider_name,
             timeout: Duration::from_secs(5),
         };
         let out = resend(&request(), target, policy, &mut state, &script.effects);
@@ -3040,6 +3078,17 @@ mod tests {
             .recv(&receiver, "decidr.input_read")
             .unwrap_err();
         assert_eq!(id(&failure), "decidr.input_read");
+    }
+
+    #[test]
+    fn provider_and_question_digest_have_distinct_types() {
+        let provider = ProviderName::new("typesafe");
+        assert_eq!(provider.as_str(), "typesafe");
+        let question: QuestionDigest =
+            digest(&json!({"questions":{"q":{"type":"noul"}}}), "q").unwrap();
+        assert!(!question.as_str().is_empty());
+        assert_eq!(json!(provider), json!("typesafe"));
+        assert_eq!(json!(question), json!(question.as_str()));
     }
 
     #[test]

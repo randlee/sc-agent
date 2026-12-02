@@ -1385,7 +1385,7 @@ fn select_found(
     let policy = retry_policy(&provider, &row, &options.settings)?;
     let target = Target::from_preflight(endpoint, || Ok(key))?;
     Ok(Selected {
-        provider: provider.name,
+        provider: provider.name.into(),
         wire: provider.wire,
         target,
         model: row.id,
@@ -1781,7 +1781,7 @@ mod selection_tests {
             LOOKUPS.fetch_add(1, Ordering::Relaxed);
             Ok(String::new())
         })?;
-        assert_eq!(selected.provider, "typesafe");
+        assert_eq!(selected.provider.as_str(), "typesafe");
         assert_eq!(selected.model, "jev-latest");
         assert!(matches!(selected.wire, Wire::Jev));
         assert_eq!(selected.timeout, Duration::from_secs(120));
@@ -1814,7 +1814,7 @@ mod selection_tests {
             None,
         )?;
         let selected = select(&options, &nothing)?;
-        assert_eq!(selected.provider, "openrouter");
+        assert_eq!(selected.provider.as_str(), "openrouter");
         assert_eq!(selected.model, "x/jev");
         assert_eq!(selected.timeout, Duration::from_secs_f64(7.5));
         assert_eq!(selected.policy.max_sends, 2);
@@ -1833,7 +1833,7 @@ mod selection_tests {
             None,
         )?;
         let selected = select(&held, &nothing)?;
-        assert_eq!(selected.provider, "together");
+        assert_eq!(selected.provider.as_str(), "together");
         assert_eq!(selected.model, "anthropic/claude-haiku-5-5");
 
         let none = options(&root, &json!({}), "haiku", env(&[]), None)?;
@@ -1891,7 +1891,7 @@ mod selection_tests {
         });
         let options = options(&root, &file, "zed", env(&[("ACME_KEY", "ak")]), None)?;
         let selected = select(&options, &nothing)?;
-        assert_eq!(selected.provider, "acme");
+        assert_eq!(selected.provider.as_str(), "acme");
         assert_eq!(selected.model, "acme/zed");
         assert!(matches!(selected.wire, Wire::Chat));
         assert_eq!(selected.timeout, Duration::from_secs(30));
@@ -2553,7 +2553,7 @@ impl RunPlan {
     /// The selection failures of `resolve`.
     pub fn sends_to(&self, provider: &str, keyring: &KeyringFn) -> Result<bool, Error> {
         select_found(self.found.clone(), &self.options, keyring)
-            .map(|selected| selected.provider == provider)
+            .map(|selected| selected.provider.as_str() == provider)
     }
 }
 
@@ -2790,7 +2790,7 @@ mod resolve_tests {
         assert_eq!(got.project, "proj");
         assert!(!got.selected.policy.backoff.jitter);
         assert_eq!(got.selected.timeout, Duration::from_secs_f64(12.5));
-        assert!(plan.sends_to(&got.selected.provider, &any_key)?);
+        assert!(plan.sends_to(got.selected.provider.as_str(), &any_key)?);
         assert!(!plan.sends_to("no-such-provider", &any_key)?);
         Ok(())
     }
@@ -2836,7 +2836,7 @@ mod resolve_tests {
         given.cache = Some(false);
         let plan = plan_run(given)?;
         assert_eq!((plan.workers, plan.cache), (5, false));
-        assert_eq!(plan.resolve(&any_key)?.selected.provider, "openai");
+        assert_eq!(plan.resolve(&any_key)?.selected.provider.as_str(), "openai");
         Ok(())
     }
 

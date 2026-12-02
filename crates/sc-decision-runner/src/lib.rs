@@ -7,8 +7,8 @@ mod constants;
 use constants::LOG_RESULT;
 use sc_agent_schema::{CacheKey, RequestDigest, RunEntryRow, RunId, SessionId};
 use sc_agent_types::{
-    Decision, Decoded, Error, Exchange, PrepareContext, RunIdentity, RuntimeParts, contextual,
-    digest, error, request_digest, result, schema,
+    Decision, Decoded, Error, Exchange, PrepareContext, QuestionDigest, RunIdentity, RuntimeParts,
+    contextual, digest, error, request_digest, result, schema,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -38,7 +38,7 @@ enum Answered {
     Fresh(Decoded<Value>),
 }
 
-type Digests = Option<BTreeMap<String, String>>;
+type Digests = Option<BTreeMap<String, QuestionDigest>>;
 
 fn valid_identity(identity: &RunIdentity) -> Result<(), Error> {
     for (name, value) in [
@@ -164,7 +164,7 @@ impl Run {
         &self,
         request: &Value,
         seq: i64,
-        question_digest: impl Fn(&Value, &str) -> Result<String, Error>,
+        question_digest: impl Fn(&Value, &str) -> Result<QuestionDigest, Error>,
     ) -> Result<Value, Error> {
         let cancel = &*self.parts.cancel;
         let session_id = self.parts.new_session_id();

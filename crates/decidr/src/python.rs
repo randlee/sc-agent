@@ -315,7 +315,8 @@ fn digest(
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, |_| {
-        sc_agent_types::digest(&decode(required(request)?)?, &text(question)?).map(Value::String)
+        sc_agent_types::digest(&decode(required(request)?)?, &text(question)?)
+            .map(|digest| Value::String(digest.as_str().to_owned()))
     })
 }
 
