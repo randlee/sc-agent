@@ -312,7 +312,7 @@ mod tests {
         let dir = TestDir(root);
         fs::write(
             dir.0.join("sc-agent.json"),
-            r#"{"providers":{"private":{"base_url":"https://private.test/v1","wire":"chat/completions","key":"PRIVATE_KEY","timeout_secs":30}},"models":[{"short":"private-model","provider":"private","id":"private/model","released":"2026-12-01"}]}"#,
+            r#"{"providers":{"private":{"base_url":"https://private.test/v1","wire":"chat/completions","key":"PRIVATE_KEY","timeout_secs":30}},"models":{"private-model":{"provider":"private","id":"private/model","released":"2026-12-01"}}}"#,
         )?;
         let repository = Repository {
             root: dir.0.clone(),

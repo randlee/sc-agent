@@ -295,7 +295,7 @@ fn send_without_a_project_is_refused_before_any_network_send()
         serde_json::json!({
             "providers": {"loop": {"base_url": format!("http://127.0.0.1:{port}"),
                 "wire": "systemone", "key": "LOOP_KEY", "timeout_secs": 5}},
-            "models": [{"short": "loop-model", "provider": "loop", "id": "loop-model", "released": "2026-01-01"}],
+            "models": {"loop-model": {"provider": "loop", "id": "loop-model", "released": "2026-01-01"}},
         })
         .to_string(),
     )?;
@@ -399,7 +399,7 @@ fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer
         serde_json::json!({
             "providers": {"loop": {"base_url": format!("http://127.0.0.1:{port}"),
                 "wire": "systemone", "key": "LOOP_KEY", "timeout_secs": 10}},
-            "models": [{"short": "loop-model", "provider": "loop", "id": "loop-model", "released": "2026-01-01"}],
+            "models": {"loop-model": {"provider": "loop", "id": "loop-model", "released": "2026-01-01"}},
         })
         .to_string(),
     )?;

@@ -112,6 +112,7 @@ pub struct ProviderEntry {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModelEntry {
+    #[serde(skip)]
     pub short: String,
     pub provider: String,
     pub id: String,
@@ -432,6 +433,24 @@ mod dotenv_error_tests {
 pub const TYPESAFE: &str = "typesafe";
 
 type Models = Vec<ModelEntry>;
+type ModelEntries = BTreeMap<String, ModelEntry>;
+
+fn model_entries<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Models, D::Error> {
+    Ok(ModelEntries::deserialize(deserializer)?
+        .into_iter()
+        .map(|(alias, mut row)| {
+            row.short = alias;
+            row
+        })
+        .collect())
+}
+fn serialize_model_entries<S: serde::Serializer>(
+    rows: &Models,
+    serializer: S,
+) -> Result<S::Ok, S::Error> {
+    serializer.collect_map(rows.iter().map(|row| (&row.short, row)))
+}
+
 type Providers = BTreeMap<String, ProviderEntry>;
 type Prompts = BTreeMap<String, String>;
 /// A setting's accepted key, default and Rust type, declared together.
@@ -458,6 +477,10 @@ pub struct Settings {
     pub timeout_secs: f64,
     cache: bool,
     max_sends: NonZeroU32,
+    #[serde(
+        deserialize_with = "model_entries",
+        serialize_with = "serialize_model_entries"
+    )]
     models: Models,
     decidr: Prompts,
     #[serde(rename = "providers")]
@@ -532,65 +555,6 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
     )
 }
 
-fn configured_models(
-    files: &[PathBuf],
-    env_prefix: &str,
-    environment: &[(OsString, OsString)],
-) -> Result<Models, Error> {
-    let mut rows = Vec::<(ModelEntry, String)>::new();
-    for path in files {
-        if !path.exists() {
-            continue;
-        }
-        let contents = std::fs::read(path)
-            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
-        let value: Value = serde_json::from_slice(&contents)
-            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
-        if let Some(models) = value.get("models") {
-            let parsed: Models = serde_json::from_value(models.clone()).map_err(|failure| {
-                error(
-                    "config.invalid",
-                    format!("models from {}: {failure}", path.display()),
-                )
-            })?;
-            rows.extend(
-                parsed
-                    .into_iter()
-                    .map(|row| (row, path.display().to_string())),
-            );
-        }
-    }
-    let env_name = format!("{env_prefix}MODELS");
-    if let Some((_, value)) = environment.iter().find(|(name, _)| {
-        name.to_str()
-            .is_some_and(|name| name.eq_ignore_ascii_case(&env_name))
-    }) {
-        let text = value.to_str().ok_or_else(|| {
-            error(
-                "config.invalid",
-                format!("{env_name} must be valid UTF-8 JSON"),
-            )
-        })?;
-        let json: Value = serde_json::from_str(text)
-            .map_err(|failure| error("config.invalid", format!("{env_name}: {failure}")))?;
-        let parsed: Models = serde_json::from_value(json)
-            .map_err(|failure| error("config.invalid", format!("{env_name}: {failure}")))?;
-        rows.extend(parsed.into_iter().map(|row| (row, env_name.clone())));
-    }
-
-    let mut combined = Vec::with_capacity(rows.len());
-    for (row, _) in rows {
-        if let Some(existing) = combined.iter_mut().find(|existing: &&mut ModelEntry| {
-            existing.short == row.short && existing.provider == row.provider
-        }) {
-            *existing = row;
-        } else {
-            combined.push(row);
-        }
-    }
-    Ok(combined)
-}
-
 pub fn config(
     tool: &str,
     local: Option<&Path>,
@@ -624,7 +588,7 @@ fn config_with_flags(
     let mut schema = vec![
         Setting::new::<Option<String>>("project", Some(Value::Null)),
         Setting::new::<NonZeroUsize>("workers", Some(json!(8))),
-        Setting::new::<Models>("models", Some(json!([]))),
+        Setting::new::<ModelEntries>("models", Some(json!({}))),
         Setting::new::<Providers>("providers", Some(json!({}))),
         Setting::new::<NonZeroU32>("max_sends", Some(json!(DEFAULT_MAX_SENDS))),
         Setting::new::<Prompts>("decidr", Some(json!({}))),
@@ -643,7 +607,7 @@ fn config_with_flags(
                 .and_then(|key| key.split("__").next())
                 .unwrap_or("")
                 .to_ascii_lowercase();
-            key != "log_root"
+            !matches!(key.as_str(), "log_root" | "models")
         })
         .cloned()
         .collect();
@@ -703,8 +667,7 @@ fn config_with_flags(
         "--project"
     };
     let flags = ValueSource::new(Source::flag(flag_name), flags);
-    let models = configured_models(&files, &env_prefix, environment)?;
-    let mut resolved = layers
+    let resolved = layers
         .insert(
             Slot::Env,
             EnvSource::new(env_prefix, variables).alias("SC_PROJECT", ["project"]),
@@ -712,11 +675,6 @@ fn config_with_flags(
         .insert(Slot::Flags, flags)
         .resolve()
         .map_err(config_error)?;
-    let model_values =
-        serde_json::to_value(models).map_err(|failure| error("config.invalid", failure))?;
-    if let Some(values) = resolved.value.as_object_mut() {
-        values.insert("models".into(), model_values);
-    }
     for declaration in &schema {
         let path = &declaration.key;
         if let Some(value) = at(&resolved.value, path) {
@@ -1545,16 +1503,11 @@ mod selection_tests {
                 let row = if section == "providers" {
                     json!({"base_url": "https://example.test/v1", "wire": "systemone", "timeout_secs": 1, "retry": retry})
                 } else {
-                    json!({"short":"bad", "provider": "typesafe", "id": "model", "released":"2026-01-01", "retry": retry})
+                    json!({"provider": "typesafe", "id": "model", "released":"2026-01-01", "retry": retry})
                 };
                 fs::write(
                     root.0.join("sc-agent.json"),
-                    if section == "providers" {
-                        json!({section: {"bad": row}})
-                    } else {
-                        json!({section: [row]})
-                    }
-                    .to_string(),
+                    json!({section: {"bad": row}}).to_string(),
                 )?;
                 let failure = config("sc-test", None, Some(&root.0), &[], None, &[])
                     .err()
@@ -1617,14 +1570,13 @@ mod selection_tests {
     #[test]
     fn newest_date_is_chosen_before_keyless_preference() -> Test {
         let root = TempRoot::new()?;
-        let file = json!({"models": [
-            {"short":"choice", "provider":"laya", "id":"old", "released":"2026-01-01"},
-            {"short":"choice", "provider":"openai", "id":"new", "released":"2026-02-01"}
-        ]});
+        let file = json!({"models": {
+            "laya": {"provider":"openai", "id":"new", "released":"2026-12-01"}
+        }});
         let options = options(
             &root,
             &file,
-            "choice",
+            "laya",
             env(&[("OPENAI_API_KEY", "key")]),
             None,
         )?;
@@ -1658,8 +1610,8 @@ mod selection_tests {
         let root = TempRoot::new()?;
         for file in [
             json!({"providers":{"bad":{"base_url":"", "wire":"systemone", "timeout_secs":1}}}),
-            json!({"models":[{"short":"bad", "provider":"laya", "id":"bad"}]}),
-            json!({"models":[{"short":"bad", "provider":"laya", "id":"bad", "released":"2026-02-30"}]}),
+            json!({"models":{"bad": {"provider":"laya", "id":"bad"}}}),
+            json!({"models":{"bad": {"provider":"laya", "id":"bad", "released":"2026-02-30"}}}),
             json!({"providers":{
                 "a":{"base_url":"https://a.test", "wire":"systemone", "key":"SHARED", "timeout_secs":1},
                 "b":{"base_url":"https://b.test", "wire":"systemone", "key":"SHARED", "timeout_secs":1}
@@ -1723,8 +1675,8 @@ mod selection_tests {
     #[test]
     fn a_configured_model_row_overrides_jev_and_its_row_sets_timeout_and_retry() -> Test {
         let root = TempRoot::new()?;
-        let file = json!({"models": [{"short":"jev", "provider": "openrouter", "id": "x/jev", "released":"2026-12-01", "timeout_secs": 7.5,
-            "retry": {"max_sends": 2}}]});
+        let file = json!({"models": {"jev": {"provider": "openrouter", "id": "x/jev", "released":"2026-12-01", "timeout_secs": 7.5,
+            "retry": {"max_sends": 2}}}});
         let options = options(
             &root,
             &file,
@@ -1805,7 +1757,7 @@ mod selection_tests {
         let file = json!({
             "providers": {"acme": {"base_url": "https://acme.test/v1", "wire": "chat/completions",
                 "key": "ACME_KEY", "timeout_secs": 30, "retry": {"max_sends": 4}}},
-            "models": [{"short":"zed", "provider": "acme", "id": "acme/zed", "released":"2026-12-01", "retry": {"max_sends": 3}}],
+            "models": {"zed": {"provider": "acme", "id": "acme/zed", "released":"2026-12-01", "retry": {"max_sends": 3}}},
         });
         let options = options(&root, &file, "zed", env(&[("ACME_KEY", "ak")]), None)?;
         let selected = select(&options, &nothing)?;
@@ -1845,7 +1797,7 @@ mod selection_tests {
         let root = TempRoot::new()?;
         let options = options(
             &root,
-            &json!({"models": [{"short":"zed", "provider":"ghost", "id":"g", "released":"2026-01-01"}]}),
+            &json!({"models": {"zed": {"provider":"ghost", "id":"g", "released":"2026-01-01"}}}),
             "zed",
             env(&[]),
             None,
@@ -2104,7 +2056,7 @@ mod selection_tests {
         let root = TempRoot::new()?;
         fs::write(
             root.0.join("sc-agent.json"),
-            json!({"model": "custom", "models": [{"short":"custom", "provider": "openrouter", "id": "vendor/custom", "released":"2026-12-01"}]}).to_string(),
+            json!({"model": "custom", "models": {"custom": {"provider": "openrouter", "id": "vendor/custom", "released":"2026-12-01"}}}).to_string(),
         )?;
         let repository = Repository {
             root: root.0.clone(),
@@ -2137,7 +2089,7 @@ mod selection_tests {
     #[test]
     fn the_model_catalog_lists_seed_and_configured_rows_per_provider() -> Test {
         let root = TempRoot::new()?;
-        let file = json!({"models": [{"short":"zed", "provider": "nous", "id": "n/zed", "released": "2026-11-20"}]});
+        let file = json!({"models": {"zed": {"provider": "nous", "id": "n/zed", "released": "2026-11-20"}}});
         let options = options(&root, &file, "jev", env(&[]), None)?;
         let catalog = catalog(&options.settings);
         let nous = catalog
@@ -2175,7 +2127,7 @@ mod selection_tests {
     fn a_caller_timeout_is_used_unclamped_else_the_model_then_provider_row() -> Test {
         let root = TempRoot::new()?;
         let keys = env(&[("OPENAI_API_KEY", "k")]);
-        let file = json!({"models": [{"short":"luna", "provider": "openai", "id": "gpt-6-luna", "released":"2026-12-01", "timeout_secs": 7.5}]});
+        let file = json!({"models": {"luna": {"provider": "openai", "id": "gpt-6-luna", "released":"2026-12-01", "timeout_secs": 7.5}}});
         let mut chosen = options(&root, &file, "luna", keys, None)?;
         assert_eq!(
             select(&chosen, &nothing)?.timeout,
@@ -2198,7 +2150,7 @@ mod selection_tests {
                 .err()
                 .is_some_and(|e| failure_id(&e) == "config.provider_exists")
         );
-        let file = json!({"models":[{"short":"luna","provider":"openai","id":"my-luna","released":"2026-12-01"}]});
+        let file = json!({"models":{"luna": {"provider":"openai","id":"my-luna","released":"2026-12-01"}}});
         fs::write(root.0.join("sc-agent.json"), file.to_string())?;
         let configuration = config("sc-test", None, Some(&root.0), &[], None, &[])?;
         assert_eq!(provider_rows(&configuration)?.len(), seed_providers().len());
@@ -2210,20 +2162,20 @@ mod selection_tests {
     }
 
     #[test]
-    fn model_rows_combine_global_project_and_environment_layers() -> Test {
+    fn model_rows_combine_file_layers_and_ignore_environment() -> Test {
         let global = TempRoot::new()?;
         let local = TempRoot::new()?;
         fs::write(
             global.0.join("sc-agent.json"),
-            json!({"models":[{"short":"global-model","provider":"openai","id":"global-id","released":"2026-01-01"}]}).to_string(),
+            json!({"models":{"global-model": {"provider":"openai","id":"global-id","released":"2026-01-01"}}}).to_string(),
         )?;
         fs::write(
             local.0.join("sc-test.json"),
-            json!({"models":[{"short":"project-model","provider":"nous","id":"project-id","released":"2026-02-01"}]}).to_string(),
+            json!({"models":{"project-model": {"provider":"nous","id":"project-id","released":"2026-02-01"}}}).to_string(),
         )?;
         let environment = env(&[(
             "SC_TEST_MODELS",
-            r#"[{"short":"env-model","provider":"together","id":"env-id","released":"2026-03-01"}]"#,
+            r#"{"env-model":{"provider":"together","id":"env-id","released":"2026-03-01"}}"#,
         )]);
         let configuration = config(
             "sc-test",
@@ -2234,14 +2186,19 @@ mod selection_tests {
             &[],
         )?;
         let models = configuration.config.models;
-        for (short, provider_name) in [
-            ("global-model", "openai"),
-            ("project-model", "nous"),
-            ("env-model", "together"),
-        ] {
+        for (short, provider_name) in [("global-model", "openai"), ("project-model", "nous")] {
             let found = candidates(short, &models, &seed_providers(), &seed_models())?;
             assert_eq!(found.len(), 1);
             assert_eq!(found[0].0.name, provider_name);
+        }
+        assert!(candidates("env-model", &models, &seed_providers(), &seed_models()).is_err());
+        for (key, source) in [
+            ("models.global-model.id", global.0.join("sc-agent.json")),
+            ("models.project-model.id", local.0.join("sc-test.json")),
+        ] {
+            assert!(configuration.rows.iter().any(
+                |row| row["path"] == key && row["source"] == source.to_string_lossy().as_ref()
+            ));
         }
         Ok(())
     }
@@ -2250,15 +2207,14 @@ mod selection_tests {
     fn more_specific_model_row_replaces_the_same_short_and_provider() -> Test {
         let global = TempRoot::new()?;
         let local = TempRoot::new()?;
-        let row =
-            json!({"short":"same","provider":"openai","id":"same-id","released":"2026-01-01"});
+        let row = json!({"provider":"openai","id":"same-id","released":"2026-01-01"});
         fs::write(
             global.0.join("sc-agent.json"),
-            json!({"models":[row.clone()]}).to_string(),
+            json!({"models":{"same":row}}).to_string(),
         )?;
         fs::write(
             local.0.join("sc-test.json"),
-            json!({"models":[{"short":"same","provider":"openai","id":"local-id","released":"2026-02-01"}]}).to_string(),
+            json!({"models":{"same": {"provider":"openai","id":"local-id","released":"2026-02-01"}}}).to_string(),
         )?;
 
         let configuration = config("sc-test", Some(&local.0), Some(&global.0), &[], None, &[])?;
@@ -2800,7 +2756,7 @@ mod resolve_tests {
     fn a_bad_provider_row_timeout_is_found_by_resolve_with_the_provider_id() -> Test {
         let rows = Dir::new(&json!({"providers": {"custom": {
             "base_url": "https://example.test/v1", "wire": "systemone", "key": "CUSTOM_KEY",
-            "timeout_secs": -5}}, "models":[{"short":"bad", "provider":"custom", "id":"bad", "released":"2026-12-01"}]}))?;
+            "timeout_secs": -5}}, "models":{"bad": {"provider":"custom", "id":"bad", "released":"2026-12-01"}}}))?;
         let repo = repository(&rows);
         let plan = plan_run(input(&rows, &repo, |a| {
             a.model = Some("bad".into());
