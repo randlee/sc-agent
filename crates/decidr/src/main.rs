@@ -1,7 +1,7 @@
 use clap::Parser;
 use cli::{Cli, Command};
-use sc_agent_config::{PlanInput, RunArgs, plan_run};
-use sc_agent_types::{Cancel, Decision, Error, Repository, RuntimeParts, error};
+use sc_agent_config::{PlanInput, RunArgs};
+use sc_agent_types::{Cancel, Error, error};
 use serde_json::Value;
 use std::{
     io::{Read, Write},
@@ -10,45 +10,6 @@ use std::{
 };
 mod cli;
 const TOOL: &str = "decidr";
-struct SendArgs {
-    model: Option<String>,
-    agent_role: String,
-    timeout_secs: Option<f64>,
-    workers: Option<i64>,
-}
-/// Plan the run now; the provider, key and project are resolved at the first send.
-fn parts(
-    cli: &Cli,
-    args: SendArgs,
-    repository: &Repository,
-    cancel: &Arc<Cancel>,
-) -> Result<RuntimeParts<dyn Decision>, Error> {
-    let environment: Vec<_> = std::env::vars_os().collect();
-    let plan = plan_run(PlanInput {
-        args: RunArgs {
-            tool: TOOL.into(),
-            agent_role: args.agent_role,
-            model: args.model,
-            project: cli.project.clone(),
-            config_dir: cli.config_dir.clone(),
-            timeout_secs: args.timeout_secs,
-            workers: args.workers,
-            base_url: None,
-        },
-        repository,
-        tool_version: env!("CARGO_PKG_VERSION").into(),
-        mode: "send".into(),
-        environment: environment.clone(),
-        cache: None,
-    })?;
-    sc_agent_root::runtime::<dyn Decision>(
-        plan,
-        repository,
-        cancel,
-        |api| Ok(api.decision),
-        sc_agent_root::keyring(environment, cancel),
-    )
-}
 fn main() {
     let cancelled = Arc::new(Cancel::default());
     let flag = cancelled.clone();
@@ -115,20 +76,31 @@ fn main() {
                         *timeout_secs,
                     ),
                 };
-                let run = sc_decision_runner::Run::new(
-                    parts(
-                        &cli,
-                        SendArgs {
+                let environment: Vec<_> = std::env::vars_os().collect();
+                let run = sc_agent_root::decision_run(
+                    PlanInput {
+                        args: RunArgs {
+                            tool: TOOL.into(),
                             model,
                             agent_role,
+                            project: cli.project.clone(),
+                            config_dir: cli.config_dir.clone(),
                             timeout_secs,
                             workers,
+                            base_url: None,
                         },
-                        &repository,
-                        &cancelled,
-                    )?,
-                    logger.clone(),
-                )?;
+                        repository: &repository,
+                        tool_version: env!("CARGO_PKG_VERSION").into(),
+                        mode: "send".into(),
+                        environment: environment.clone(),
+                        cache: None,
+                    },
+                    &cancelled,
+                    sc_agent_root::keyring(environment, &cancelled),
+                    Some(logger.clone()),
+                    |effects| effects,
+                )?
+                .run;
                 let sent = (|| -> Result<Value, Error> {
                     cancelled.check()?;
                     let text = match input {

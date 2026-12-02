@@ -14,14 +14,12 @@ use sc_agent_sqlite::{
     Context, Db, RegisterSchema, SQLITE_LOCK_WAIT_LIMIT, Statement, UpgradeStep,
 };
 use sc_agent_types::{
-    Cancel, Category, Error, ReadQuery, ReadRows, Repository, SendEffects, SendFn,
-    SessionLogReader, error,
+    Cancel, Category, Error, ReadQuery, ReadRows, SendEffects, SessionLogReader, error,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    ffi::OsString,
     path::{Path, PathBuf},
     sync::{Arc, Mutex, PoisonError, mpsc},
     time::{Duration, Instant},
@@ -312,12 +310,6 @@ struct Live {
     keyring: Arc<sc_agent_config::KeyringFn>,
     run_id: String,
 }
-/// What the tool says about itself, beyond the configuration (ADR-SAG-0019 decision 14, ADR-SAG-0023).
-struct Stamp {
-    tool_version: Option<String>,
-    mode: Option<String>,
-    cache: Option<bool>,
-}
 /// The clock of a run whose waits are the caller's `sleep` callback: a fixed `base` plus the sum of
 /// the delays handed to `advance`, shared by every worker. Nothing else moves it, so the holdoff
 /// loop in `resend` sees each wait end exactly at its deadline.
@@ -355,73 +347,6 @@ fn with_sleep(mut effects: SendEffects, callback: Py<PyAny>, waiting: Arc<Cancel
         })
     });
     effects
-}
-/// What the composition root is handed: the repository, the sender and the key lookup.
-struct Deps {
-    repository: Repository,
-    environment: Vec<(OsString, OsString)>,
-    send: Option<Arc<SendFn>>,
-    keyring: Arc<sc_agent_config::KeyringFn>,
-}
-/// The composition root of one run: the same wiring as the CLI root, with the Python callbacks.
-fn compose(
-    deps: Deps,
-    args: RunArgs,
-    injected: Option<Arc<Logger>>,
-    sleep: Option<Py<PyAny>>,
-    cancel: Arc<Cancel>,
-    stamp: Stamp,
-) -> Result<Live, Error> {
-    let Deps {
-        repository,
-        environment,
-        send,
-        keyring,
-    } = deps;
-    let tool = args.tool.clone();
-    let plan = sc_agent_config::plan_run(PlanInput {
-        args,
-        repository: &repository,
-        environment,
-        tool_version: stamp
-            .tool_version
-            .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned()),
-        mode: stamp.mode.unwrap_or_else(|| RUN_MODE.to_owned()),
-        cache: stamp.cache,
-    })?;
-    let mut parts = sc_agent_root::runtime(
-        plan.clone(),
-        &repository,
-        &cancel,
-        |api| Ok(api.decision),
-        keyring.clone(),
-    )?;
-    if let Some(send) = send {
-        parts.effects.send = send;
-    }
-    if let Some(callback) = sleep {
-        parts.effects = with_sleep(parts.effects, callback, cancel.clone());
-    }
-    let owned = injected.is_none();
-    let logger = match injected {
-        Some(logger) => logger,
-        None => Arc::new(default_logger(&tool)?),
-    };
-    match sc_decision_runner::Run::new(parts, logger.clone()) {
-        Ok(run) => Ok(Live {
-            run_id: run.run_id().0.clone(),
-            run,
-            logger,
-            owned,
-            cancel,
-            plan,
-            keyring,
-        }),
-        Err(failure) => match owned.then(|| logger.shutdown()) {
-            Some(Err(later)) => Err(sc_agent_types::contextual(failure, later, None)),
-            _ => Err(failure),
-        },
-    }
 }
 #[pyclass(name = "Run", frozen)]
 struct PyRun(Result<Live, Value>);
@@ -540,11 +465,10 @@ impl PyRun {
                 .map(logger_of)
                 .transpose()?;
             let (sleep, lookup) = (callback(sleep)?, callback(keyring_lookup)?);
-            let stamp = Stamp {
-                tool_version: arg(tool_version, "tool_version")?,
-                mode: arg(mode, "mode")?,
-                cache: arg(cache, "cache")?,
-            };
+            let tool_version = arg(tool_version, "tool_version")?
+                .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned());
+            let mode = arg(mode, "mode")?.unwrap_or_else(|| RUN_MODE.to_owned());
+            let cache = arg(cache, "cache")?;
             let cancel = Arc::new(Cancel::default());
             let environment = std::env::vars_os().collect::<Vec<_>>();
             let keyring: Arc<sc_agent_config::KeyringFn> = match lookup {
@@ -560,13 +484,35 @@ impl PyRun {
             // Repository subprocesses, the keychain read and the sqlite open touch no Python object;
             // the callbacks re-attach themselves.
             py.detach(move || {
-                let deps = Deps {
+                let repository = sc_agent_log::repository()?;
+                let input = PlanInput {
+                    args,
+                    repository: &repository,
+                    tool_version,
+                    mode,
                     environment,
-                    repository: sc_agent_log::repository()?,
-                    send: None,
-                    keyring,
+                    cache,
                 };
-                compose(deps, args, logger, sleep, cancel, stamp)
+                let configured_cancel = cancel.clone();
+                let assembled = sc_agent_root::decision_run(
+                    input,
+                    &cancel,
+                    keyring.clone(),
+                    logger,
+                    move |effects| match sleep {
+                        Some(callback) => with_sleep(effects, callback, configured_cancel),
+                        None => effects,
+                    },
+                )?;
+                Ok(Live {
+                    run_id: assembled.run.run_id().0.clone(),
+                    run: assembled.run,
+                    logger: assembled.logger,
+                    owned: assembled.owned,
+                    plan: assembled.plan,
+                    cancel,
+                    keyring,
+                })
             })
         })();
         Self(created.map_err(|e| rejected(Some(&tool), e)))
@@ -1393,8 +1339,71 @@ pub fn register(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sc_agent_types::Failure;
+    use sc_agent_types::{Failure, Repository, SendFn};
+    use std::ffi::OsString;
     use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct Stamp {
+        tool_version: Option<String>,
+        mode: Option<String>,
+        cache: Option<bool>,
+    }
+    struct Deps {
+        repository: Repository,
+        environment: Vec<(OsString, OsString)>,
+        send: Option<Arc<SendFn>>,
+        keyring: Arc<sc_agent_config::KeyringFn>,
+    }
+    fn compose(
+        deps: Deps,
+        args: RunArgs,
+        injected: Option<Arc<Logger>>,
+        sleep: Option<Py<PyAny>>,
+        cancel: Arc<Cancel>,
+        stamp: Stamp,
+    ) -> Result<Live, Error> {
+        let Deps {
+            repository,
+            environment,
+            send,
+            keyring,
+        } = deps;
+        let input = PlanInput {
+            args,
+            repository: &repository,
+            environment,
+            tool_version: stamp
+                .tool_version
+                .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned()),
+            mode: stamp.mode.unwrap_or_else(|| RUN_MODE.to_owned()),
+            cache: stamp.cache,
+        };
+        let waiting = cancel.clone();
+        let assembled = sc_agent_root::decision_run(
+            input,
+            &cancel,
+            keyring.clone(),
+            injected,
+            move |mut effects| {
+                if let Some(send) = send {
+                    effects.send = send;
+                }
+                match sleep {
+                    Some(callback) => with_sleep(effects, callback, waiting),
+                    None => effects,
+                }
+            },
+        )?;
+        Ok(Live {
+            run_id: assembled.run.run_id().0.clone(),
+            run: assembled.run,
+            logger: assembled.logger,
+            owned: assembled.owned,
+            plan: assembled.plan,
+            cancel,
+            keyring,
+        })
+    }
 
     #[test]
     fn registers_decidr_submodule_with_decision_api() -> PyResult<()> {

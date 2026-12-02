@@ -17,7 +17,7 @@ constructor = "none"
 roots = []
 
 [dependencies]
-allowed_dependencies = ["sc-agent-config", "sc-agent-http", "sc-agent-schema", "sc-agent-sqlite", "sc-agent-types", "sc-anthropic", "sc-decision-systemone", "sc-openai"]
+allowed_dependencies = ["sc-agent-config", "sc-agent-http", "sc-agent-log", "sc-agent-schema", "sc-agent-sqlite", "sc-agent-types", "sc-anthropic", "sc-decision-runner", "sc-decision-systemone", "sc-openai"]
 allowed_dependents = ["decidr"]
 allowed_dev_dependencies = []
 allowed_dev_dependents = []

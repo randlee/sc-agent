@@ -1,14 +1,70 @@
 //! Shared provider selection and runtime assembly.
 
-use sc_agent_config::{DoctorInput, KeyringFn, Probe, ResolvedRun, RunPlan};
+use sc_agent_config::{DoctorInput, KeyringFn, PlanInput, Probe, ResolvedRun, RunPlan, plan_run};
 use sc_agent_types::{
     Cancel, Decision, Error, Failure, Holdoffs, Llm, Repository, Resolved, ResolvedMemo,
     RunIdentity, RuntimeParts, SendEffects, SendFn, SessionLog, SessionLogReader, Wire,
 };
+use sc_observability::v2::Logger;
 use std::{ffi::OsString, path::Path, sync::Arc};
 
 fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
     sc_agent_http::sender(cancel)
+}
+
+/// A decision run and the resources needed by its owning surface.
+pub struct DecisionRun {
+    pub run: sc_decision_runner::Run,
+    pub plan: RunPlan,
+    pub logger: Arc<Logger>,
+    pub owned: bool,
+}
+
+/// Assemble a decision run, allowing callers to inject a logger and effects.
+///
+/// # Errors
+/// Returns the original planning, runtime, logger, or run-creation error.
+pub fn decision_run(
+    input: PlanInput<'_>,
+    cancel: &Arc<Cancel>,
+    keyring: Arc<KeyringFn>,
+    logger: Option<Arc<Logger>>,
+    configure: impl FnOnce(SendEffects) -> SendEffects,
+) -> Result<DecisionRun, Error> {
+    let repository = input.repository;
+    let tool = input.args.tool.clone();
+    let plan = plan_run(input)?;
+    let mut parts = runtime(
+        plan.clone(),
+        repository,
+        cancel,
+        |api| Ok(api.decision),
+        keyring,
+    )?;
+    parts.effects = configure(parts.effects);
+    let owned = logger.is_none();
+    let logger = match logger {
+        Some(logger) => logger,
+        None => {
+            let root = sc_agent_log::log_root(&tool, &std::env::vars_os().collect::<Vec<_>>())?;
+            Arc::new(sc_agent_log::default_logger(
+                &sc_agent_types::Slug::new(&tool)?,
+                &root,
+            )?)
+        }
+    };
+    match sc_decision_runner::Run::new(parts, logger.clone()) {
+        Ok(run) => Ok(DecisionRun {
+            run,
+            plan,
+            logger,
+            owned,
+        }),
+        Err(original) => match owned.then(|| logger.shutdown()) {
+            Some(Err(later)) => Err(sc_agent_types::contextual(original, later, None)),
+            _ => Err(original),
+        },
+    }
 }
 
 /// Report provider configuration and model availability for a tool.
