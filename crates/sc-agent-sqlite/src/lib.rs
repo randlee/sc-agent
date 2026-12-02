@@ -8,7 +8,7 @@ mod upgrade_tests;
 pub use log::{session_log, session_reader};
 
 use rusqlite::{
-    Connection, ErrorCode,
+    Connection, ErrorCode, OptionalExtension,
     types::{ToSqlOutput, Value as SqlValue, ValueRef},
 };
 use sc_agent_types::{Cancel, CancelWait, Error, ReadRows, error};
@@ -215,29 +215,13 @@ pub(crate) fn stored_version(
     ctx: &Context,
 ) -> Result<Option<String>, Error> {
     check(ctx)?;
-    let mut q = c
-        .prepare(sc_agent_schema::READ_VERSION_SQL)
-        .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
-    let mut rows = q
-        .query([owner])
-        .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
-    let Some(r) = rows.next().map_err(|e| sql_error(e, "log.sqlite", ctx))? else {
-        return Ok(None);
-    };
-    let v: String = r
-        .get(0)
-        .map_err(|e| error("log.sqlite_schema", format!("owner {owner}: {e}")))?;
-    if rows
-        .next()
-        .map_err(|e| sql_error(e, "log.sqlite", ctx))?
-        .is_some()
-    {
-        return Err(error(
-            "log.sqlite_schema",
-            format!("owner {owner}: multiple schema version rows"),
-        ));
-    }
-    Ok(Some(v))
+    c.query_row(sc_agent_schema::READ_VERSION_SQL, [owner], |row| {
+        Ok(row.get::<_, String>(0))
+    })
+    .optional()
+    .map_err(|e| sql_error(e, "log.sqlite", ctx))?
+    .map(|value| value.map_err(|e| error("log.sqlite_schema", format!("owner {owner}: {e}"))))
+    .transpose()
 }
 fn run(conn: &Connection, s: &Statement, ctx: &Context) -> Result<usize, Error> {
     check(ctx)?;
@@ -392,21 +376,11 @@ impl Db {
                     run(c, s, ctx)?;
                 }
                 check(ctx)?;
-                if c.execute(
+                c.execute(
                     sc_agent_schema::WRITE_VERSION_SQL,
                     rusqlite::params![spec.owner, spec.version],
                 )
-                .map_err(|e| sql_error(e, "log.sqlite", ctx))?
-                    != 1
-                {
-                    return Err(error(
-                        "log.sqlite_schema",
-                        format!(
-                            "owner {}: schema version registration did not insert one row",
-                            spec.owner
-                        ),
-                    ));
-                }
+                .map_err(|e| sql_error(e, "log.sqlite", ctx))?;
                 return Ok(None);
             };
             if v == spec.version {
@@ -523,24 +497,46 @@ mod tests {
         let worker_cancel = Arc::clone(&cancel);
         let worker_path = file.file.clone();
         let (entered, observe) = std::sync::mpsc::sync_channel(0);
-        let worker = std::thread::spawn(move || -> Result<(), Error> {
-            let deadline = Instant::now()
-                .checked_add(Duration::from_secs(365 * 24 * 60 * 60))
-                .expect("year-long deadline");
-            let context = Context::new(&worker_cancel, deadline);
-            let mut connection =
-                Connection::open(worker_path).map_err(|e| error("log.sqlite_open", e))?;
-            BUSY_SIGNAL.with(|slot| *slot.borrow_mut() = Some(entered));
-            busy_handler_with(&mut connection, &context, Duration::MAX, Duration::MAX)?;
-            connection
-                .execute_batch("BEGIN IMMEDIATE")
-                .map_err(|e| sql_error(e, "log.sqlite", &context))
+        let (finished, result) = std::sync::mpsc::channel();
+        std::thread::spawn(move || {
+            let run = || -> Result<(), Error> {
+                let deadline = Instant::now()
+                    .checked_add(Duration::from_secs(365 * 24 * 60 * 60))
+                    .expect("year-long deadline");
+                let context = Context::new(&worker_cancel, deadline);
+                let mut connection =
+                    Connection::open(worker_path).map_err(|e| error("log.sqlite_open", e))?;
+                BUSY_SIGNAL.with(|slot| *slot.borrow_mut() = Some(entered));
+                busy_handler_with(&mut connection, &context, Duration::MAX, Duration::MAX)?;
+                connection
+                    .execute_batch("BEGIN IMMEDIATE")
+                    .map_err(|e| sql_error(e, "log.sqlite", &context))
+            };
+            let _ = finished.send(run());
         });
-        observe.recv()?;
+        observe
+            .recv_timeout(Duration::from_secs(30))
+            .expect("SQLite busy handler was not entered");
         cancel.cancel();
-        let result = worker.join().map_err(|_| "worker panicked")?;
+        let result = result
+            .recv_timeout(Duration::from_secs(30))
+            .expect("SQLite worker did not return after cancellation");
         assert_eq!(result.err().as_ref().map(id), Some("decision.cancelled"));
         holder.execute_batch("ROLLBACK")?;
+        Ok(())
+    }
+    #[test]
+    fn stored_version_distinguishes_absent_and_invalid_value()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let connection = Connection::open_in_memory()?;
+        connection.execute_batch("CREATE TABLE schema_versions(owner TEXT PRIMARY KEY, schema_version TEXT); INSERT INTO schema_versions VALUES('bad', x'01')")?;
+        let cancel = Cancel::default();
+        let context = Context::new(&cancel, far_deadline(Instant::now()));
+        assert_eq!(stored_version(&connection, "missing", &context)?, None);
+        let failure =
+            stored_version(&connection, "bad", &context).expect_err("blob version accepted");
+        assert_eq!(id(&failure), "log.sqlite_schema");
+        assert!(message(&failure).contains("owner bad"));
         Ok(())
     }
     #[test]
