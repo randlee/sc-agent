@@ -1,6 +1,6 @@
 # sc-agent-types size review
 
-Consumer: Rand, reviewing the 1,060-line crate limit. Delete this note when the crate fits or the owner replaces that limit. At review start the crate had 1,270 production lines; after consolidating the cache response decoder it has **1,225**, 165 above the unchanged limit. Counts below use sc-lint's production-line classifier, excluding test code and the configured constants file.
+Consumer: Rand, reviewing the 1,060-line crate limit. Delete this note when the crate fits or the owner replaces that limit. At review start the crate had 1,270 production lines; after consolidating the cache response decoder it had 1,225. Removal of `SendContext` in agt-ylsq brought it to **1,221**, 161 above the unchanged limit. Counts below use sc-lint's production-line classifier, excluding test code and the configured constants file.
 
 Ordered review:
 
@@ -14,7 +14,7 @@ Ordered review:
 | Errors and categories | 203 | Builds, displays and serializes typed errors and categories; consumers need stable IDs. | REQ-SAG-0002; REQ-SAG-0017; ADR-SAG-0019 decision 6 |
 | Names | 57 | Validates slugs and holds provider names. | REQ-SAG-0004 for slugs; no record for provider names |
 | Digests and default prompt | 29 | Computes request/question digests and supplies the default prompt. | No record for the hashing implementation or default prompt; ADR-SAG-0019 decision 1 names the request digest API |
-| Send and authentication contracts | 52 | Describes transport context, authentication and safe destinations. | REQ-SAG-0013 |
+| Send and authentication contracts | 48 | Describes authentication and safe destinations. | REQ-SAG-0013 |
 | Target, F9 held | 34 | Holds the preflight-checked endpoint and key without exposing them to other operations. | REQ-SAG-0013; Rand 2026-12-02, `.sc/size-ledger/review-97209e94/CLEANUP.md` |
 | Request and wire contracts | 68 | Defines provider request, reply and decision/LLM ports. | REQ-SAG-0612; ADR-SAG-0004 |
 | Provider and retry types | 51 | Defines selected response categories and retry settings used by the sender. | REQ-SAG-0601; REQ-SAG-0611 |
@@ -31,6 +31,6 @@ Ordered review:
 | Response classification, F9 held | 22 | Maps provider replies to retry categories. | REQ-SAG-0601; Rand 2026-12-02, `.sc/size-ledger/review-97209e94/CLEANUP.md` |
 | Retry orchestration, F3 held | 112 | Handles retry, shared holdoffs and cancellation; relocation remains held. | REQ-SAG-0601; Rand 2026-12-02, `.sc/size-ledger/review-97209e94/CLEANUP.md` |
 | Record decoding | 47 | Decodes response/session/run records and returns typed schema errors. | ADR-SAG-0023; REQ-SAG-0002 |
-| **Total** | **1,225** | | |
+| **Total** | **1,221** | | |
 
 The held F2–F4, F9 and F12 decisions are the concrete next opportunities for reduction. This review does not claim every remaining line is minimal; removing or moving those areas now would cross an explicit hold or change supported error and retry behavior.
