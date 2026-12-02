@@ -325,7 +325,7 @@ fn fixture_with_log(
             selected: Selected {
                 provider: "p".into(),
                 wire: Wire::Jev,
-                target: Target::from_preflight("http://localhost".into(), || Ok(None))?,
+                target: Target::new("http://localhost".into(), None)?,
                 model: "m".into(),
                 system: Some("selected-system".into()),
                 timeout: Duration::from_secs(5),

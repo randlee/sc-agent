@@ -54,7 +54,7 @@ pub(crate) fn provider_target(
 ) -> Result<Target, Error> {
     match variable {
         Some(variable) => Target::from_keyed_preflight(endpoint, variable, || lookup(variable)),
-        None => Target::from_preflight(endpoint, || Ok(None)),
+        None => Target::new(endpoint, None),
     }
 }
 

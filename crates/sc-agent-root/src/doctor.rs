@@ -260,9 +260,7 @@ mod tests {
 
         let probe = Probe {
             wire: Wire::Jev,
-            target: Target::from_preflight("https://example.test".into(), || {
-                Ok(Some("key".into()))
-            })?,
+            target: Target::new("https://example.test".into(), Some("key".into()))?,
             timeout: Duration::from_secs(3),
         };
         let send = |request: &sc_agent_types::Request, target: &Target, timeout| {

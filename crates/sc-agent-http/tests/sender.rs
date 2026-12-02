@@ -131,9 +131,7 @@ fn serve(listener: TcpListener) -> Result<Server, Error> {
 }
 fn target(listener: &TcpListener, prefix: &str) -> Result<Target, Error> {
     let port = listener.local_addr().map_err(io)?.port();
-    Target::from_preflight(format!("http://127.0.0.1:{port}{prefix}"), || {
-        Ok(Some(KEY.into()))
-    })
+    Target::new(format!("http://127.0.0.1:{port}{prefix}"), Some(KEY.into()))
 }
 fn send_with(target: &Target, request: &Request) -> Result<Reply, Failure> {
     let cancel = Arc::new(Cancel::default());

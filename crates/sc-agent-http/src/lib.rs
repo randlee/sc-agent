@@ -219,7 +219,7 @@ mod tests {
                     value_prefix: "Bearer ".into(),
                 }),
             },
-            Target::from_preflight("https://example.test".into(), || Ok(key.map(str::to_owned)))?,
+            Target::new("https://example.test".into(), key.map(str::to_owned))?,
         ))
     }
     fn prepared(path: &str, key: Option<&str>) -> Result<Prepared, Error> {
@@ -490,7 +490,7 @@ mod tests {
     #[test]
     fn failed_preflight_lookup_is_preserved_and_called_once() {
         let calls = Cell::new(0);
-        let result = Target::from_preflight("https://example.test".into(), || {
+        let result = Target::from_keyed_preflight("https://example.test".into(), "KEY", || {
             calls.set(calls.get() + 1);
             Err(error("secrets.key_missing", "lookup failed"))
         });

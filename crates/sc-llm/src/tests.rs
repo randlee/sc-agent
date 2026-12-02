@@ -270,7 +270,7 @@ fn fixture_with_log(
                 provider: "test".into(),
                 wire: Wire::Chat,
                 system: Some("selected-sys".into()),
-                target: Target::from_preflight("http://localhost/v1".into(), || Ok(None))?,
+                target: Target::new("http://localhost/v1".into(), None)?,
                 model: "m".into(),
                 timeout: Duration::from_secs(1),
                 policy: RetryPolicy {

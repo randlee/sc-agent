@@ -378,16 +378,9 @@ pub struct Target {
 impl Target {
     /// Build a target from an optional credential.
     ///
-    /// When credential lookup must occur only after the endpoint is checked,
-    /// use [Self::from_keyed_preflight].
-    ///
     /// # Errors
-    /// Returns the lookup error or an invalid credential destination.
-    pub fn from_preflight(
-        endpoint: String,
-        lookup_key: impl FnOnce() -> Result<Option<String>, Error>,
-    ) -> Result<Self, Error> {
-        let key = lookup_key()?;
+    /// Returns an invalid credential destination.
+    pub fn new(endpoint: String, key: Option<String>) -> Result<Self, Error> {
         if key.is_some() {
             check_key_destination("credential", &endpoint)?;
         }
@@ -572,7 +565,6 @@ pub struct ResendState<'a> {
     pub cancel: &'a Cancel,
     pub attempts: u32,
     pub holdoffs: &'a Holdoffs,
-    pub provider: &'a ProviderName,
     pub timeout: Duration,
 }
 /// The type of `SendEffects::send`: one send of a request to a target within a timeout.
@@ -980,7 +972,6 @@ impl<P: ?Sized> RuntimeParts<P> {
             cancel: &self.cancel,
             attempts: 0,
             holdoffs: &self.holdoffs,
-            provider: &selected.provider,
             timeout: selected.timeout,
         };
         let sent = resend(
@@ -1225,7 +1216,7 @@ pub fn decision_llm_request(req: &DecisionRequest, ctx: &PrepareContext) -> LlmR
 }
 
 /// Classify a failed reply against the supplied rules; a success is `None`.
-pub fn classify(reply: &Reply, rules: &ResponseRules) -> Option<ProviderErrorKind> {
+fn classify(reply: &Reply, rules: &ResponseRules) -> Option<ProviderErrorKind> {
     if (200..300).contains(&reply.status) {
         return None;
     }
@@ -1528,10 +1519,10 @@ mod tests {
         }
     }
     fn target() -> Target {
-        Target::from_preflight("http://h".into(), || Ok(None)).unwrap()
+        Target::new("http://h".into(), None).unwrap()
     }
     fn target_for(endpoint: &str) -> Target {
-        Target::from_preflight(endpoint.into(), || Ok(None)).unwrap()
+        Target::new(endpoint.into(), None).unwrap()
     }
     fn run(
         script: &Script,
@@ -1551,19 +1542,17 @@ mod tests {
         run_for_target(provider, &target(), script, policy, cancel, holdoffs)
     }
     fn run_for_target(
-        provider: &str,
+        _provider: &str,
         target: &Target,
         script: &Script,
         policy: &RetryPolicy,
         cancel: &Cancel,
         holdoffs: &Holdoffs,
     ) -> (Result<Reply, Error>, u32) {
-        let provider_name = ProviderName::new(provider);
         let mut state = ResendState {
             cancel,
             attempts: 0,
             holdoffs,
-            provider: &provider_name,
             timeout: Duration::from_secs(5),
         };
         let out = resend(&request(), target, policy, &mut state, &script.effects);
