@@ -12,4 +12,5 @@ license = "MIT"
 
 [tool.maturin]
 features = ["python", "pyo3/extension-module"]
-module-name = "sitr"
+python-source = "python"
+module-name = "sitr._native"

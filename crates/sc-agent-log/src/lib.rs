@@ -161,8 +161,31 @@ pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
     after_failure(result(outcome), logged, "log.write")
 }
 
+/// Open a tool logger, run an operation, and return its final envelope.
+pub fn respond(
+    name: &str,
+    log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
+    run: impl FnOnce(&Logger) -> Result<Value, Error>,
+) -> Value {
+    let logger = Slug::new(name).and_then(|name| {
+        let root = log_root(name.as_str())?;
+        default_logger(&name, &root)
+    });
+    match logger {
+        Ok(logger) => respond_with_logger(&logger, true, run),
+        Err(error) => result(Err(error)),
+    }
+}
+
+fn respond_with_logger(
+    logger: &Logger,
+    owned: bool,
+    run: impl FnOnce(&Logger) -> Result<Value, Error>,
+) -> Value {
+    finish(logger, owned, report(logger, run(logger)))
+}
+
 /// Flush the logger and shut it down when owned, preserving the result envelope.
-#[cfg(feature = "python")]
 pub fn finish(logger: &Logger, owned: bool, value: Value) -> Value {
     let value = after_failure(value, logger.flush(), "log.flush");
     if owned {

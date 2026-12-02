@@ -1,81 +1,69 @@
 use pyo3::prelude::*;
 use sc_agent_log::python::respond;
-use sc_agent_types::{Error, error};
+use sc_agent_types::Error;
 use serde_json::json;
 
 fn log_root(name: &str) -> Result<std::path::PathBuf, Error> {
     sc_agent_log::log_root(name, &std::env::vars_os().collect::<Vec<_>>())
 }
-fn invalid(value: impl ToString) -> Error {
-    error("sc_agent.invalid_option", value)
+fn call(
+    py: Python<'_>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+    event: &str,
+    operation: impl FnOnce() -> Result<serde_json::Value, sc_treesitter::Error> + Send,
+) -> Py<PyAny> {
+    respond(py, general_log, tool, "sitr", log_root, |logger| {
+        let value = py.detach(operation).map_err(crate::parser_error)?;
+        sc_agent_log::log(logger, event, json!({}))?;
+        Ok(value)
+    })
 }
-fn text(value: Option<&Bound<'_, PyAny>>) -> Result<String, Error> {
-    value
-        .filter(|v| !v.is_none())
-        .ok_or_else(|| invalid("value is required"))?
-        .extract()
-        .map_err(invalid)
-}
-fn parser_error(e: sc_treesitter::Error) -> Error {
-    error(e.id, e.message)
-}
+
 #[pyfunction(signature=(*,general_log=None,tool="sitr"))]
 fn languages(py: Python<'_>, general_log: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
-    respond(py, general_log, tool, "sitr", log_root, |logger| {
-        sc_agent_log::log(logger, "sitr.languages", json!({}))?;
+    call(py, general_log, tool, "sitr.languages", || {
         Ok(sc_treesitter::languages())
     })
 }
-#[pyfunction(signature=(language=None,*,general_log=None,tool="sitr"))]
+
+#[pyfunction(signature=(language,*,general_log=None,tool="sitr"))]
 fn queries(
     py: Python<'_>,
-    language: Option<&Bound<'_, PyAny>>,
+    language: String,
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(py, general_log, tool, "sitr", log_root, |logger| {
-        let language = text(language)?;
-        let value = py
-            .detach(|| sc_treesitter::queries(&language))
-            .map_err(parser_error)?;
-        sc_agent_log::log(logger, "sitr.queries", json!({}))?;
-        Ok(value)
+    call(py, general_log, tool, "sitr.queries", || {
+        sc_treesitter::queries(&language)
     })
 }
-#[pyfunction(signature=(language=None,source=None,query=None,*,general_log=None,tool="sitr"))]
+
+#[pyfunction(signature=(language,source,query,*,general_log=None,tool="sitr"))]
 fn query(
     py: Python<'_>,
-    language: Option<&Bound<'_, PyAny>>,
-    source: Option<&Bound<'_, PyAny>>,
-    query: Option<&Bound<'_, PyAny>>,
+    language: String,
+    source: String,
+    query: String,
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(py, general_log, tool, "sitr", log_root, |logger| {
-        let (language, source, query) = (text(language)?, text(source)?, text(query)?);
-        let value = py
-            .detach(|| sc_treesitter::query(&sc_treesitter::language(&language)?, &source, &query))
-            .map_err(parser_error)?;
-        sc_agent_log::log(logger, "sitr.query", json!({}))?;
-        Ok(value)
+    call(py, general_log, tool, "sitr.query", || {
+        sc_treesitter::query(&sc_treesitter::language(&language)?, &source, &query)
     })
 }
-#[pyfunction(signature=(language=None,name=None,source=None,*,general_log=None,tool="sitr"))]
+
+#[pyfunction(signature=(language,name,source,*,general_log=None,tool="sitr"))]
 fn run(
     py: Python<'_>,
-    language: Option<&Bound<'_, PyAny>>,
-    name: Option<&Bound<'_, PyAny>>,
-    source: Option<&Bound<'_, PyAny>>,
+    language: String,
+    name: String,
+    source: String,
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(py, general_log, tool, "sitr", log_root, |logger| {
-        let (language, name, source) = (text(language)?, text(name)?, text(source)?);
-        let value = py
-            .detach(|| sc_treesitter::predefined(&language, &name, &source))
-            .map_err(parser_error)?;
-        sc_agent_log::log(logger, "sitr.run", json!({}))?;
-        Ok(value)
+    call(py, general_log, tool, "sitr.run", || {
+        sc_treesitter::predefined(&language, &name, &source)
     })
 }
 
@@ -96,7 +84,7 @@ pub fn register(parent: &Bound<'_, PyModule>, error_prefix: &str) -> PyResult<()
     parent.add_submodule(&module)
 }
 
-#[pymodule]
+#[pymodule(name = "_native")]
 fn sitr(module: &Bound<'_, PyModule>) -> PyResult<()> {
     sc_agent_log::python::register_logger(module, "sitr")?;
     register_functions(module, "sitr")

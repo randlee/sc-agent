@@ -91,13 +91,13 @@ pub fn respond(
     log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
     run: impl FnOnce(&Logger) -> Result<Value, Error>,
 ) -> Py<PyAny> {
-    let value = match logger_for(given, name, log_root) {
-        Ok(logger) => {
-            let owned = given.is_none_or(|value| value.is_none());
-            let value = super::report(&logger, run(&logger));
-            super::finish(&logger, owned, value)
+    let value = if given.is_none_or(|value| value.is_none()) {
+        super::respond(name, log_root, run)
+    } else {
+        match logger_for(given, name, log_root) {
+            Ok(logger) => super::respond_with_logger(&logger, false, run),
+            Err(error) => result(Err(error)),
         }
-        Err(error) => result(Err(error)),
     };
     relabel(py, raw(py, rebase_error(value, error_prefix)), error_prefix)
 }

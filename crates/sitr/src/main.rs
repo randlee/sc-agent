@@ -1,11 +1,9 @@
 use clap::Parser;
 use cli::{Cli, Command};
 use serde_json::{Value, json};
+use sitr::parser_error;
 use std::io::Write;
 mod cli;
-fn parser_error(e: sc_treesitter::Error) -> sc_agent_types::Error {
-    sc_agent_types::error(e.id, e.message)
-}
 fn main() {
     let parsed = Cli::try_parse();
     if let Err(error) = &parsed
@@ -19,44 +17,35 @@ fn main() {
         }
         return;
     }
-    let value = match sc_agent_log::log_root("sitr", &std::env::vars_os().collect::<Vec<_>>())
-        .and_then(|root| sc_agent_log::default_logger(&sc_agent_types::Slug::new("sitr")?, &root))
-    {
-        Err(error) => sc_agent_types::result(Err(error)),
-        Ok(logger) => {
-            let result = (|| -> Result<Value, sc_agent_types::Error> {
-                let cli = parsed.map_err(|e| sc_agent_types::error("treesitter.usage", e))?;
-                let value = match cli.command {
-                    Command::Languages => sc_treesitter::languages(),
-                    Command::Queries { language } => {
-                        sc_treesitter::queries(&language).map_err(parser_error)?
-                    }
-                    Command::Query {
-                        language,
-                        query,
-                        file,
-                    } => {
-                        let source = std::fs::read_to_string(&file).map_err(|e| {
-                            sc_agent_types::error(
-                                "treesitter.file_read",
-                                format!("{}: {e}", file.display()),
-                            )
-                        })?;
-                        sc_treesitter::predefined(&language, &query, &source)
-                            .map_err(parser_error)?
-                    }
-                };
-                sc_agent_log::log(&logger, "sitr.result", json!({"result":value}))?;
-                Ok(value)
-            })();
-            let value = sc_agent_types::after_failure(
-                sc_agent_log::report(&logger, result),
-                logger.flush(),
-                "log.flush",
-            );
-            sc_agent_types::after_failure(value, logger.shutdown(), "log.shutdown")
-        }
-    };
+    let environment = std::env::vars_os().collect::<Vec<_>>();
+    let value = sc_agent_log::respond(
+        "sitr",
+        |name| sc_agent_log::log_root(name, &environment),
+        |logger| {
+            let cli = parsed.map_err(|e| sc_agent_types::error("treesitter.usage", e))?;
+            let value = match cli.command {
+                Command::Languages => sc_treesitter::languages(),
+                Command::Queries { language } => {
+                    sc_treesitter::queries(&language).map_err(parser_error)?
+                }
+                Command::Query {
+                    language,
+                    query,
+                    file,
+                } => {
+                    let source = std::fs::read_to_string(&file).map_err(|e| {
+                        sc_agent_types::error(
+                            "treesitter.file_read",
+                            format!("{}: {e}", file.display()),
+                        )
+                    })?;
+                    sc_treesitter::predefined(&language, &query, &source).map_err(parser_error)?
+                }
+            };
+            sc_agent_log::log(logger, "sitr.result", json!({"result":value}))?;
+            Ok(value)
+        },
+    );
     let status = if value.get("ok") == Some(&Value::Bool(true)) {
         0
     } else {
