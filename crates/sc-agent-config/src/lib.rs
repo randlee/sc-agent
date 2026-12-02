@@ -10,8 +10,8 @@ use sc_agent_types::{
     contextual, error,
 };
 use sc_config::{
-    AppName, ConfigError, EnvSource, FileSource, Resolved, Slot, Source, SourceKind,
-    StandardContext, StandardLayers, ValueSource,
+    AppName, ConfigError, FileSource, Resolved, Slot, Source, SourceKind, StandardContext,
+    StandardLayers, ValueSource,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned, de::Error as DeError};
 use serde_json::{Value, json};
@@ -601,7 +601,7 @@ fn config_with_flags(
     ];
     schema.extend_from_slice(extra);
     let env_prefix = prefix(tool);
-    let variables: Vec<_> = environment
+    let variables = environment
         .iter()
         .filter(|(name, _)| {
             let key = name
@@ -614,6 +614,14 @@ fn config_with_flags(
         })
         .cloned()
         .collect();
+    let family = AppName::new("sc-agent").map_err(config_error)?;
+    let product = AppName::new(tool).map_err(config_error)?;
+    let context = StandardContext::new(family, vec![product.clone()], variables);
+    let context = match global {
+        Some(directory) => context.with_home(directory),
+        None => context,
+    };
+    // The file report includes absent layers, which sc-config's provenance omits.
     let variable = |variable: &str| {
         environment
             .iter()
@@ -626,10 +634,6 @@ fn config_with_flags(
         .or_else(|| variable("SC_AGENT_HOME"))
         .or_else(|| variable(home).map(|path| path.join(".sc-agent")))
         .ok_or_else(|| error("config.home", "Home directory unavailable"))?;
-    let family = AppName::new("sc-agent").map_err(config_error)?;
-    let product = AppName::new(tool).map_err(config_error)?;
-    let context =
-        StandardContext::new(family, vec![product.clone()], Vec::new()).with_home(&global);
     let accepted = || schema.iter().map(|d| d.key.split('.').collect::<Vec<_>>());
     let file = |path| FileSource::new(path).optional().accepts(accepted());
     let paths = |folder: &Path| {
@@ -661,13 +665,10 @@ fn config_with_flags(
             files.push(path);
         }
     }
-    let flags = ValueSource::new(Source::flag("flags"), Value::Object(flags));
     let resolved = layers
-        .insert(
-            Slot::Env,
-            EnvSource::new(env_prefix, variables).alias("SC_PROJECT", ["project"]),
-        )
-        .insert(Slot::Flags, flags)
+        .env([env_prefix])
+        .alias("SC_PROJECT", ["project"])
+        .flags(Value::Object(flags))
         .resolve()
         .map_err(config_error)?;
     for declaration in &schema {
