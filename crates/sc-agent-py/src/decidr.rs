@@ -516,13 +516,6 @@ fn provider_keys(py: Python<'_>) -> Py<PyAny> {
     });
     sc_agent_log::python::raw(py, sc_agent_types::result(keys))
 }
-/// Run `f` against the shared store with the lock wait and the object's cancellation.
-fn store<T>(cancel: &Cancel, f: impl FnOnce(&Context) -> Result<T, Error>) -> Result<T, Error> {
-    f(&Context::new(
-        cancel,
-        Instant::now() + SQLITE_LOCK_WAIT_LIMIT,
-    ))
-}
 fn store_path(root: Option<String>) -> Result<PathBuf, Error> {
     let root = match root {
         Some(root) => PathBuf::from(root),
@@ -562,7 +555,10 @@ impl Database {
     ) -> Py<PyAny> {
         let outcome = interruptible(py, &self.cancel, || {
             let mut db = self.cancel.lock(&self.db)?;
-            store(&self.cancel, |ctx| f(&mut db, ctx))
+            f(
+                &mut db,
+                &Context::new(&self.cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT),
+            )
         });
         sc_agent_log::python::raw(
             py,
@@ -679,7 +675,10 @@ fn database(
             let path = store_path(root)?;
             sc_agent_root::session_log(&path)?;
             let cancel = Arc::new(Cancel::default());
-            let db = store(&cancel, |ctx| Db::open(&path, ctx))?;
+            let db = Db::open(
+                &path,
+                &Context::new(&cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT),
+            )?;
             Ok::<_, Error>((cancel, db))
         })?;
         let value = Py::new(

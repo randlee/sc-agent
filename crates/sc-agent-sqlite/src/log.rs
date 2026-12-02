@@ -1,7 +1,7 @@
 //! The private `SessionLog` and `SessionLogReader` implementations over the landed executor.
 use crate::{
-    Context, Db, RegisterSchema, Statement, bind, busy_handler, mismatch, rows, sql_error,
-    stored_version,
+    Context, Db, RegisterSchema, SQLITE_LOCK_WAIT_LIMIT, Statement, bind, busy_handler, mismatch,
+    rows, sql_error, stored_version,
 };
 use rusqlite::{
     Connection, OpenFlags,
@@ -20,16 +20,9 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::Duration,
+    time::{Duration, Instant},
 };
 
-fn with_context<T>(
-    cancel: &Cancel,
-    body: impl FnOnce(&Context) -> Result<T, Error>,
-) -> Result<T, Error> {
-    let context = Context::without_deadline(cancel);
-    body(&context)
-}
 fn statement(sql: &str, params: Vec<Value>) -> Statement {
     Statement {
         sql: sql.to_string(),
@@ -81,7 +74,10 @@ struct Log {
 impl Log {
     fn write(&self, cancel: &Cancel, statements: &[Statement]) -> Result<(), Error> {
         let mut db = cancel.lock(&self.db)?;
-        with_context(cancel, |ctx| db.execute_batch(statements, ctx))
+        db.execute_batch(
+            statements,
+            &Context::new(cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT),
+        )
     }
 }
 impl SessionLog for Log {
@@ -124,18 +120,17 @@ impl SessionLog for Log {
         cancel: &Cancel,
     ) -> Result<Option<ResponseRow>, Error> {
         let mut db = cancel.lock(&self.db)?;
-        let rows = with_context(cancel, |ctx| {
-            db.query_rows(
-                &statement(
-                    LOOKUP_CACHED_SQL,
-                    vec![
-                        Value::String(key.request_sha256.0.clone()),
-                        Value::String(key.model_requested.to_string()),
-                    ],
-                ),
-                ctx,
-            )
-        })?;
+        let ctx = Context::new(cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT);
+        let rows = db.query_rows(
+            &statement(
+                LOOKUP_CACHED_SQL,
+                vec![
+                    Value::String(key.request_sha256.0.clone()),
+                    Value::String(key.model_requested.to_string()),
+                ],
+            ),
+            &ctx,
+        )?;
         sc_agent_types::response_record(&rows)
     }
     fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error> {
@@ -164,19 +159,17 @@ pub fn session_log(path: &Path) -> Result<Arc<dyn SessionLog>, Error> {
         .iter()
         .map(|sql| statement(sql, vec![]))
         .collect::<Vec<_>>();
-    let db = with_context(&cancel, |ctx| {
-        let mut db = Db::open(path, ctx)?;
-        db.register_schema(
-            &RegisterSchema {
-                owner: CORE_OWNER,
-                version: CORE_SCHEMA_VERSION,
-                create: &create,
-                upgrades: &[],
-            },
-            ctx,
-        )?;
-        Ok(db)
-    })?;
+    let ctx = Context::new(&cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT);
+    let mut db = Db::open(path, &ctx)?;
+    db.register_schema(
+        &RegisterSchema {
+            owner: CORE_OWNER,
+            version: CORE_SCHEMA_VERSION,
+            create: &create,
+            upgrades: &[],
+        },
+        &ctx,
+    )?;
     Ok(Arc::new(Log { db: Mutex::new(db) }))
 }
 
@@ -215,30 +208,29 @@ fn check_versions(
 impl SessionLogReader for Reader {
     fn query(&self, query: &ReadQuery, cancel: &Cancel) -> Result<ReadRows, Error> {
         let mut conn = cancel.lock(&self.conn)?;
-        with_context(cancel, |ctx| {
-            busy_handler(&mut conn, ctx)?;
-            self.own.store(true, Ordering::SeqCst);
-            let begun = conn.execute_batch("BEGIN");
-            self.own.store(false, Ordering::SeqCst);
-            begun.map_err(|e| sql_error(e, "log.sqlite", ctx))?;
-            // Keep version checking and the query in the same read transaction.
-            let result = (|| {
-                check_versions(&conn, &query.versions, ctx)?;
-                let values = query
-                    .params
-                    .iter()
-                    .map(bind)
-                    .collect::<Result<Vec<_>, Error>>()?;
-                let (columns, rows) = rows(&conn, &query.sql, &values, ctx, false)?;
-                Ok(ReadRows { columns, rows })
-            })();
-            self.own.store(true, Ordering::SeqCst);
-            let ended = conn.execute_batch("ROLLBACK");
-            self.own.store(false, Ordering::SeqCst);
-            let rows = result?;
-            ended.map_err(|e| sql_error(e, "log.sqlite", ctx))?;
-            Ok(rows)
-        })
+        let ctx = &Context::new(cancel, Instant::now() + SQLITE_LOCK_WAIT_LIMIT);
+        busy_handler(&mut conn, ctx)?;
+        self.own.store(true, Ordering::SeqCst);
+        let begun = conn.execute_batch("BEGIN");
+        self.own.store(false, Ordering::SeqCst);
+        begun.map_err(|e| sql_error(e, "log.sqlite", ctx))?;
+        // Keep version checking and the query in the same read transaction.
+        let result = (|| {
+            check_versions(&conn, &query.versions, ctx)?;
+            let values = query
+                .params
+                .iter()
+                .map(bind)
+                .collect::<Result<Vec<_>, Error>>()?;
+            let (columns, rows) = rows(&conn, &query.sql, &values, ctx, false)?;
+            Ok(ReadRows { columns, rows })
+        })();
+        self.own.store(true, Ordering::SeqCst);
+        let ended = conn.execute_batch("ROLLBACK");
+        self.own.store(false, Ordering::SeqCst);
+        let rows = result?;
+        ended.map_err(|e| sql_error(e, "log.sqlite", ctx))?;
+        Ok(rows)
     }
 }
 /// Open a separate read-only handle on an existing store. Its authorizer denies writes, attach
