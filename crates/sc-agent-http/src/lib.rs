@@ -214,10 +214,7 @@ mod tests {
                 path: path.into(),
                 headers: vec![],
                 body: serde_json::json!({"test":true}),
-                auth: Some(AuthTemplate {
-                    header_name: "Authorization".into(),
-                    value_prefix: "Bearer ".into(),
-                }),
+                auth: Some(AuthTemplate::bearer()),
             },
             Target::new("https://example.test".into(), key.map(str::to_owned))?,
         ))

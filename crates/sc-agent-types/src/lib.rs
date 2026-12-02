@@ -1,7 +1,6 @@
 mod constants;
 
-pub use constants::LOCK_POISONED;
-use constants::{ERROR_ACTION, ERROR_IDS};
+use constants::{ERROR_ACTION, ERROR_IDS, LOCK_POISONED};
 use sc_agent_schema::{
     CacheKey, DecisionRequest, DecisionResult, LlmRequest, MessageRow, NewResponseRow,
     RequestDigest, ResponseRow, RunEndRow, RunEntryRow, RunId, RunRecord, RunRow, SchemaVersionRow,
@@ -255,16 +254,8 @@ fn slug(value: &str) -> Result<(), Error> {
 #[serde(transparent)]
 pub struct ProviderName(String);
 impl ProviderName {
-    pub fn new(value: impl Into<String>) -> Self {
-        Self(value.into())
-    }
     pub fn as_str(&self) -> &str {
         &self.0
-    }
-}
-impl From<String> for ProviderName {
-    fn from(value: String) -> Self {
-        Self(value)
     }
 }
 impl From<&str> for ProviderName {
@@ -339,7 +330,7 @@ impl AuthTemplate {
 
 /// Whether a URL host is a loopback IP address or localhost.
 #[must_use]
-pub fn is_loopback_host(host: &str) -> bool {
+fn is_loopback_host(host: &str) -> bool {
     host.eq_ignore_ascii_case("localhost")
         || host
             .trim_matches(['[', ']'])
@@ -1038,17 +1029,13 @@ impl<P: ?Sized> RuntimeParts<P> {
     /// # Errors
     /// The lock or session log error.
     pub fn end_run_once(&self, ended: &RunEnd, run_id: &RunId) -> Result<(), Error> {
-        ended
-            .0
-            .lock()
-            .map_err(|e| error(LOCK_POISONED, e))
-            .and_then(|mut ended| {
-                if !*ended {
-                    self.end_run(run_id)?;
-                    *ended = true;
-                }
-                Ok(())
-            })
+        self.cancel.lock(&ended.0).and_then(|mut ended| {
+            if !*ended {
+                self.end_run(run_id)?;
+                *ended = true;
+            }
+            Ok(())
+        })
     }
 
     /// Write the run end row (the caller decides whether a run may end).
@@ -2807,7 +2794,7 @@ mod tests {
 
     #[test]
     fn provider_and_question_digest_have_distinct_types() {
-        let provider = ProviderName::new("typesafe");
+        let provider: ProviderName = "typesafe".into();
         assert_eq!(provider.as_str(), "typesafe");
         let question: QuestionDigest =
             digest(&json!({"questions":{"q":{"type":"noul"}}}), "q").unwrap();
