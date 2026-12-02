@@ -1,6 +1,6 @@
 use clap::Parser;
 use cli::{Cli, Command};
-use sc_agent_config::{PlanInput, RunArgs};
+use sc_agent_root::{PlanInput, RunArgs};
 use sc_agent_types::{Cancel, Error, error};
 use serde_json::Value;
 use std::{

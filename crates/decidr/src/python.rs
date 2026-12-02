@@ -9,8 +9,9 @@ use pyo3::{
 };
 #[cfg(test)]
 use pyo3::types::PyCFunction;
-use sc_agent_config::{KeyringError, PlanInput, RunArgs, RunPlan};
+use sc_agent_config::KeyringError;
 use sc_agent_log::python::{PyLogger, respond};
+use sc_agent_root::{PlanInput, RunArgs, RunPlan};
 use sc_agent_schema as schema;
 use sc_agent_sqlite::{
     Context, Db, RegisterSchema, SQLITE_LOCK_WAIT_LIMIT, Statement, UpgradeStep,

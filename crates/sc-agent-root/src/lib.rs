@@ -1,6 +1,11 @@
 //! Shared provider selection and runtime assembly.
 
-use sc_agent_config::{DoctorInput, KeyringFn, PlanInput, Probe, ResolvedRun, RunPlan, plan_run};
+use sc_agent_config::KeyringFn;
+mod planning;
+pub use planning::{PlanInput, ResolvedRun, RunArgs, RunPlan, plan_run};
+mod constants;
+mod doctor;
+pub use doctor::{Probe, doctor};
 use sc_agent_types::{
     Cancel, Decision, Error, Failure, Holdoffs, Llm, Repository, Resolved, ResolvedMemo,
     RunIdentity, RuntimeParts, SendEffects, SendFn, SessionLog, SessionLogReader, Wire,
@@ -46,7 +51,7 @@ pub fn decision_run(
     let logger = match logger {
         Some(logger) => logger,
         None => {
-            let root = sc_agent_log::log_root(&tool, &std::env::vars_os().collect::<Vec<_>>())?;
+            let root = sc_agent_log::log_root(&tool, plan.environment())?;
             Arc::new(sc_agent_log::default_logger(
                 &sc_agent_types::Slug::new(&tool)?,
                 &root,
@@ -65,32 +70,6 @@ pub fn decision_run(
             _ => Err(original),
         },
     }
-}
-
-/// Report provider configuration and model availability for a tool.
-///
-/// # Errors
-/// Returns a configuration or provider error.
-pub fn doctor(
-    tool: &str,
-    config_dir: Option<&Path>,
-    project: Option<&str>,
-    repository: &Repository,
-    cancel: &Arc<Cancel>,
-) -> Result<serde_json::Value, Error> {
-    let environment = std::env::vars_os().collect::<Vec<_>>();
-    let keyring = keyring(environment.clone(), cancel);
-    sc_agent_config::doctor_with_warnings(
-        &DoctorInput {
-            tool,
-            config_dir,
-            project,
-            repository,
-            keyring: keyring.as_ref(),
-            environment: &environment,
-        },
-        &|probe| model_ids(probe, cancel),
-    )
 }
 
 /// Fetch a provider's model IDs using its models request.
@@ -219,7 +198,6 @@ pub fn runtime<P: ?Sized + 'static>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sc_agent_config::{PlanInput, RunArgs, plan_run};
     use sc_agent_types::{Method, error};
     use std::{fs, path::PathBuf};
 

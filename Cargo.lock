@@ -1218,7 +1218,6 @@ dependencies = [
  "crossbeam-channel",
  "dotenvy",
  "keyring",
- "sc-agent-log",
  "sc-agent-types",
  "sc-config",
  "sc-observability",
@@ -1269,6 +1268,7 @@ dependencies = [
  "sc-decision-systemone",
  "sc-observability",
  "sc-openai",
+ "serde",
  "serde_json",
  "ulid",
 ]
