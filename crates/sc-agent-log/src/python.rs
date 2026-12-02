@@ -162,16 +162,16 @@ pub fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
         // carrying the loader's message and the whole result text, never as None.
         Err(e) => {
             let detail = PyDict::new(py);
-            let _ = detail.set_item("id", "result_load");
-            let _ = detail.set_item("category", "validation");
-            let _ = detail.set_item("message", format!("{e}: {value}"));
             let _ = detail.set_item(
                 "action",
                 "Check that Python can decode the returned JSON result.",
             );
+            let _ = detail.set_item("category", "validation");
+            let _ = detail.set_item("id", "result_load");
+            let _ = detail.set_item("message", format!("{e}: {value}"));
             let fields = PyDict::new(py);
-            let _ = fields.set_item("ok", false);
             let _ = fields.set_item("error", detail);
+            let _ = fields.set_item("ok", false);
             fields.into_any().unbind()
         }
     }
