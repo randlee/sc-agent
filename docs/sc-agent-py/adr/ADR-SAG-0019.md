@@ -1,15 +1,15 @@
-# Decision: sc-decidr is the one Python decision harness: error values with a stored category, per-call limits and a generated consumer module
+# Decision: The sc-agent wheel is the one Python decision harness: error values with a stored category, per-call limits and a generated consumer module
 
 **Status:** Approved  
-**Version:** 2.0.0  
+**Version:** 2.1.0  
 **Created:** 2026-11-14  
-**Last Updated:** 2026-11-26  
+**Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-14  
 
 ---
 
-## ADR-SAG-0019: sc-decidr is the one Python decision harness
+## ADR-SAG-0019: The sc-agent wheel is the one Python decision harness
 
 **Status:** Approved  
 
@@ -42,7 +42,7 @@ New with this ADR: REQ-SAG-0016 (typed error fields), REQ-SAG-0017 (categories),
 
 ### Context
 
-sc-decidr is the harness through which sc-agent's Python consumers reach decision models (Jev, decider, Laya, Haiku, Luna). The owner requires judge-jev, plan-anchor and every later consumer to integrate identically for errors, API keys, model selection, the injectable general logger and session logging, differing only in prompt authoring and result handling.
+The sc-agent wheel (PyPI distribution `sc-agent`; ADR-SAG-0017) is the harness through which sc-agent's Python consumers reach decision models (Jev, decider, Laya, Haiku, Luna). The owner requires judge-jev, plan-anchor and every later consumer to integrate identically for errors, API keys, model selection, the injectable general logger and session logging, differing only in prompt authoring and result handling.
 
 The two existing consumers each rebuilt the wheel boundary, and the copies diverged: judge-jev pins an id list with a `JEV.UNMAPPED` fallback while plan-anchor matches message text (`"http 401"`); plan-anchor pins `provider="typesafe"`, disabling Haiku and Luna; both re-sort `send_batch` results; judge-jev refuses `--timeout` while plan-anchor calls the unreleased `timeout_secs`. Consumers had no category to branch on and no per-call worker count or timeout.
 
@@ -50,7 +50,7 @@ The two existing consumers each rebuilt the wheel boundary, and the copies diver
 
 The wheel is the one consumer boundary. Decision numbers are stable; there is no decision 3.
 
-1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in sc-decidr: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent's session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.
+1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in the sc-agent wheel: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent's session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.
 
    **The integration artifact is a generated module** (REQ-SAG-0018); the wheel moves to maturin's mixed layout and `import sc_agent` is unchanged.
 
@@ -111,10 +111,10 @@ Two consumers rebuilt the boundary and diverged, so the boundary moves into the 
 
 #### Alternative 3: An import-time version check in the consumer module
 
-**Description:** Raise on import when the generated header's versions differ from the installed sc-decidr or sitr.
+**Description:** Raise on import when the generated header's versions differ from the installed sc-agent or sitr.
 
 **Why Rejected:** It hinders troubleshooting and development; mixed versions are documented as unsupported, not enforced.
 
 ### Implementation
 
-The work lands on `rewrite/v1` and merges into `develop` in one PR; the tests are the acceptance criteria of REQ-SAG-0016, REQ-SAG-0017, REQ-SAG-0018, REQ-SAG-0702 and NFR-SAG-0003. Beyond the code: `CHANGELOG.md` (new) with "Breaking" and "Consumer migration" sections, the migration naming what judge-jev and plan-anchor delete (pinned id lists, `JEV.UNMAPPED`, message-text parsing, the `--timeout` refusal, the ignored `--max-workers`, the `provider="typesafe"` pin, result re-sorting, their retry loops and hand-written glue); the consumer template, `sc_agent/testing.py` and `sc_agent/__init__.pyi`; `floors.toml`; and the sc-decidr wheel, with the decidr and sitr APIs, on PyPI. Consumer-repository changes are out of scope.
+The work lands on `rewrite/v1` and merges into `develop` in one PR; the tests are the acceptance criteria of REQ-SAG-0016, REQ-SAG-0017, REQ-SAG-0018, REQ-SAG-0702 and NFR-SAG-0003. Beyond the code: `CHANGELOG.md` (new) with "Breaking" and "Consumer migration" sections, the migration naming what judge-jev and plan-anchor delete (pinned id lists, `JEV.UNMAPPED`, message-text parsing, the `--timeout` refusal, the ignored `--max-workers`, the `provider="typesafe"` pin, result re-sorting, their retry loops and hand-written glue); the consumer template, `sc_agent/testing.py` and `sc_agent/__init__.pyi`; `floors.toml`; and the sc-agent wheel, with the decidr and sitr APIs, on PyPI; the PyPI `sc-decidr` distribution gets one final release that points to `sc-agent`. Consumer-repository changes are out of scope.

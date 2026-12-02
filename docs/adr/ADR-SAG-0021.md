@@ -1,9 +1,9 @@
 # Decision: One sc-observability Logger per process, owned by the entry point; general logs and session logs in separate trees
 
 **Status:** Approved  
-**Version:** 0.9.0  
+**Version:** 0.10.0  
 **Created:** 2026-11-18  
-**Last Updated:** 2026-11-25  
+**Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-19  
 
@@ -29,7 +29,7 @@
 
 ### Context
 
-sc-agent logs through sc-observability. The `decidr` CLI, the `sitr` CLI and the sc-decidr wheel already link the sc-observability crate. Two kinds of log exist: the general log (diagnostics, searched for issues) and session logs (the long-term record of every successful model query and its response, written to the SQLite database in ADR-SAG-0023 for later analysis).
+sc-agent logs through sc-observability. The `decidr` CLI, the `sitr` CLI and the sc-agent wheel already link the sc-observability crate. Two kinds of log exist: the general log (diagnostics, searched for issues) and session logs (the long-term record of every successful model query and its response, written to the SQLite database in ADR-SAG-0023 for later analysis).
 
 **Problem Statement:**
 
@@ -39,7 +39,7 @@ Every general-log record of a process must reach one Logger that the process's e
 
 **One Logger per process, owned by the entry point.** The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client. The entry point obtains one sc-observability `Logger`, keeps it for the life of the process and gives it to each Run it creates (ADR-SAG-0019 decision 14); the Run passes it to every decision call, flushes it after each call and on exit, and never shuts down a Logger it borrowed. The generated client has no close operation. Library code never forwards records to Python `logging`.
 
-**The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-decidr calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.
+**The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-agent calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.
 
 **Session log.** The session log is always on and is not configurable. No Logger sits between sc-agent and the session sink, and the session sink never receives a general-log record. Composition roots construct the SQLite driven adapter and inject it through the `SessionLog` port. Public CLI and Python calls expose no session-sink override or session Logger.
 
@@ -52,7 +52,9 @@ Every general-log record of a process must reach one Logger that the process's e
 | `plan-anchor` (generated client) | `logs/plan-anchor.log.jsonl` |
 | `judge-jev` (generated client) | `logs/judge-jev.log.jsonl`, holding its decidr and sitr records |
 
-A wheel is not an entry point and has no row (REQ-SAG-0008). Every entry point has a row and every cell is filled. The table is updated when an entry point is added.
+A wheel is not an entry point and has no row (REQ-SAG-0008).
+
+**sitr from Python.** A process that calls both the decision API and sitr imports sitr as `sc_agent.sitr` from the sc-agent wheel, so it has one Logger. The standalone `sitr` wheel (ADR-SAG-0005) shares nothing at runtime with the sc-agent wheel and serves processes that use sitr alone. Every entry point has a row and every cell is filled. The table is updated when an entry point is added.
 
 **Key Principles:**
 
@@ -68,6 +70,8 @@ The entry point is the only code that knows the process's lifetime, so it is the
 
 **Positive:**
 
+- Each process has one Logger and one queue, so no record crosses a bridge or is duplicated.
+- Every log lands at a fixed path under `~/.sc-agent`, so an audit finds it without configuration.
 
 **Negative:**
 
@@ -95,15 +99,15 @@ Each layer opens and closes loggers as it needs them.
 
 Several owners of one file handle; records are lost or duplicated on interrupt. The entry point owns the Logger.
 
-#### Alternative 3: A separate sitr wheel
+#### Alternative 3: sitr only in a separate wheel
 
 **Description:**
 
-Ship decidr and sitr as two Python wheels.
+Ship sitr only in its own Python wheel, with no `sc_agent.sitr` in the sc-agent wheel.
 
 **Why Rejected:**
 
-Each wheel carries its own copy of sc-observability, so a process loading both cannot inject one Logger into both without a bridge. One wheel gives one Logger.
+Each wheel carries its own copy of sc-observability, so a process loading both cannot inject one Logger into both without a bridge. `sc_agent.sitr` gives such a process one Logger; the standalone `sitr` wheel remains for processes that use sitr alone.
 
 #### Alternative 4: Log root as a configuration setting
 
