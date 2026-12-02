@@ -1281,13 +1281,11 @@ class Cli(Isolated):
 
     def test_default_and_empty_override_resolve_home_without_writes(self):
         root = Path(self.directory.name).resolve()
-        if os.name != "nt":
-            import pwd
-            expected = Path(pwd.getpwuid(os.getuid()).pw_dir) / ".sc-agent"
-        else:
-            expected = None
+        home_variable = "USERPROFILE" if os.name == "nt" else "HOME"
+        home = root / "home"
+        expected = home / ".sc-agent"
         for override in (None, ""):
-            environment = dict(os.environ)
+            environment = {**os.environ, home_variable: str(home)}
             environment.pop("DECIDR_LOG_ROOT", None)
             if override is not None:
                 environment["DECIDR_LOG_ROOT"] = override
@@ -1296,11 +1294,8 @@ class Cli(Isolated):
                                  text=True, capture_output=True, timeout=20)
             self.assertEqual(got.returncode, 0, got.stdout + got.stderr)
             actual = Path(json.loads(got.stdout)["value"]["log_root"])
-            if expected is None:
-                self.assertTrue(actual.is_absolute())
-                self.assertEqual(actual.name, ".sc-agent")
-                expected = actual
             self.assertEqual(actual, expected)
+            self.assertFalse(home.exists())
 
     def test_sitr_returns_logger_admission_failure(self):
         root = Path(self.directory.name)
