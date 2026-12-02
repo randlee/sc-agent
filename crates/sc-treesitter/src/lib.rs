@@ -26,13 +26,10 @@ const PREDEFINED: &[(&str, &str, &str)] = &[
 ];
 
 pub fn languages() -> Value {
-    let mut languages = Vec::new();
-    for (language, _, _) in PREDEFINED {
-        if !languages.contains(language) {
-            languages.push(*language);
-        }
-    }
-    json!(languages)
+    let mut names = PREDEFINED.iter().map(|entry| entry.0).collect::<Vec<_>>();
+    names.sort_unstable();
+    names.dedup();
+    json!(names)
 }
 pub fn language(name: &str) -> Result<Language, Error> {
     match name {
