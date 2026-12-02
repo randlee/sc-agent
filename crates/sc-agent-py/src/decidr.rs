@@ -9,7 +9,7 @@ use pyo3::{
     prelude::*,
     types::{PyDict, PyList, PyTuple},
 };
-use sc_agent_log::python::{PyLogger, respond};
+use sc_agent_log::python::{PyLogger, logger_for, respond};
 use sc_agent_root::KeyringError;
 use sc_agent_root::{PlanInput, RunArgs, RunPlan};
 use sc_agent_schema as schema;
@@ -23,7 +23,7 @@ use sc_observability::v2::Logger;
 use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{Arc, Mutex, mpsc},
     time::Instant,
 };
@@ -35,6 +35,15 @@ fn invalid(value: impl ToString) -> Error {
     error("sc_agent.invalid_option", value)
 }
 fn fail(py: Python<'_>, given: Option<&Bound<'_, PyAny>>, tool: &str, error: Error) -> Py<PyAny> {
+    if matches!(
+        &error,
+        Error::Failure {
+            id: "config.logger",
+            ..
+        }
+    ) {
+        return sc_agent_log::python::raw(py, sc_agent_types::result(Err(error)));
+    }
     sc_agent_log::python::respond_error(py, given, tool, "sc_agent", log_root, error)
 }
 fn decode(value: &Bound<'_, PyAny>) -> Result<Value, Error> {
@@ -46,89 +55,16 @@ fn decode(value: &Bound<'_, PyAny>) -> Result<Value, Error> {
         .map_err(invalid)?;
     serde_json::from_str(&encoded).map_err(invalid)
 }
-fn required<'a, 'py>(value: Option<&'a Bound<'py, PyAny>>) -> Result<&'a Bound<'py, PyAny>, Error> {
-    value
-        .filter(|v| !v.is_none())
-        .ok_or_else(|| invalid("value is required"))
-}
-fn text(value: Option<&Bound<'_, PyAny>>) -> Result<String, Error> {
-    required(value)?.extract().map_err(invalid)
-}
-fn logger_of(value: &Bound<'_, PyAny>) -> Result<Arc<Logger>, Error> {
-    value
-        .extract::<PyRef<'_, PyLogger>>()
-        .map(|logger| Arc::clone(&logger.0))
-        .map_err(invalid)
-}
-fn default_logger(name: &str) -> Result<Logger, Error> {
-    sc_agent_log::default_logger(
-        &sc_agent_types::Slug::new(name)?,
-        &sc_agent_log::log_root(name, &std::env::vars_os().collect::<Vec<_>>())?,
-    )
-}
-fn arg<T: for<'a, 'py> FromPyObject<'a, 'py>>(
-    value: Option<&Bound<'_, PyAny>>,
-    name: &str,
-) -> Result<Option<T>, Error> {
-    value
-        .filter(|v| !v.is_none())
-        .map(|v| {
-            v.extract::<T>().map_err(|e| {
-                let e: PyErr = e.into();
-                invalid(format!("invalid {name}: {e}"))
-            })
-        })
-        .transpose()
-}
-fn need<T: for<'a, 'py> FromPyObject<'a, 'py>>(
-    value: Option<Bound<'_, PyAny>>,
-    name: &str,
-) -> Result<T, Error> {
-    arg(value.as_ref(), name)?.ok_or_else(|| invalid(format!("{name} is required")))
-}
-fn bind<'py>(
-    args: &Bound<'py, PyTuple>,
-    kwargs: Option<&Bound<'py, PyDict>>,
-    positional: &[&str],
-    keyword_only: &[&str],
-) -> Result<Vec<Option<Bound<'py, PyAny>>>, Error> {
-    if args.len() > positional.len() {
-        return Err(invalid("unexpected positional arguments"));
+fn callback(value: Option<Py<PyAny>>, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+    if value
+        .as_ref()
+        .is_some_and(|value| !value.bind(py).is_callable())
+    {
+        return Err(pyo3::exceptions::PyTypeError::new_err(
+            "callback must be callable",
+        ));
     }
-    let mut values = Vec::with_capacity(positional.len() + keyword_only.len());
-    for (index, name) in positional.iter().chain(keyword_only).enumerate() {
-        let positional_value = (index < positional.len() && index < args.len())
-            .then(|| args.get_item(index))
-            .transpose()
-            .map_err(invalid)?;
-        let named_value = kwargs
-            .map(|kwargs| kwargs.get_item(name))
-            .transpose()
-            .map_err(invalid)?
-            .flatten();
-        if positional_value.is_some() && named_value.is_some() {
-            return Err(invalid(format!("multiple values for argument '{name}'")));
-        }
-        values.push(positional_value.or(named_value));
-    }
-    if let Some(kwargs) = kwargs {
-        for (key, _) in kwargs.iter() {
-            let name = key.extract::<String>().map_err(invalid)?;
-            if !positional.contains(&name.as_str()) && !keyword_only.contains(&name.as_str()) {
-                return Err(invalid(format!("unexpected argument '{name}'")));
-            }
-        }
-    }
-    Ok(values)
-}
-fn callback(value: Option<&Bound<'_, PyAny>>) -> Result<Option<Py<PyAny>>, Error> {
-    let Some(value) = value.filter(|v| !v.is_none()) else {
-        return Ok(None);
-    };
-    if !value.is_callable() {
-        return Err(invalid("callback must be callable"));
-    }
-    Ok(Some(value.clone().unbind()))
+    Ok(value)
 }
 fn call_back<A, T>(callback: &Py<PyAny>, argument: A, cancel: &Cancel) -> Result<T, PyErr>
 where
@@ -188,11 +124,11 @@ fn interruptible<T: Send>(
     })
 }
 
-#[pyfunction(signature=(name=None,*,tool="decidr"))]
-fn logger(py: Python<'_>, name: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
+#[pyfunction(signature=(name,*,tool="decidr"))]
+fn logger(py: Python<'_>, name: &str, tool: &str) -> Py<PyAny> {
     let created = (|| -> Result<Py<PyAny>, Error> {
-        let logger = default_logger(&text(name)?)?;
-        let value = Py::new(py, PyLogger(Arc::new(logger))).map_err(invalid)?;
+        let logger = logger_for(None, name, log_root)?;
+        let value = Py::new(py, PyLogger(logger)).map_err(invalid)?;
         envelope(py, value.into_any())
     })();
     created.unwrap_or_else(|e| fail(py, None, tool, e))
@@ -204,21 +140,21 @@ fn envelope(py: Python<'_>, value: Py<PyAny>) -> Result<Py<PyAny>, Error> {
     Ok(envelope.into_any().unbind())
 }
 
-#[pyfunction(signature=(logger=None,event=None,*,tool="decidr"))]
+#[pyfunction(signature=(logger,event,*,tool="decidr"))]
 fn log(
     py: Python<'_>,
     logger: Option<&Bound<'_, PyAny>>,
-    event: Option<&Bound<'_, PyAny>>,
+    event: &Bound<'_, PyDict>,
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, logger, tool, "sc_agent", log_root, |logger| {
-        sc_agent_log::log_event(logger, decode(required(event)?)?)?;
+        sc_agent_log::log_event(logger, decode(event.as_any())?)?;
         Ok(Value::Null)
     })
 }
-#[pyfunction(signature=(logger=None,*,tool="decidr"))]
-fn flush(py: Python<'_>, logger: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
-    match required(logger).and_then(|v| logger_of(v)) {
+#[pyfunction(signature=(logger,*,tool="decidr"))]
+fn flush(py: Python<'_>, logger: &Bound<'_, PyLogger>, tool: &str) -> Py<PyAny> {
+    match logger_for(Some(logger.as_any()), tool, log_root) {
         Ok(logger) => sc_agent_log::python::raw(
             py,
             sc_agent_types::result(
@@ -231,61 +167,39 @@ fn flush(py: Python<'_>, logger: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<Py
         Err(error) => fail(py, None, tool, error),
     }
 }
-#[pyfunction(signature=(request=None,question=None,*,general_log=None,tool="decidr"))]
+#[pyfunction(signature=(request,question,*,general_log=None,tool="decidr"))]
 fn digest(
     py: Python<'_>,
-    request: Option<&Bound<'_, PyAny>>,
-    question: Option<&Bound<'_, PyAny>>,
+    request: &Bound<'_, PyDict>,
+    question: &str,
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
     respond(py, general_log, tool, "sc_agent", log_root, |_| {
-        sc_agent_types::digest(&decode(required(request)?)?, &text(question)?)
+        sc_agent_types::digest(&decode(request.as_any())?, question)
             .map(|digest| Value::String(digest.as_str().to_owned()))
     })
 }
 
 /// The answer a request question got, typed (`sc_decision_runner::decode_answer`).
-#[pyfunction(signature=(answer=None,*,general_log=None,tool="decidr"))]
+#[pyfunction(signature=(answer,*,general_log=None,tool="decidr"))]
 fn typed_answer(
     py: Python<'_>,
-    answer: Option<&Bound<'_, PyAny>>,
+    answer: &Bound<'_, PyDict>,
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    let typed = required(answer)
-        .and_then(decode)
+    let typed = decode(answer.as_any())
         .and_then(|value| sc_decision_runner::decode_answer(&value))
-        .and_then(|answer| answer_object(py, answer).map_err(invalid))
+        .and_then(|answer| {
+            answer
+                .into_pyobject(py)
+                .map(Bound::into_any)
+                .map(Bound::unbind)
+                .map_err(invalid)
+        })
         .and_then(|value| envelope(py, value));
     typed.unwrap_or_else(|e| fail(py, general_log, tool, e))
-}
-/// The check a live reply passes (`sc_decision_runner::schema`); the value is the response's answers.
-#[pyfunction(signature=(request=None,response=None,*,general_log=None,tool="decidr"))]
-fn validate_answers(
-    py: Python<'_>,
-    request: Option<&Bound<'_, PyAny>>,
-    response: Option<&Bound<'_, PyAny>>,
-    general_log: Option<&Bound<'_, PyAny>>,
-    tool: &str,
-) -> Py<PyAny> {
-    respond(py, general_log, tool, "sc_agent", log_root, |_| {
-        let response = decode(required(response)?)?;
-        sc_decision_runner::schema(&decode(required(request)?)?, &response)?;
-        Ok(response.get("answers").cloned().unwrap_or(Value::Null))
-    })
-}
-#[pyfunction(signature=(value=None,*,general_log=None,tool="decidr"))]
-fn request_digest(
-    py: Python<'_>,
-    value: Option<&Bound<'_, PyAny>>,
-    general_log: Option<&Bound<'_, PyAny>>,
-    tool: &str,
-) -> Py<PyAny> {
-    respond(py, general_log, tool, "sc_agent", log_root, |_| {
-        sc_agent_types::request_digest(&decode(required(value)?)?)
-            .map(|digest| Value::String(digest.0))
-    })
 }
 /// The error categories in `Category::ALL` order, read from the Rust enum.
 #[pyfunction(signature=(*,general_log=None,tool="decidr"))]
@@ -327,15 +241,19 @@ fn with_sleep(effects: SendEffects, callback: Py<PyAny>, waiting: Arc<Cancel>) -
 }
 #[pyclass(name = "Run", frozen)]
 struct PyRun(Result<Live, Value>);
+#[derive(FromPyObject)]
+enum Request<'py> {
+    Object(Bound<'py, PyDict>),
+    Text(String),
+}
+
 impl PyRun {
-    fn request(value: Option<&Bound<'_, PyAny>>) -> Result<Value, Error> {
-        let value = value
-            .filter(|value| !value.is_none())
-            .ok_or_else(|| error("sc_agent.invalid_option", "value is required"))?;
-        let parsed: Value = if let Ok(text) = value.extract::<String>() {
-            serde_json::from_str(&text).map_err(|e| error("decision.request_parse", e))?
-        } else {
-            decode(value)?
+    fn request(value: Request<'_>) -> Result<Value, Error> {
+        let parsed: Value = match value {
+            Request::Text(text) => {
+                serde_json::from_str(&text).map_err(|e| error("decision.request_parse", e))?
+            }
+            Request::Object(object) => decode(object.as_any())?,
         };
         if !parsed.is_object() {
             return Err(error(
@@ -389,63 +307,44 @@ impl PyRun {
         clippy::too_many_arguments,
         reason = "PyO3 needs a parameter per public keyword"
     )]
-    #[pyo3(signature=(*extra, tool=None, model=None, project=None, agent_role=None, config_dir=None, general_log=None, timeout_secs=None, workers=None, base_url=None, sleep=None, keyring_lookup=None, tool_version=None, mode=None, cache=None, **rest))]
+    #[pyo3(signature=(*, tool, agent_role, model=None, project=None, config_dir=None, general_log=None, timeout_secs=None, workers=None, base_url=None, sleep=None, keyring_lookup=None, tool_version=None, mode=None, cache=None))]
     fn new(
-        extra: &Bound<'_, PyTuple>,
-        tool: Option<&Bound<'_, PyAny>>,
-        model: Option<&Bound<'_, PyAny>>,
-        project: Option<&Bound<'_, PyAny>>,
-        agent_role: Option<&Bound<'_, PyAny>>,
-        config_dir: Option<&Bound<'_, PyAny>>,
+        py: Python<'_>,
+        tool: String,
+        agent_role: String,
+        model: Option<String>,
+        project: Option<String>,
+        config_dir: Option<String>,
         general_log: Option<&Bound<'_, PyAny>>,
-        timeout_secs: Option<&Bound<'_, PyAny>>,
-        workers: Option<&Bound<'_, PyAny>>,
-        base_url: Option<&Bound<'_, PyAny>>,
-        sleep: Option<&Bound<'_, PyAny>>,
-        keyring_lookup: Option<&Bound<'_, PyAny>>,
-        tool_version: Option<&Bound<'_, PyAny>>,
-        mode: Option<&Bound<'_, PyAny>>,
-        cache: Option<&Bound<'_, PyAny>>,
-        rest: Option<&Bound<'_, PyDict>>,
-    ) -> Self {
-        let rejected = |name: Option<&str>, e: Error| {
-            if name.is_none() && general_log.is_none_or(|value| value.is_none()) {
-                return sc_agent_types::result(Err(e));
-            }
-            let value = fail(extra.py(), general_log, name.unwrap_or("decidr"), e);
-            decode(value.bind(extra.py()))
-                .unwrap_or_else(|failure| sc_agent_types::result(Err(failure)))
-        };
-        let tool = match arg::<String>(tool, "tool").and_then(|v| {
-            v.filter(|v| !v.is_empty())
-                .ok_or_else(|| invalid("tool is required"))
-        }) {
-            Ok(tool) => tool,
-            Err(e) => return Self(Err(rejected(None, e))),
-        };
-        let py = extra.py();
+        timeout_secs: Option<f64>,
+        workers: Option<i64>,
+        base_url: Option<String>,
+        sleep: Option<Py<PyAny>>,
+        keyring_lookup: Option<Py<PyAny>>,
+        tool_version: Option<String>,
+        mode: Option<String>,
+        cache: Option<bool>,
+    ) -> PyResult<Self> {
+        if tool.is_empty() {
+            return Err(pyo3::exceptions::PyTypeError::new_err(
+                "tool must be a non-empty string",
+            ));
+        }
+        let (sleep, lookup) = (callback(sleep, py)?, callback(keyring_lookup, py)?);
         let created = (|| {
-            bind(extra, rest, &[], &[])?;
             let args = RunArgs {
                 tool: tool.clone(),
-                model: arg(model, "model")?,
-                project: arg(project, "project")?,
-                agent_role: arg(agent_role, "agent_role")?
-                    .ok_or_else(|| invalid("agent_role is required"))?,
-                config_dir: arg::<String>(config_dir, "config_dir")?.map(PathBuf::from),
-                timeout_secs: arg(timeout_secs, "timeout_secs")?,
-                workers: arg(workers, "workers")?,
-                base_url: arg(base_url, "base_url")?,
+                model,
+                project,
+                agent_role,
+                config_dir: config_dir.map(PathBuf::from),
+                timeout_secs,
+                workers,
+                base_url,
             };
-            let logger = general_log
-                .filter(|v| !v.is_none())
-                .map(logger_of)
-                .transpose()?;
-            let (sleep, lookup) = (callback(sleep)?, callback(keyring_lookup)?);
-            let tool_version = arg(tool_version, "tool_version")?
-                .unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned());
-            let mode = arg(mode, "mode")?.unwrap_or_else(|| RUN_MODE.to_owned());
-            let cache = arg(cache, "cache")?;
+            let logger = injected(general_log, &tool)?;
+            let tool_version = tool_version.unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned());
+            let mode = mode.unwrap_or_else(|| RUN_MODE.to_owned());
             let cancel = Arc::new(Cancel::default());
             let environment = std::env::vars_os().collect::<Vec<_>>();
             let keyring: Arc<sc_agent_root::KeyringFn> = match lookup {
@@ -491,7 +390,10 @@ impl PyRun {
                 })
             })
         })();
-        Self(created.map_err(|e| rejected(Some(&tool), e)))
+        Ok(Self(created.map_err(|e| {
+            decode(fail(py, general_log, &tool, e).bind(py))
+                .unwrap_or_else(|failure| sc_agent_types::result(Err(failure)))
+        })))
     }
     fn __enter__(slf: Py<Self>) -> Py<Self> {
         slf
@@ -532,52 +434,36 @@ impl PyRun {
             },
         )
     }
-    #[pyo3(signature=(*args, **kwargs))]
-    fn sends_to(
-        &self,
-        py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
-    ) -> Py<PyAny> {
+    fn sends_to(&self, py: Python<'_>, provider: &str) -> Py<PyAny> {
         self.with(py, |live| {
-            let mut values = bind(args, kwargs, &["provider"], &[])?.into_iter();
-            let provider = arg::<String>(values.next().flatten().as_ref(), "provider")?
-                .ok_or_else(|| invalid("provider is required"))?;
-            // The key lookup may call back into Python: release the GIL around it.
-            py.detach(|| live.plan.sends_to(&provider, &*live.keyring))
+            py.detach(|| live.plan.sends_to(provider, &*live.keyring))
                 .map(Value::Bool)
         })
     }
-    #[pyo3(signature=(*args, **kwargs))]
-    fn send(
-        &self,
-        py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
-    ) -> Py<PyAny> {
+    fn send(&self, py: Python<'_>, request: Request<'_>) -> Py<PyAny> {
         self.with_run(py, |live| {
-            let mut values = bind(args, kwargs, &["request"], &[])?.into_iter();
-            let value = Self::request(values.next().flatten().as_ref())?;
+            let value = Self::request(request)?;
             Ok(interruptible(py, &live.cancel, || live.run.send(&value)))
         })
     }
-    #[pyo3(signature=(*args, **kwargs))]
+    #[pyo3(signature=(requests, *, on_result=None))]
     fn send_batch(
         &self,
         py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
-    ) -> Py<PyAny> {
-        self.with(py, |live| {
-            let mut values = bind(args, kwargs, &["requests"], &["on_result"])?.into_iter();
-            let requests = values.next().flatten();
-            let on_result = values.next().flatten();
-            let requests = required(requests.as_ref())?
-                .try_iter()
-                .map_err(invalid)?
-                .map(|v| v.map_err(invalid).and_then(|v| Self::request(Some(&v))))
+        requests: &Bound<'_, PyAny>,
+        on_result: Option<Py<PyAny>>,
+    ) -> PyResult<Py<PyAny>> {
+        let completed = callback(on_result, py)?;
+        let requests = requests
+            .try_iter()
+            .map_err(|e| pyo3::exceptions::PyTypeError::new_err(e.to_string()))?
+            .map(|value| value.and_then(|value| value.extract::<Request<'_>>()))
+            .collect::<PyResult<Vec<_>>>()?;
+        Ok(self.with(py, |live| {
+            let requests = requests
+                .into_iter()
+                .map(Self::request)
                 .collect::<Result<Vec<_>, _>>()?;
-            let completed = callback(on_result.as_ref())?;
             let callback_error = Mutex::new(None);
             let on_result = |index, value: &Value| {
                 if let Some(callback) = &completed {
@@ -600,20 +486,12 @@ impl PyRun {
                 live.run.send_batch(&requests, &on_result)
             });
             callback_result(callback_error, result)
-        })
+        }))
     }
-    #[pyo3(signature=(*extra,**rest))]
-    fn cancel(
-        &self,
-        py: Python<'_>,
-        extra: &Bound<'_, PyTuple>,
-        rest: Option<&Bound<'_, PyDict>>,
-    ) -> Py<PyAny> {
+    fn cancel(&self, py: Python<'_>) -> Py<PyAny> {
         self.with(py, |live| {
-            bind(extra, rest, &[], &[]).map(|_| {
-                live.cancel.cancel();
-                Value::Null
-            })
+            live.cancel.cancel();
+            Ok(Value::Null)
         })
     }
 }
@@ -638,34 +516,6 @@ fn provider_keys(py: Python<'_>) -> Py<PyAny> {
     });
     sc_agent_log::python::raw(py, sc_agent_types::result(keys))
 }
-#[pyfunction]
-fn models(py: Python<'_>) -> Py<PyAny> {
-    sc_agent_log::python::raw(py, sc_agent_types::result(py.detach(catalog)))
-}
-#[pyfunction(signature=(*,tool="decidr",config_dir=None,project=None))]
-fn doctor(
-    py: Python<'_>,
-    tool: &str,
-    config_dir: Option<&Bound<'_, PyAny>>,
-    project: Option<&Bound<'_, PyAny>>,
-) -> Py<PyAny> {
-    let cancel = Arc::new(Cancel::default());
-    let outcome = arg::<String>(config_dir, "config_dir")
-        .and_then(|dir| arg::<String>(project, "project").map(|project| (dir, project)))
-        .and_then(|(dir, project)| {
-            interruptible(py, &cancel, || {
-                sc_agent_root::doctor(
-                    tool,
-                    dir.as_deref().map(Path::new),
-                    project.as_deref(),
-                    &sc_agent_log::repository()?,
-                    &cancel,
-                )
-            })
-        });
-    sc_agent_log::python::raw(py, sc_agent_types::result(outcome))
-}
-
 /// Run `f` against the shared store with the lock wait and the object's cancellation.
 fn store<T>(cancel: &Cancel, f: impl FnOnce(&Context) -> Result<T, Error>) -> Result<T, Error> {
     f(&Context::new(
@@ -680,14 +530,8 @@ fn store_path(root: Option<String>) -> Result<PathBuf, Error> {
     };
     Ok(root.join(schema::SESSION_DB_PATH))
 }
-fn values(value: Option<&Bound<'_, PyAny>>) -> Result<Vec<Value>, Error> {
-    let Some(list) = value.filter(|v| !v.is_none()) else {
-        return Ok(Vec::new());
-    };
-    list.try_iter()
-        .map_err(invalid)?
-        .map(|v| v.map_err(invalid).and_then(|v| decode(&v)))
-        .collect()
+fn values(params: Vec<Bound<'_, PyAny>>) -> Result<Vec<Value>, Error> {
+    params.iter().map(decode).collect()
 }
 fn statements(sql: &[String]) -> Vec<Statement> {
     sql.iter()
@@ -697,13 +541,12 @@ fn statements(sql: &[String]) -> Vec<Statement> {
         })
         .collect()
 }
-fn injected(general_log: Option<&Bound<'_, PyAny>>) -> Result<Option<Arc<Logger>>, Error> {
-    general_log
-        .filter(|v| !v.is_none())
-        .map(logger_of)
+fn injected(given: Option<&Bound<'_, PyAny>>, tool: &str) -> Result<Option<Arc<Logger>>, Error> {
+    given
+        .filter(|value| !value.is_none())
+        .map(|value| logger_for(Some(value), tool, log_root))
         .transpose()
 }
-
 /// The writer handle on the shared store: tools own their tables and versions, the wheel owns none.
 #[pyclass(name = "Database", frozen)]
 struct Database {
@@ -729,145 +572,109 @@ impl Database {
 }
 #[pymethods]
 impl Database {
-    #[pyo3(signature=(*args, **kwargs))]
+    #[pyo3(signature=(owner, version, create, *, upgrades=None))]
     fn register_schema(
         &self,
         py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
+        owner: String,
+        version: String,
+        create: Vec<String>,
+        upgrades: Option<Vec<(String, String, Vec<String>)>>,
     ) -> Py<PyAny> {
-        let parsed = (|| {
-            let mut v =
-                bind(args, kwargs, &["owner", "version", "create"], &["upgrades"])?.into_iter();
-            let owner: String = need(v.next().flatten(), "owner")?;
-            let version: String = need(v.next().flatten(), "version")?;
-            let create: Vec<String> = need(v.next().flatten(), "create")?;
-            let upgrades =
-                arg::<Vec<(String, String, Vec<String>)>>(v.next().flatten().as_ref(), "upgrades")?;
-            Ok::<_, Error>((owner, version, create, upgrades.unwrap_or_default()))
-        })();
-        match parsed {
-            Err(e) => sc_agent_log::python::raw(
-                py,
-                sc_agent_log::report_optional(self.logger.as_deref(), Err(e)),
-            ),
-            Ok((owner, version, create, upgrades)) => self.with(py, move |db, ctx| {
-                let create = statements(&create);
-                let owned = upgrades
-                    .iter()
-                    .map(|(from, to, sql)| (from, to, statements(sql)))
-                    .collect::<Vec<_>>();
-                let steps = owned
-                    .iter()
-                    .map(|(from, to, statements)| UpgradeStep {
-                        from_version: from,
-                        to_version: to,
-                        statements,
-                    })
-                    .collect::<Vec<_>>();
-                db.register_schema(
-                    &RegisterSchema {
-                        owner: &owner,
-                        version: &version,
-                        create: &create,
-                        upgrades: &steps,
-                    },
-                    ctx,
-                )
-                .map(|()| Value::Null)
-            }),
-        }
+        self.with(py, move |db, ctx| {
+            let upgrades = upgrades.unwrap_or_default();
+            let create = statements(&create);
+            let owned = upgrades
+                .iter()
+                .map(|(from, to, sql)| (from, to, statements(sql)))
+                .collect::<Vec<_>>();
+            let steps = owned
+                .iter()
+                .map(|(from, to, statements)| UpgradeStep {
+                    from_version: from,
+                    to_version: to,
+                    statements,
+                })
+                .collect::<Vec<_>>();
+            db.register_schema(
+                &RegisterSchema {
+                    owner: &owner,
+                    version: &version,
+                    create: &create,
+                    upgrades: &steps,
+                },
+                ctx,
+            )
+            .map(|()| Value::Null)
+        })
     }
-    #[pyo3(signature=(*args, **kwargs))]
+    #[pyo3(signature=(sql, params=None))]
     fn execute(
         &self,
         py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
+        sql: String,
+        params: Option<Vec<Bound<'_, PyAny>>>,
     ) -> Py<PyAny> {
-        match statement(args, kwargs) {
-            Err(e) => sc_agent_log::python::raw(
-                py,
-                sc_agent_log::report_optional(self.logger.as_deref(), Err(e)),
-            ),
-            Ok(stmt) => self.with(py, move |db, ctx| db.execute(&stmt, ctx).map(|n| json!(n))),
-        }
+        let params = values(params.unwrap_or_default());
+        self.with(py, move |db, ctx| {
+            db.execute(
+                &Statement {
+                    sql,
+                    params: params?,
+                },
+                ctx,
+            )
+            .map(|n| json!(n))
+        })
     }
-    #[pyo3(signature=(*args, **kwargs))]
     fn execute_batch(
         &self,
         py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
+        statements: Vec<(String, Vec<Bound<'_, PyAny>>)>,
     ) -> Py<PyAny> {
-        let parsed = (|| {
-            let mut v = bind(args, kwargs, &["statements"], &[])?.into_iter();
-            let list = v.next().flatten();
-            required(list.as_ref())?
-                .try_iter()
-                .map_err(invalid)?
-                .map(|item| {
-                    let (sql, params) = item
-                        .map_err(invalid)?
-                        .extract::<(String, Bound<'_, PyAny>)>()
-                        .map_err(invalid)?;
-                    Ok(Statement {
-                        sql,
-                        params: values(Some(&params))?,
-                    })
+        let batch = statements
+            .into_iter()
+            .map(|(sql, params)| {
+                Ok(Statement {
+                    sql,
+                    params: values(params)?,
                 })
-                .collect::<Result<Vec<_>, Error>>()
-        })();
-        match parsed {
-            Err(e) => sc_agent_log::python::raw(
-                py,
-                sc_agent_log::report_optional(self.logger.as_deref(), Err(e)),
-            ),
-            Ok(batch) => self.with(py, move |db, ctx| {
-                db.execute_batch(&batch, ctx).map(|()| Value::Null)
-            }),
-        }
+            })
+            .collect::<Result<Vec<_>, Error>>();
+        self.with(py, move |db, ctx| {
+            db.execute_batch(&batch?, ctx).map(|()| Value::Null)
+        })
     }
-    #[pyo3(signature=(*args, **kwargs))]
+    #[pyo3(signature=(sql, params=None))]
     fn query(
         &self,
         py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
+        sql: String,
+        params: Option<Vec<Bound<'_, PyAny>>>,
     ) -> Py<PyAny> {
-        match statement(args, kwargs) {
-            Err(e) => sc_agent_log::python::raw(
-                py,
-                sc_agent_log::report_optional(self.logger.as_deref(), Err(e)),
-            ),
-            Ok(stmt) => self.with(py, move |db, ctx| {
-                db.query(&stmt, ctx).map(|rows| json!(rows))
-            }),
-        }
+        let params = values(params.unwrap_or_default());
+        self.with(py, move |db, ctx| {
+            db.query(
+                &Statement {
+                    sql,
+                    params: params?,
+                },
+                ctx,
+            )
+            .map(|rows| json!(rows))
+        })
     }
-}
-fn statement(
-    args: &Bound<'_, PyTuple>,
-    kwargs: Option<&Bound<'_, PyDict>>,
-) -> Result<Statement, Error> {
-    let mut v = bind(args, kwargs, &["sql", "params"], &[])?.into_iter();
-    let sql: String = need(v.next().flatten(), "sql")?;
-    Ok(Statement {
-        sql,
-        params: values(v.next().flatten().as_ref())?,
-    })
 }
 /// `sc_agent.database(root)`: opens the store, registering the core schema first as the core does.
 #[pyfunction(signature=(root=None,*,general_log=None,tool="decidr"))]
 fn database(
     py: Python<'_>,
-    root: Option<&Bound<'_, PyAny>>,
+    root: Option<String>,
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
     let made = (|| {
-        let logger = injected(general_log)?;
-        let root = arg::<String>(root, "root")?;
+        let logger = injected(general_log, tool)?;
         let (cancel, db) = py.detach(|| {
             let path = store_path(root)?;
             sc_agent_root::session_log(&path)?;
@@ -920,26 +727,24 @@ impl Reader {
 }
 #[pymethods]
 impl Reader {
-    #[pyo3(signature=(*args, **kwargs))]
+    #[pyo3(signature=(sql, params=None, versions=None))]
     fn query(
         &self,
         py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
+        sql: String,
+        params: Option<Vec<Bound<'_, PyAny>>>,
+        versions: Option<BTreeMap<String, String>>,
     ) -> Py<PyAny> {
         let outcome = (|| {
-            let mut v = bind(args, kwargs, &["sql", "params", "versions"], &[])?.into_iter();
-            let sql: String = need(v.next().flatten(), "sql")?;
-            let params = values(v.next().flatten().as_ref())?;
-            let versions =
-                arg::<BTreeMap<String, String>>(v.next().flatten().as_ref(), "versions")?
-                    .unwrap_or_default()
-                    .into_iter()
-                    .map(|(owner, schema_version)| schema::SchemaVersionRow {
-                        owner,
-                        schema_version,
-                    })
-                    .collect();
+            let params = values(params.unwrap_or_default())?;
+            let versions = versions
+                .unwrap_or_default()
+                .into_iter()
+                .map(|(owner, schema_version)| schema::SchemaVersionRow {
+                    owner,
+                    schema_version,
+                })
+                .collect();
             self.fetch(
                 py,
                 ReadQuery {
@@ -957,62 +762,37 @@ impl Reader {
             ),
         )
     }
-    #[pyo3(signature=(*args, **kwargs))]
-    fn session(
-        &self,
-        py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
-    ) -> Py<PyAny> {
-        let outcome = (|| {
-            let id: String = need(
-                bind(args, kwargs, &["session_id"], &[])?
-                    .into_iter()
-                    .next()
-                    .flatten(),
-                "session_id",
-            )?;
-            let rows = self.fetch(py, ReadQuery::session(&id))?;
-            session_record(&rows, &id)
-        })();
-        self.typed(py, outcome, |py, record| {
-            Ok(Py::new(py, SessionRecord::of(py, record)?)?.into_any())
-        })
+    fn session(&self, py: Python<'_>, session_id: &str) -> Py<PyAny> {
+        let outcome = self
+            .fetch(py, ReadQuery::session(session_id))
+            .and_then(|rows| session_record(&rows, session_id));
+        self.typed(
+            py,
+            outcome,
+            |py, record| Ok(Py::new(py, record)?.into_any()),
+        )
     }
-    #[pyo3(signature=(*args, **kwargs))]
-    fn run(
-        &self,
-        py: Python<'_>,
-        args: &Bound<'_, PyTuple>,
-        kwargs: Option<&Bound<'_, PyDict>>,
-    ) -> Py<PyAny> {
-        let outcome = (|| {
-            let id: String = need(
-                bind(args, kwargs, &["run_id"], &[])?
-                    .into_iter()
-                    .next()
-                    .flatten(),
-                "run_id",
-            )?;
-            let rows = self.fetch(py, ReadQuery::run(&id))?;
-            run_record(&rows, &id)
-        })();
-        self.typed(py, outcome, |py, record| {
-            Ok(Py::new(py, RunRecord::of(py, record)?)?.into_any())
-        })
+    fn run(&self, py: Python<'_>, run_id: &str) -> Py<PyAny> {
+        let outcome = self
+            .fetch(py, ReadQuery::run(run_id))
+            .and_then(|rows| run_record(&rows, run_id));
+        self.typed(
+            py,
+            outcome,
+            |py, record| Ok(Py::new(py, record)?.into_any()),
+        )
     }
 }
 /// `sc_agent.reader(root)`: a separate read-only handle; it never upgrades the store.
 #[pyfunction(signature=(root=None,*,general_log=None,tool="decidr"))]
 fn reader(
     py: Python<'_>,
-    root: Option<&Bound<'_, PyAny>>,
+    root: Option<String>,
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
     let made = (|| {
-        let logger = injected(general_log)?;
-        let root = arg::<String>(root, "root")?;
+        let logger = injected(general_log, tool)?;
         let reader = py.detach(|| sc_agent_root::session_reader(&store_path(root)?))?;
         let value = Py::new(
             py,
@@ -1035,132 +815,6 @@ fn session_record(rows: &ReadRows, id: &str) -> Result<schema::SessionRecord, Er
 fn run_record(rows: &ReadRows, id: &str) -> Result<schema::RunRecord, Error> {
     sc_agent_types::run_record(rows)?
         .ok_or_else(|| error("sc_agent.not_found", format!("no run {id}")))
-}
-
-/// Read-only Python classes over the sc-agent-schema structs; JSON columns are Python values.
-macro_rules! record {
-    ($class:ident($inner:ty) { $($field:ident: $kind:ty = |$s:ident, $py:ident| $value:expr),* $(,)? }) => {
-        #[pyclass(frozen)]
-        struct $class($inner);
-        #[pymethods]
-        impl $class {
-            $(#[getter] fn $field(&self, $py: Python<'_>) -> $kind { let $s = &self.0; let _ = &$py; $value })*
-        }
-    };
-}
-record!(MessageRow(schema::MessageRow) {
-    request_sha256: String = |s, py| s.request_sha256.0.clone(),
-    request_json: Py<PyAny> = |s, py| sc_agent_log::python::raw(py, s.request_json.clone()),
-});
-record!(ResponseRow(schema::ResponseRow) {
-    insert_seq: i64 = |s, py| s.insert_seq,
-    session_id: String = |s, py| s.row.session_id.0.clone(),
-    request_sha256: String = |s, py| s.row.request_sha256.0.clone(),
-    model_requested: String = |s, py| s.row.model_requested.clone(),
-    model_answered: Option<String> = |s, py| s.row.model_answered.clone(),
-    provider: String = |s, py| s.row.provider.clone(),
-    repo: String = |s, py| s.row.repo.clone(),
-    project: String = |s, py| s.row.project.clone(),
-    agent_role: String = |s, py| s.row.agent_role.clone(),
-    tool: String = |s, py| s.row.tool.clone(),
-    tool_version: String = |s, py| s.row.tool_version.clone(),
-    usage_json: Option<Py<PyAny>> = |s, py| s.row.usage_json.clone().map(|v| sc_agent_log::python::raw(py, v)),
-    result_json: Py<PyAny> = |s, py| sc_agent_log::python::raw(py, s.row.result_json.clone()),
-});
-record!(RunRow(schema::RunRow) {
-    run_id: String = |s, py| s.run_id.0.clone(),
-    tool: String = |s, py| s.tool.clone(),
-    mode: String = |s, py| s.mode.clone(),
-});
-record!(RunEntryRow(schema::RunEntryRow) {
-    run_id: String = |s, py| s.run_id.0.clone(),
-    entry_seq: i64 = |s, py| s.entry_seq,
-    request_sha256: String = |s, py| s.request_sha256.0.clone(),
-    session_id: String = |s, py| s.session_id.0.clone(),
-    cached: bool = |s, py| s.cached,
-});
-#[pyclass(frozen)]
-struct SessionRecord {
-    message: Py<MessageRow>,
-    response: Py<ResponseRow>,
-}
-impl SessionRecord {
-    fn of(py: Python<'_>, record: schema::SessionRecord) -> PyResult<Self> {
-        Ok(Self {
-            message: Py::new(py, MessageRow(record.message))?,
-            response: Py::new(py, ResponseRow(record.response))?,
-        })
-    }
-}
-#[pymethods]
-impl SessionRecord {
-    #[getter]
-    fn message(&self, py: Python<'_>) -> Py<MessageRow> {
-        self.message.clone_ref(py)
-    }
-    #[getter]
-    fn response(&self, py: Python<'_>) -> Py<ResponseRow> {
-        self.response.clone_ref(py)
-    }
-}
-#[pyclass(frozen)]
-struct RunEntryRecord {
-    entry: Py<RunEntryRow>,
-    session: Py<SessionRecord>,
-}
-#[pymethods]
-impl RunEntryRecord {
-    #[getter]
-    fn entry(&self, py: Python<'_>) -> Py<RunEntryRow> {
-        self.entry.clone_ref(py)
-    }
-    #[getter]
-    fn session(&self, py: Python<'_>) -> Py<SessionRecord> {
-        self.session.clone_ref(py)
-    }
-}
-#[pyclass(frozen)]
-struct RunRecord {
-    run: Py<RunRow>,
-    ended: bool,
-    entries: Vec<Py<RunEntryRecord>>,
-}
-impl RunRecord {
-    fn of(py: Python<'_>, record: schema::RunRecord) -> PyResult<Self> {
-        let entries = record
-            .entries
-            .into_iter()
-            .map(|e| {
-                Py::new(
-                    py,
-                    RunEntryRecord {
-                        entry: Py::new(py, RunEntryRow(e.entry))?,
-                        session: Py::new(py, SessionRecord::of(py, e.session)?)?,
-                    },
-                )
-            })
-            .collect::<PyResult<_>>()?;
-        Ok(Self {
-            run: Py::new(py, RunRow(record.run))?,
-            ended: record.ended,
-            entries,
-        })
-    }
-}
-#[pymethods]
-impl RunRecord {
-    #[getter]
-    fn run(&self, py: Python<'_>) -> Py<RunRow> {
-        self.run.clone_ref(py)
-    }
-    #[getter]
-    fn ended(&self) -> bool {
-        self.ended
-    }
-    #[getter]
-    fn entries(&self, py: Python<'_>) -> Vec<Py<RunEntryRecord>> {
-        self.entries.iter().map(|e| e.clone_ref(py)).collect()
-    }
 }
 
 fn show<'py, T: IntoPyObject<'py>>(py: Python<'py>, value: T) -> PyResult<String> {
@@ -1186,90 +840,39 @@ macro_rules! answer {
         }
     };
 }
-answer!(Bounds("Bounds") { top: f64, bottom: f64, left: f64, right: f64 });
-answer!(NoulAnswer("NoulAnswer") { noul: f64 });
-answer!(ChoiceAnswer("ChoiceAnswer") { choice: String, confidence: f64, probabilities: BTreeMap<String, f64> });
-answer!(ScoreAnswer("ScoreAnswer") {
-    score: f64, confidence: f64, legend: BTreeMap<String, String>, probabilities: BTreeMap<String, f64>,
-});
-answer!(BoxAnswer("BoxAnswer") { r#box: Option<Bounds>, confidence: Option<f64> });
 answer!(CategoryInfo("CategoryInfo") { name: &'static str, code: &'static str, retryable: bool });
-fn answer_object(py: Python<'_>, answer: schema::Answer) -> PyResult<Py<PyAny>> {
-    Ok(match answer {
-        schema::Answer::Noul { noul } => Py::new(py, NoulAnswer { noul })?.into_any(),
-        schema::Answer::Choice {
-            choice,
-            confidence,
-            probabilities,
-        } => Py::new(
-            py,
-            ChoiceAnswer {
-                choice,
-                confidence,
-                probabilities,
-            },
-        )?
-        .into_any(),
-        schema::Answer::Score {
-            score,
-            confidence,
-            legend,
-            probabilities,
-        } => Py::new(
-            py,
-            ScoreAnswer {
-                score,
-                confidence,
-                legend,
-                probabilities,
-            },
-        )?
-        .into_any(),
-        schema::Answer::Box { r#box, confidence } => {
-            let r#box = r#box.map(|b| Bounds {
-                top: b.top,
-                bottom: b.bottom,
-                left: b.left,
-                right: b.right,
-            });
-            Py::new(py, BoxAnswer { r#box, confidence })?.into_any()
-        }
-    })
-}
 
-pub fn register(
-    parent: &Bound<'_, PyModule>,
-    module_name: &str,
-    error_prefix: &str,
-) -> PyResult<()> {
+pub fn register(parent: &Bound<'_, PyModule>, module_name: &str) -> PyResult<()> {
     let module = PyModule::new(parent.py(), "decidr")?;
-    macro_rules! register {
-        ($($function:ident => $name:expr),* $(,)?) => {$(
-            sc_agent_log::python::register_function(&module, $name, wrap_pyfunction!($function, &module)?.unbind(), "decidr", error_prefix, log_root)?;
-        )*};
-    }
-    register!(
-        logger => c"logger", log => c"log", flush => c"flush", digest => c"digest",
-        typed_answer => c"typed_answer", validate_answers => c"validate_answers", request_digest => c"request_digest",
-        categories => c"categories", provider_keys => c"provider_keys", models => c"models",
-        doctor => c"doctor", database => c"database", reader => c"reader",
-    );
+    module.add_function(wrap_pyfunction!(logger, &module)?)?;
+    module.add_function(wrap_pyfunction!(log, &module)?)?;
+    module.add_function(wrap_pyfunction!(flush, &module)?)?;
+    module.add_function(wrap_pyfunction!(digest, &module)?)?;
+    module.add_function(wrap_pyfunction!(typed_answer, &module)?)?;
+    module.add_function(wrap_pyfunction!(categories, &module)?)?;
+    module.add_function(wrap_pyfunction!(provider_keys, &module)?)?;
+    module.add_function(wrap_pyfunction!(database, &module)?)?;
+    module.add_function(wrap_pyfunction!(reader, &module)?)?;
     sc_agent_log::python::register_logger(&module, module_name)?;
     module.add_class::<PyRun>()?;
     module.add_class::<Database>()?;
     module.add_class::<Reader>()?;
-    module.add_class::<MessageRow>()?;
-    module.add_class::<ResponseRow>()?;
-    module.add_class::<RunRow>()?;
-    module.add_class::<RunEntryRow>()?;
-    module.add_class::<SessionRecord>()?;
-    module.add_class::<RunEntryRecord>()?;
-    module.add_class::<RunRecord>()?;
-    module.add_class::<Bounds>()?;
-    module.add_class::<NoulAnswer>()?;
-    module.add_class::<ChoiceAnswer>()?;
-    module.add_class::<ScoreAnswer>()?;
-    module.add_class::<BoxAnswer>()?;
+    module.add_class::<schema::MessageRow>()?;
+    module.add_class::<schema::ResponseRow>()?;
+    module.add_class::<schema::RunRow>()?;
+    module.add_class::<schema::RunEntryRow>()?;
+    module.add_class::<schema::SessionRecord>()?;
+    module.add_class::<schema::RunEntryRecord>()?;
+    module.add_class::<schema::RunRecord>()?;
+    module.add_class::<schema::Bounds>()?;
+    let answer = module.py().get_type::<schema::Answer>();
+    for variant in ["Noul", "Choice", "Score", "Box"] {
+        let answer_type = answer.getattr(variant)?;
+        let name = format!("{variant}Answer");
+        answer_type.setattr("__name__", name.as_str())?;
+        answer_type.setattr("__qualname__", name.as_str())?;
+        module.add(name, answer_type)?;
+    }
     module.add_class::<CategoryInfo>()?;
     module.add("TYPESAFE", sc_agent_config::TYPESAFE)?;
     parent.add_submodule(&module)?;
@@ -1350,16 +953,14 @@ mod tests {
         Python::initialize();
         Python::attach(|py| {
             let parent = PyModule::new(py, "parent")?;
-            super::register(&parent, "sc_agent._native", "sc_agent")?;
+            super::register(&parent, "sc_agent._native")?;
             let decidr = parent.getattr("decidr")?;
             for name in [
                 "Logger",
                 "Run",
                 "Database",
                 "Reader",
-                "models",
                 "provider_keys",
-                "doctor",
                 "TYPESAFE",
             ] {
                 assert!(decidr.hasattr(name)?, "missing decidr.{name}");
@@ -1580,7 +1181,7 @@ mod tests {
             let result = log(
                 py,
                 Some(logger.bind(py).as_any()),
-                Some(event.bind(py)),
+                event.bind(py).cast::<PyDict>().map_err(invalid)?,
                 "decidr",
             );
             decode(result.bind(py))
@@ -1787,7 +1388,7 @@ mod tests {
         let message = kept["error"]["message"].as_str().ok_or("message absent")?;
         assert!(message.contains("original error"));
         assert!(message.contains("log.flush"));
-        let logger_failure = default_logger("invalid logger name")
+        let logger_failure = logger_for(None, "invalid logger name", log_root)
             .err()
             .ok_or("invalid logger name accepted")?;
         let logger_detail = logger_failure.to_string();

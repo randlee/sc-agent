@@ -5,7 +5,7 @@ mod decidr;
 
 #[pymodule]
 fn _native(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    decidr::register(module, "sc_agent._native", "sc_agent")?;
+    decidr::register(module, "sc_agent._native")?;
     sitr::python::register(module, "sc_agent")?;
     // Keep the native names consumed by the Python wrappers and type stubs.
     for name in ["decidr", "sitr"] {
@@ -29,7 +29,7 @@ mod tests {
         Python::initialize();
         Python::attach(|py| {
             let module = PyModule::new(py, "sc_agent._native")?;
-            decidr::register(&module, "sc_agent._native", "sc_agent")?;
+            decidr::register(&module, "sc_agent._native")?;
             sitr::python::register(&module, "sc_agent")?;
             assert!(module.getattr("decidr").is_ok());
             assert!(module.getattr("sitr").is_ok());

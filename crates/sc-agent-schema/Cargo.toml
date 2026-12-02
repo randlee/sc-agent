@@ -11,7 +11,11 @@ publish = true
 description = "Shared schema support for sc-agent."
 readme.workspace = true
 
+[features]
+python = ["dep:pyo3"]
+
 [dependencies]
+pyo3 = { version = "=0.29.2", features = ["abi3-py311"], optional = true }
 serde.workspace = true
 serde_json.workspace = true
 

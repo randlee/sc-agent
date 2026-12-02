@@ -17,7 +17,7 @@ crate-type = ["cdylib"]
 sc-agent-config.workspace = true
 sc-agent-log = { workspace = true, features = ["python"] }
 sc-agent-root.workspace = true
-sc-agent-schema.workspace = true
+sc-agent-schema = { workspace = true, features = ["python"] }
 sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.5.0" }
 sc-agent-types.workspace = true
 sc-decision-runner = { path = "../sc-decision-runner", version = "0.5.0" }

@@ -33,8 +33,7 @@ is stored and returned by the Run's methods.
 `run.sends_to(provider)` returns a boolean envelope or the resolution error;
 `sc_agent.decidr.TYPESAFE` identifies TypeSafe for a consent check. `provider_keys()`
 returns an envelope whose `value` is the provider table's credential variable names,
-for example `sc_agent.decidr.provider_keys()["value"]` on success. `models()` returns the
-same table envelope as `decidr models`. Select a provider through
+for example `sc_agent.decidr.provider_keys()["value"]` on success. Select a provider through
 the provider field of a model row in configuration.
 
 Context exit closes an owned logger and leaves an injected Logger usable.

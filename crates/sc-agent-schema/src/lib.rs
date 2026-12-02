@@ -38,8 +38,12 @@ pub const RUN_BY_ID_SQL: &str = concat!(
      ) AS record FROM runs AS u WHERE u.run_id = ?1;"
 );
 
-#[derive(Debug, Deserialize, Serialize)]
+#[cfg(feature = "python")]
+mod python;
+
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]
+#[cfg_attr(feature = "python", pyo3::pyclass(frozen, eq, get_all, from_py_object))]
 pub struct Bounds {
     pub top: f64,
     pub bottom: f64,
@@ -47,8 +51,9 @@ pub struct Bounds {
     pub right: f64,
 }
 
-#[derive(Debug, Deserialize, Serialize)]
+#[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
+#[cfg_attr(feature = "python", pyo3::pyclass(frozen, eq, skip_from_py_object))]
 pub enum Answer {
     Choice {
         choice: String,
@@ -98,6 +103,7 @@ pub struct SchemaVersionRow {
 }
 /// `messages`: one row per distinct request.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[cfg_attr(feature = "python", pyo3::pyclass(frozen, skip_from_py_object))]
 pub struct MessageRow {
     pub request_sha256: RequestDigest,
     pub request_json: Value,
@@ -120,12 +126,14 @@ pub struct NewResponseRow {
 }
 /// `responses` as read: `NewResponseRow` plus the generated `insert_seq`.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[cfg_attr(feature = "python", pyo3::pyclass(frozen, skip_from_py_object))]
 pub struct ResponseRow {
     pub insert_seq: i64,
     pub row: NewResponseRow,
 }
 /// `runs`: one row at run start.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[cfg_attr(feature = "python", pyo3::pyclass(frozen, skip_from_py_object))]
 pub struct RunRow {
     pub run_id: RunId,
     pub tool: String,
@@ -138,6 +146,7 @@ pub struct RunEndRow {
 }
 /// `run_entries`: one row per question use, in submission order.
 #[derive(Clone, Debug, Deserialize, Eq, PartialEq, Serialize)]
+#[cfg_attr(feature = "python", pyo3::pyclass(frozen, skip_from_py_object))]
 pub struct RunEntryRow {
     pub run_id: RunId,
     pub entry_seq: i64,
@@ -160,18 +169,30 @@ pub struct CacheKey<'a> {
 }
 /// A session read back by id.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[cfg_attr(
+    feature = "python",
+    pyo3::pyclass(frozen, get_all, skip_from_py_object)
+)]
 pub struct SessionRecord {
     pub message: MessageRow,
     pub response: ResponseRow,
 }
 /// One run entry with its session.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[cfg_attr(
+    feature = "python",
+    pyo3::pyclass(frozen, get_all, skip_from_py_object)
+)]
 pub struct RunEntryRecord {
     pub entry: RunEntryRow,
     pub session: SessionRecord,
 }
 /// A run read back by id.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
+#[cfg_attr(
+    feature = "python",
+    pyo3::pyclass(frozen, get_all, skip_from_py_object)
+)]
 pub struct RunRecord {
     pub run: RunRow,
     pub ended: bool,

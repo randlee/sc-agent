@@ -1,13 +1,13 @@
 """Decision requests, session history and logging."""
 from ._native import (
-    Bounds, BoxAnswer, CategoryInfo, ChoiceAnswer, NoulAnswer, ScoreAnswer, categories, request_digest, typed_answer,
-    validate_answers, Database, Logger, MessageRow, Reader, ResponseRow, Run, RunEntryRecord, RunEntryRow, RunRecord, RunRow,
-    SessionRecord, TYPESAFE, database, digest, doctor, flush, log, logger, models, provider_keys, reader,
+    Bounds, BoxAnswer, CategoryInfo, ChoiceAnswer, NoulAnswer, ScoreAnswer, categories, typed_answer,
+    Database, Logger, MessageRow, Reader, ResponseRow, Run, RunEntryRecord, RunEntryRow, RunRecord, RunRow,
+    SessionRecord, TYPESAFE, database, digest, flush, log, logger, provider_keys, reader,
 )
 __all__ = [
-    "Bounds", "BoxAnswer", "CategoryInfo", "ChoiceAnswer", "NoulAnswer", "ScoreAnswer", "categories", "request_digest",
-    "typed_answer", "validate_answers",
+    "Bounds", "BoxAnswer", "CategoryInfo", "ChoiceAnswer", "NoulAnswer", "ScoreAnswer", "categories",
+    "typed_answer",
     "Database", "Logger", "MessageRow", "Reader", "ResponseRow", "Run", "RunEntryRecord", "RunEntryRow", "RunRecord",
-    "RunRow", "SessionRecord", "TYPESAFE", "database", "digest", "doctor", "flush", "log", "logger", "models",
+    "RunRow", "SessionRecord", "TYPESAFE", "database", "digest", "flush", "log", "logger",
     "provider_keys", "reader",
 ]

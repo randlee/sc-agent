@@ -38,16 +38,16 @@ from sc_agent.decidr import (
     Bounds, BoxAnswer, CategoryInfo, ChoiceAnswer, Database, Logger, MessageRow,
     NoulAnswer, Reader, ResponseRow, Run, RunEntryRecord, RunEntryRow, RunRecord,
     RunRow, ScoreAnswer, SessionRecord, TYPESAFE, categories, database, digest,
-    doctor, flush, log, logger, models, provider_keys, reader, request_digest,
-    typed_answer, validate_answers,
+    flush, log, logger, provider_keys, reader,
+    typed_answer,
 )
 assert "sc_agent.decidr" in sys.modules
 assert set(decidr.__all__) == {
     "Bounds", "BoxAnswer", "CategoryInfo", "ChoiceAnswer", "Database", "Logger",
     "MessageRow", "NoulAnswer", "Reader", "ResponseRow", "Run", "RunEntryRecord",
     "RunEntryRow", "RunRecord", "RunRow", "ScoreAnswer", "SessionRecord", "TYPESAFE",
-    "categories", "database", "digest", "doctor", "flush", "log", "logger", "models",
-    "provider_keys", "reader", "request_digest", "typed_answer", "validate_answers",
+    "categories", "database", "digest", "flush", "log", "logger",
+    "provider_keys", "reader", "typed_answer",
 }
 """,
             ],

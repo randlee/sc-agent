@@ -1281,6 +1281,7 @@ dependencies = [
 name = "sc-agent-schema"
 version = "0.5.0"
 dependencies = [
+ "pyo3",
  "serde",
  "serde_json",
 ]
