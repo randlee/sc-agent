@@ -176,6 +176,40 @@ fn round_trip_with_and_without_optional_columns() -> Test {
 }
 
 #[test]
+fn cached_response_preserves_json_null_usage_and_rejects_invalid_json() -> Test {
+    let store = Store::new();
+    let log = session_log(&store.file())?;
+    let cancel = Cancel::default();
+    log.record_run(&run("run1", "t"), &cancel)?;
+    success(&*log, ("d1", "s1"), ("m", "t", false), ("run1", 1))?;
+    let conn = Connection::open(store.file())?;
+    conn.execute("UPDATE responses SET usage_json = 'null'", [])?;
+    let digest = RequestDigest("d1".into());
+    let key = || CacheKey {
+        request_sha256: &digest,
+        model_requested: "m",
+    };
+    let row = log
+        .lookup_cached(key(), &cancel)?
+        .ok_or("missing cache hit")?;
+    assert_eq!(row.row.usage_json, Some(Value::Null));
+    conn.execute("UPDATE responses SET usage_json = '{'", [])?;
+    let failure = log
+        .lookup_cached(key(), &cancel)
+        .err()
+        .ok_or("expected usage schema error")?;
+    assert_eq!(serde_json::to_value(failure)?["id"], "log.sqlite_schema");
+    conn.execute("UPDATE responses SET usage_json = NULL", [])?;
+    conn.execute("UPDATE responses SET result_json = '{'", [])?;
+    let failure = log
+        .lookup_cached(key(), &cancel)
+        .err()
+        .ok_or("expected schema error")?;
+    assert_eq!(serde_json::to_value(failure)?["id"], "log.sqlite_schema");
+    Ok(())
+}
+
+#[test]
 fn cache_lookup_picks_greatest_insert_seq() -> Test {
     let store = Store::new();
     let log = session_log(&store.file())?;

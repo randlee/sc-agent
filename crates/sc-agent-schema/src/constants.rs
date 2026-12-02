@@ -79,7 +79,7 @@ pub const INSERT_ENTRY_SQL: &str = "INSERT INTO run_entries(run_id, entry_seq, r
 /// One successful run end.
 pub const INSERT_RUN_END_SQL: &str = "INSERT INTO run_ends(run_id) VALUES(?1)";
 /// The cached reply with the greatest insert_seq for a request digest and requested model.
-pub const LOOKUP_CACHED_SQL: &str = "SELECT insert_seq, session_id, request_sha256, model_requested, model_answered, provider, repo, project, agent_role, tool, tool_version, usage_json, result_json FROM responses WHERE request_sha256 = ?1 AND model_requested = ?2 ORDER BY insert_seq DESC LIMIT 1";
+pub const LOOKUP_CACHED_SQL: &str = "SELECT CASE WHEN json_valid(result_json) THEN json_object('insert_seq', insert_seq, 'row', json_object('session_id', session_id, 'request_sha256', request_sha256, 'model_requested', model_requested, 'model_answered', model_answered, 'provider', provider, 'repo', repo, 'project', project, 'agent_role', agent_role, 'tool', tool, 'tool_version', tool_version, 'usage_json', usage_json, 'result_json', json(result_json))) END AS record FROM responses WHERE request_sha256 = ?1 AND model_requested = ?2 ORDER BY insert_seq DESC LIMIT 1";
 
 /// The core schema, in creation order: tables first, then indexes.
 pub const CORE_CREATE_SQL: [&str; 8] = [

@@ -1401,68 +1401,22 @@ fn text(rows: &ReadRows, row: &[Value], name: &str) -> Result<String, Error> {
         .map(str::to_owned)
         .ok_or_else(|| column_error(name, "expected text"))
 }
-fn optional_text(rows: &ReadRows, row: &[Value], name: &str) -> Result<Option<String>, Error> {
-    match cell(rows, row, name)? {
-        Value::Null => Ok(None),
-        Value::String(value) => Ok(Some(value.clone())),
-        _ => Err(column_error(name, "expected text or null")),
-    }
-}
-fn integer(rows: &ReadRows, row: &[Value], name: &str) -> Result<i64, Error> {
-    cell(rows, row, name)?
-        .as_i64()
-        .ok_or_else(|| column_error(name, "expected an integer"))
-}
-fn json_cell(value: &Value, name: &str) -> Result<Value, Error> {
-    match value {
-        Value::String(text) => {
-            serde_json::from_str(text).map_err(|e| column_error(name, &e.to_string()))
-        }
-        other => Ok(other.clone()),
-    }
-}
-fn json(rows: &ReadRows, row: &[Value], name: &str) -> Result<Value, Error> {
-    match cell(rows, row, name)? {
-        Value::Null => Err(column_error(name, "expected JSON, found null")),
-        value => json_cell(value, name),
-    }
-}
-fn optional_json(rows: &ReadRows, row: &[Value], name: &str) -> Result<Option<Value>, Error> {
-    match cell(rows, row, name)? {
-        Value::Null => Ok(None),
-        value => json_cell(value, name).map(Some),
-    }
-}
-fn response_from(rows: &ReadRows, row: &[Value]) -> Result<ResponseRow, Error> {
-    let request_sha256 = RequestDigest(text(rows, row, "request_sha256")?);
-    Ok(ResponseRow {
-        insert_seq: integer(rows, row, "insert_seq")?,
-        row: NewResponseRow {
-            session_id: SessionId(text(rows, row, "session_id")?),
-            request_sha256,
-            model_requested: text(rows, row, "model_requested")?,
-            model_answered: optional_text(rows, row, "model_answered")?,
-            provider: text(rows, row, "provider")?,
-            repo: text(rows, row, "repo")?,
-            project: text(rows, row, "project")?,
-            agent_role: text(rows, row, "agent_role")?,
-            tool: text(rows, row, "tool")?,
-            tool_version: text(rows, row, "tool_version")?,
-            usage_json: optional_json(rows, row, "usage_json")?,
-            result_json: json(rows, row, "result_json")?,
-        },
-    })
-}
-
 /// Decode the response row selected by the cache query.
 ///
 /// # Errors
 /// Returns `log.sqlite_schema` for a missing column or a cell of the wrong type.
 pub fn response_record(rows: &ReadRows) -> Result<Option<ResponseRow>, Error> {
-    rows.rows
-        .first()
-        .map(|row| response_from(rows, row))
-        .transpose()
+    let Some(mut response): Option<ResponseRow> = decode_one(rows)? else {
+        return Ok(None);
+    };
+    response.row.usage_json = match response.row.usage_json.take() {
+        Some(Value::String(raw)) => Some(
+            serde_json::from_str(&raw)
+                .map_err(|failure| column_error("usage_json", &failure.to_string()))?,
+        ),
+        other => other,
+    };
+    Ok(Some(response))
 }
 
 fn decode_one<T: serde::de::DeserializeOwned>(rows: &ReadRows) -> Result<Option<T>, Error> {
