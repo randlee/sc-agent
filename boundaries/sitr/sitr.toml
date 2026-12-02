@@ -1,0 +1,35 @@
+# Layer 6, thin public surface: the sitr CLI and binding over sc-treesitter (ADR-SAG-0005).
+boundary_id = "BOUNDARY-PHASE-N-sitr"
+owner_package = "sitr"
+owner_crate_path = "sitr"
+name = "sitr layer 6, thin public surface"
+
+[public]
+facade = "sitr"
+
+[implementation]
+type = "sitr"
+module = "sitr"
+visibility = "public"
+constructor = "none"
+
+[composition]
+roots = []
+
+[dependencies]
+allowed_dependencies = ["sc-agent-config", "sc-agent-log", "sc-agent-types", "sc-treesitter"]
+allowed_dependents = ["sc-agent-py"]
+allowed_dev_dependencies = []
+allowed_dev_dependents = []
+forbidden_edges = []
+
+[references]
+scope = "outside_owner_crate"
+forbidden = []
+
+[testing]
+allowed_test_double_paths = []
+forbidden_test_bypasses = []
+
+[status]
+state = "concrete_landed"

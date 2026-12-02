@@ -1,0 +1,35 @@
+# Layer 6, thin public surface: builds the one Python extension module (ADR-SAG-0005, ADR-SAG-0021).
+boundary_id = "BOUNDARY-PHASE-N-sc-agent-py"
+owner_package = "sc-agent-py"
+owner_crate_path = "_native"
+name = "sc-agent-py layer 6, Python wheel"
+
+[public]
+facade = "_native"
+
+[implementation]
+type = "_native"
+module = "_native"
+visibility = "public"
+constructor = "none"
+
+[composition]
+roots = []
+
+[dependencies]
+allowed_dependencies = ["decidr", "sitr"]
+allowed_dependents = []
+allowed_dev_dependencies = []
+allowed_dev_dependents = []
+forbidden_edges = []
+
+[references]
+scope = "outside_owner_crate"
+forbidden = []
+
+[testing]
+allowed_test_double_paths = []
+forbidden_test_bypasses = []
+
+[status]
+state = "concrete_landed"
