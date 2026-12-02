@@ -7,8 +7,14 @@ use serde_json::Value;
 use std::sync::Arc;
 
 /// The native logger handle shared by the wheel's bindings.
-#[pyclass(module = "sc_agent._native", name = "Logger", frozen)]
+#[pyclass(name = "Logger", frozen)]
 pub struct PyLogger(pub Arc<Logger>);
+
+/// Register the shared logger type with the identity chosen by the wheel.
+pub fn register_logger(module: &Bound<'_, PyModule>, module_name: &str) -> PyResult<()> {
+    module.add_class::<PyLogger>()?;
+    module.getattr("Logger")?.setattr("__module__", module_name)
+}
 
 /// Use the supplied logger handle, or open the tool's default logger.
 ///
@@ -19,7 +25,7 @@ pub fn logger_for(given: Option<&Bound<'_, PyAny>>, name: &str) -> Result<Arc<Lo
         Some(value) => value
             .extract::<PyRef<'_, PyLogger>>()
             .map(|logger| Arc::clone(&logger.0))
-            .map_err(|failure| error("sc_agent.invalid_option", failure)),
+            .map_err(|failure| error("config.logger", failure)),
         None => {
             let name = sc_agent_types::Slug::new(name)?;
             super::default_logger(&name, &sc_agent_config::log_root(name.as_str())?).map(Arc::new)
@@ -32,6 +38,7 @@ pub fn respond(
     py: Python<'_>,
     given: Option<&Bound<'_, PyAny>>,
     name: &str,
+    error_prefix: &str,
     run: impl FnOnce(&Logger) -> Result<Value, Error>,
 ) -> Py<PyAny> {
     let value = match logger_for(given, name) {
@@ -42,7 +49,7 @@ pub fn respond(
         }
         Err(error) => result(Err(error)),
     };
-    raw(py, value)
+    raw(py, rebase_error(value, error_prefix), error_prefix)
 }
 
 /// Report an existing error without losing it if the supplied logger is invalid.
@@ -50,6 +57,7 @@ pub fn respond_error(
     py: Python<'_>,
     given: Option<&Bound<'_, PyAny>>,
     name: &str,
+    error_prefix: &str,
     original: Error,
 ) -> Py<PyAny> {
     let value = match logger_for(given, name) {
@@ -57,14 +65,45 @@ pub fn respond_error(
             let value = super::report(&logger, Err(original));
             super::finish(&logger, given.is_none_or(|value| value.is_none()), value)
         }
-        Err(failure) => {
-            sc_agent_types::after_failure(result(Err(original)), Err(failure), "log.write")
-        }
+        Err(failure) => sc_agent_types::after_failure(
+            result(Err(original)),
+            Err(format!("{error_prefix}.invalid_option: {failure}")),
+            "log.write",
+        ),
     };
-    raw(py, value)
+    raw(py, rebase_error(value, error_prefix), error_prefix)
 }
 
-fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
+/// Relabel a Python result envelope for the wheel that registered the binding.
+pub fn relabel(py: Python<'_>, value: Py<PyAny>, error_prefix: &str) -> Py<PyAny> {
+    let bound = value.bind(py);
+    if let Ok(error) = bound.get_item("error")
+        && let Ok(id) = error.get_item("id")
+        && let Ok(id) = id.extract::<String>()
+        && let Some(suffix) = id.rsplit('.').next()
+        && suffix == "invalid_option"
+    {
+        let _ = error.set_item("id", format!("{error_prefix}.{suffix}"));
+    }
+    value
+}
+
+fn rebase_error(mut value: Value, error_prefix: &str) -> Value {
+    if let Some(detail) = value.get_mut("error").and_then(Value::as_object_mut)
+        && let Some(id) = detail.get("id").and_then(Value::as_str)
+        && (id == "config.logger" || id.rsplit('.').next() == Some("invalid_option"))
+    {
+        detail.insert("id".into(), format!("{error_prefix}.invalid_option").into());
+        detail.insert("category".into(), "validation".into());
+        detail.insert(
+            "action".into(),
+            "Fix the named input or provider response.".into(),
+        );
+    }
+    value
+}
+
+fn raw(py: Python<'_>, value: Value, error_prefix: &str) -> Py<PyAny> {
     match py
         .import("json")
         .and_then(|m| m.call_method1("loads", (value.to_string(),)))
@@ -74,9 +113,15 @@ fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
         // carrying the loader's message and the whole result text, never as None.
         Err(e) => {
             let failure = sc_agent_types::result(Err(sc_agent_types::error(
-                "sc_agent.result_load",
+                // The ID is assembled at the wheel boundary so this shared crate
+                // does not claim an identity of its own.
+                "config.logger",
                 format!("{e}: {value}"),
             )));
+            let mut failure = rebase_error(failure, error_prefix);
+            if let Some(detail) = failure.get_mut("error").and_then(Value::as_object_mut) {
+                detail.insert("id".into(), format!("{error_prefix}.result_load").into());
+            }
             let fields = PyDict::new(py);
             if let Some(envelope) = failure.as_object() {
                 for (key, value) in envelope {
@@ -115,6 +160,7 @@ mod tests {
                 py,
                 Some(&invalid_logger),
                 "sitr",
+                "sc_agent",
                 error("treesitter.usage", "unexpected keyword bogus"),
             );
             let detail = value.bind(py).get_item("error")?;

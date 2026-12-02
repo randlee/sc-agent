@@ -291,7 +291,7 @@ mod tests {
             let handle = Bound::new(py, PyLogger(Arc::clone(&logger)))?.into_any();
             let given = Some(&handle);
             assert!(Arc::ptr_eq(&logger, &logger_for(given, "unused")?));
-            let value = respond(py, given, "unused", |actual| {
+            let value = respond(py, given, "unused", "sc_agent", |actual| {
                 assert!(std::ptr::eq(actual, logger.as_ref()));
                 Ok(serde_json::Value::Null)
             });

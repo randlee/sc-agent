@@ -21,7 +21,7 @@ fn parser_error(e: sc_treesitter::Error) -> Error {
 }
 #[pyfunction(signature=(*,general_log=None,tool="sitr"))]
 fn languages(py: Python<'_>, general_log: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyAny> {
-    respond(py, general_log, tool, |logger| {
+    respond(py, general_log, tool, "sitr", |logger| {
         sc_agent_log::log(logger, "sitr.languages", json!({}))?;
         Ok(sc_treesitter::languages())
     })
@@ -33,7 +33,7 @@ fn queries(
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(py, general_log, tool, |logger| {
+    respond(py, general_log, tool, "sitr", |logger| {
         let language = text(language)?;
         let value = py
             .detach(|| sc_treesitter::queries(&language))
@@ -51,7 +51,7 @@ fn query(
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(py, general_log, tool, |logger| {
+    respond(py, general_log, tool, "sitr", |logger| {
         let (language, source, query) = (text(language)?, text(source)?, text(query)?);
         let value = py
             .detach(|| sc_treesitter::query(&sc_treesitter::language(&language)?, &source, &query))
@@ -69,7 +69,7 @@ fn run(
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    respond(py, general_log, tool, |logger| {
+    respond(py, general_log, tool, "sitr", |logger| {
         let (language, name, source) = (text(language)?, text(name)?, text(source)?);
         let value = py
             .detach(|| sc_treesitter::predefined(&language, &name, &source))
@@ -79,21 +79,22 @@ fn run(
     })
 }
 
-fn register_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
+fn register_functions(module: &Bound<'_, PyModule>, error_prefix: &str) -> PyResult<()> {
     macro_rules! add {
         ($($function:ident => $name:expr),* $(,)?) => {$({
+            let error_prefix = error_prefix.to_owned();
             let function = wrap_pyfunction!($function, module)?.unbind();
             module.add_function(PyCFunction::new_closure(
                 module.py(), Some($name), None,
                 move |args: &Bound<'_, PyTuple>, kwargs: Option<&Bound<'_, PyDict>>| {
                     let py = args.py();
                     match function.bind(py).call(args, kwargs) {
-                        Ok(value) => value.unbind(),
+                        Ok(value) => sc_agent_log::python::relabel(py, value.unbind(), &error_prefix),
                         Err(failure) => {
                             let given = kwargs.and_then(|v| v.get_item("general_log").ok().flatten());
                             let tool = kwargs.and_then(|v| v.get_item("tool").ok().flatten())
                                 .and_then(|v| v.extract::<String>().ok());
-                            respond_error(py, given.as_ref(), tool.as_deref().unwrap_or("sitr"), invalid(failure))
+                            respond_error(py, given.as_ref(), tool.as_deref().unwrap_or("sitr"), &error_prefix, invalid(failure))
                         },
                     }
                 },
@@ -105,15 +106,16 @@ fn register_functions(module: &Bound<'_, PyModule>) -> PyResult<()> {
 }
 
 /// Register `sitr` as a submodule of a parent Python module.
-pub fn register(parent: &Bound<'_, PyModule>) -> PyResult<()> {
+pub fn register(parent: &Bound<'_, PyModule>, error_prefix: &str) -> PyResult<()> {
     let module = PyModule::new(parent.py(), "sitr")?;
-    register_functions(&module)?;
+    register_functions(&module, error_prefix)?;
     parent.add_submodule(&module)
 }
 
 #[pymodule]
 fn sitr(module: &Bound<'_, PyModule>) -> PyResult<()> {
-    register_functions(module)
+    sc_agent_log::python::register_logger(module, "sitr")?;
+    register_functions(module, "sitr")
 }
 
 #[cfg(test)]
@@ -121,11 +123,43 @@ mod tests {
     use super::*;
 
     #[test]
+    fn standalone_logger_module_uses_sitr_identity() -> PyResult<()> {
+        Python::initialize();
+        Python::attach(|py| {
+            let module = PyModule::new(py, "sitr")?;
+            sitr(&module)?;
+            let logger = module.getattr("Logger")?;
+            assert_eq!(logger.getattr("__module__")?.extract::<String>()?, "sitr");
+            Ok(())
+        })
+    }
+
+    #[test]
+    fn sitr_invalid_logger_uses_sitr_error_prefix() -> PyResult<()> {
+        Python::initialize();
+        Python::attach(|py| {
+            let parent = PyModule::new(py, "parent")?;
+            register(&parent, "sitr")?;
+            let sitr = parent.getattr("sitr")?;
+            let kwargs = PyDict::new(py);
+            kwargs.set_item("language", "python")?;
+            kwargs.set_item("general_log", PyDict::new(py))?;
+            let result = sitr.getattr("queries")?.call((), Some(&kwargs))?;
+            let id = result
+                .get_item("error")?
+                .get_item("id")?
+                .extract::<String>()?;
+            assert_eq!(id, "sitr.invalid_option");
+            Ok(())
+        })
+    }
+
+    #[test]
     fn registers_sitr_submodule_on_parent() -> PyResult<()> {
         Python::initialize();
         Python::attach(|py| {
             let parent = PyModule::new(py, "parent")?;
-            register(&parent)?;
+            register(&parent, "sc_agent")?;
             let sitr = parent.getattr("sitr")?;
             let invalid = PyDict::new(py);
             invalid.set_item("bogus", 1)?;
