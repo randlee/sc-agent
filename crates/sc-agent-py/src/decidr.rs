@@ -9,8 +9,8 @@ use pyo3::{
     prelude::*,
     types::{PyDict, PyList, PyTuple},
 };
-use sc_agent_root::KeyringError;
 use sc_agent_log::python::{PyLogger, respond};
+use sc_agent_root::KeyringError;
 use sc_agent_root::{PlanInput, RunArgs, RunPlan};
 use sc_agent_schema as schema;
 use sc_agent_sqlite::{
@@ -311,7 +311,6 @@ struct Live {
     cancel: Arc<Cancel>,
     plan: RunPlan,
     keyring: Arc<sc_agent_root::KeyringFn>,
-    run_id: String,
 }
 fn with_sleep(effects: SendEffects, callback: Py<PyAny>, waiting: Arc<Cancel>) -> SendEffects {
     effects.with_wait(move |delay| {
@@ -483,7 +482,6 @@ impl PyRun {
                     },
                 )?;
                 Ok(Live {
-                    run_id: assembled.run.run_id().0.clone(),
                     run: assembled.run,
                     logger: assembled.logger,
                     owned: assembled.owned,
@@ -529,7 +527,7 @@ impl PyRun {
         sc_agent_log::python::raw(
             py,
             match &self.0 {
-                Ok(live) => sc_agent_types::result(Ok(json!(live.run_id))),
+                Ok(live) => sc_agent_types::result(Ok(json!(live.run.run_id().0))),
                 Err(e) => e.clone(),
             },
         )
@@ -1338,7 +1336,6 @@ mod tests {
             },
         )?;
         Ok(Live {
-            run_id: assembled.run.run_id().0.clone(),
             run: assembled.run,
             logger: assembled.logger,
             owned: assembled.owned,
@@ -1547,6 +1544,25 @@ mod tests {
             .ok_or("no id")?
             .to_owned())
     }
+    #[test]
+    fn run_id_getter_returns_the_run_identity() -> Result<(), Box<dyn std::error::Error>> {
+        let f = fixture("run-id", Some("phase-n"))?;
+        let send: Arc<SendFn> =
+            Arc::new(|_, _, _| Err(Failure::Other(error("test.never", "unused sender"))));
+        let live = live(&f, send, Arc::new(|_| Ok("fixture-key".into())))?;
+        let expected = live.run.run_id().0.clone();
+        let run = PyRun(Ok(live));
+        Python::initialize();
+        Python::attach(|py| -> Result<(), Error> {
+            for _ in 0..2 {
+                let value = run.run_id(py);
+                let result = decode(value.bind(py))?;
+                assert_eq!(result["value"], expected);
+            }
+            Ok(())
+        })?;
+        Ok(())
+    }
     fn counted() -> (Arc<AtomicUsize>, Arc<sc_agent_root::KeyringFn>) {
         let calls = Arc::new(AtomicUsize::new(0));
         let seen = calls.clone();
@@ -1645,7 +1661,7 @@ mod tests {
             Err(Failure::Other(error("test.never", "sender called")))
         });
         let composed = live(&fixture("construct", None)?, send, keyring)?;
-        assert!(!composed.run_id.is_empty());
+        assert!(!composed.run.run_id().0.is_empty());
         assert_eq!(
             (calls.load(Ordering::SeqCst), sent.load(Ordering::SeqCst)),
             (0, 0)
