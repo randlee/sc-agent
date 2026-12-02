@@ -10,10 +10,10 @@ pub use doctor::doctor;
 use sc_agent_http::sender;
 use sc_agent_types::{
     Cancel, Decision, Error, Holdoffs, Llm, Repository, Resolved, ResolvedMemo, RunIdentity,
-    RuntimeParts, SendEffects, SessionLog, SessionLogReader, Wire,
+    RuntimeParts, SendEffects, Wire,
 };
 use sc_observability::v2::Logger;
-use std::{path::Path, sync::Arc};
+use std::sync::Arc;
 
 /// A decision run and the resources needed by its owning surface.
 pub struct DecisionRun {
@@ -67,22 +67,6 @@ pub fn decision_run(
     }
 }
 
-/// Open and register the shared session log.
-///
-/// # Errors
-/// Returns an error if the store cannot be opened or registered.
-pub fn session_log(path: &Path) -> Result<Arc<dyn SessionLog>, Error> {
-    sc_agent_sqlite::session_log(path)
-}
-
-/// Open a read-only session log reader without upgrading the store.
-///
-/// # Errors
-/// Returns an error if the store cannot be opened read-only.
-pub fn session_reader(path: &Path) -> Result<Arc<dyn SessionLogReader>, Error> {
-    sc_agent_sqlite::session_reader(path)
-}
-
 /// The APIs provided by one wire implementation.
 pub struct Api {
     pub decision: Box<dyn Decision>,
@@ -121,7 +105,8 @@ pub fn runtime<P: ?Sized + 'static>(
     keyring: Arc<KeyringFn>,
 ) -> Result<RuntimeParts<P>, Error> {
     let effects = SendEffects::standard(sender(cancel), cancel.clone());
-    let session = session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
+    let session =
+        sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
     let resolve = {
         let plan = plan.clone();
         Arc::new(move || {
@@ -191,10 +176,10 @@ mod tests {
         let dir =
             TestDir(std::env::temp_dir().join(format!("sc-agent-root-{}", ulid::Ulid::new())));
         let path = dir.0.join("session.db");
-        assert!(session_reader(&path).is_err());
+        assert!(sc_agent_sqlite::session_reader(&path).is_err());
         assert!(!path.exists());
-        let _log = session_log(&path)?;
-        let reader = session_reader(&path)?;
+        let _log = sc_agent_sqlite::session_log(&path)?;
+        let reader = sc_agent_sqlite::session_reader(&path)?;
         let rows = reader.query(
             &sc_agent_types::ReadQuery {
                 sql: "SELECT 1".into(),

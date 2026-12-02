@@ -39,7 +39,7 @@ pub const RUN_BY_ID_SQL: &str = concat!(
 );
 
 #[cfg(feature = "python")]
-mod python;
+pub mod python;
 
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]
 #[serde(deny_unknown_fields)]

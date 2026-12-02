@@ -20,8 +20,7 @@ use std::{
 
 /// The category of an error. This is the one table of categories, their consumer codes and
 /// retryability (REQ-SAG-0017, ADR-SAG-0019 decision 6).
-#[derive(Clone, Copy, Debug, Deserialize, Eq, PartialEq, Serialize)]
-#[serde(rename_all = "snake_case")]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum Category {
     Busy,
     Quota,
@@ -138,7 +137,7 @@ impl Serialize for Error {
         fields.serialize_field("id", id)?;
         fields.serialize_field("message", &Self::combined_message(message, causes))?;
         fields.serialize_field("action", action)?;
-        fields.serialize_field("category", category)?;
+        fields.serialize_field("category", category.as_str())?;
         if let Some(attempts) = attempts {
             fields.serialize_field("attempts", attempts)?;
         }
@@ -772,25 +771,6 @@ impl Cancel {
             recv(receiver) -> value => {
                 self.check()?;
                 value.map_err(|e| error(id, e))
-            }
-        }
-    }
-    pub fn recv_timeout<T>(
-        &self,
-        receiver: &crossbeam_channel::Receiver<T>,
-        timeout: Duration,
-        disconnect_id: &'static str,
-    ) -> Result<Option<T>, Error> {
-        self.check()?;
-        crossbeam_channel::select_biased! {
-            recv(self.signal.receiver) -> _ => Err(error("decision.cancelled", "request cancelled")),
-            recv(receiver) -> value => {
-                self.check()?;
-                value.map(Some).map_err(|e| error(disconnect_id, e))
-            }
-            default(timeout) => {
-                self.check()?;
-                Ok(None)
             }
         }
     }
@@ -2867,11 +2847,6 @@ mod tests {
             assert_eq!(category.as_str(), name);
             assert_eq!(category.code(), code);
             assert_eq!(category.retryable(), retryable);
-            assert_eq!(serde_json::to_value(category).unwrap(), json!(name));
-            assert_eq!(
-                serde_json::from_value::<Category>(json!(name)).unwrap(),
-                category
-            );
         }
     }
 

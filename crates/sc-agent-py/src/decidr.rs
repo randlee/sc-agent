@@ -4,10 +4,9 @@ use constants::{RUN_MODE, SIGNAL_POLL};
 #[cfg(test)]
 use pyo3::types::PyCFunction;
 use pyo3::{
-    BoundObject,
     exceptions::{PyKeyboardInterrupt, PyRuntimeError},
     prelude::*,
-    types::{PyDict, PyList, PyTuple},
+    types::{PyDict, PyList},
 };
 use sc_agent_log::python::{PyLogger, logger_for, respond};
 use sc_agent_root::KeyringError;
@@ -673,7 +672,7 @@ fn database(
         let logger = injected(general_log, tool)?;
         let (cancel, db) = py.detach(|| {
             let path = store_path(root)?;
-            sc_agent_root::session_log(&path)?;
+            sc_agent_sqlite::session_log(&path)?;
             let cancel = Arc::new(Cancel::default());
             let db = Db::open(
                 &path,
@@ -792,7 +791,7 @@ fn reader(
 ) -> Py<PyAny> {
     let made = (|| {
         let logger = injected(general_log, tool)?;
-        let reader = py.detach(|| sc_agent_root::session_reader(&store_path(root)?))?;
+        let reader = py.detach(|| sc_agent_sqlite::session_reader(&store_path(root)?))?;
         let value = Py::new(
             py,
             Reader {
@@ -816,30 +815,24 @@ fn run_record(rows: &ReadRows, id: &str) -> Result<schema::RunRecord, Error> {
         .ok_or_else(|| error("sc_agent.not_found", format!("no run {id}")))
 }
 
-fn show<'py, T: IntoPyObject<'py>>(py: Python<'py>, value: T) -> PyResult<String> {
-    let value = value.into_pyobject(py).map_err(Into::into)?.into_bound();
-    value.as_any().repr()?.extract()
+#[pyclass(frozen, eq, get_all, skip_from_py_object)]
+#[derive(Clone, Debug, PartialEq)]
+struct CategoryInfo {
+    name: &'static str,
+    code: &'static str,
+    retryable: bool,
 }
-/// Frozen Python classes over the sc-agent-schema answer variants; fields and order are Rust's.
-macro_rules! answer {
-    ($class:ident($name:literal) { $($field:ident: $kind:ty),* $(,)? }) => {
-        #[pyclass(name = $name, frozen, eq, get_all, skip_from_py_object)]
-        #[derive(Clone, Debug, PartialEq)]
-        struct $class { $($field: $kind),* }
-        #[pymethods]
-        impl $class {
-            #[classattr]
-            fn __match_args__(py: Python<'_>) -> PyResult<Bound<'_, PyTuple>> {
-                PyTuple::new(py, [$(stringify!($field).trim_start_matches("r#")),*])
-            }
-            fn __repr__(&self, py: Python<'_>) -> PyResult<String> {
-                let fields = [$(format!("{}={}", stringify!($field).trim_start_matches("r#"), show(py, self.$field.clone())?)),*];
-                Ok(format!("{}({})", $name, fields.join(", ")))
-            }
-        }
-    };
+#[pymethods]
+impl CategoryInfo {
+    fn __repr__(&self, py: Python<'_>) -> PyResult<String> {
+        let Self {
+            name,
+            code,
+            retryable,
+        } = self.clone();
+        schema::py_show!(py, "CategoryInfo"; name, code, retryable)
+    }
 }
-answer!(CategoryInfo("CategoryInfo") { name: &'static str, code: &'static str, retryable: bool });
 
 pub fn register(parent: &Bound<'_, PyModule>, module_name: &str) -> PyResult<()> {
     let module = PyModule::new(parent.py(), "decidr")?;
@@ -975,7 +968,7 @@ mod tests {
                 py,
                 None,
                 None,
-                move |_: &Bound<'_, PyTuple>, _: Option<&Bound<'_, PyDict>>| {
+                move |_: &Bound<'_, pyo3::types::PyTuple>, _: Option<&Bound<'_, PyDict>>| {
                     calls.fetch_add(1, Ordering::SeqCst);
                     cancel.cancel();
                     Ok::<_, PyErr>(())

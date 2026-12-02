@@ -70,7 +70,8 @@ getters!(ResponseRow, self,
    }
 );
 
-fn repr<'py>(py: Python<'py>, value: impl IntoPyObject<'py>) -> PyResult<String> {
+/// Python `repr` of one value (shared by every wheel class's `__repr__`).
+pub fn repr<'py>(py: Python<'py>, value: impl IntoPyObject<'py>) -> PyResult<String> {
     value
         .into_pyobject(py)
         .map_err(Into::into)?
@@ -80,9 +81,11 @@ fn repr<'py>(py: Python<'py>, value: impl IntoPyObject<'py>) -> PyResult<String>
         .extract()
 }
 
-macro_rules! show {
+/// `Name(field=repr, ...)` for a Python `__repr__`.
+#[macro_export]
+macro_rules! py_show {
     ($py:expr, $name:literal; $($field:ident),+) => {{
-        let fields = [$(format!("{}={}", stringify!($field).trim_start_matches("r#"), repr($py, $field)?)),+];
+        let fields = [$(format!("{}={}", stringify!($field).trim_start_matches("r#"), $crate::python::repr($py, $field)?)),+];
         Ok(format!("{}({})", $name, fields.join(", ")))
     }};
 }
@@ -101,7 +104,7 @@ impl Bounds {
             left,
             right,
         } = *self;
-        show!(py, "Bounds"; top, bottom, left, right)
+        py_show!(py, "Bounds"; top, bottom, left, right)
     }
 }
 
@@ -109,19 +112,19 @@ impl Bounds {
 impl Answer {
     fn __repr__(&self, py: Python<'_>) -> PyResult<String> {
         match self.clone() {
-            Self::Noul { noul } => show!(py, "NoulAnswer"; noul),
+            Self::Noul { noul } => py_show!(py, "NoulAnswer"; noul),
             Self::Choice {
                 choice,
                 confidence,
                 probabilities,
-            } => show!(py, "ChoiceAnswer"; choice, confidence, probabilities),
+            } => py_show!(py, "ChoiceAnswer"; choice, confidence, probabilities),
             Self::Score {
                 score,
                 confidence,
                 legend,
                 probabilities,
-            } => show!(py, "ScoreAnswer"; score, confidence, legend, probabilities),
-            Self::Box { r#box, confidence } => show!(py, "BoxAnswer"; r#box, confidence),
+            } => py_show!(py, "ScoreAnswer"; score, confidence, legend, probabilities),
+            Self::Box { r#box, confidence } => py_show!(py, "BoxAnswer"; r#box, confidence),
         }
     }
 }
