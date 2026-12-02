@@ -149,7 +149,8 @@ impl Run {
                         let Some(request) = requests.get(index) else {
                             break;
                         };
-                        let seq = base.saturating_add(i64::try_from(index).unwrap_or(i64::MAX));
+                        // count above checked requests.len(); index is in that range.
+                        let seq = base + index as i64;
                         let value = result(self.send_at_with_digest(request, seq, digest));
                         on_result(index, &value);
                         let _ = sender.send((index, value));
