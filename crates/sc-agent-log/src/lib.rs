@@ -246,6 +246,7 @@ mod tests {
             category: sc_agent_types::Category::Network,
             attempts,
             session_id,
+            causes: Box::default(),
         }
     }
 

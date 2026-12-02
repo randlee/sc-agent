@@ -146,8 +146,13 @@ fn redact(text: &mut String, key: Option<&str>) {
 fn redact_failure(mut failure: Failure, key: Option<&str>) -> Failure {
     match &mut failure {
         Failure::Timeout(inner) | Failure::Other(inner) => {
-            let Error::Failure { message, .. } = inner;
+            let Error::Failure {
+                message, causes, ..
+            } = inner;
             redact(message, key);
+            for cause in causes.iter_mut() {
+                redact(cause, key);
+            }
         }
     }
     failure
@@ -717,6 +722,20 @@ mod tests {
         );
         Ok(())
     }
+    #[test]
+    fn key_in_structured_cause_is_redacted_in_all_output() {
+        let failure =
+            sc_agent_types::contextual(error("http.network", "original"), "token secret-123", None);
+        let redacted = redact_failure(Failure::Other(failure), Some("secret-123"));
+        let Failure::Other(error) = redacted else {
+            unreachable!("expected other failure")
+        };
+        let encoded = serde_json::to_value(&error).expect("serialize error");
+        assert_eq!(encoded["message"], "original; token [redacted]");
+        assert_eq!(encoded["causes"], serde_json::json!(["token [redacted]"]));
+        assert!(!error.to_string().contains("secret-123"));
+    }
+
     #[test]
     fn json_escaped_key_in_reply_is_redacted() -> Result<(), Error> {
         let key = r#"secret"quoted\path"#;

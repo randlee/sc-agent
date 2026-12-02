@@ -81,20 +81,72 @@ impl Category {
     }
 }
 
-#[derive(Debug, Serialize, thiserror::Error)]
-#[serde(untagged)]
-#[error("{id}: {message}")]
+#[derive(Debug)]
 pub enum Error {
     Failure {
         id: &'static str,
         message: String,
         action: &'static str,
         category: Category,
-        #[serde(skip_serializing_if = "Option::is_none")]
         attempts: Option<u32>,
-        #[serde(skip_serializing_if = "Option::is_none")]
         session_id: Option<String>,
+        causes: Box<Vec<String>>,
     },
+}
+impl Error {
+    fn combined_message(message: &str, causes: &[String]) -> String {
+        let mut combined = message.to_owned();
+        for cause in causes {
+            combined.push_str("; ");
+            combined.push_str(cause);
+        }
+        combined
+    }
+}
+impl std::fmt::Display for Error {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let Self::Failure {
+            id,
+            message,
+            causes,
+            ..
+        } = self;
+        write!(
+            formatter,
+            "{id}: {}",
+            Self::combined_message(message, causes)
+        )
+    }
+}
+impl std::error::Error for Error {}
+impl Serialize for Error {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        use serde::ser::SerializeStruct;
+        let Self::Failure {
+            id,
+            message,
+            action,
+            category,
+            attempts,
+            session_id,
+            causes,
+        } = self;
+        let mut fields = serializer.serialize_struct("Failure", 7)?;
+        fields.serialize_field("id", id)?;
+        fields.serialize_field("message", &Self::combined_message(message, causes))?;
+        fields.serialize_field("action", action)?;
+        fields.serialize_field("category", category)?;
+        if let Some(attempts) = attempts {
+            fields.serialize_field("attempts", attempts)?;
+        }
+        if let Some(session_id) = session_id {
+            fields.serialize_field("session_id", session_id)?;
+        }
+        if !causes.is_empty() {
+            fields.serialize_field("causes", causes)?;
+        }
+        fields.end()
+    }
 }
 /// Keep an earlier error and append a later failure's detail.
 pub fn after_failure(
@@ -106,11 +158,13 @@ pub fn after_failure(
         return value;
     };
     if let Some(detail) = value.get_mut("error").and_then(Value::as_object_mut) {
+        let cause = format!("{id}: {}", failure.to_string());
         let message = detail.get("message").and_then(Value::as_str).unwrap_or("");
-        detail.insert(
-            "message".into(),
-            json!(format!("{message}; {id}: {}", failure.to_string())),
-        );
+        detail.insert("message".into(), json!(format!("{message}; {cause}")));
+        let causes = detail.entry("causes").or_insert_with(|| json!([]));
+        if let Some(causes) = causes.as_array_mut() {
+            causes.push(json!(cause));
+        }
         value
     } else {
         result(Err(error(id, failure)))
@@ -461,6 +515,7 @@ pub fn error(id: &'static str, message: impl ToString) -> Error {
         action,
         attempts: None,
         session_id: None,
+        causes: Box::default(),
     }
 }
 
@@ -980,11 +1035,9 @@ impl Cancel {
 
 pub fn contextual(mut failure: Error, context: impl Display, session: Option<&str>) -> Error {
     let Error::Failure {
-        message,
-        session_id,
-        ..
+        causes, session_id, ..
     } = &mut failure;
-    message.push_str(&format!("; {context}"));
+    causes.push(context.to_string());
     *session_id = session.map(str::to_owned).or_else(|| session_id.take());
     failure
 }
@@ -2159,19 +2212,23 @@ mod tests {
     fn a_failing_wait_before_a_retry_keeps_the_send_error_and_adds_the_wait_text() {
         let s = with_failing_wait(script(vec![Ok(reply(503, "busy body"))]));
         let (out, n) = run(&s, &policy(3), &Cancel::default(), &Holdoffs::default());
+        let failure = out.unwrap_err();
+        assert_eq!(
+            json!(failure)["message"],
+            "status 503: busy body; sc_agent.callback: sleep exploded"
+        );
         let Error::Failure {
             id,
             message,
             attempts,
+            causes,
             ..
-        } = out.unwrap_err();
+        } = failure;
         assert_eq!(id, "http.provider_busy");
         assert_eq!(attempts, Some(1));
         assert_eq!(n, 1);
-        assert_eq!(
-            message,
-            "status 503: busy body; sc_agent.callback: sleep exploded"
-        );
+        assert_eq!(message, "status 503: busy body");
+        assert_eq!(causes.as_ref(), &["sc_agent.callback: sleep exploded"]);
         assert_eq!(*s.sends.lock().unwrap(), 1);
     }
 
@@ -2275,14 +2332,47 @@ mod tests {
     }
 
     #[test]
+    fn contextual_error_keeps_ordered_structured_causes() {
+        let failure = contextual(
+            contextual(error("http.network", "boom"), "first", None),
+            "second",
+            None,
+        );
+        assert_eq!(failure.to_string(), "http.network: boom; first; second");
+        let encoded = json!(failure);
+        assert_eq!(encoded["message"], "boom; first; second");
+        assert_eq!(encoded["causes"], json!(["first", "second"]));
+        let Error::Failure { message, .. } = failure;
+        assert_eq!(message, "boom");
+    }
+
+    #[test]
+    fn after_failure_appends_ordered_causes_without_losing_message() {
+        let original = result(Err(error("http.network", "boom")));
+        let first = after_failure(original, Err::<(), _>("first"), "log.write");
+        let second = after_failure(first, Err::<(), _>("second"), "log.flush");
+        assert_eq!(
+            second["error"]["message"],
+            "boom; log.write: first; log.flush: second"
+        );
+        assert_eq!(
+            second["error"]["causes"],
+            json!(["log.write: first", "log.flush: second"])
+        );
+    }
+
+    #[test]
     fn contextual_appends_and_sets_session() {
         let e = contextual(error("http.network", "boom"), "while sending", Some("S1"));
+        assert_eq!(json!(e)["message"], "boom; while sending");
         let Error::Failure {
             message,
             session_id,
+            causes,
             ..
         } = e;
-        assert_eq!(message, "boom; while sending");
+        assert_eq!(message, "boom");
+        assert_eq!(causes.as_ref(), &["while sending"]);
         assert_eq!(session_id.as_deref(), Some("S1"));
     }
 
