@@ -1297,7 +1297,6 @@ dependencies = [
  "sc-sha",
  "serde",
  "serde_json",
- "thiserror",
 ]
 
 [[package]]
