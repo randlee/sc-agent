@@ -23,7 +23,6 @@ on:
       - "evidence/*"
       - "triage/*"
       - "scratch/*"
-      - "scratch/*"
   push:
     branches: [develop, main]
 
