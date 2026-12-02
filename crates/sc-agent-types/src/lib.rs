@@ -664,27 +664,76 @@ impl AuthTemplate {
     }
 }
 
+/// Whether a URL host is a loopback IP address or localhost.
+#[must_use]
+pub fn is_loopback_host(host: &str) -> bool {
+    host.eq_ignore_ascii_case("localhost")
+        || host
+            .trim_matches(['[', ']'])
+            .parse::<std::net::IpAddr>()
+            .is_ok_and(|ip| ip.is_loopback())
+}
+
+/// REQ-SAG-0013: a plain-http endpoint on a non-loopback host must not carry a key.
+fn check_key_destination(variable: &str, endpoint: &str) -> Result<(), Error> {
+    let (scheme, rest) = endpoint
+        .split_once("://")
+        .ok_or_else(|| error("http.network", format!("endpoint {endpoint} has no scheme")))?;
+    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
+    let authority = authority.rsplit('@').next().unwrap_or("");
+    let host = match authority.strip_prefix('[') {
+        Some(inner) => inner.split(']').next().unwrap_or(""),
+        None => authority.split(':').next().unwrap_or(""),
+    };
+    if host.is_empty() {
+        return Err(error("http.network", "endpoint has no host"));
+    }
+    let host = host.to_ascii_lowercase();
+    if !scheme.eq_ignore_ascii_case("https") && !is_loopback_host(&host) {
+        return Err(error(
+            "http.key_on_plain_http",
+            format!("{variable} is never sent to the plain-http host {host}"),
+        ));
+    }
+    Ok(())
+}
 /// An endpoint and credential already checked by the caller's preflight.
 pub struct Target {
     endpoint: String,
     key: Option<String>,
 }
 impl Target {
-    /// Build a target after the caller validates its endpoint and provider policy.
+    /// Build a target from an optional credential.
     ///
-    /// The caller owns URL, provider, bound-origin, and plain-HTTP preflight.
-    /// `lookup_key` runs exactly once after that preflight; a keyless target is
-    /// represented by `Ok(None)`. The endpoint and resolved key stay private.
+    /// When credential lookup must occur only after the endpoint is checked,
+    /// use [Self::from_keyed_preflight].
     ///
     /// # Errors
-    /// Returns the original error from `lookup_key` without changing it.
+    /// Returns the lookup error or an invalid credential destination.
     pub fn from_preflight(
         endpoint: String,
         lookup_key: impl FnOnce() -> Result<Option<String>, Error>,
     ) -> Result<Self, Error> {
+        let key = lookup_key()?;
+        if key.is_some() {
+            check_key_destination("credential", &endpoint)?;
+        }
+        Ok(Self { endpoint, key })
+    }
+
+    /// Check the endpoint before looking up its required credential.
+    ///
+    /// # Errors
+    /// Returns an invalid credential destination or the lookup error.
+    pub fn from_keyed_preflight(
+        endpoint: String,
+        variable: &str,
+        lookup_key: impl FnOnce() -> Result<String, Error>,
+    ) -> Result<Self, Error> {
+        check_key_destination(variable, &endpoint)?;
         Ok(Self {
             endpoint,
-            key: lookup_key()?,
+            key: Some(lookup_key()?),
         })
     }
     /// Lend the checked endpoint and optional key to one operation.

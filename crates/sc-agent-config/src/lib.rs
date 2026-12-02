@@ -1209,38 +1209,10 @@ fn endpoint(provider: &ProviderEntry, options: &Options) -> Result<String, Error
         (None, _) => Ok(provider.base_url.clone()),
     }
 }
-/// REQ-SAG-0013: a plain-http endpoint on a non-loopback host must not carry a key.
-fn check_key_destination(variable: &str, endpoint: &str) -> Result<(), Error> {
-    let (scheme, rest) = endpoint
-        .split_once("://")
-        .ok_or_else(|| error("http.network", format!("endpoint {endpoint} has no scheme")))?;
-    let authority = rest.split(['/', '?', '#']).next().unwrap_or("");
-    let authority = authority.rsplit('@').next().unwrap_or("");
-    let host = match authority.strip_prefix('[') {
-        Some(inner) => inner.split(']').next().unwrap_or(""),
-        None => authority.split(':').next().unwrap_or(""),
-    };
-    if host.is_empty() {
-        return Err(error("http.network", "endpoint has no host"));
-    }
-    let host = host.to_ascii_lowercase();
-    let loopback = host == "localhost"
-        || host
-            .parse::<std::net::IpAddr>()
-            .is_ok_and(|ip| ip.is_loopback());
-    if !scheme.eq_ignore_ascii_case("https") && !loopback {
-        return Err(error(
-            "http.key_on_plain_http",
-            format!("{variable} is never sent to the plain-http host {host}"),
-        ));
-    }
-    Ok(())
-}
 struct Resolution {
     provider: ProviderEntry,
     row: ModelEntry,
-    endpoint: String,
-    key: Option<String>,
+    target: Target,
 }
 /// Pick the candidate to send to: a keyless provider first, else the first whose key is held.
 /// The endpoint check precedes the one key lookup for a candidate.
@@ -1251,10 +1223,9 @@ fn resolve(
 ) -> Result<Resolution, Error> {
     if let Some((provider, row)) = found.iter().find(|(p, _)| p.key.is_none()) {
         return Ok(Resolution {
-            endpoint: endpoint(provider, options)?,
+            target: Target::from_preflight(endpoint(provider, options)?, || Ok(None))?,
             provider: provider.clone(),
             row: row.clone(),
-            key: None,
         });
     }
     let mut last = None;
@@ -1263,20 +1234,24 @@ fn resolve(
             continue;
         };
         let endpoint = endpoint(provider, options)?;
-        check_key_destination(variable, &endpoint)?;
-        match key(variable, &options.environment, &options.root, keyring) {
-            Ok(value) => {
+        let target = Target::from_keyed_preflight(endpoint, variable, || {
+            key(variable, &options.environment, &options.root, keyring)
+        });
+        match target {
+            Ok(target) => {
                 return Ok(Resolution {
                     provider: provider.clone(),
                     row: row.clone(),
-                    endpoint,
-                    key: Some(value),
+                    target,
                 });
             }
             Err(mut failure) => {
+                let Error::Failure { id, .. } = &failure;
+                if matches!(*id, "http.network" | "http.key_on_plain_http") {
+                    return Err(failure);
+                }
                 if let Some(mut previous) = last.take() {
                     // Missing keys add context without replacing an earlier failure.
-                    let Error::Failure { id, .. } = &failure;
                     if *id == "secrets.key_missing" {
                         std::mem::swap(&mut previous, &mut failure);
                     }
@@ -1346,8 +1321,7 @@ fn select_found(
     let Resolution {
         provider,
         row,
-        endpoint,
-        key,
+        target,
     } = resolve(found, options, keyring)?;
     let timeout = match options.timeout {
         Some(timeout) => timeout,
@@ -1356,7 +1330,6 @@ fn select_found(
     };
     let system = system_prompt(&options.settings, &options.model, &provider.name, &row.id)?;
     let policy = retry_policy(&provider, &row, &options.settings)?;
-    let target = Target::from_preflight(endpoint, || Ok(key))?;
     Ok(Selected {
         provider: provider.name.into(),
         wire: provider.wire,
@@ -1844,9 +1817,16 @@ mod selection_tests {
             (keyless, row("laya", "keyless", "2026-01-01")),
         ];
         let picked = resolve(found, &options, &seam)?;
-        assert!(picked.key.is_none());
+        assert!(
+            picked
+                .target
+                .with_send_parts::<_, Error>(|_, key| Ok(key.is_none()))?
+        );
         assert_eq!(picked.row.id, "keyless");
-        assert_eq!(picked.endpoint, "http://localhost:11435/v1");
+        picked.target.with_send_parts::<_, Error>(|endpoint, _| {
+            assert_eq!(endpoint, "http://localhost:11435/v1");
+            Ok(())
+        })?;
         Ok(())
     }
 
@@ -2563,15 +2543,13 @@ fn probe(
     root: &Path,
     keyring: &KeyringFn,
 ) -> Result<Probe, Error> {
-    let variable = provider.key.as_deref();
-    if let Some(variable) = variable {
-        check_key_destination(variable, &provider.base_url)?;
-    }
-    let target = Target::from_preflight(provider.base_url.clone(), || {
-        variable
-            .map(|variable| key(variable, environment, root, keyring))
-            .transpose()
-    })?;
+    let endpoint = provider.base_url.clone();
+    let target = match provider.key.as_deref() {
+        Some(variable) => Target::from_keyed_preflight(endpoint, variable, || {
+            key(variable, environment, root, keyring)
+        })?,
+        None => Target::from_preflight(endpoint, || Ok(None))?,
+    };
     let timeout = Duration::try_from_secs_f64(provider.timeout_secs)
         .map_err(|e| error("decidr.invalid_provider_timeout", e))?;
     Ok(Probe {

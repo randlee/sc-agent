@@ -1,7 +1,8 @@
 //! A single blocking HTTP send with caller-supplied preflight and cancellation.
-use sc_agent_types::{Cancel, Error, Failure, Method, Reply, Request, SendContext, Target, error};
+use sc_agent_types::{
+    Cancel, Error, Failure, Method, Reply, Request, SendContext, Target, error, is_loopback_host,
+};
 use std::{
-    net::IpAddr,
     sync::{Arc, mpsc},
     time::{Duration, Instant},
 };
@@ -41,13 +42,7 @@ fn proxy_for_target(
     target: &ureq::http::Uri,
     environment_proxy: Option<ureq::Proxy>,
 ) -> Option<ureq::Proxy> {
-    if target.host().is_some_and(|host| {
-        host.eq_ignore_ascii_case("localhost")
-            || host
-                .trim_matches(['[', ']'])
-                .parse::<IpAddr>()
-                .is_ok_and(|ip| ip.is_loopback())
-    }) {
+    if target.host().is_some_and(is_loopback_host) {
         None
     } else {
         environment_proxy
