@@ -1,9 +1,7 @@
 //! A single blocking HTTP send with caller-supplied preflight and cancellation.
-use sc_agent_types::{
-    Cancel, Error, Failure, Method, Reply, Request, SendContext, Target, error, is_loopback_host,
-};
+use sc_agent_types::{Cancel, Error, Failure, Method, Reply, Request, SendContext, Target, error};
 use std::{
-    sync::{Arc, mpsc},
+    sync::Arc,
     time::{Duration, Instant},
 };
 
@@ -38,42 +36,12 @@ fn read_error(error: ureq::Error) -> Failure {
 fn cancelled() -> Failure {
     Failure::Other(error("decision.cancelled", "request cancelled"))
 }
-fn proxy_for_target(
-    target: &ureq::http::Uri,
-    environment_proxy: Option<ureq::Proxy>,
-) -> Option<ureq::Proxy> {
-    if target.host().is_some_and(is_loopback_host) {
-        None
-    } else {
-        environment_proxy
-    }
-}
-fn agent(timeout: Duration, target: &str, environment_proxy: Option<ureq::Proxy>) -> ureq::Agent {
-    let proxy = target
-        .parse::<ureq::http::Uri>()
-        .map_or(environment_proxy.clone(), |uri| {
-            proxy_for_target(&uri, environment_proxy)
-        });
+fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
-        .proxy(proxy)
         .max_redirects(0)
         .http_status_as_error(false)
-        .timeout_global(Some(timeout))
         .build()
         .new_agent()
-}
-fn valid_path(path: &str) -> Result<(), Failure> {
-    if path.is_empty() || path.starts_with("//") || path.contains('\\') || path.contains('#') {
-        return Err(network("invalid origin-relative request path"));
-    }
-    let uri = path
-        .parse::<ureq::http::Uri>()
-        .map_err(|e| network(format!("invalid origin-relative request path: {e}")))?;
-    if uri.scheme().is_none() && uri.authority().is_none() && uri.path().starts_with('/') {
-        Ok(())
-    } else {
-        Err(network("invalid origin-relative request path"))
-    }
 }
 fn json_escaped(value: &str) -> Option<String> {
     let serialized = serde_json::to_string(value).ok()?;
@@ -163,16 +131,6 @@ struct Prepared {
 fn prepare(request: &Request, target: &Target) -> Result<Prepared, Failure> {
     target.with_send_parts(|endpoint, key| {
         let key = key.filter(|key| !key.is_empty());
-        valid_path(&request.path).map_err(|failure| {
-            let mut path = request.path.clone();
-            redact(&mut path, key);
-            let escaped_path = format!("{path:?}");
-            let failure = with_context(
-                failure,
-                &format!("refused HTTP request path {escaped_path}"),
-            );
-            redact_failure(failure, key)
-        })?;
         let mut headers = request.headers.clone();
         if let (Some(template), Some(key)) = (&request.auth, key) {
             headers.push((
@@ -217,26 +175,30 @@ fn perform_with(
         Err(failure) => Err(redact_failure(failure, key)),
     }
 }
-fn transport(prepared: Prepared, timeout: Duration) -> Result<Reply, Failure> {
+fn transport(agent: &ureq::Agent, prepared: Prepared, timeout: Duration) -> Result<Reply, Failure> {
     perform_with(prepared, |p| {
-        let agent = agent(timeout, &p.url, ureq::Proxy::try_from_env());
-        let mut response = match p.method {
-            Method::Get => {
-                let mut get = agent.get(&p.url);
-                for (name, value) in &p.headers {
-                    get = get.header(name, value);
-                }
-                get.call()
-            }
-            Method::Post => {
-                let mut post = agent.post(&p.url);
-                for (name, value) in &p.headers {
-                    post = post.header(name, value);
-                }
-                post.send_json(&p.body)
-            }
+        let (method, body) = match p.method {
+            Method::Get => (ureq::http::Method::GET, Vec::new()),
+            Method::Post => (
+                ureq::http::Method::POST,
+                serde_json::to_vec(&p.body)
+                    .map_err(|failure| send_error(ureq::Error::Json(failure)))?,
+            ),
+        };
+        let mut request = ureq::http::Request::builder()
+            .method(method)
+            .uri(p.url.as_str());
+        for (name, value) in &p.headers {
+            request = request.header(name, value);
         }
-        .map_err(send_error)?;
+        let request = request
+            .body(body)
+            .map_err(|failure| send_error(failure.into()))?;
+        let request = agent
+            .configure_request(request)
+            .timeout_global(Some(timeout))
+            .build();
+        let mut response = agent.run(request).map_err(send_error)?;
         let status = response.status().as_u16();
         let headers = response
             .headers()
@@ -282,58 +244,89 @@ fn wait_with(
     }
 }
 fn start_worker(
+    agent: ureq::Agent,
     prepared: Prepared,
     timeout: Duration,
-) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure> {
-    let (sender, receiver) = mpsc::sync_channel(1);
+) -> Result<crossbeam_channel::Receiver<Result<Reply, Failure>>, Failure> {
+    let (sender, receiver) = crossbeam_channel::bounded(1);
     let work = Box::new(move || {
-        let _ = sender.send(transport(prepared, timeout));
+        let _ = sender.send(transport(&agent, prepared, timeout));
     });
     std::thread::Builder::new()
         .spawn(work)
         .map_err(|e| with_context(network(e), "starting HTTP worker"))?;
     Ok(receiver)
 }
+fn begin(
+    request: &Request,
+    target: &Target,
+    timeout: Duration,
+    cancelled: &dyn Fn() -> bool,
+    start: impl FnOnce(
+        Prepared,
+        Duration,
+    ) -> Result<crossbeam_channel::Receiver<Result<Reply, Failure>>, Failure>,
+) -> Result<crossbeam_channel::Receiver<Result<Reply, Failure>>, Failure> {
+    let prepared = prepare(request, target)?;
+    if Instant::now().checked_add(timeout).is_none() {
+        return Err(network(format!(
+            "HTTP timeout {timeout:?} exceeds supported range"
+        )));
+    }
+    if cancelled() {
+        return Err(self::cancelled());
+    }
+    start(prepared, timeout)
+}
+
 fn dispatch(
     request: &Request,
     target: &Target,
     ctx: &SendContext<'_>,
-    start: impl FnOnce(Prepared, Duration) -> Result<mpsc::Receiver<Result<Reply, Failure>>, Failure>,
+    start: impl FnOnce(
+        Prepared,
+        Duration,
+    ) -> Result<crossbeam_channel::Receiver<Result<Reply, Failure>>, Failure>,
 ) -> Result<Reply, Failure> {
-    let prepared = prepare(request, target)?;
-    if Instant::now().checked_add(ctx.timeout).is_none() {
-        return Err(network(format!(
-            "HTTP timeout {:?} exceeds supported range",
-            ctx.timeout
-        )));
-    }
-    if (ctx.cancelled)() {
-        return Err(cancelled());
-    }
-    let receiver = start(prepared, ctx.timeout)?;
+    let receiver = begin(request, target, ctx.timeout, ctx.cancelled, start)?;
     wait_with(ctx, || {
         match receiver.recv_timeout(CANCELLATION_CHECK_INTERVAL) {
             Ok(value) => Ok(Some(value)),
-            Err(mpsc::RecvTimeoutError::Timeout) => Ok(None),
+            Err(crossbeam_channel::RecvTimeoutError::Timeout) => Ok(None),
             Err(e) => Err(e.to_string()),
         }
     })
+}
+
+fn receive(
+    cancel: &Cancel,
+    receiver: &crossbeam_channel::Receiver<Result<Reply, Failure>>,
+) -> Result<Reply, Failure> {
+    cancel.recv(receiver, "http.network").map_err(|error| {
+        let Error::Failure { id, .. } = &error;
+        let disconnected = *id == "http.network";
+        let failure = Failure::Other(error);
+        if disconnected {
+            with_context(failure, "waiting for HTTP worker result")
+        } else {
+            failure
+        }
+    })?
 }
 /// Send one blocking HTTP request using a preflight-validated target. A `Get`
 /// request ignores its body.
 ///
 /// The caller must validate the endpoint, provider, bound origin, and plain-HTTP
-/// policy before constructing the target. This function validates that the
-/// request path is origin-relative before starting a worker, performs one send,
+/// policy before constructing the target. This function performs one send,
 /// applies `ctx.timeout` to the whole send and body read, and does not follow
 /// redirects. Every received status, including non-success statuses, is
 /// returned in `Reply` for the caller to classify. Cancellation abandons a
 /// worker that may still be in flight. Attached keys are redacted from returned
 /// bodies, headers, and errors. Environment proxy settings are honored except for
-/// loopback targets (`127.0.0.0/8`, `::1`, and `localhost`), which connect directly.
+/// destinations listed in `NO_PROXY`.
 ///
 /// # Errors
-/// Returns `Failure::Timeout` for a send timeout. Invalid paths, worker failures,
+/// Returns `Failure::Timeout` for a send timeout. Worker failures,
 /// and other transport errors return `Failure::Other` with id `http.network`;
 /// a timeout too large to represent as a deadline also returns `Failure::Other`
 /// with id `http.network`, and the caller must supply a smaller timeout;
@@ -343,29 +336,27 @@ pub fn send_once(
     target: &Target,
     ctx: &SendContext<'_>,
 ) -> Result<Reply, Failure> {
-    dispatch(request, target, ctx, start_worker)
+    dispatch(request, target, ctx, |prepared, timeout| {
+        start_worker(agent(), prepared, timeout)
+    })
 }
 
 /// The type of `SendEffects::send`'s target, as `sc-agent-types` declares it.
 type SendFn = dyn Fn(&Request, &Target, Duration) -> Result<Reply, Failure> + Send + Sync;
-/// The production sender for `SendEffects::send`: each call runs `send_once`
-/// with the given timeout and `cancel` as its cancellation signal.
-///
-/// A key stays inside the `Target` passed to each call and is used exactly as
-/// `send_once` uses it; the sender holds no key.
+/// Reuse one HTTP agent and wake pending sends on the run's cancellation signal.
 #[must_use]
 pub fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
     let cancel = cancel.clone();
+    let agent = agent();
     Arc::new(move |request, target, timeout| {
-        let cancelled = || cancel.is_cancelled();
-        send_once(
+        let receiver = begin(
             request,
             target,
-            &SendContext {
-                cancelled: &cancelled,
-                timeout,
-            },
-        )
+            timeout,
+            &|| cancel.is_cancelled(),
+            |prepared, timeout| start_worker(agent.clone(), prepared, timeout),
+        )?;
+        receive(&cancel, &receiver)
     })
 }
 
@@ -410,69 +401,31 @@ mod tests {
         (id, category.as_str(), action, message)
     }
     #[test]
-    fn agent_configuration_covers_the_whole_send() {
-        let timeout = Duration::from_secs(7);
-        let proxy = ureq::Proxy::new("http://proxy.example.test:8080").unwrap();
-        let client = agent(timeout, "https://example.test/v1", Some(proxy.clone()));
-        assert_eq!(client.config().proxy(), Some(&proxy));
-        assert_eq!(client.config().timeouts().global, Some(timeout));
+    fn agent_configuration_preserves_statuses_and_disables_redirects() {
+        let client = agent();
         assert_eq!(client.config().max_redirects(), 0);
         assert!(!client.config().http_status_as_error());
+    }
 
-        let loopback = agent(timeout, "http://127.0.0.1:9000/v1", Some(proxy));
-        assert_eq!(loopback.config().proxy(), None);
-    }
     #[test]
-    fn environment_proxy_is_selected_by_target_without_opening_a_socket() {
-        let proxy = ureq::Proxy::new("http://proxy.example.test:8080").unwrap();
-        for target in [
-            "http://127.0.0.1:9000",
-            "http://127.42.0.1:9000",
-            "https://[::1]:9000",
-            "http://localhost:9000",
-        ] {
-            let uri = target.parse().unwrap();
-            assert_eq!(
-                proxy_for_target(&uri, Some(proxy.clone())),
-                None,
-                "{target}"
-            );
-        }
-        let uri = "https://api.example.test/v1".parse().unwrap();
-        assert_eq!(proxy_for_target(&uri, Some(proxy.clone())), Some(proxy));
-    }
-    #[test]
-    fn invalid_paths_never_start_a_worker() -> Result<(), Error> {
-        let started = Cell::new(false);
-        let never = || false;
-        let ctx = SendContext {
-            cancelled: &never,
-            timeout: Duration::from_secs(1),
-        };
-        for path in [
-            "",
-            "//evil.test/x",
-            "https://evil.test/x",
-            "/x#fragment",
-            "/x\\evil",
-            "/bad path",
-        ] {
-            let (req, target) = request(path, None)?;
-            let value = dispatch(&req, &target, &ctx, |_, _| {
-                started.set(true);
-                Err(network("started"))
+    fn production_receive_wakes_when_a_pending_send_is_cancelled() {
+        let cancel = Arc::new(Cancel::default());
+        let (worker, receiver) = crossbeam_channel::bounded(1);
+        let (started, ready) = crossbeam_channel::bounded(0);
+        std::thread::scope(|scope| {
+            let waiting = cancel.clone();
+            let result = scope.spawn(move || {
+                let _ = started.send(());
+                receive(&waiting, &receiver)
             });
-            if path == "/bad path" {
-                let Err(ref failure) = value else {
-                    panic!("invalid URI accepted")
-                };
-                assert!(failure_fields(failure).3.contains("invalid uri character"));
-            }
-            assert!(value.is_err(), "accepted {path}");
-            assert!(!started.get());
-        }
-        Ok(())
+            ready.recv().unwrap();
+            cancel.cancel();
+            let failure = result.join().unwrap().unwrap_err();
+            assert_eq!(failure_fields(&failure).0, "decision.cancelled");
+        });
+        drop(worker);
     }
+
     #[test]
     fn disconnected_worker_error_names_the_failed_operation() -> Result<(), Error> {
         let checks = Cell::new(0);
@@ -487,7 +440,7 @@ mod tests {
         };
         let (req, target) = request("/v1", None)?;
         let result = dispatch(&req, &target, &ctx, |_, _| {
-            let (sender, receiver) = mpsc::channel::<Result<Reply, Failure>>();
+            let (sender, receiver) = crossbeam_channel::unbounded::<Result<Reply, Failure>>();
             drop(sender);
             Ok(receiver)
         });
@@ -505,39 +458,6 @@ mod tests {
                 .3
                 .contains("waiting for HTTP worker result")
         );
-        Ok(())
-    }
-    #[test]
-    fn refused_path_is_escaped_and_key_redacted_before_worker_start() -> Result<(), Error> {
-        let started = Cell::new(false);
-        let never = || false;
-        let ctx = SendContext {
-            cancelled: &never,
-            timeout: Duration::from_secs(1),
-        };
-        let (req, target) = request("/v1/SkTopSecret\n#bad", Some("SkTopSecret"))?;
-        let result = dispatch(&req, &target, &ctx, |_, _| {
-            started.set(true);
-            Err(network("worker started"))
-        });
-        let Err(failure) = result else {
-            panic!("accepted an invalid path")
-        };
-        assert_eq!(failure_fields(&failure).0, "http.network");
-        assert_eq!(failure_fields(&failure).1, "network");
-        assert_eq!(
-            failure_fields(&failure).2,
-            "Check the provider endpoint and network connection, then retry."
-        );
-        assert!(
-            failure_fields(&failure)
-                .3
-                .contains("refused HTTP request path")
-        );
-        assert!(failure_fields(&failure).3.contains(r"\n"));
-        assert!(failure_fields(&failure).3.contains("[redacted]"));
-        assert!(!failure_fields(&failure).3.contains("SkTopSecret"));
-        assert!(!started.get());
         Ok(())
     }
     #[test]
@@ -882,7 +802,7 @@ mod tests {
         let (req, target) = request("/v1", None)?;
         let value = dispatch(&req, &target, &context, |_, timeout| {
             assert_eq!(timeout, Duration::from_secs(2));
-            let (tx, rx) = mpsc::channel();
+            let (tx, rx) = crossbeam_channel::unbounded();
             tx.send(Ok(Reply {
                 status: 401,
                 headers: vec![],
