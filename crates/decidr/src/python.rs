@@ -7,7 +7,7 @@ use pyo3::{
     prelude::*,
     types::{PyCFunction, PyDict, PyList, PyTuple},
 };
-use sc_agent_config::{DoctorInput, KeyringError, PlanInput, RunArgs, RunPlan};
+use sc_agent_config::{KeyringError, PlanInput, RunArgs, RunPlan};
 use sc_agent_log::python::{PyLogger, respond};
 use sc_agent_schema as schema;
 use sc_agent_sqlite::{
@@ -764,28 +764,6 @@ fn provider_keys(py: Python<'_>) -> Py<PyAny> {
 fn models(py: Python<'_>) -> Py<PyAny> {
     sc_agent_log::python::raw(py, sc_agent_types::result(py.detach(catalog)))
 }
-/// `decidr doctor`: the configuration report plus REQ-SAG-0503's missing-model warnings.
-fn doctor_value(
-    tool: &str,
-    config_dir: Option<&Path>,
-    project: Option<&str>,
-    cancel: &Arc<Cancel>,
-) -> Result<Value, Error> {
-    let repository = sc_agent_log::repository()?;
-    let environment = std::env::vars_os().collect::<Vec<_>>();
-    let keyring = sc_agent_root::keyring(environment.clone(), cancel);
-    sc_agent_config::doctor_with_warnings(
-        &DoctorInput {
-            tool,
-            config_dir,
-            project,
-            repository: &repository,
-            keyring: keyring.as_ref(),
-            environment: &environment,
-        },
-        &|probe| sc_agent_root::model_ids(probe, cancel),
-    )
-}
 #[pyfunction(signature=(*,tool="decidr",config_dir=None,project=None))]
 fn doctor(
     py: Python<'_>,
@@ -798,10 +776,11 @@ fn doctor(
         .and_then(|dir| arg::<String>(project, "project").map(|project| (dir, project)))
         .and_then(|(dir, project)| {
             interruptible(py, &cancel, || {
-                doctor_value(
+                sc_agent_root::doctor(
                     tool,
                     dir.as_deref().map(Path::new),
                     project.as_deref(),
+                    &sc_agent_log::repository()?,
                     &cancel,
                 )
             })

@@ -1,6 +1,6 @@
 use clap::Parser;
 use cli::{Cli, Command};
-use sc_agent_config::{DoctorInput, PlanInput, RunArgs, plan_run};
+use sc_agent_config::{PlanInput, RunArgs, plan_run};
 use sc_agent_types::{Cancel, Decision, Error, Repository, RuntimeParts, error};
 use serde_json::Value;
 use std::{
@@ -10,22 +10,6 @@ use std::{
 };
 mod cli;
 const TOOL: &str = "decidr";
-/// REQ-SAG-0503: the doctor report plus a warning for every listed model in no model row.
-fn doctor(cli: &Cli, repository: &Repository, cancel: &Arc<Cancel>) -> Result<Value, Error> {
-    let environment = std::env::vars_os().collect::<Vec<_>>();
-    let keyring = sc_agent_root::keyring(environment.clone(), cancel);
-    sc_agent_config::doctor_with_warnings(
-        &DoctorInput {
-            tool: TOOL,
-            config_dir: cli.config_dir.as_deref(),
-            project: cli.project.as_deref(),
-            repository,
-            keyring: keyring.as_ref(),
-            environment: &environment,
-        },
-        &|probe| sc_agent_root::model_ids(probe, cancel),
-    )
-}
 struct SendArgs {
     model: Option<String>,
     agent_role: String,
@@ -106,7 +90,15 @@ fn main() {
                             &std::env::vars_os().collect::<Vec<_>>(),
                         );
                     }
-                    Command::Doctor => return doctor(&cli, &repository, &cancelled),
+                    Command::Doctor => {
+                        return sc_agent_root::doctor(
+                            TOOL,
+                            cli.config_dir.as_deref(),
+                            cli.project.as_deref(),
+                            &repository,
+                            &cancelled,
+                        );
+                    }
                     Command::Send {
                         model,
                         agent_role,

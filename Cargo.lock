@@ -1266,6 +1266,7 @@ dependencies = [
  "sc-anthropic",
  "sc-decision-systemone",
  "sc-openai",
+ "serde_json",
  "ulid",
 ]
 

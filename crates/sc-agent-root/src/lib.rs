@@ -1,6 +1,6 @@
 //! Shared provider selection and runtime assembly.
 
-use sc_agent_config::{KeyringFn, Probe, ResolvedRun, RunPlan};
+use sc_agent_config::{DoctorInput, KeyringFn, Probe, ResolvedRun, RunPlan};
 use sc_agent_types::{
     Cancel, Decision, Error, Failure, Holdoffs, Llm, Repository, Resolved, ResolvedMemo,
     RunIdentity, RuntimeParts, SendEffects, SendFn, SessionLog, SessionLogReader, Wire,
@@ -9,6 +9,32 @@ use std::{ffi::OsString, path::Path, sync::Arc};
 
 fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
     sc_agent_http::sender(cancel)
+}
+
+/// Report provider configuration and model availability for a tool.
+///
+/// # Errors
+/// Returns a configuration or provider error.
+pub fn doctor(
+    tool: &str,
+    config_dir: Option<&Path>,
+    project: Option<&str>,
+    repository: &Repository,
+    cancel: &Arc<Cancel>,
+) -> Result<serde_json::Value, Error> {
+    let environment = std::env::vars_os().collect::<Vec<_>>();
+    let keyring = keyring(environment.clone(), cancel);
+    sc_agent_config::doctor_with_warnings(
+        &DoctorInput {
+            tool,
+            config_dir,
+            project,
+            repository,
+            keyring: keyring.as_ref(),
+            environment: &environment,
+        },
+        &|probe| model_ids(probe, cancel),
+    )
 }
 
 /// Fetch a provider's model IDs using its models request.
