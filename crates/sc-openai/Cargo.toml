@@ -10,8 +10,8 @@ authors.workspace = true
 publish = true
 
 [dependencies]
-sc-agent-types = { path = "../sc-agent-types", version = "0.4.1" }
-sc-agent-schema = { path = "../sc-agent-schema", version = "0.4.1" }
+sc-agent-types = { path = "../sc-agent-types", version = "0.5.0" }
+sc-agent-schema = { path = "../sc-agent-schema", version = "0.5.0" }
 
 serde_json.workspace = true
 

@@ -10,7 +10,7 @@ Sources: site/announcements/*.md, whose first line is
 and which carry a "**Released:** Month D, YYYY" line (or "pending").
 
 Ordering: sc-agent releases are versioned, so newest = highest version, not the
-newest date — a release prepared ahead of publication (v0.4.1) belongs at the
+newest date — a release prepared ahead of publication (v0.5.0) belongs at the
 top while its date is still "pending".
 
 Usage: python3 scripts/build-site.py

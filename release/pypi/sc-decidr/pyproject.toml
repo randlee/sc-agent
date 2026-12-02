@@ -6,12 +6,12 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sc-decidr"
-version = "0.4.1"
+version = "0.5.0"
 description = "Moved: decidr's Python API is now part of sc-agent (from sc_agent import decidr)."
 readme = "README.md"
 requires-python = ">=3.11"
 license = "MIT"
-dependencies = ["sc-agent>=0.4.1"]
+dependencies = ["sc-agent>=0.5.0"]
 
 [tool.setuptools]
 py-modules = []
