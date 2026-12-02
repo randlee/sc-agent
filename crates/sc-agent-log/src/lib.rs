@@ -290,11 +290,21 @@ mod tests {
         Python::attach(|py| -> Test {
             let handle = Bound::new(py, PyLogger(Arc::clone(&logger)))?.into_any();
             let given = Some(&handle);
-            assert!(Arc::ptr_eq(&logger, &logger_for(given, "unused")?));
-            let value = respond(py, given, "unused", "sc_agent", |actual| {
-                assert!(std::ptr::eq(actual, logger.as_ref()));
-                Ok(serde_json::Value::Null)
-            });
+            assert!(Arc::ptr_eq(
+                &logger,
+                &logger_for(given, "unused", |_| Ok(root.0.clone()))?
+            ));
+            let value = respond(
+                py,
+                given,
+                "unused",
+                "sc_agent",
+                |_| Ok(root.0.clone()),
+                |actual| {
+                    assert!(std::ptr::eq(actual, logger.as_ref()));
+                    Ok(serde_json::Value::Null)
+                },
+            );
             assert!(value.bind(py).get_item("ok")?.extract::<bool>()?);
             Ok(())
         })?;

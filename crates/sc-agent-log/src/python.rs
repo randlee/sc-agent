@@ -4,7 +4,7 @@ use pyo3::{prelude::*, types::PyDict};
 use sc_agent_types::{Error, error, result};
 use sc_observability::v2::Logger;
 use serde_json::Value;
-use std::sync::Arc;
+use std::{path::PathBuf, sync::Arc};
 
 /// The native logger handle shared by the wheel's bindings.
 #[pyclass(name = "Logger", frozen)]
@@ -20,7 +20,11 @@ pub fn register_logger(module: &Bound<'_, PyModule>, module_name: &str) -> PyRes
 ///
 /// # Errors
 /// Returns a typed error for an invalid handle or a failure opening the default logger.
-pub fn logger_for(given: Option<&Bound<'_, PyAny>>, name: &str) -> Result<Arc<Logger>, Error> {
+pub fn logger_for(
+    given: Option<&Bound<'_, PyAny>>,
+    name: &str,
+    log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
+) -> Result<Arc<Logger>, Error> {
     match given.filter(|value| !value.is_none()) {
         Some(value) => value
             .extract::<PyRef<'_, PyLogger>>()
@@ -28,7 +32,8 @@ pub fn logger_for(given: Option<&Bound<'_, PyAny>>, name: &str) -> Result<Arc<Lo
             .map_err(|failure| error("config.logger", failure)),
         None => {
             let name = sc_agent_types::Slug::new(name)?;
-            super::default_logger(&name, &sc_agent_config::log_root(name.as_str())?).map(Arc::new)
+            let root = log_root(name.as_str())?;
+            super::default_logger(&name, &root).map(Arc::new)
         }
     }
 }
@@ -39,9 +44,10 @@ pub fn respond(
     given: Option<&Bound<'_, PyAny>>,
     name: &str,
     error_prefix: &str,
+    log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
     run: impl FnOnce(&Logger) -> Result<Value, Error>,
 ) -> Py<PyAny> {
-    let value = match logger_for(given, name) {
+    let value = match logger_for(given, name, log_root) {
         Ok(logger) => {
             let owned = given.is_none_or(|value| value.is_none());
             let value = super::report(&logger, run(&logger));
@@ -58,9 +64,10 @@ pub fn respond_error(
     given: Option<&Bound<'_, PyAny>>,
     name: &str,
     error_prefix: &str,
+    log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
     original: Error,
 ) -> Py<PyAny> {
-    let value = match logger_for(given, name) {
+    let value = match logger_for(given, name, log_root) {
         Ok(logger) => {
             let value = super::report(&logger, Err(original));
             super::finish(&logger, given.is_none_or(|value| value.is_none()), value)
@@ -165,6 +172,7 @@ mod tests {
                 Some(&invalid_logger),
                 "sitr",
                 "sc_agent",
+                |_| Ok(std::env::temp_dir()),
                 error("treesitter.usage", "unexpected keyword bogus"),
             );
             let detail = value.bind(py).get_item("error")?;
