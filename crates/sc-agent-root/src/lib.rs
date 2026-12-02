@@ -330,7 +330,10 @@ mod tests {
             repository: &repository,
             tool_version: "test".into(),
             mode: "send".into(),
-            environment: Vec::new(),
+            environment: vec![(
+                "SC_ROOT_TEST_LOG_ROOT".into(),
+                dir.0.clone().into_os_string(),
+            )],
             cache: None,
         })?;
         let called = Arc::new(AtomicBool::new(false));
