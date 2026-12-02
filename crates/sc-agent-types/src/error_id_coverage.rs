@@ -73,6 +73,10 @@ const SOURCE_FILES: &[(&str, &str)] = &[
         include_str!("../../sc-agent-schema/src/lib.rs"),
     ),
     (
+        "sc-agent-schema/src/python.rs",
+        include_str!("../../sc-agent-schema/src/python.rs"),
+    ),
+    (
         "sc-agent-sqlite/src/lib.rs",
         include_str!("../../sc-agent-sqlite/src/lib.rs"),
     ),
