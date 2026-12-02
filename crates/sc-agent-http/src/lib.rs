@@ -70,7 +70,7 @@ fn url_encoded(value: &str, form: bool, lowercase: bool) -> String {
     encoded
 }
 fn redact(text: &mut String, key: Option<&str>) {
-    let Some(key) = key.filter(|key| !key.is_empty()) else {
+    let Some(key) = key else {
         return;
     };
     let mut variants = vec![key.to_owned()];
