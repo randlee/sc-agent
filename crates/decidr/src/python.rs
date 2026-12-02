@@ -1512,7 +1512,7 @@ mod tests {
         let live = compose(
             Deps {
                 repository: f.repository.clone(),
-                environment: Vec::new(),
+                environment: f.environment(),
                 send: Some(send),
                 keyring: Arc::new(|_| Ok("fixture-key".into())),
             },
@@ -1581,6 +1581,12 @@ mod tests {
         project: Option<String>,
     }
     impl Fixture {
+        fn environment(&self) -> Vec<(OsString, OsString)> {
+            vec![(
+                "DECIDR_LOG_ROOT".into(),
+                self.repository.root.join("logs").into_os_string(),
+            )]
+        }
         fn args(&self) -> RunArgs {
             RunArgs {
                 tool: "decidr".into(),
@@ -1629,7 +1635,7 @@ mod tests {
         };
         let deps = Deps {
             repository: f.repository.clone(),
-            environment: Vec::new(),
+            environment: f.environment(),
             send: Some(send),
             keyring,
         };
@@ -1795,7 +1801,7 @@ mod tests {
         let composed = compose(
             Deps {
                 repository: f.repository.clone(),
-                environment: Vec::new(),
+                environment: f.environment(),
                 send: Some(send),
                 keyring,
             },
