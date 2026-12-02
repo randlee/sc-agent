@@ -258,6 +258,10 @@ class RenderedWheelLoopback(unittest.TestCase):
                            for alias in node.names}
                 self.assertEqual(imports, {"decidr", "sitr"} if path.stem == "judge_jev_client" else {"decidr"})
 
+    def test_logger_rejects_a_non_string_name(self):
+        with self.assertRaisesRegex(TypeError, r"None.*not an instance of 'str'"):
+            decidr.logger(None, tool="decidr")
+
     def test_logger_creation_error_uses_client_tool(self):
         with tempfile.TemporaryDirectory() as folder:
             for client in self.load_clients(Path(folder)):
@@ -266,9 +270,10 @@ class RenderedWheelLoopback(unittest.TestCase):
                 env_name = name.upper().replace("-", "_") + "_LOG_ROOT"
                 original = decidr.logger
                 with patch.dict(os.environ, {env_name: folder, "DECIDR_LOG_ROOT": folder}), \
-                        patch.object(decidr, "logger", side_effect=lambda _name, *, tool: original(None, tool=tool)):
+                        patch.object(decidr, "logger", side_effect=lambda _name, *, tool: original("bad logger name", tool=tool)):
                     result = client._logger(decidr.logger, None)
                 self.assertFalse(result["ok"])
+                self.assertEqual(result["error"]["id"], "log.invalid_slug")
                 log = Path(folder) / "logs" / f"{name}.log.jsonl"
                 events = [json.loads(line) for line in log.read_text().splitlines()]
                 self.assertTrue(any(event["service"] == name for event in events))
