@@ -161,17 +161,24 @@ pub fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
         // REQ-SAG-0002: a result Python cannot load comes back as an error value
         // carrying the loader's message and the whole result text, never as None.
         Err(e) => {
-            let detail = PyDict::new(py);
-            let _ = detail.set_item(
-                "action",
-                "Check that Python can decode the returned JSON result.",
-            );
-            let _ = detail.set_item("category", "validation");
-            let _ = detail.set_item("id", "result_load");
-            let _ = detail.set_item("message", format!("{e}: {value}"));
+            let envelope = serde_json::json!({"ok": false, "error": {
+                "id": "result_load",
+                "message": format!("{e}: {value}"),
+                "action": "Check that Python can decode the returned JSON result.",
+                "category": "validation",
+            }});
             let fields = PyDict::new(py);
-            let _ = fields.set_item("error", detail);
-            let _ = fields.set_item("ok", false);
+            for (key, value) in envelope.as_object().into_iter().flatten() {
+                if let Some(error) = value.as_object() {
+                    let detail = PyDict::new(py);
+                    for (key, value) in error {
+                        let _ = detail.set_item(key, value.as_str().unwrap_or_default());
+                    }
+                    let _ = fields.set_item(key, detail);
+                } else {
+                    let _ = fields.set_item(key, false);
+                }
+            }
             fields.into_any().unbind()
         }
     }
