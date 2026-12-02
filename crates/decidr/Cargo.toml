@@ -16,8 +16,8 @@ sc-agent-types.workspace = true
 sc-agent-config.workspace = true
 sc-agent-log.workspace = true
 sc-agent-root.workspace = true
-sc-agent-schema.workspace = true
-sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.4.1" }
+sc-agent-schema = { workspace = true, optional = true }
+sc-agent-sqlite = { path = "../sc-agent-sqlite", version = "0.4.1", optional = true }
 sc-decision-runner = { path = "../sc-decision-runner", version = "0.4.1" }
 serde_json.workspace = true
 clap = { version = "4", features = ["derive"] }
@@ -25,7 +25,7 @@ ctrlc = { version = "3", features = ["termination"] }
 pyo3 = { version = "=0.29.2", features = ["abi3-py311"], optional = true }
 sc-observability = { workspace = true, optional = true }
 [features]
-python = ["dep:pyo3", "dep:sc-observability", "sc-agent-log/python"]
+python = ["dep:pyo3", "dep:sc-observability", "dep:sc-agent-schema", "dep:sc-agent-sqlite", "sc-agent-log/python"]
 [lib]
 crate-type = ["rlib"]
 [lints]
