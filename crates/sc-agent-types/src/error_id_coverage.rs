@@ -1,3 +1,4 @@
+#![cfg(test)]
 use super::ERROR_IDS;
 use std::{
     collections::BTreeMap,

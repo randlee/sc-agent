@@ -1,3 +1,4 @@
+#![cfg(test)]
 use super::*;
 use sc_agent_schema::{RUN_BY_ID_SQL, RunId, SESSION_BY_ID_SQL, SchemaVersionRow};
 use serde_json::json;

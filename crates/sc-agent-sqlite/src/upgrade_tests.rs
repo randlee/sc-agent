@@ -1,3 +1,4 @@
+#![cfg(test)]
 //! Ordered forward upgrades for tool owners (ADR-SAG-0023), on real temp-file databases.
 use super::*;
 use sc_agent_types::Cancel;

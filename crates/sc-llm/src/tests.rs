@@ -1,3 +1,4 @@
+#![cfg(test)]
 use super::*;
 use sc_agent_schema::{
     CacheKey, RequestDigest, ResponseRow, RunEndRow, RunEntryRow, RunRow, SuccessfulQuery,

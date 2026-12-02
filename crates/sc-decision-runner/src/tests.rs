@@ -1,3 +1,4 @@
+#![cfg(test)]
 use super::*;
 use sc_agent_schema::{NewResponseRow, ResponseRow, RunEndRow, RunRow, SuccessfulQuery};
 use sc_agent_types::{
