@@ -103,6 +103,8 @@ pub(crate) fn sql_error(e: rusqlite::Error, id: &'static str, ctx: &Context) -> 
 pub(crate) fn busy_handler(conn: &mut Connection, ctx: &Context) -> Result<(), Error> {
     let cancel = ctx.cancel.clone();
     let end = ctx.deadline;
+    // A different connection holds a file lock; SQLite unlock notification is
+    // limited to shared-cache locks. Retry until the cap, waking on cancellation.
     let mut started = None;
     conn.busy_handler(Some(move |_| {
         let start = *started.get_or_insert_with(Instant::now);
