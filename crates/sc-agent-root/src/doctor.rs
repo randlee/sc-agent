@@ -1,5 +1,5 @@
 use crate::planning::{candidates, provider_timeout};
-use crate::secrets::{KeySource, KeyringError, KeyringFn, key_source, provider_target};
+use crate::secrets::{KeySource, KeyringError, KeyringFn, lookup, missing_key, provider_target};
 use crate::{api, keyring, sender};
 use sc_agent_config::{
     Configuration, ModelEntry, ProviderEntry, load_configuration, model_rows, project_flags,
@@ -51,23 +51,31 @@ pub(crate) struct DetectedKey {
     pub variable: String,
     pub source: KeySource,
 }
+pub(crate) struct HeldKey {
+    pub report: DetectedKey,
+    value: String,
+}
+
 /// The providers that hold a key, in the order of `providers` (the order `select` tries them).
 pub(crate) fn detected_keys(
     providers: &[ProviderEntry],
     environment: &[(OsString, OsString)],
     root: &Path,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
-) -> Result<Vec<DetectedKey>, Error> {
+) -> Result<Vec<HeldKey>, Error> {
     let mut found = Vec::new();
     for provider in providers {
         let Some(variable) = provider.key.as_deref() else {
             continue;
         };
-        if let Some(source) = key_source(variable, environment, root, keyring)? {
-            found.push(DetectedKey {
-                provider: provider.name.clone(),
-                variable: variable.to_owned(),
-                source,
+        if let Some((value, source)) = lookup(variable, environment, root, keyring)? {
+            found.push(HeldKey {
+                report: DetectedKey {
+                    provider: provider.name.clone(),
+                    variable: variable.to_owned(),
+                    source,
+                },
+                value,
             });
         }
     }
@@ -81,7 +89,7 @@ pub(crate) struct MissingModel {
 /// REQ-SAG-0503: for every keyed provider, fetch its model list and warn about each listed model
 /// that no model row names. Returns `(warnings, unchecked)`.
 ///
-/// `fetch` resolves the provider's key itself. `secrets.key_missing` from it means the key is set
+/// `secrets.key_missing` from `fetch` means the key is set
 /// nowhere: the provider is skipped, not reported. Any other `secrets.*` failure (keyring
 /// unavailable, timeout, malformed key) puts the provider in `unchecked` as
 /// `{"provider", "id", "message"}`. Every other failure is returned. Providers with no key
@@ -129,7 +137,7 @@ fn doctor_fields(
     repository: &Repository,
     environment: &[(OsString, OsString)],
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
-) -> Result<serde_json::Map<String, Value>, Error> {
+) -> Result<(serde_json::Map<String, Value>, Vec<HeldKey>), Error> {
     let mut providers = provider_rows(configuration)?;
     let settings = &configuration.config;
     match candidates(
@@ -152,14 +160,16 @@ fn doctor_fields(
     }
     let keys = detected_keys(&providers, environment, &repository.root, keyring)?;
     let log_root = sc_agent_log::log_root(tool, environment)?;
-    Ok([
+    let detected: Vec<_> = keys.iter().map(|key| &key.report).collect();
+    let fields = [
         ("settings".into(), json!(configuration.rows)),
         ("files".into(), json!(configuration.files)),
         ("log_root".into(), json!(log_root)),
-        ("keys".into(), json!(keys)),
+        ("keys".into(), json!(detected)),
     ]
     .into_iter()
-    .collect())
+    .collect();
+    Ok((fields, keys))
 }
 #[cfg(test)]
 pub(crate) fn doctor_report(
@@ -169,13 +179,8 @@ pub(crate) fn doctor_report(
     environment: &[(OsString, OsString)],
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<Value, Error> {
-    Ok(Value::Object(doctor_fields(
-        tool,
-        configuration,
-        repository,
-        environment,
-        keyring,
-    )?))
+    let (fields, _) = doctor_fields(tool, configuration, repository, environment, keyring)?;
+    Ok(Value::Object(fields))
 }
 /// What the doctor root needs to send one provider's models request.
 pub(crate) struct Probe {
@@ -195,17 +200,9 @@ pub(crate) struct DoctorInput<'a> {
 
 pub(crate) fn probe(
     provider: &ProviderEntry,
-    environment: &[(OsString, OsString)],
-    root: &Path,
-    keyring: &KeyringFn,
+    lookup: impl FnOnce(&str) -> Result<String, Error>,
 ) -> Result<Probe, Error> {
-    let target = provider_target(
-        provider.base_url.clone(),
-        provider.key.as_deref(),
-        environment,
-        root,
-        keyring,
-    )?;
+    let target = provider_target(provider.base_url.clone(), provider.key.as_deref(), lookup)?;
     let timeout = provider_timeout(provider.timeout_secs)?;
     Ok(Probe {
         wire: provider.wire,
@@ -231,7 +228,7 @@ pub(crate) fn doctor_with_warnings(
         input.environment,
         project_flags(input.project),
     )?;
-    let mut fields = doctor_fields(
+    let (mut fields, keys) = doctor_fields(
         input.tool,
         &configuration,
         input.repository,
@@ -241,12 +238,12 @@ pub(crate) fn doctor_with_warnings(
     let models = model_rows(&configuration)?;
     let (warnings, unchecked) =
         doctor_warnings(&configuration.config.providers, &models, &|provider| {
-            fetch(&probe(
-                provider,
-                input.environment,
-                &input.repository.root,
-                input.keyring,
-            )?)
+            fetch(&probe(provider, |variable| {
+                keys.iter()
+                    .find(|key| key.report.variable == variable)
+                    .map(|key| key.value.clone())
+                    .ok_or_else(|| missing_key(variable))
+            })?)
         })?;
     fields.insert("warnings".into(), json!(warnings));
     fields.insert("unchecked".into(), json!(unchecked));

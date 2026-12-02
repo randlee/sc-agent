@@ -1,7 +1,7 @@
 use crate::constants::{
     AUTH_STATUSES, DEFAULT_BACKOFF, QUOTA_MARKERS, QUOTA_STATUSES, TRANSIENT_STATUSES,
 };
-use crate::secrets::{KeyringFn, provider_target};
+use crate::secrets::{KeyringFn, key, provider_target};
 use sc_agent_config::{
     ModelEntry, ProviderEntry, Settings, load_configuration, project_flags, seed_models,
 };
@@ -87,9 +87,7 @@ fn resolve<'a>(
         let target = provider_target(
             endpoint(provider, options)?,
             provider.key.as_deref(),
-            &options.environment,
-            &options.root,
-            keyring,
+            |variable| key(variable, &options.environment, &options.root, keyring),
         );
         match target {
             Ok(target) => return Ok((provider, row, target)),
@@ -824,7 +822,8 @@ mod selection_tests {
             })
         };
         let found = detected_keys(&seed_providers()?, &environment, &root.0, &ring)?;
-        let listed = found
+        let reported: Vec<_> = found.iter().map(|key| &key.report).collect();
+        let listed = reported
             .iter()
             .map(|d| (d.provider.as_str(), d.variable.as_str(), d.source))
             .collect::<Vec<_>>();
@@ -836,7 +835,7 @@ mod selection_tests {
                 ("nous", "NOUS_API_KEY", KeySource::Keyring),
             ]
         );
-        let text = serde_json::to_string(&found)?;
+        let text = serde_json::to_string(&reported)?;
         assert!(!text.contains("secret"), "{text}");
         Ok(())
     }
@@ -1227,7 +1226,7 @@ mod selection_tests {
             };
             let sends = AtomicUsize::new(0);
             let result = doctor_warnings(&[provider], &[], &|provider| {
-                let _probe = probe(provider, &[], &dir.0, &any_key)?;
+                let _probe = probe(provider, |variable| key(variable, &[], &dir.0, &any_key))?;
                 sends.fetch_add(1, Ordering::Relaxed);
                 Ok(Vec::new())
             });
@@ -1242,7 +1241,7 @@ mod selection_tests {
                 .ok_or("missing typesafe")?;
             paid.base_url = "https://other.example/v1".into();
             let result = doctor_warnings(&[paid], &[], &|provider| {
-                let _probe = probe(provider, &[], &dir.0, &any_key)?;
+                let _probe = probe(provider, |variable| key(variable, &[], &dir.0, &any_key))?;
                 sends.fetch_add(1, Ordering::Relaxed);
                 Ok(Vec::new())
             });
@@ -1417,6 +1416,59 @@ mod selection_tests {
                     .is_empty()
             );
             assert!(report["keys"].is_array());
+            Ok(())
+        }
+
+        #[test]
+        fn doctor_reuses_the_first_credential_for_its_probe() -> Test {
+            let dir = Dir::new(&json!({"providers": {"acme": {
+                "base_url": "https://acme.example/v1", "wire": "chat/completions",
+                "key": "ACME_KEY", "timeout_secs": 1
+            }}}))?;
+            let repo = repository(&dir);
+            let calls = std::sync::Arc::new(AtomicUsize::new(0));
+            let counted = calls.clone();
+            let keyring = move |variable: &str| {
+                if variable == "ACME_KEY" {
+                    let count = counted.fetch_add(1, Ordering::Relaxed);
+                    Ok(format!("private-credential-{count}"))
+                } else {
+                    Ok(String::new())
+                }
+            };
+            let input = DoctorInput {
+                tool: "sc-resolve-test",
+                config_dir: Some(&dir.0),
+                project: None,
+                repository: &repo,
+                keyring: &keyring,
+                environment: &[(
+                    "SC_RESOLVE_TEST_LOG_ROOT".into(),
+                    dir.0.clone().into_os_string(),
+                )],
+            };
+            let probes = AtomicUsize::new(0);
+            let report = doctor_with_warnings(&input, &|probe| {
+                probes.fetch_add(1, Ordering::Relaxed);
+                probe.target.with_send_parts(|endpoint, key| {
+                    assert_eq!(endpoint, "https://acme.example/v1");
+                    assert_eq!(key, Some("private-credential-0"));
+                    Ok(vec!["uncatalogued".into()])
+                })
+            })?;
+            assert_eq!(calls.load(Ordering::Relaxed), 1);
+            assert_eq!(probes.load(Ordering::Relaxed), 1);
+            assert_eq!(
+                report["keys"],
+                json!([
+                    {"provider": "acme", "variable": "ACME_KEY", "source": "Keyring"}
+                ])
+            );
+            assert_eq!(
+                report["warnings"],
+                json!([{"provider": "acme", "model": "uncatalogued"}])
+            );
+            assert!(!report.to_string().contains("private-credential"));
             Ok(())
         }
 

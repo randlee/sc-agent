@@ -50,24 +50,20 @@ fn dotenv_value(variable: &str, root: &Path) -> Result<Option<String>, Error> {
 pub(crate) fn provider_target(
     endpoint: String,
     variable: Option<&str>,
-    environment: &[(OsString, OsString)],
-    root: &Path,
-    keyring: &KeyringFn,
+    lookup: impl FnOnce(&str) -> Result<String, Error>,
 ) -> Result<Target, Error> {
     match variable {
-        Some(variable) => Target::from_keyed_preflight(endpoint, variable, || {
-            key(variable, environment, root, keyring)
-        }),
+        Some(variable) => Target::from_keyed_preflight(endpoint, variable, || lookup(variable)),
         None => Target::from_preflight(endpoint, || Ok(None)),
     }
 }
 
-fn lookup(
+pub(crate) fn lookup(
     variable: &str,
     environment: &[(OsString, OsString)],
     root: &Path,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
-) -> Result<(String, KeySource), Error> {
+) -> Result<Option<(String, KeySource)>, Error> {
     let env =
         environment_value(environment, variable).map(|value| value.to_string_lossy().into_owned());
     let (value, source) = match env {
@@ -80,7 +76,21 @@ fn lookup(
             ),
         },
     };
-    validated(variable, value).map(|value| (value, source))
+    if value.is_empty() {
+        return Ok(None);
+    }
+    if !value
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~'))
+    {
+        return Err(error(
+            "secrets.key_malformed",
+            format!(
+                "{variable} must contain only ASCII letters, digits, hyphen, period, underscore or tilde"
+            ),
+        ));
+    }
+    Ok(Some((value, source)))
 }
 
 /// Resolve a key from the injected environment, repository `.env`, then keyring.
@@ -90,7 +100,9 @@ pub fn key(
     root: &Path,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<String, Error> {
-    lookup(variable, environment, root, keyring).map(|(value, _)| value)
+    lookup(variable, environment, root, keyring)?
+        .map(|(value, _)| value)
+        .ok_or_else(|| missing_key(variable))
 }
 
 /// Where a usable key for `variable` comes from; `None` when no source holds one.
@@ -100,14 +112,7 @@ pub fn key_source(
     root: &Path,
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<Option<KeySource>, Error> {
-    match lookup(variable, environment, root, keyring) {
-        Ok((_, source)) => Ok(Some(source)),
-        Err(Error::Failure {
-            id: "secrets.key_missing",
-            ..
-        }) => Ok(None),
-        Err(failure) => Err(failure),
-    }
+    Ok(lookup(variable, environment, root, keyring)?.map(|(_, source)| source))
 }
 
 fn keyring_error(variable: &str, failure: KeyringError) -> Error {
@@ -128,27 +133,13 @@ fn keyring_error(variable: &str, failure: KeyringError) -> Error {
     }
 }
 
-fn validated(variable: &str, value: String) -> Result<String, Error> {
-    if value.is_empty() {
-        return Err(error(
-            "secrets.key_missing",
-            format!(
-                "{variable} was not found in the environment, repository .env, or platform keyring."
-            ),
-        ));
-    }
-    if !value
-        .bytes()
-        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~'))
-    {
-        return Err(error(
-            "secrets.key_malformed",
-            format!(
-                "{variable} must contain only ASCII letters, digits, hyphen, period, underscore or tilde"
-            ),
-        ));
-    }
-    Ok(value)
+pub(crate) fn missing_key(variable: &str) -> Error {
+    error(
+        "secrets.key_missing",
+        format!(
+            "{variable} was not found in the environment, repository .env, or platform keyring."
+        ),
+    )
 }
 
 fn keyring_wait_until(
@@ -182,14 +173,15 @@ fn keyring_result(received: Result<String, keyring::Error>) -> Result<String, Ke
     }
 }
 
-fn keyring_account(
-    var: &dyn Fn(&str) -> Result<String, std::env::VarError>,
-) -> Result<Option<String>, KeyringError> {
-    match var("USER").or_else(|_| var("USERNAME")) {
-        Ok(account) => Ok(Some(account)),
-        Err(std::env::VarError::NotPresent) => Ok(None),
-        Err(e) => Err(KeyringError::Read(e.to_string())),
-    }
+fn keyring_account(environment: &[(OsString, OsString)]) -> Result<Option<&str>, KeyringError> {
+    environment_value(environment, "USER")
+        .or_else(|| environment_value(environment, "USERNAME"))
+        .map(|account| {
+            account.to_str().ok_or_else(|| {
+                KeyringError::Read(VarError::NotUnicode(account.clone()).to_string())
+            })
+        })
+        .transpose()
 }
 
 fn environment_value<'a>(
@@ -207,16 +199,10 @@ fn environment_value<'a>(
 pub fn keyring(environment: Vec<(OsString, OsString)>, cancel: &Arc<Cancel>) -> Arc<KeyringFn> {
     let cancel = cancel.clone();
     Arc::new(move |variable| {
-        let Some(account) = keyring_account(&|name| {
-            environment_value(&environment, name)
-                .ok_or(VarError::NotPresent)?
-                .clone()
-                .into_string()
-                .map_err(VarError::NotUnicode)
-        })?
-        else {
+        let Some(account) = keyring_account(&environment)? else {
             return Ok(String::new());
         };
+        let account = account.to_owned();
         let variable = variable.to_owned();
         keyring_wait_until(
             move || keyring::Entry::new(&variable, &account).and_then(|entry| entry.get_password()),
@@ -411,24 +397,25 @@ mod tests {
 
     #[test]
     fn keyring_account_uses_the_injected_username() -> Result<(), Box<dyn std::error::Error>> {
-        assert_eq!(
-            keyring_account(&|_| Err(std::env::VarError::NotPresent))
-                .map_err(|error| format!("{error:?}"))?,
-            None
-        );
-        let username = |name: &str| {
-            if name == "USERNAME" {
-                Ok("u".to_owned())
-            } else {
-                Err(std::env::VarError::NotPresent)
-            }
-        };
-        assert_eq!(
-            keyring_account(&username).map_err(|error| format!("{error:?}"))?,
-            Some("u".to_owned())
-        );
-        assert!(keyring_account(&|_| Err(std::env::VarError::NotUnicode("x".into()))).is_err());
+        let account =
+            |environment| keyring_account(environment).map_err(|error| format!("{error:?}"));
+        assert_eq!(account(&[])?, None);
+        let username = environment(&[("USERNAME", "fallback")]);
+        assert_eq!(account(&username)?, Some("fallback"));
+        let user = environment(&[("USER", "primary"), ("USERNAME", "fallback")]);
+        assert_eq!(account(&user)?, Some("primary"));
         Ok(())
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn keyring_rejects_a_non_utf8_preferred_account() {
+        use std::os::unix::ffi::OsStringExt;
+        let env = [
+            ("USER".into(), OsString::from_vec(vec![0xff])),
+            ("USERNAME".into(), "fallback".into()),
+        ];
+        assert!(matches!(keyring_account(&env), Err(KeyringError::Read(_))));
     }
 
     #[test]
