@@ -126,7 +126,7 @@ impl Run {
 
     pub fn send(&self, request: &Value) -> Result<Value, Error> {
         let seq = self.next_entry.fetch_add(1, Ordering::SeqCst);
-        self.send_at(request, seq)
+        self.send_at_with_digest(request, seq, digest)
     }
 
     pub fn send_batch(
@@ -150,7 +150,7 @@ impl Run {
                             break;
                         };
                         let seq = base.saturating_add(i64::try_from(index).unwrap_or(i64::MAX));
-                        let value = result(self.send_at(request, seq));
+                        let value = result(self.send_at_with_digest(request, seq, digest));
                         on_result(index, &value);
                         let _ = sender.send((index, value));
                     }
@@ -169,10 +169,6 @@ impl Run {
     }
 
     /// One request; `seq` is its entry_seq in submission order.
-    fn send_at(&self, request: &Value, seq: i64) -> Result<Value, Error> {
-        self.send_at_with_digest(request, seq, digest)
-    }
-
     fn send_at_with_digest(
         &self,
         request: &Value,
@@ -287,20 +283,17 @@ impl Run {
         let prepared = resolved.shape.prepare(request, &context)?;
         let sent = parts.send(&prepared)?;
         let attempts = sent.attempts;
-        let decoded = resolved.shape.decode(&sent.reply).map_err(|mut failure| {
-            let Error::Failure {
-                attempts: recorded, ..
-            } = &mut failure;
-            *recorded = Some(attempts);
-            failure
-        })?;
-        schema(request, &decoded.value).map_err(|mut failure| {
-            let Error::Failure {
-                attempts: recorded, ..
-            } = &mut failure;
-            *recorded = Some(attempts);
-            failure
-        })?;
+        let decoded = resolved
+            .shape
+            .decode(&sent.reply)
+            .and_then(|decoded| schema(request, &decoded.value).map(|()| decoded))
+            .map_err(|mut failure| {
+                let Error::Failure {
+                    attempts: recorded, ..
+                } = &mut failure;
+                *recorded = Some(attempts);
+                failure
+            })?;
         Ok((sha, Answered::Fresh(decoded), attempts))
     }
 }
