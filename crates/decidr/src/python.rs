@@ -33,6 +33,9 @@ fn log_root(name: &str) -> Result<std::path::PathBuf, Error> {
 fn invalid(value: impl ToString) -> Error {
     error("sc_agent.invalid_option", value)
 }
+fn fail(py: Python<'_>, given: Option<&Bound<'_, PyAny>>, tool: &str, error: Error) -> Py<PyAny> {
+    sc_agent_log::python::respond_error(py, given, tool, "sc_agent", log_root, error)
+}
 fn decode(value: &Bound<'_, PyAny>) -> Result<Value, Error> {
     let encoded = value
         .py()
@@ -191,9 +194,7 @@ fn logger(py: Python<'_>, name: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<PyA
         let value = Py::new(py, PyLogger(Arc::new(logger))).map_err(invalid)?;
         envelope(py, value.into_any())
     })();
-    created.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(py, None, tool, "sc_agent", log_root, e)
-    })
+    created.unwrap_or_else(|e| fail(py, None, tool, e))
 }
 fn envelope(py: Python<'_>, value: Py<PyAny>) -> Result<Py<PyAny>, Error> {
     let envelope = PyDict::new(py);
@@ -226,9 +227,7 @@ fn flush(py: Python<'_>, logger: Option<&Bound<'_, PyAny>>, tool: &str) -> Py<Py
                     .map_err(|e| error("log.flush", e)),
             ),
         ),
-        Err(error) => {
-            sc_agent_log::python::respond_error(py, None, tool, "sc_agent", log_root, error)
-        }
+        Err(error) => fail(py, None, tool, error),
     }
 }
 #[pyfunction(signature=(request=None,question=None,*,general_log=None,tool="decidr"))]
@@ -258,9 +257,7 @@ fn typed_answer(
         .and_then(|value| sc_agent_types::decode_answer(&value))
         .and_then(|answer| answer_object(py, answer).map_err(invalid))
         .and_then(|value| envelope(py, value));
-    typed.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(py, general_log, tool, "sc_agent", log_root, e)
-    })
+    typed.unwrap_or_else(|e| fail(py, general_log, tool, e))
 }
 /// The check a live reply passes (`sc_agent_types::schema`); the value is the response's answers.
 #[pyfunction(signature=(request=None,response=None,*,general_log=None,tool="decidr"))]
@@ -301,9 +298,7 @@ fn categories(py: Python<'_>, general_log: Option<&Bound<'_, PyAny>>, tool: &str
         let list = PyList::new(py, infos).map_err(invalid)?;
         envelope(py, list.into_any().unbind())
     })();
-    listed.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(py, general_log, tool, "sc_agent", log_root, e)
-    })
+    listed.unwrap_or_else(|e| fail(py, general_log, tool, e))
 }
 
 /// What the wheel root keeps of its composition (contract section 8): the run, its own Logger and
@@ -515,14 +510,7 @@ impl PyRun {
             if name.is_none() && general_log.is_none_or(|value| value.is_none()) {
                 return sc_agent_types::result(Err(e));
             }
-            let value = sc_agent_log::python::respond_error(
-                extra.py(),
-                general_log,
-                name.unwrap_or("decidr"),
-                "sc_agent",
-                log_root,
-                e,
-            );
+            let value = fail(extra.py(), general_log, name.unwrap_or("decidr"), e);
             decode(value.bind(extra.py()))
                 .unwrap_or_else(|failure| sc_agent_types::result(Err(failure)))
         };
@@ -984,9 +972,7 @@ fn database(
         .map_err(invalid)?;
         envelope(py, value.into_any())
     })();
-    made.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(py, general_log, tool, "sc_agent", log_root, e)
-    })
+    made.unwrap_or_else(|e| fail(py, general_log, tool, e))
 }
 
 /// The read-only handle on the shared store; it has no method that writes.
@@ -1135,9 +1121,7 @@ fn reader(
         .map_err(invalid)?;
         envelope(py, value.into_any())
     })();
-    made.unwrap_or_else(|e| {
-        sc_agent_log::python::respond_error(py, general_log, tool, "sc_agent", log_root, e)
-    })
+    made.unwrap_or_else(|e| fail(py, general_log, tool, e))
 }
 
 fn session_record(rows: &ReadRows, id: &str) -> Result<schema::SessionRecord, Error> {
