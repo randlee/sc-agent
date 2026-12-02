@@ -366,7 +366,6 @@ dependencies = [
  "sc-docli",
  "sc-observability",
  "serde_json",
- "ulid",
 ]
 
 [[package]]
