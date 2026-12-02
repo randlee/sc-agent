@@ -343,26 +343,17 @@ impl Db {
     /// error, invalid parameter or result values (`log.sqlite_value`), a
     /// non-read-only statement, or SQLite failure.
     pub fn query(&mut self, stmt: &Statement, ctx: &Context) -> Result<Vec<Vec<Value>>, Error> {
-        let end = ctx.deadline;
-        Ok(self.query_rows_inner(stmt, ctx, end, true)?.rows)
+        Ok(self.query_rows(stmt, ctx)?.rows)
     }
     pub(crate) fn query_rows(
         &mut self,
         stmt: &Statement,
         ctx: &Context,
     ) -> Result<ReadRows, Error> {
-        self.query_rows_inner(stmt, ctx, ctx.deadline, true)
-    }
-    fn query_rows_inner(
-        &mut self,
-        stmt: &Statement,
-        ctx: &Context,
-        end: Instant,
-        require_readonly: bool,
-    ) -> Result<ReadRows, Error> {
+        let end = ctx.deadline;
         busy_handler(&mut self.conn, ctx, end)?;
         let values = params(stmt)?;
-        let (columns, rows) = rows(&self.conn, &stmt.sql, &values, ctx, end, require_readonly)?;
+        let (columns, rows) = rows(&self.conn, &stmt.sql, &values, ctx, end, true)?;
         Ok(ReadRows { columns, rows })
     }
     /// Execute all statements atomically.

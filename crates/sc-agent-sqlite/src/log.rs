@@ -43,9 +43,6 @@ fn json(value: &Value) -> Result<Value, Error> {
         .map(Value::String)
         .map_err(|e| error("log.sqlite_value", e))
 }
-fn optional_json(value: Option<&Value>) -> Result<Value, Error> {
-    value.map_or(Ok(Value::Null), json)
-}
 fn response_statement(row: &NewResponseRow) -> Result<Statement, Error> {
     Ok(statement(
         INSERT_RESPONSE_SQL,
@@ -62,7 +59,7 @@ fn response_statement(row: &NewResponseRow) -> Result<Statement, Error> {
             Value::String(row.agent_role.clone()),
             Value::String(row.tool.clone()),
             Value::String(row.tool_version.clone()),
-            optional_json(row.usage_json.as_ref())?,
+            row.usage_json.as_ref().map_or(Ok(Value::Null), json)?,
             json(&row.result_json)?,
         ],
     ))
@@ -228,7 +225,17 @@ impl SessionLogReader for Reader {
             let begun = conn.execute_batch("BEGIN");
             self.own.store(false, Ordering::SeqCst);
             begun.map_err(|e| sql_error(e, "log.sqlite", ctx, end))?;
-            let result = read_rows(&conn, query, ctx, end);
+            // Keep version checking and the query in the same read transaction.
+            let result = (|| {
+                check_versions(&conn, &query.versions, ctx, end)?;
+                let values = query
+                    .params
+                    .iter()
+                    .map(bind)
+                    .collect::<Result<Vec<_>, Error>>()?;
+                let (columns, rows) = rows(&conn, &query.sql, &values, ctx, end, false)?;
+                Ok(ReadRows { columns, rows })
+            })();
             self.own.store(true, Ordering::SeqCst);
             let ended = conn.execute_batch("ROLLBACK");
             self.own.store(false, Ordering::SeqCst);
@@ -238,24 +245,6 @@ impl SessionLogReader for Reader {
         })
     }
 }
-/// Check the expected versions, then run the query; the caller holds one read transaction open
-/// around both, so the version checked is the version the query reads.
-fn read_rows(
-    conn: &Connection,
-    query: &ReadQuery,
-    ctx: &Context,
-    end: Instant,
-) -> Result<ReadRows, Error> {
-    check_versions(conn, &query.versions, ctx, end)?;
-    let values = query
-        .params
-        .iter()
-        .map(bind)
-        .collect::<Result<Vec<_>, Error>>()?;
-    let (columns, out) = rows(conn, &query.sql, &values, ctx, end, false)?;
-    Ok(ReadRows { columns, rows: out })
-}
-
 /// Open a separate read-only handle on an existing store. Its authorizer denies writes, attach
 /// and every other write-capable command; each query checks the expected versions and runs inside one read
 /// transaction, and the reader never upgrades a store.
