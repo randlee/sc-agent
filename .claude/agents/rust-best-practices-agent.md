@@ -29,6 +29,7 @@ Pattern reference map:
 - `RBP-008` → `.claude/skills/rust-best-practices/patterns/trait-object-safety-plan.md`
 - `RBP-009` → `.claude/skills/rust-best-practices/patterns/cow-plan.md`
 - `RBP-010` → `.claude/skills/rust-best-practices/patterns/phantomdata-capability-token-plan.md`
+- `RBP-011` → `.claude/skills/rust-best-practices/patterns/practice-inventory.md` (section `RBP-011`; hexide default 14)
 
 ## Input Contract
 

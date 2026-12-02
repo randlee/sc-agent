@@ -36,6 +36,7 @@ Default sprint best-practices scope should follow the cadence matrix in `rust-be
 - `RBP-004`
 - `RBP-006`
 - `RBP-007`
+- `RBP-011`
 
 #### Fix-Round Dispatch Gate for Subjective Reviewers
 

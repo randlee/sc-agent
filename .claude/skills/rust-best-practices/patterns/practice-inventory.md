@@ -27,6 +27,7 @@ Use `enforcement-strategy.md` for lifecycle-stage mapping and overall review heu
 | `RBP-008` | Trait Object Safety | Design review, crate-boundary review | plugin/extension traits, dynamic dispatch surfaces |
 | `RBP-009` | `Cow` / Clone-on-Write | Code review, performance review | hot paths, APIs that often borrow but sometimes allocate |
 | `RBP-010` | `PhantomData` Lifetime / Capability Token | Design review | borrowing invariants, resource guards, capability tokens |
+| `RBP-011` | Event-Driven Waits (No Polling) | Design review, code review | blocking waits, cancellation, channels, locks, worker threads |
 
 ## Practice Details
 
@@ -359,6 +360,37 @@ Encode borrowing, lifetime, or capability invariants without storing a live refe
 
 - introduce explicit token/guard types
 - tie invariants to the type via `PhantomData`
+
+### `RBP-011` Event-Driven Waits (No Polling)
+
+Same rule as hexide default 14: a blocking wait wakes on the events that end it.
+
+**Goal**
+
+A thread that waits is woken by whatever ends the wait (data, cancellation, a deadline), never by a timer that re-checks state. A fast poll loop is never acceptable; a slow one is rarely acceptable.
+
+**Use when**
+
+- a thread blocks on a channel, lock, condition, child process or external resource
+- a wait must also end on cancellation or a deadline
+
+**Reviewer should look for**
+
+- `recv_timeout`, `park_timeout`, `sleep`, `try_lock` or `try_recv` inside a loop that re-checks a flag
+- a cancellation flag read on a timer instead of delivered as an event
+- polling intervals as magic numbers
+
+**Common violations**
+
+- `loop { check_cancel()?; match rx.recv_timeout(20ms) { Timeout => continue, .. } }`
+- `loop { if let Ok(g) = m.try_lock() { .. } sleep(..) }`
+
+**Primary remediation**
+
+- wait on every ending event together: `crossbeam_channel::select!` over the data and cancel receivers, or a `Condvar` the canceller also notifies
+- a deadline is a `select!` timeout arm or `wait_timeout_while`, used once, not a re-check loop
+- short critical sections take a plain `Mutex::lock`, with no cancel check
+- a poll is allowed only when the source offers no wake (an external process or file with no notification); a comment names that source and why, and the interval is a named constant
 
 ## Review Rules
 

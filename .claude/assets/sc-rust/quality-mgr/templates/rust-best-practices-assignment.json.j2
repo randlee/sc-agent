@@ -36,9 +36,9 @@ defaults:
   "practice_ids": {% if practice_ids and practice_mode != "all" %}
     [{% for practice_id in practice_ids %}{{ practice_id }}{% if not loop.last %}, {% endif %}{% endfor %}]
   {% elif not practice_mode and review_mode == "doc_review" %}
-    ["RBP-001", "RBP-002", "RBP-003", "RBP-004", "RBP-005", "RBP-008", "RBP-010"]
+    ["RBP-001", "RBP-002", "RBP-003", "RBP-004", "RBP-005", "RBP-008", "RBP-010", "RBP-011"]
   {% elif not practice_mode and review_mode == "sprint_review" %}
-    ["RBP-001", "RBP-004", "RBP-006", "RBP-007"]
+    ["RBP-001", "RBP-004", "RBP-006", "RBP-007", "RBP-011"]
   {% else %}
     []
   {% endif %},
