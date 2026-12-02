@@ -1,14 +1,9 @@
 //! A single blocking HTTP send with caller-supplied preflight and cancellation.
-use sc_agent_types::{
-    Cancel, Error, Failure, Method, Reply, Request, SendContext, SendFn, Target, error,
-};
+use sc_agent_types::{Cancel, Error, Failure, Method, Reply, Request, SendFn, Target, error};
 use std::{
     sync::Arc,
     time::{Duration, Instant},
 };
-
-/// Maximum wait between worker-result polls, bounding cancellation-check delay.
-const CANCELLATION_CHECK_INTERVAL: Duration = Duration::from_millis(20);
 
 fn network(detail: impl ToString) -> Failure {
     Failure::Other(error("http.network", detail))
@@ -32,9 +27,6 @@ fn send_error(error: ureq::Error) -> Failure {
 fn read_error(error: ureq::Error) -> Failure {
     with_context(transport_error(error), "reading HTTP response body")
 }
-fn cancelled() -> Failure {
-    Failure::Other(error("decision.cancelled", "request cancelled"))
-}
 fn agent() -> ureq::Agent {
     ureq::Agent::config_builder()
         .max_redirects(0)
@@ -42,67 +34,9 @@ fn agent() -> ureq::Agent {
         .build()
         .new_agent()
 }
-fn json_escaped(value: &str) -> Option<String> {
-    let serialized = serde_json::to_string(value).ok()?;
-    Some(serialized.strip_prefix('"')?.strip_suffix('"')?.to_owned())
-}
-fn hex_digit(nibble: u8, lowercase: bool) -> char {
-    let digit = if nibble < 10 {
-        b'0' + nibble
-    } else {
-        (if lowercase { b'a' } else { b'A' }) + (nibble - 10)
-    };
-    char::from(digit)
-}
-fn url_encoded(value: &str, form: bool, lowercase: bool) -> String {
-    let mut encoded = String::with_capacity(value.len());
-    for byte in value.bytes() {
-        if byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~') {
-            encoded.push(char::from(byte));
-        } else if form && byte == b' ' {
-            encoded.push('+');
-        } else {
-            encoded.push('%');
-            encoded.push(hex_digit(byte >> 4, lowercase));
-            encoded.push(hex_digit(byte & 0x0f, lowercase));
-        }
-    }
-    encoded
-}
 fn redact(text: &mut String, key: Option<&str>) {
-    let Some(key) = key else {
-        return;
-    };
-    let mut variants = vec![key.to_owned()];
-    let mut escaped = key.to_owned();
-    // Response text may be JSON and then escaped again while the provider error is formatted.
-    for _ in 0..2 {
-        let Some(next) = json_escaped(&escaped) else {
-            break;
-        };
-        if next == escaped {
-            break;
-        }
-        variants.push(next.clone());
-        escaped = next;
-    }
-    for value in variants.clone() {
-        for form in [false, true] {
-            for lowercase in [false, true] {
-                let encoded = url_encoded(&value, form, lowercase);
-                if encoded != value {
-                    variants.push(encoded);
-                }
-            }
-        }
-    }
-    variants.sort();
-    variants.dedup();
-    variants.sort_by_key(|value| std::cmp::Reverse(value.len()));
-    for variant in variants {
-        if text.contains(&variant) {
-            *text = text.replace(&variant, "[redacted]");
-        }
+    if let Some(key) = key {
+        *text = text.replace(key, "[redacted]");
     }
 }
 fn redact_failure(mut failure: Failure, key: Option<&str>) -> Failure {
@@ -154,15 +88,10 @@ fn perform_with(
     let key = prepared.key.as_deref();
     let mut reply = send(&prepared).map_err(|failure| redact_failure(failure, key))?;
     redact(&mut reply.body, key);
+    // HTTP header names arrive in lowercase.
+    let header_key = key.map(str::to_ascii_lowercase);
     for (name, value) in &mut reply.headers {
-        if key.is_some_and(|key| {
-            name.to_ascii_lowercase()
-                .contains(&key.to_ascii_lowercase())
-        }) {
-            *name = "[redacted]".into();
-        } else {
-            redact(name, key);
-        }
+        redact(name, header_key.as_deref());
         redact(value, key);
     }
     Ok(reply)
@@ -215,26 +144,6 @@ fn transport(agent: &ureq::Agent, prepared: Prepared, timeout: Duration) -> Resu
         })
     })
 }
-fn wait_with(
-    ctx: &SendContext<'_>,
-    mut poll: impl FnMut() -> Result<Option<Result<Reply, Failure>>, String>,
-) -> Result<Reply, Failure> {
-    loop {
-        if (ctx.cancelled)() {
-            return Err(cancelled());
-        }
-        match poll() {
-            Ok(Some(result)) => {
-                if (ctx.cancelled)() {
-                    return Err(cancelled());
-                }
-                return result;
-            }
-            Ok(None) => {}
-            Err(e) => return Err(with_context(network(e), "waiting for HTTP worker result")),
-        }
-    }
-}
 type WorkerResult = crossbeam_channel::Receiver<Result<Reply, Failure>>;
 
 fn start_worker(
@@ -250,39 +159,21 @@ fn start_worker(
         .map_err(|e| with_context(network(e), "starting HTTP worker"))?;
     Ok(receiver)
 }
-fn begin(
+fn dispatch(
     request: &Request,
     target: &Target,
     timeout: Duration,
-    cancelled: &dyn Fn() -> bool,
+    cancel: &Cancel,
     start: impl FnOnce(Prepared, Duration) -> Result<WorkerResult, Failure>,
-) -> Result<WorkerResult, Failure> {
+) -> Result<Reply, Failure> {
     let prepared = prepare(request, target)?;
     if Instant::now().checked_add(timeout).is_none() {
         return Err(network(format!(
             "HTTP timeout {timeout:?} exceeds supported range"
         )));
     }
-    if cancelled() {
-        return Err(self::cancelled());
-    }
-    start(prepared, timeout)
-}
-
-fn dispatch(
-    request: &Request,
-    target: &Target,
-    ctx: &SendContext<'_>,
-    start: impl FnOnce(Prepared, Duration) -> Result<WorkerResult, Failure>,
-) -> Result<Reply, Failure> {
-    let receiver = begin(request, target, ctx.timeout, ctx.cancelled, start)?;
-    wait_with(ctx, || {
-        match receiver.recv_timeout(CANCELLATION_CHECK_INTERVAL) {
-            Ok(value) => Ok(Some(value)),
-            Err(crossbeam_channel::RecvTimeoutError::Timeout) => Ok(None),
-            Err(e) => Err(e.to_string()),
-        }
-    })
+    cancel.check().map_err(Failure::Other)?;
+    receive(cancel, &start(prepared, timeout)?)
 }
 
 fn receive(cancel: &Cancel, receiver: &WorkerResult) -> Result<Reply, Failure> {
@@ -297,48 +188,19 @@ fn receive(cancel: &Cancel, receiver: &WorkerResult) -> Result<Reply, Failure> {
         }
     })?
 }
-/// Send one blocking HTTP request using a preflight-validated target. A `Get`
-/// request ignores its body.
-///
-/// The caller must validate the endpoint, provider, bound origin, and plain-HTTP
-/// policy before constructing the target. This function performs one send,
-/// applies `ctx.timeout` to the whole send and body read, and does not follow
-/// redirects. Every received status, including non-success statuses, is
-/// returned in `Reply` for the caller to classify. Cancellation abandons a
-/// worker that may still be in flight. Attached keys are redacted from returned
-/// bodies, headers, and errors. Environment proxy settings are honored except for
-/// destinations listed in `NO_PROXY`.
-///
-/// # Errors
-/// Returns `Failure::Timeout` for a send timeout. Worker failures,
-/// and other transport errors return `Failure::Other` with id `http.network`;
-/// a timeout too large to represent as a deadline also returns `Failure::Other`
-/// with id `http.network`, and the caller must supply a smaller timeout;
-/// cancellation returns `Failure::Other` with id `decision.cancelled`.
-pub fn send_once(
-    request: &Request,
-    target: &Target,
-    ctx: &SendContext<'_>,
-) -> Result<Reply, Failure> {
-    dispatch(request, target, ctx, |prepared, timeout| {
-        start_worker(agent(), prepared, timeout)
-    })
-}
-
-/// Reuse one HTTP agent and wake pending sends on the run's cancellation signal.
+/// Reuse an HTTP agent for single sends. Each send uses the caller's preflight
+/// target and whole-send timeout, preserves all response statuses, and disables
+/// redirects. Cancellation wakes the caller while the worker may still be in
+/// flight. Returned bodies, headers and errors redact the attached key.
+/// Environment proxy settings are honored except for destinations in `NO_PROXY`.
 #[must_use]
 pub fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
     let cancel = cancel.clone();
     let agent = agent();
     Arc::new(move |request, target, timeout| {
-        let receiver = begin(
-            request,
-            target,
-            timeout,
-            &|| cancel.is_cancelled(),
-            |prepared, timeout| start_worker(agent.clone(), prepared, timeout),
-        )?;
-        receive(&cancel, &receiver)
+        dispatch(request, target, timeout, &cancel, |prepared, timeout| {
+            start_worker(agent.clone(), prepared, timeout)
+        })
     })
 }
 
@@ -417,22 +279,18 @@ mod tests {
 
     #[test]
     fn disconnected_worker_error_names_the_failed_operation() -> Result<(), Error> {
-        let checks = Cell::new(0);
-        let cancelled = || {
-            let next = checks.get() + 1;
-            checks.set(next);
-            next > 2
-        };
-        let ctx = SendContext {
-            cancelled: &cancelled,
-            timeout: Duration::from_secs(1),
-        };
         let (req, target) = request("/v1", None)?;
-        let result = dispatch(&req, &target, &ctx, |_, _| {
-            let (sender, receiver) = crossbeam_channel::unbounded::<Result<Reply, Failure>>();
-            drop(sender);
-            Ok(receiver)
-        });
+        let result = dispatch(
+            &req,
+            &target,
+            Duration::from_secs(1),
+            &Cancel::default(),
+            |_, _| {
+                let (sender, receiver) = crossbeam_channel::unbounded::<Result<Reply, Failure>>();
+                drop(sender);
+                Ok(receiver)
+            },
+        );
         let Err(failure) = result else {
             panic!("accepted a disconnected worker")
         };
@@ -452,13 +310,8 @@ mod tests {
     #[test]
     fn unrepresentable_timeout_never_starts_worker() -> Result<(), Error> {
         let started = Cell::new(false);
-        let never = || false;
-        let ctx = SendContext {
-            cancelled: &never,
-            timeout: Duration::MAX,
-        };
         let (req, target) = request("/v1", None)?;
-        let result = dispatch(&req, &target, &ctx, |_, _| {
+        let result = dispatch(&req, &target, Duration::MAX, &Cancel::default(), |_, _| {
             started.set(true);
             Err(network("worker started"))
         });
@@ -471,98 +324,20 @@ mod tests {
         Ok(())
     }
     #[test]
-    fn scripted_wait_checks_cancellation_before_and_after_ready() {
-        let count = Cell::new(0);
-        let cancelled = || {
-            count.set(count.get() + 1);
-            count.get() == 2
-        };
-        let ctx = SendContext {
-            cancelled: &cancelled,
-            timeout: Duration::from_secs(1),
-        };
-        let result = wait_with(&ctx, || {
-            Ok(Some(Ok(Reply {
+    fn cancellation_wins_when_the_worker_result_is_already_ready() {
+        let cancel = Cancel::default();
+        let (worker, receiver) = crossbeam_channel::bounded(1);
+        worker
+            .send(Ok(Reply {
                 status: 200,
                 headers: vec![],
                 body: "ok".into(),
-            })))
-        });
-        let Err(failure) = result else {
-            panic!("accepted ready reply after cancellation")
-        };
+            }))
+            .expect("worker result should fit");
+        cancel.cancel();
+        let failure = receive(&cancel, &receiver).expect_err("cancelled send returned a reply");
         assert_eq!(failure_fields(&failure).0, "decision.cancelled");
         assert_eq!(failure_fields(&failure).1, "cancelled");
-        let never = || false;
-        let ctx = SendContext {
-            cancelled: &never,
-            timeout: Duration::from_secs(1),
-        };
-        let mut calls = 0;
-        let reply = wait_with(&ctx, || {
-            calls += 1;
-            if calls == 1 {
-                Ok(None)
-            } else {
-                Ok(Some(Ok(Reply {
-                    status: 429,
-                    headers: vec![],
-                    body: "busy".into(),
-                })))
-            }
-        });
-        assert_eq!(reply.map(|r| r.status).ok(), Some(429));
-    }
-    #[test]
-    fn scripted_wait_cancels_after_pending_poll() {
-        let polls = Cell::new(0);
-        let cancelled = || polls.get() > 0;
-        let ctx = SendContext {
-            cancelled: &cancelled,
-            timeout: Duration::from_secs(1),
-        };
-        let result = wait_with(&ctx, || {
-            let call = polls.get() + 1;
-            polls.set(call);
-            if call == 1 {
-                Ok(None)
-            } else {
-                Err("poll repeated after cancellation".into())
-            }
-        });
-        let Err(failure) = result else {
-            panic!("accepted a reply after cancellation")
-        };
-        assert_eq!(failure_fields(&failure).0, "decision.cancelled");
-        assert_eq!(polls.get(), 1);
-    }
-    #[test]
-    fn scripted_wait_returns_poll_errors_as_network_failures() {
-        let never = || false;
-        let ctx = SendContext {
-            cancelled: &never,
-            timeout: Duration::from_secs(1),
-        };
-        let mut polls = 0;
-        let result = wait_with(&ctx, || {
-            polls += 1;
-            if polls == 1 {
-                Err("worker disconnected".into())
-            } else {
-                Ok(Some(Ok(Reply {
-                    status: 200,
-                    headers: vec![],
-                    body: "unexpected".into(),
-                })))
-            }
-        });
-        let Err(Failure::Other(error)) = result else {
-            panic!("poll error was not returned as Failure::Other")
-        };
-        let failure = Failure::Other(error);
-        assert_eq!(failure_fields(&failure).0, "http.network");
-        assert_eq!(failure_fields(&failure).1, "network");
-        assert_eq!(polls, 1);
     }
     #[test]
     fn replies_auth_and_failures_are_redacted_without_reclassification() -> Result<(), Error> {
@@ -641,76 +416,27 @@ mod tests {
     }
 
     #[test]
-    fn json_escaped_key_in_reply_is_redacted() -> Result<(), Error> {
-        let key = r#"secret"quoted\path"#;
-        let serialized = serde_json::to_string(key).map_err(|source| error("test.json", source))?;
-        let escaped = &serialized[1..serialized.len() - 1];
+    fn unreserved_key_is_redacted_in_structured_body_and_headers() -> Result<(), Error> {
+        let key = "aZ09-._~";
+        let body = serde_json::json!({"error": key}).to_string();
         let reply = perform_with(prepared("/v1", Some(key))?, |_| {
             Ok(Reply {
                 status: 401,
-                headers: vec![],
-                body: format!(r#"{{"error":"{escaped}"}}"#),
+                headers: vec![(
+                    format!("x-{}", key.to_ascii_lowercase()),
+                    format!("echo {key} {key}"),
+                )],
+                body,
             })
         })
         .map_err(|failure| match failure {
             Failure::Timeout(error) | Failure::Other(error) => error,
         })?;
         assert_eq!(reply.body, r#"{"error":"[redacted]"}"#);
-        assert!(!reply.body.contains(escaped));
-        Ok(())
-    }
-    #[test]
-    fn url_encoded_key_in_reply_is_redacted() -> Result<(), Error> {
-        let key = "secret/path with space";
-        let reply = perform_with(prepared("/v1", Some(key))?, |_| {
-            Ok(Reply {
-                status: 401,
-                headers: vec![],
-                body: r#"{"error":"secret%2Fpath%20with%20space"}"#.into(),
-            })
-        })
-        .map_err(|failure| match failure {
-            Failure::Timeout(error) | Failure::Other(error) => error,
-        })?;
-        assert_eq!(reply.body, r#"{"error":"[redacted]"}"#);
-        assert!(!reply.body.contains("secret%2Fpath%20with%20space"));
-        Ok(())
-    }
-    #[test]
-    fn escaped_error_body_key_is_redacted() -> Result<(), Error> {
-        let key = r#"secret"quoted\path"#;
-        let serialized = serde_json::to_string(key).map_err(|source| error("test.json", source))?;
-        let escaped = &serialized[1..serialized.len() - 1];
-        let body = format!(r#"{{"error":"{escaped}"}}"#);
-        let failure = perform_with(prepared("/v1", Some(key))?, |_| {
-            Err(Failure::Other(error(
-                "http.network",
-                format!("provider error body: {body:?}"),
-            )))
-        });
-        let Err(failure) = failure else {
-            panic!("expected provider failure")
-        };
-        assert_eq!(failure_fields(&failure).0, "http.network");
-        let message = failure_fields(&failure).3;
-        assert!(message.contains("[redacted]"), "{message}");
-        assert!(!message.contains(key), "{message}");
-        assert!(!message.contains(escaped), "{message}");
-        Ok(())
-    }
-    #[test]
-    fn echoed_header_name_is_redacted_ascii_case_insensitively() -> Result<(), Error> {
-        let reply = perform_with(prepared("/v1", Some("SkTopSecret"))?, |_| {
-            Ok(Reply {
-                status: 200,
-                headers: vec![("sktopsecret".into(), "echoed".into())],
-                body: "ok".into(),
-            })
-        })
-        .map_err(|failure| match failure {
-            Failure::Timeout(error) | Failure::Other(error) => error,
-        })?;
-        assert_eq!(reply.headers, vec![("[redacted]".into(), "echoed".into())]);
+        assert_eq!(
+            reply.headers,
+            vec![("x-[redacted]".into(), "echo [redacted] [redacted]".into())]
+        );
         Ok(())
     }
     #[test]
@@ -783,13 +509,10 @@ mod tests {
     }
     #[test]
     fn dispatch_handles_ready_and_pre_dispatch_cancellation() -> Result<(), Error> {
-        let never = || false;
-        let context = SendContext {
-            cancelled: &never,
-            timeout: Duration::from_secs(2),
-        };
+        let cancel = Cancel::default();
+        let timeout = Duration::from_secs(2);
         let (req, target) = request("/v1", None)?;
-        let value = dispatch(&req, &target, &context, |_, timeout| {
+        let value = dispatch(&req, &target, timeout, &cancel, |_, timeout| {
             assert_eq!(timeout, Duration::from_secs(2));
             let (tx, rx) = crossbeam_channel::unbounded();
             tx.send(Ok(Reply {
@@ -802,12 +525,8 @@ mod tests {
         });
         assert_eq!(value.ok().map(|r| r.status), Some(401));
         let started = Cell::new(false);
-        let yes = || true;
-        let context = SendContext {
-            cancelled: &yes,
-            timeout: Duration::from_secs(2),
-        };
-        let value = dispatch(&req, &target, &context, |_, _| {
+        cancel.cancel();
+        let value = dispatch(&req, &target, timeout, &cancel, |_, _| {
             started.set(true);
             Err(network("unexpected"))
         });

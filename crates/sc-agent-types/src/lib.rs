@@ -315,15 +315,6 @@ pub fn request_digest(request: &Value) -> Result<RequestDigest, Error> {
 
 pub const DEFAULT_SYSTEM_PROMPT: &str = "Answer every question in the decision request. Reply with one JSON object that matches the supplied schema, including probabilities and confidence.";
 
-/// Cancellation and whole-send timeout supplied by the caller.
-///
-/// Per-thread: each sending thread builds its own `SendContext` from the shared
-/// cancel signal; its callback need not be `Sync`.
-pub struct SendContext<'a> {
-    pub cancelled: &'a dyn Fn() -> bool,
-    pub timeout: std::time::Duration,
-}
-
 /// Header template supplied by the wire adapter.
 #[derive(Clone, Debug)]
 pub struct AuthTemplate {

@@ -143,10 +143,15 @@ fn validated(variable: &str, value: String) -> Result<String, Error> {
             ),
         ));
     }
-    if !value.is_ascii() || value.bytes().any(|b| b <= 32 || b == 127) {
+    if !value
+        .bytes()
+        .all(|byte| byte.is_ascii_alphanumeric() || matches!(byte, b'-' | b'.' | b'_' | b'~'))
+    {
         return Err(error(
             "secrets.key_malformed",
-            format!("{variable} contains whitespace, controls or non-ASCII characters"),
+            format!(
+                "{variable} must contain only ASCII letters, digits, hyphen, period, underscore or tilde"
+            ),
         ));
     }
     Ok(value)
@@ -308,6 +313,45 @@ mod tests {
         let malformed = environment(&[("SOME_KEY", "has space")]);
         assert_eq!(
             id(&key("SOME_KEY", &malformed, &root.0, &ring).unwrap_err()),
+            "secrets.key_malformed"
+        );
+        Ok(())
+    }
+
+    #[test]
+    fn every_credential_source_enforces_the_unreserved_alphabet()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let root = TempRoot::new()?;
+        let valid = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
+        let held = environment(&[("KEY", valid)]);
+        assert_eq!(key("KEY", &held, &root.0, &no_key)?, valid);
+        assert_eq!(
+            key_source("KEY", &held, &root.0, &no_key)?,
+            Some(KeySource::Environment)
+        );
+
+        for invalid in [
+            "a/b", "a+b", "a=", "a%b", "a\"b", "a\\b", "a b", "café", "x\x7f",
+        ] {
+            let held = environment(&[("KEY", invalid)]);
+            assert_eq!(
+                id(&key("KEY", &held, &root.0, &no_key).unwrap_err()),
+                "secrets.key_malformed"
+            );
+            assert_eq!(
+                id(&key_source("KEY", &held, &root.0, &no_key).unwrap_err()),
+                "secrets.key_malformed"
+            );
+        }
+
+        let ring = |_: &str| Ok("from/ring".into());
+        assert_eq!(
+            id(&key("KEY", &[], &root.0, &ring).unwrap_err()),
+            "secrets.key_malformed"
+        );
+        fs::write(root.0.join(".env"), "KEY=from/file\n")?;
+        assert_eq!(
+            id(&key_source("KEY", &[], &root.0, &no_key).unwrap_err()),
             "secrets.key_malformed"
         );
         Ok(())

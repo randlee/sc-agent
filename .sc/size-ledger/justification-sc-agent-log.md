@@ -26,3 +26,7 @@ The dated SITR rulings below are in /Users/randlee/github/sc-agent/.sc/size-ledg
 | Python result conversion | 48 | Loads JSON, preserves the payload and diagnostic if loading fails, and applies the wheel’s error namespace. | REQ-SAG-0002, REQ-SAG-0016 |
 
 ¹ Rows count nonblank, noncomment source lines. The authoritative sc-lint total is 336.
+
+## Budget move for Rand
+
+The 20-line response-error budget moved from `sitr` to `sc-agent-log` with the shared `respond_error` implementation (agt-phase-n.8 and agt-phase-n.9). The approval queue is `~/.config/atm/share/sc-ai/rulings-0300.md`, item 6. The approved cap remains 320 pending Rand's decision.
