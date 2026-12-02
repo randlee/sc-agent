@@ -128,21 +128,6 @@ fn bind<'py>(
     }
     Ok(values)
 }
-fn request(value: Option<&Bound<'_, PyAny>>) -> Result<Value, Error> {
-    let value = required(value)?;
-    let parsed = if let Ok(text) = value.extract::<String>() {
-        serde_json::from_str(&text).map_err(|e| error("decision.request_parse", e))?
-    } else {
-        decode(value)?
-    };
-    if !parsed.is_object() {
-        return Err(error(
-            "decision.request_parse",
-            "request must be a JSON object",
-        ));
-    }
-    Ok(parsed)
-}
 fn callback(value: Option<&Bound<'_, PyAny>>) -> Result<Option<Py<PyAny>>, Error> {
     let Some(value) = value.filter(|v| !v.is_none()) else {
         return Ok(None);
@@ -527,6 +512,30 @@ fn compose(
 #[pyclass(name = "Run", frozen)]
 struct PyRun(Result<Live, Value>);
 impl PyRun {
+    fn request(value: Option<&Bound<'_, PyAny>>) -> Result<Value, Error> {
+        let value = value
+            .filter(|value| !value.is_none())
+            .ok_or_else(|| error("sc_agent.invalid_option", "value is required"))?;
+        let parsed: Value = if let Ok(text) = value.extract::<String>() {
+            serde_json::from_str(&text).map_err(|e| error("decision.request_parse", e))?
+        } else {
+            let encoded = value
+                .py()
+                .import("json")
+                .and_then(|module| module.call_method1("dumps", (value,)))
+                .and_then(|value| value.extract::<String>())
+                .map_err(invalid)?;
+            serde_json::from_str(&encoded).map_err(invalid)?
+        };
+        if !parsed.is_object() {
+            return Err(error(
+                "decision.request_parse",
+                "request must be a JSON object",
+            ));
+        }
+        Ok(parsed)
+    }
+
     fn with(&self, py: Python<'_>, f: impl FnOnce(&Live) -> Result<Value, Error>) -> Py<PyAny> {
         sc_agent_log::python::raw(
             py,
@@ -725,7 +734,7 @@ impl PyRun {
     ) -> Py<PyAny> {
         self.with_run(py, |live| {
             let mut values = bind(args, kwargs, &["request"], &[])?.into_iter();
-            let value = self::request(values.next().flatten().as_ref())?;
+            let value = Self::request(values.next().flatten().as_ref())?;
             Ok(interruptible(py, &live.cancel, || live.run.send(&value)))
         })
     }
@@ -743,7 +752,7 @@ impl PyRun {
             let requests = required(requests.as_ref())?
                 .try_iter()
                 .map_err(invalid)?
-                .map(|v| v.map_err(invalid).and_then(|v| request(Some(&v))))
+                .map(|v| v.map_err(invalid).and_then(|v| Self::request(Some(&v))))
                 .collect::<Result<Vec<_>, _>>()?;
             let completed = callback(on_result.as_ref())?;
             let callback_error = Mutex::new(None);
