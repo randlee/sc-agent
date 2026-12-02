@@ -15,6 +15,7 @@ top while its date is still "pending".
 
 Usage: python3 scripts/build-site.py
 """
+
 from __future__ import annotations
 
 import html
@@ -76,8 +77,10 @@ def render(md: pathlib.Path) -> tuple[str, str, tuple[int, ...]]:
     version = VERSION.search(md.stem)
     order = tuple(int(x) for x in version.groups()) if version else (0, 0, 0)
 
-    out: list[str] = ['  <nav><a href="../">&#8592; sc-agent home</a>'
-                      '<a href="./">All announcements</a></nav>']
+    out: list[str] = [
+        '  <nav><a href="../">&#8592; sc-agent home</a>'
+        '<a href="./">All announcements</a></nav>'
+    ]
     in_list = False
     for raw in text.splitlines():
         line = raw.rstrip()
@@ -96,13 +99,19 @@ def render(md: pathlib.Path) -> tuple[str, str, tuple[int, ...]]:
                 in_list = True
             out.append(f"      <li>{inline(html.escape(line[2:]))}</li>")
         elif line.startswith(">"):
-            out.append(f"    <blockquote>{inline(html.escape(line.lstrip('> ')))}</blockquote>")
+            out.append(
+                f"    <blockquote>{inline(html.escape(line.lstrip('> ')))}</blockquote>"
+            )
         else:
             out.append(f"    <p>{inline(html.escape(line))}</p>")
     if in_list:
         out.append("    </ul>")
-    out.append('    <footer>Announcements are historical and are not updated after publication.</footer>')
-    md.with_suffix(".html").write_text(page(release or md.stem, "\n".join(out)), encoding="utf-8")
+    out.append(
+        "    <footer>Announcements are historical and are not updated after publication.</footer>"
+    )
+    md.with_suffix(".html").write_text(
+        page(release or md.stem, "\n".join(out)), encoding="utf-8"
+    )
     return release, subtitle.strip(), order
 
 
