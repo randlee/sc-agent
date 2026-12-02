@@ -21,19 +21,18 @@ pub fn log_event(logger: &Logger, supplied: Value) -> Result<(), Error> {
     let mut event = json!({"version":"v1", "timestamp":sc_observability::Timestamp::now_utc(),
                           "service":logger.service_name(), "identity":sc_observability::ProcessIdentity::default(),
                           "target":"sc-agent", "level":sc_observability::Level::Info, "fields":{}});
-    if let (Some(event), Some(supplied)) = (event.as_object_mut(), supplied.as_object()) {
-        for field in ["service", "identity", "version", "timestamp"] {
-            if supplied.contains_key(field) {
-                return Err(error(
-                    "log.write",
-                    format!("event field {field} is set by the wheel"),
-                ));
-            }
-        }
-        event.extend(supplied.clone());
-    } else {
+    let (Some(event), Value::Object(supplied)) = (event.as_object_mut(), supplied) else {
         return Err(error("sc_agent.invalid_option", "event must be an object"));
+    };
+    for field in ["service", "identity", "version", "timestamp"] {
+        if supplied.contains_key(field) {
+            return Err(error(
+                "log.write",
+                format!("event field {field} is set by the wheel"),
+            ));
+        }
     }
+    event.extend(supplied);
     let event = serde_json::from_value(event).map_err(|e| error("sc_agent.invalid_option", e))?;
     logger.log(event).map_err(|e| error("log.write", e))
 }
@@ -59,11 +58,9 @@ fn repository_at(cwd: PathBuf) -> Result<Repository, Error> {
             .map(|o| String::from_utf8_lossy(&o.stdout).trim().to_string())
     };
     let git_root = git(&["rev-parse", "--show-toplevel"]);
-    let origin = if git_root.is_some() {
-        git(&["remote", "get-url", "origin"])
-    } else {
-        None
-    };
+    let origin = git_root
+        .as_ref()
+        .and_then(|_| git(&["remote", "get-url", "origin"]));
     let root = git_root.map(PathBuf::from).unwrap_or(cwd);
     let host = hostname(std::process::Command::new("hostname").output())?;
     let name = repository_identity(origin.as_deref(), &host, &root)?;
@@ -155,7 +152,7 @@ pub fn default_logger(name: &Slug, root: &Path) -> Result<Logger, Error> {
 
 pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
     let logged = match &outcome {
-        Err(original) => log(logger, "error", json!(original)),
+        Err(original) => log_failure(logger, original),
         Ok(_) => Ok(()),
     };
     after_failure(result(outcome), logged, "log.write")
@@ -167,14 +164,18 @@ pub fn respond(
     log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
     run: impl FnOnce(&Logger) -> Result<Value, Error>,
 ) -> Value {
-    let logger = Slug::new(name).and_then(|name| {
-        let root = log_root(name.as_str())?;
-        default_logger(&name, &root)
-    });
-    match logger {
+    match open_tool_logger(name, log_root) {
         Ok(logger) => respond_with_logger(&logger, true, run),
         Err(error) => result(Err(error)),
     }
+}
+
+fn open_tool_logger(
+    name: &str,
+    log_root: impl FnOnce(&str) -> Result<PathBuf, Error>,
+) -> Result<Logger, Error> {
+    let name = Slug::new(name)?;
+    default_logger(&name, &log_root(name.as_str())?)
 }
 
 fn respond_with_logger(

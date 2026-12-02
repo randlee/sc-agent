@@ -74,11 +74,7 @@ pub fn logger_for(
             .extract::<PyRef<'_, PyLogger>>()
             .map(|logger| Arc::clone(&logger.0))
             .map_err(|failure| error("config.logger", failure)),
-        None => {
-            let name = sc_agent_types::Slug::new(name)?;
-            let root = log_root(name.as_str())?;
-            super::default_logger(&name, &root).map(Arc::new)
-        }
+        None => super::open_tool_logger(name, log_root).map(Arc::new),
     }
 }
 
@@ -113,8 +109,9 @@ pub fn respond_error(
 ) -> Py<PyAny> {
     let value = match logger_for(given, name, log_root) {
         Ok(logger) => {
-            let value = super::report(&logger, Err(original));
-            super::finish(&logger, given.is_none_or(|value| value.is_none()), value)
+            super::respond_with_logger(&logger, given.is_none_or(|value| value.is_none()), |_| {
+                Err(original)
+            })
         }
         Err(failure) => sc_agent_types::after_failure(
             result(Err(original)),
@@ -164,39 +161,17 @@ pub fn raw(py: Python<'_>, value: Value) -> Py<PyAny> {
         // REQ-SAG-0002: a result Python cannot load comes back as an error value
         // carrying the loader's message and the whole result text, never as None.
         Err(e) => {
-            let failure = sc_agent_types::result(Err(sc_agent_types::error(
-                "config.logger",
-                format!("{e}: {value}"),
-            )));
-            let mut failure = failure;
-            if let Some(detail) = failure.get_mut("error").and_then(Value::as_object_mut) {
-                detail.insert("id".into(), "result_load".into());
-                detail.insert("category".into(), "validation".into());
-                detail.insert(
-                    "action".into(),
-                    "Check that Python can decode the returned JSON result.".into(),
-                );
-            }
+            let detail = PyDict::new(py);
+            let _ = detail.set_item("id", "result_load");
+            let _ = detail.set_item("category", "validation");
+            let _ = detail.set_item("message", format!("{e}: {value}"));
+            let _ = detail.set_item(
+                "action",
+                "Check that Python can decode the returned JSON result.",
+            );
             let fields = PyDict::new(py);
-            if let Some(envelope) = failure.as_object() {
-                for (key, value) in envelope {
-                    match value {
-                        Value::Bool(value) => {
-                            let _ = fields.set_item(key, value);
-                        }
-                        Value::Object(values) => {
-                            let detail = PyDict::new(py);
-                            for (key, value) in values {
-                                if let Some(value) = value.as_str() {
-                                    let _ = detail.set_item(key, value);
-                                }
-                            }
-                            let _ = fields.set_item(key, detail);
-                        }
-                        _ => {}
-                    }
-                }
-            }
+            let _ = fields.set_item("ok", false);
+            let _ = fields.set_item("error", detail);
             fields.into_any().unbind()
         }
     }
