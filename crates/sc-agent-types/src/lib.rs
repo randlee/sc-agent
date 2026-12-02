@@ -1827,30 +1827,51 @@ fn optional_json(rows: &ReadRows, row: &[Value], name: &str) -> Result<Option<Va
         value => json_cell(value, name).map(Some),
     }
 }
-fn session_from(rows: &ReadRows, row: &[Value], tool_column: &str) -> Result<SessionRecord, Error> {
+fn response_from(
+    rows: &ReadRows,
+    row: &[Value],
+    tool_column: &str,
+) -> Result<ResponseRow, Error> {
     let request_sha256 = RequestDigest(text(rows, row, "request_sha256")?);
+    Ok(ResponseRow {
+        insert_seq: integer(rows, row, "insert_seq")?,
+        row: NewResponseRow {
+            session_id: SessionId(text(rows, row, "session_id")?),
+            request_sha256,
+            model_requested: text(rows, row, "model_requested")?,
+            model_answered: optional_text(rows, row, "model_answered")?,
+            provider: text(rows, row, "provider")?,
+            repo: text(rows, row, "repo")?,
+            project: text(rows, row, "project")?,
+            agent_role: text(rows, row, "agent_role")?,
+            tool: text(rows, row, tool_column)?,
+            tool_version: text(rows, row, "tool_version")?,
+            usage_json: optional_json(rows, row, "usage_json")?,
+            result_json: json(rows, row, "result_json")?,
+        },
+    })
+}
+
+/// Decode the response row selected by the cache query.
+///
+/// # Errors
+/// Returns `log.sqlite_schema` for a missing column or a cell of the wrong type.
+pub fn response_record(rows: &ReadRows) -> Result<Option<ResponseRow>, Error> {
+    rows.rows
+        .first()
+        .map(|row| response_from(rows, row, "tool"))
+        .transpose()
+}
+
+fn session_from(rows: &ReadRows, row: &[Value], tool_column: &str) -> Result<SessionRecord, Error> {
+    let response = response_from(rows, row, tool_column)?;
+    let request_sha256 = response.row.request_sha256.clone();
     Ok(SessionRecord {
         message: MessageRow {
             request_sha256: request_sha256.clone(),
             request_json: json(rows, row, "request_json")?,
         },
-        response: ResponseRow {
-            insert_seq: integer(rows, row, "insert_seq")?,
-            row: NewResponseRow {
-                session_id: SessionId(text(rows, row, "session_id")?),
-                request_sha256,
-                model_requested: text(rows, row, "model_requested")?,
-                model_answered: optional_text(rows, row, "model_answered")?,
-                provider: text(rows, row, "provider")?,
-                repo: text(rows, row, "repo")?,
-                project: text(rows, row, "project")?,
-                agent_role: text(rows, row, "agent_role")?,
-                tool: text(rows, row, tool_column)?,
-                tool_version: text(rows, row, "tool_version")?,
-                usage_json: optional_json(rows, row, "usage_json")?,
-                result_json: json(rows, row, "result_json")?,
-            },
-        },
+        response,
     })
 }
 
@@ -3316,7 +3337,7 @@ mod tests {
         let cancel = Arc::new(Cancel::default());
         let worker_cancel = Arc::clone(&cancel);
         let joined = std::thread::spawn(move || {
-            let _guard = worker_cancel.state.lock().unwrap();
+            let _guard = worker_cancel.state.state.lock().unwrap();
             std::panic::resume_unwind(Box::new("poison cancellation lock"));
         })
         .join();
