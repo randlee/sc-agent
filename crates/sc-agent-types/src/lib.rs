@@ -1015,9 +1015,39 @@ pub trait SessionLog: Send + Sync {
     fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error>;
 }
 
-pub struct Cancel {
+struct CancelState {
     state: Mutex<bool>,
     changed: Condvar,
+}
+
+/// An owned view of a cancellation signal, for callbacks that must be `'static`.
+#[derive(Clone)]
+pub struct CancelWait {
+    inner: Arc<CancelState>,
+}
+impl CancelWait {
+    pub fn is_cancelled(&self) -> bool {
+        self.inner.state.lock().map_or(true, |state| *state)
+    }
+
+    /// Wait until cancellation or the duration expires, returning whether it was cancelled.
+    pub fn wait(&self, delay: Duration) -> Result<bool, Error> {
+        let state = self
+            .inner
+            .state
+            .lock()
+            .map_err(|e| error(LOCK_POISONED, e))?;
+        let (state, _) = self
+            .inner
+            .changed
+            .wait_timeout_while(state, delay, |state| !*state)
+            .map_err(|e| error(LOCK_POISONED, e))?;
+        Ok(*state)
+    }
+}
+
+pub struct Cancel {
+    state: Arc<CancelState>,
     cancel_sender: Mutex<Option<crossbeam_channel::Sender<()>>>,
     cancel_receiver: crossbeam_channel::Receiver<()>,
 }
@@ -1025,8 +1055,10 @@ impl Default for Cancel {
     fn default() -> Self {
         let (sender, receiver) = crossbeam_channel::bounded(0);
         Self {
-            state: Mutex::new(false),
-            changed: Condvar::new(),
+            state: Arc::new(CancelState {
+                state: Mutex::new(false),
+                changed: Condvar::new(),
+            }),
             cancel_sender: Mutex::new(Some(sender)),
             cancel_receiver: receiver,
         }
@@ -1035,13 +1067,13 @@ impl Default for Cancel {
 impl Cancel {
     fn signal(&self, mut state: MutexGuard<'_, bool>) {
         *state = true;
-        self.changed.notify_all();
+        self.state.changed.notify_all();
     }
     pub fn cancel(&self) {
-        if let Ok(state) = self.state.lock() {
+        if let Ok(state) = self.state.state.lock() {
             self.signal(state);
         } else {
-            self.changed.notify_all();
+            self.state.changed.notify_all();
         }
         drop(
             self.cancel_sender
@@ -1051,7 +1083,12 @@ impl Cancel {
         );
     }
     pub fn is_cancelled(&self) -> bool {
-        self.state.lock().map_or(true, |state| *state)
+        self.state.state.lock().map_or(true, |state| *state)
+    }
+    pub fn wait_handle(&self) -> CancelWait {
+        CancelWait {
+            inner: Arc::clone(&self.state),
+        }
     }
     pub fn check(&self) -> Result<(), Error> {
         match self.is_cancelled() {
@@ -1073,15 +1110,30 @@ impl Cancel {
             }
         }
     }
+    pub fn recv_timeout<T>(
+        &self,
+        receiver: &crossbeam_channel::Receiver<T>,
+        timeout: Duration,
+        disconnect_id: &'static str,
+    ) -> Result<Option<T>, Error> {
+        self.check()?;
+        crossbeam_channel::select_biased! {
+            recv(self.cancel_receiver) -> _ => Err(error("decision.cancelled", "request cancelled")),
+            recv(receiver) -> value => {
+                self.check()?;
+                value.map(Some).map_err(|e| error(disconnect_id, e))
+            }
+            default(timeout) => {
+                self.check()?;
+                Ok(None)
+            }
+        }
+    }
     pub fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> Result<MutexGuard<'a, T>, Error> {
         mutex.lock().map_err(|e| error(LOCK_POISONED, e))
     }
     pub fn wait(&self, delay: Duration) -> Result<(), Error> {
-        let state = self.state.lock().map_err(|e| error(LOCK_POISONED, e))?;
-        let _ = self
-            .changed
-            .wait_timeout_while(state, delay, |state| !*state)
-            .map_err(|e| error(LOCK_POISONED, e))?;
+        self.wait_handle().wait(delay)?;
         Ok(())
     }
 }
