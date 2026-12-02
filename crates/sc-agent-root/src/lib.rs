@@ -3,9 +3,25 @@
 use sc_agent_config::{KeyringFn, ResolvedRun, RunPlan};
 use sc_agent_types::{
     Cancel, Decision, Error, Holdoffs, Llm, Repository, Resolved, ResolvedMemo, RunIdentity,
-    RuntimeParts, SendEffects, Wire,
+    RuntimeParts, SendEffects, SessionLog, SessionLogReader, Wire,
 };
-use std::{ffi::OsString, sync::Arc};
+use std::{ffi::OsString, path::Path, sync::Arc};
+
+/// Open and register the shared session log.
+///
+/// # Errors
+/// Returns an error if the store cannot be opened or registered.
+pub fn session_log(path: &Path) -> Result<Arc<dyn SessionLog>, Error> {
+    sc_agent_sqlite::session_log(path)
+}
+
+/// Open a read-only session log reader without upgrading the store.
+///
+/// # Errors
+/// Returns an error if the store cannot be opened read-only.
+pub fn session_reader(path: &Path) -> Result<Arc<dyn SessionLogReader>, Error> {
+    sc_agent_sqlite::session_reader(path)
+}
 
 /// The APIs provided by one wire implementation.
 pub struct Api {
@@ -66,8 +82,7 @@ pub fn runtime<P: ?Sized + 'static>(
     keyring: Arc<KeyringFn>,
 ) -> Result<RuntimeParts<P>, Error> {
     let effects = SendEffects::standard(sc_agent_http::sender(cancel), cancel.clone());
-    let session =
-        sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
+    let session = session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
     let resolve = {
         let plan = plan.clone();
         Arc::new(move || {
@@ -131,6 +146,28 @@ mod tests {
         fn drop(&mut self) {
             let _ = fs::remove_dir_all(&self.0);
         }
+    }
+
+    #[test]
+    fn session_ports_create_and_read_the_same_store() -> Result<(), Box<dyn std::error::Error>> {
+        let dir =
+            TestDir(std::env::temp_dir().join(format!("sc-agent-root-{}", ulid::Ulid::new())));
+        let path = dir.0.join("session.db");
+        assert!(session_reader(&path).is_err());
+        assert!(!path.exists());
+        let _log = session_log(&path)?;
+        let reader = session_reader(&path)?;
+        let rows = reader.query(
+            &sc_agent_types::ReadQuery {
+                sql: "SELECT 1".into(),
+                params: vec![],
+                versions: vec![],
+            },
+            &Cancel::default(),
+        )?;
+        assert_eq!(rows.rows.len(), 1);
+        assert_eq!(rows.rows[0][0].as_i64(), Some(1));
+        Ok(())
     }
 
     #[test]

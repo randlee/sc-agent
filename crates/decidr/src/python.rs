@@ -1014,7 +1014,7 @@ fn database(
         let root = arg::<String>(root, "root")?;
         let (cancel, db) = py.detach(|| {
             let path = store_path(root)?;
-            sc_agent_sqlite::session_log(&path)?;
+            sc_agent_root::session_log(&path)?;
             let cancel = Arc::new(Cancel::default());
             let db = store(&cancel, |ctx| Db::open(&path, ctx))?;
             Ok::<_, Error>((cancel, db))
@@ -1161,7 +1161,7 @@ fn reader(
     let made = (|| {
         let logger = injected(general_log)?;
         let root = arg::<String>(root, "root")?;
-        let reader = py.detach(|| sc_agent_sqlite::session_reader(&store_path(root)?))?;
+        let reader = py.detach(|| sc_agent_root::session_reader(&store_path(root)?))?;
         let value = Py::new(
             py,
             Reader {
