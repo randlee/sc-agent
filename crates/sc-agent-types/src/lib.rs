@@ -471,7 +471,28 @@ pub fn result(value: Result<Value, Error>) -> Value {
     }
 }
 
-pub fn slug(value: &str) -> Result<(), Error> {
+/// A validated lowercase path-safe name.
+#[derive(Clone, Debug, Eq, PartialEq, serde::Serialize)]
+#[serde(transparent)]
+pub struct Slug(String);
+
+impl Slug {
+    /// Validate and retain a slug.
+    pub fn new(value: impl Into<String>) -> Result<Self, Error> {
+        let value = value.into();
+        slug(&value)?;
+        Ok(Self(value))
+    }
+    pub fn as_str(&self) -> &str {
+        &self.0
+    }
+}
+impl std::fmt::Display for Slug {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.0.fmt(formatter)
+    }
+}
+fn slug(value: &str) -> Result<(), Error> {
     if value.is_empty()
         || value == "."
         || value == ".."
@@ -785,7 +806,7 @@ pub struct Repository {
 #[derive(Clone, Debug)]
 pub struct RunIdentity {
     pub repo: String,
-    pub agent_role: String,
+    pub agent_role: Slug,
     pub tool: String,
     pub tool_version: String,
     pub mode: String,
@@ -794,7 +815,7 @@ pub struct RunIdentity {
 pub struct Resolved<P: ?Sized> {
     pub selected: Selected,
     pub shape: Box<P>,
-    pub project: String,
+    pub project: Slug,
 }
 /// Resolves the project, provider, key and wire shape; the composition root supplies it.
 pub type ResolveFn<P> = dyn Fn() -> Result<Resolved<P>, Error> + Send + Sync;
@@ -1231,8 +1252,8 @@ impl<P: ?Sized> RuntimeParts<P> {
             model_answered: call.decoded.model_answered.clone(),
             provider: resolved.selected.provider.clone(),
             repo: identity.repo.clone(),
-            project: resolved.project.clone(),
-            agent_role: identity.agent_role.clone(),
+            project: resolved.project.as_str().to_owned(),
+            agent_role: identity.agent_role.as_str().to_owned(),
             tool: identity.tool.clone(),
             tool_version: identity.tool_version.clone(),
             usage_json: call.decoded.usage.clone(),
@@ -2676,7 +2697,7 @@ mod tests {
                 policy: policy(max_sends),
             },
             shape: Box::new(()),
-            project: "proj".into(),
+            project: Slug::new("proj").unwrap(),
         }
     }
     fn parts(script: &Script, log: &Arc<Log>, max_sends: u32) -> RuntimeParts<()> {
@@ -2704,7 +2725,7 @@ mod tests {
             cancel,
             identity: RunIdentity {
                 repo: "r".into(),
-                agent_role: "role".into(),
+                agent_role: Slug::new("role").unwrap(),
                 tool: "tool".into(),
                 tool_version: "1".into(),
                 mode: "mode".into(),
@@ -3019,6 +3040,15 @@ mod tests {
             .recv(&receiver, "decidr.input_read")
             .unwrap_err();
         assert_eq!(id(&failure), "decidr.input_read");
+    }
+
+    #[test]
+    fn slug_newtype_validates_on_construction() {
+        let slug = Slug::new("phase-a").expect("valid slug");
+        assert_eq!(slug.as_str(), "phase-a");
+        for invalid in ["", ".", "..", "Upper", "bad/path", "white space"] {
+            assert!(Slug::new(invalid).is_err(), "accepted {invalid:?}");
+        }
     }
 
     #[test]

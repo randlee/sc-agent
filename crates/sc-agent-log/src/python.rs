@@ -20,7 +20,10 @@ pub fn logger_for(given: Option<&Bound<'_, PyAny>>, name: &str) -> Result<Arc<Lo
             .extract::<PyRef<'_, PyLogger>>()
             .map(|logger| Arc::clone(&logger.0))
             .map_err(|failure| error("sc_agent.invalid_option", failure)),
-        None => super::default_logger(name, &sc_agent_config::log_root(name)?).map(Arc::new),
+        None => {
+            let name = sc_agent_types::Slug::new(name)?;
+            super::default_logger(&name, &sc_agent_config::log_root(name.as_str())?).map(Arc::new)
+        }
     }
 }
 

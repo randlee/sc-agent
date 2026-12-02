@@ -11,7 +11,7 @@ use sc_agent_schema::{
 };
 use sc_agent_types::{
     Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RunIdentity, RuntimeParts,
-    SessionLogReader, contextual, error, request_digest, session_record, slug,
+    SessionLogReader, contextual, error, request_digest, session_record,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -31,7 +31,6 @@ pub struct LlmRun {
 }
 
 fn valid_identity(identity: &RunIdentity) -> Result<(), Error> {
-    slug(&identity.agent_role)?;
     for (name, value) in [
         ("repo", &identity.repo),
         ("tool", &identity.tool),
@@ -99,7 +98,6 @@ impl LlmRun {
         parts.cancel.check()?;
         valid_identity(&parts.identity)?;
         let resolved = parts.resolved()?;
-        slug(&resolved.project)?;
         let request_json = serde_json::to_value(req).map_err(|e| error(ENCODE_ID, e))?;
         let sha = request_digest(&request_json)?;
         if parts.cache {

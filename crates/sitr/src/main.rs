@@ -20,7 +20,7 @@ fn main() {
         return;
     }
     let value = match sc_agent_config::log_root("sitr")
-        .and_then(|root| sc_agent_log::default_logger("sitr", &root))
+        .and_then(|root| sc_agent_log::default_logger(&sc_agent_types::Slug::new("sitr")?, &root))
     {
         Err(error) => sc_agent_types::result(Err(error)),
         Ok(logger) => {
@@ -108,7 +108,8 @@ mod tests {
     fn closed_logger_flush_returns_the_original_failure() -> Result<(), Box<dyn std::error::Error>>
     {
         let root = sc_agent_config::log_root("sitr-flush-test")?;
-        let logger = sc_agent_log::default_logger("sitr-flush-test", &root)?;
+        let logger =
+            sc_agent_log::default_logger(&sc_agent_types::Slug::new("sitr-flush-test")?, &root)?;
         logger.shutdown()?;
         let failed = sc_agent_types::after_failure(
             sc_agent_types::result(Ok(json!("success"))),

@@ -145,7 +145,8 @@ mod tests {
             }
             let root =
                 std::env::temp_dir().join(format!("sitr-python-test-{}", std::process::id()));
-            let logger = sc_agent_log::default_logger("sitr", &root)
+            let logger = sc_agent_types::Slug::new("sitr")
+                .and_then(|name| sc_agent_log::default_logger(&name, &root))
                 .map_err(|error| pyo3::exceptions::PyRuntimeError::new_err(error.to_string()))?;
             let logger = std::sync::Arc::new(logger);
             let handle = Py::new(py, sc_agent_log::python::PyLogger(logger.clone()))?;

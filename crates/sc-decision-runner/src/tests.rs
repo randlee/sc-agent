@@ -344,7 +344,7 @@ fn fixture_with_log(
                 },
             },
             shape: Box::new(Fake(resolve_systems.clone())),
-            project: project.into(),
+            project: sc_agent_types::Slug::new(project)?,
         })
     });
     let parts = RuntimeParts {
@@ -355,7 +355,7 @@ fn fixture_with_log(
         cancel: cancel.clone(),
         identity: RunIdentity {
             repo: "github.com/o/r".into(),
-            agent_role: "tester".into(),
+            agent_role: sc_agent_types::Slug::new("tester")?,
             tool: "decidr".into(),
             tool_version: "1.0.0".into(),
             mode: "decide".into(),
@@ -369,7 +369,10 @@ fn fixture_with_log(
         }),
     };
     let root = temporary.path.clone();
-    let logger = Arc::new(sc_agent_log::default_logger("runner-test", &root)?);
+    let logger = Arc::new(sc_agent_log::default_logger(
+        &sc_agent_types::Slug::new("runner-test")?,
+        &root,
+    )?);
     temporary.logger = Some(logger.clone());
     let run = Run::new(parts, logger)?;
     Ok(Fixture {
@@ -605,10 +608,19 @@ fn cache_key_and_message_key_are_the_request_digest() -> Test {
 #[test]
 fn entries_follow_submissions_across_refusals_failures_cache_and_batches() -> Test {
     let mut f = fixture(2, true, None)?;
-    f.run.parts.identity.agent_role = "invalid role".into();
+    assert!(
+        sc_agent_types::Slug::new("invalid role").is_err_and(|e| matches!(
+            e,
+            Error::Failure {
+                id: "log.invalid_slug",
+                ..
+            }
+        ))
+    );
+    f.run.parts.identity.repo.clear();
     assert!(f.run.send(&request(0)).is_err());
     assert_eq!(f.calls.load(Ordering::SeqCst), 0);
-    f.run.parts.identity.agent_role = "tester".into();
+    f.run.parts.identity.repo = "github.com/o/r".into();
     assert!(f.run.send(&failing(1)).is_err());
     *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
         request_digest(&request(2))?.0,

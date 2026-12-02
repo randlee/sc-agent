@@ -8,7 +8,7 @@ use constants::LOG_RESULT;
 use sc_agent_schema::{CacheKey, RequestDigest, RunEntryRow, RunId, SessionId};
 use sc_agent_types::{
     Decision, Decoded, Error, Exchange, PrepareContext, RunIdentity, RuntimeParts, contextual,
-    digest, error, request_digest, result, schema, slug,
+    digest, error, request_digest, result, schema,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -41,7 +41,6 @@ enum Answered {
 type Digests = Option<BTreeMap<String, String>>;
 
 fn valid_identity(identity: &RunIdentity) -> Result<(), Error> {
-    slug(&identity.agent_role)?;
     for (name, value) in [
         ("repo", &identity.repo),
         ("tool", &identity.tool),
@@ -264,7 +263,6 @@ impl Run {
         parts.cancel.check()?;
         valid_identity(&parts.identity)?;
         let resolved = parts.resolved()?;
-        slug(&resolved.project)?;
         let sha = request_digest(request)?;
         if parts.cache {
             let key = CacheKey {

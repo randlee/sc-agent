@@ -86,7 +86,7 @@ fn main() {
     let setup = signal.and_then(|()| {
         let repository = sc_agent_log::repository()?;
         let root: PathBuf = sc_agent_config::log_root(TOOL)?;
-        let logger = sc_agent_log::default_logger(TOOL, &root)?;
+        let logger = sc_agent_log::default_logger(&sc_agent_types::Slug::new(TOOL)?, &root)?;
         Ok((repository, Arc::new(logger)))
     });
     let value = match setup {

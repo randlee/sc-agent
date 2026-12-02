@@ -1,7 +1,7 @@
 #[cfg(feature = "python")]
 pub mod python;
 
-use sc_agent_types::{Error, Repository, after_failure, error, result, slug};
+use sc_agent_types::{Error, Repository, Slug, after_failure, error, result};
 use sc_observability::{LoggerConfig, ServiceName, v2::Logger};
 use serde_json::{Value, json};
 use std::path::{Path, PathBuf};
@@ -98,10 +98,9 @@ pub fn repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Res
     Ok(name)
 }
 
-pub fn default_logger(name: &str, root: &Path) -> Result<Logger, Error> {
-    slug(name)?;
+pub fn default_logger(name: &Slug, root: &Path) -> Result<Logger, Error> {
     let mut config = LoggerConfig::default_for(
-        ServiceName::new(name).map_err(|e| error("config.logger", e))?,
+        ServiceName::new(name.as_str()).map_err(|e| error("config.logger", e))?,
         root.to_path_buf(),
     );
     config.enable_console_sink = false;
@@ -229,7 +228,8 @@ mod tests {
     fn default_logger_rejects_an_invalid_name_before_touching_the_root() -> Test {
         let dir = TempDir::new()?;
         let root = dir.0.join("never-created");
-        let failure = super::default_logger("../bad", &root)
+        let failure = sc_agent_types::Slug::new("../bad")
+            .and_then(|name| super::default_logger(&name, &root))
             .err()
             .ok_or("invalid logger name accepted")?;
         let value = result(Err(failure));
@@ -266,7 +266,8 @@ mod tests {
     #[test]
     fn log_failure_writes_through_a_real_logger() -> Test {
         let root = TempDir::new()?;
-        let logger = super::default_logger("sc-agent-log-test", &root.0)?;
+        let logger =
+            super::default_logger(&sc_agent_types::Slug::new("sc-agent-log-test")?, &root.0)?;
         super::log_failure(&logger, &failure(Some(3), Some("S1".into())))?;
         logger.flush()?;
         Ok(())
@@ -280,7 +281,10 @@ mod tests {
         use std::sync::Arc;
 
         let root = TempDir::new()?;
-        let logger = Arc::new(super::default_logger("sc-agent-log-test", &root.0)?);
+        let logger = Arc::new(super::default_logger(
+            &sc_agent_types::Slug::new("sc-agent-log-test")?,
+            &root.0,
+        )?);
         Python::initialize();
         Python::attach(|py| -> Test {
             let handle = Bound::new(py, PyLogger(Arc::clone(&logger)))?.into_any();

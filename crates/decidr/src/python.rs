@@ -91,7 +91,10 @@ fn logger_of(value: &Bound<'_, PyAny>) -> Result<Arc<Logger>, Error> {
         .map_err(invalid)
 }
 fn default_logger(name: &str) -> Result<Logger, Error> {
-    sc_agent_log::default_logger(name, &sc_agent_config::log_root(name)?)
+    sc_agent_log::default_logger(
+        &sc_agent_types::Slug::new(name)?,
+        &sc_agent_config::log_root(name)?,
+    )
 }
 fn finish(logger: &Logger, owned: bool, mut value: Value) -> Value {
     value = sc_agent_types::after_failure(value, logger.flush(), "log.flush");

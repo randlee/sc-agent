@@ -75,7 +75,7 @@ pub fn runtime<P: ?Sized + 'static>(
             Ok(Resolved {
                 shape: pick(api(selected.wire))?,
                 selected,
-                project,
+                project: sc_agent_types::Slug::new(project)?,
             })
         })
     };
@@ -87,7 +87,7 @@ pub fn runtime<P: ?Sized + 'static>(
         cancel: cancel.clone(),
         identity: RunIdentity {
             repo: plan.repo,
-            agent_role: plan.agent_role,
+            agent_role: sc_agent_types::Slug::new(plan.agent_role)?,
             tool: plan.tool,
             tool_version: plan.tool_version,
             mode: plan.mode,

@@ -304,7 +304,7 @@ fn fixture_with_log(
                 },
             },
             shape: Box::new(Shape),
-            project: "p".into(),
+            project: sc_agent_types::Slug::new("p")?,
         })
     });
     let parts = RuntimeParts::<dyn Llm> {
@@ -319,7 +319,7 @@ fn fixture_with_log(
         cancel: Arc::new(Cancel::default()),
         identity: RunIdentity {
             repo: "r".into(),
-            agent_role: "a".into(),
+            agent_role: sc_agent_types::Slug::new("a").map_err(s)?,
             tool: "t".into(),
             tool_version: "1".into(),
             mode: "llm".into(),
@@ -676,10 +676,18 @@ fn invalid_identity_is_refused_before_send_or_session_row() -> Check {
             "tool_version is required",
         ),
     ] {
+        if field == "agent_role" {
+            let failure = sc_agent_types::Slug::new(value).expect_err("invalid role accepted");
+            assert_eq!(
+                serde_json::to_value(failure).map_err(s)?,
+                serde_json::to_value(error(id, message)).map_err(s)?,
+                "{field}={value:?}"
+            );
+            continue;
+        }
         let mut f = fixture(false, None)?;
         let identity = &mut f.run.parts.identity;
         match field {
-            "agent_role" => identity.agent_role = value.into(),
             "repo" => identity.repo = value.into(),
             "tool" => identity.tool = value.into(),
             "tool_version" => identity.tool_version = value.into(),
@@ -712,7 +720,7 @@ fn invalid_project_is_refused_before_send_or_session_row() -> Check {
         let resolve = f.run.parts.resolve.clone();
         f.run.parts.resolve = Arc::new(move || {
             let mut resolved = resolve()?;
-            resolved.project = project.into();
+            resolved.project = sc_agent_types::Slug::new(project)?;
             Ok(resolved)
         });
         let Err(failure) = f.run.call(&request()) else {
@@ -756,11 +764,11 @@ fn invalid_identity_is_refused_before_resolution() -> Check {
 #[test]
 fn valid_identity_accepts_all_slug_characters() -> Check {
     let mut f = fixture(false, None)?;
-    f.run.parts.identity.agent_role = "agent-role_1.2".into();
+    f.run.parts.identity.agent_role = sc_agent_types::Slug::new("agent-role_1.2").map_err(s)?;
     let resolve = f.run.parts.resolve.clone();
     f.run.parts.resolve = Arc::new(move || {
         let mut resolved = resolve()?;
-        resolved.project = "phase-1_2.3".into();
+        resolved.project = sc_agent_types::Slug::new("phase-1_2.3")?;
         Ok(resolved)
     });
     assert_eq!(f.run.call(&request()).map_err(s)?, json!("hello"));
@@ -918,7 +926,7 @@ fn cache_lookup_follows_cancellation_identity_and_resolution_checks() -> Check {
                 let resolve = f.run.parts.resolve.clone();
                 f.run.parts.resolve = Arc::new(move || {
                     let mut resolved = resolve()?;
-                    resolved.project = "Phase B".into();
+                    resolved.project = sc_agent_types::Slug::new("Phase B")?;
                     Ok(resolved)
                 });
                 "log.invalid_slug"
@@ -1140,13 +1148,16 @@ fn refused_identity_reserves_a_position_before_a_later_resume() -> Check {
         serde_json::to_value(request()).map_err(s)?.to_string()
     ));
     let mut f = fixture(false, Some(Arc::new(reader)))?;
-    f.run.parts.identity.agent_role = "Invalid Role".into();
+    let Error::Failure { id, .. } =
+        sc_agent_types::Slug::new("Invalid Role").expect_err("invalid role accepted");
+    assert_eq!(id, "log.invalid_slug");
+    f.run.parts.identity.repo.clear();
     let Err(Error::Failure { id, .. }) = f.run.call(&request()) else {
         return Err("expected invalid identity".into());
     };
-    assert_eq!(id, "log.invalid_slug");
+    assert_eq!(id, "config.identity");
     assert!(lock(&f.bodies)?.is_empty());
-    f.run.parts.identity.agent_role = "valid-role".into();
+    f.run.parts.identity.repo = "r".into();
     f.run
         .resume(&SessionId("stored-row-42".into()), "more")
         .map_err(s)?;
