@@ -1,7 +1,0 @@
-README.md
-pyproject.toml
-sc_decidr.egg-info/PKG-INFO
-sc_decidr.egg-info/SOURCES.txt
-sc_decidr.egg-info/dependency_links.txt
-sc_decidr.egg-info/requires.txt
-sc_decidr.egg-info/top_level.txt

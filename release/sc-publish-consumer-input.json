@@ -125,7 +125,7 @@
       "package": "sc-agent-root",
       "cargo_toml": "crates/sc-agent-root/Cargo.toml",
       "publish": true,
-      "publish_order": 10,
+      "publish_order": 11,
       "wait_after_publish_seconds": 0,
       "verify_registry_visibility": true
     },
@@ -134,7 +134,7 @@
       "package": "sc-decision-runner",
       "cargo_toml": "crates/sc-decision-runner/Cargo.toml",
       "publish": true,
-      "publish_order": 11,
+      "publish_order": 10,
       "wait_after_publish_seconds": 0,
       "verify_registry_visibility": true
     },

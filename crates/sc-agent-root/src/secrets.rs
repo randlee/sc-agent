@@ -457,21 +457,22 @@ mod tests {
 
     #[test]
     fn keyring_failure_ids_and_actions_are_preserved() {
-        let timeout = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
+        let root = TempRoot::new().expect("temporary root");
+        let timeout = key("TYPESAFE_API_KEY", &[], root.0.as_path(), &|_| {
             Err(KeyringError::Timeout)
         })
         .unwrap_err();
         assert_eq!(id(&timeout), "secrets.keyring_timeout");
         assert!(timeout.to_string().contains("Approve access"));
 
-        let read = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
+        let read = key("TYPESAFE_API_KEY", &[], root.0.as_path(), &|_| {
             Err(KeyringError::Read("access denied".into()))
         })
         .unwrap_err();
         assert_eq!(id(&read), "secrets.keyring_read");
         assert!(read.to_string().contains("access denied"));
 
-        let cancelled = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &|_| {
+        let cancelled = key("TYPESAFE_API_KEY", &[], root.0.as_path(), &|_| {
             Err(KeyringError::Cancelled)
         })
         .unwrap_err();
@@ -480,7 +481,8 @@ mod tests {
 
     #[test]
     fn no_environment_dotenv_or_keyring_value_is_typed_as_missing() {
-        let failure = key("TYPESAFE_API_KEY", &[], Path::new("/nonexistent"), &no_key).unwrap_err();
+        let root = TempRoot::new().expect("temporary root");
+        let failure = key("TYPESAFE_API_KEY", &[], root.0.as_path(), &no_key).unwrap_err();
         assert_eq!(id(&failure), "secrets.key_missing");
         assert!(failure.to_string().contains("TYPESAFE_API_KEY"));
         assert!(failure.to_string().contains("environment"));
