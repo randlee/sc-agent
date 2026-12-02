@@ -216,8 +216,8 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
     )
 }
 
-fn configured_models(files: &[PathBuf]) -> Result<Vec<(ModelEntry, String)>, Error> {
-    let mut rows = Vec::<(ModelEntry, String)>::new();
+fn configured_models(files: &[PathBuf]) -> Result<Models, Error> {
+    let mut rows = Models::new();
     for path in files {
         if !path.exists() {
             continue;
@@ -233,26 +233,17 @@ fn configured_models(files: &[PathBuf]) -> Result<Vec<(ModelEntry, String)>, Err
                     format!("models from {}: {failure}", path.display()),
                 )
             })?;
-            rows.extend(
-                parsed
-                    .into_iter()
-                    .map(|row| (row, path.display().to_string())),
-            );
+            rows.extend(parsed);
         }
     }
 
-    let mut combined = Vec::with_capacity(rows.len());
-    for (row, source) in rows {
-        if let Some(existing) =
-            combined
-                .iter_mut()
-                .find(|(existing, _): &&mut (ModelEntry, String)| {
-                    existing.short == row.short && existing.provider == row.provider
-                })
-        {
-            *existing = (row, source);
-        } else {
-            combined.push((row, source));
+    let mut combined = Models::with_capacity(rows.len());
+    for row in rows {
+        match combined.iter_mut().find(|existing: &&mut ModelEntry| {
+            existing.short == row.short && existing.provider == row.provider
+        }) {
+            Some(existing) => *existing = row,
+            None => combined.push(row),
         }
     }
     Ok(combined)
@@ -349,11 +340,7 @@ fn config_with_flags(
             files.push(path);
         }
     }
-    let model_sources = configured_models(&files)?;
-    let models = model_sources
-        .iter()
-        .map(|(model, _)| model.clone())
-        .collect::<Models>();
+    let models = configured_models(&files)?;
     let mut resolved = layers
         .env([env_prefix])
         .alias("SC_PROJECT", ["project"])
@@ -442,7 +429,7 @@ fn config_with_flags(
         };
         rows.insert(path, (value, row.source));
     }
-    let mut rows = rows
+    let rows = rows
         .into_iter()
         .map(|(path, (value, source))| {
             let value = cell(value);
@@ -454,29 +441,6 @@ fn config_with_flags(
             json!({"path":path,"value":value,"source":source})
         })
         .collect::<Vec<_>>();
-    let mut short_counts = BTreeMap::new();
-    for (model, _) in &model_sources {
-        *short_counts.entry(model.short.clone()).or_insert(0usize) += 1;
-    }
-    for (model, source) in model_sources {
-        let prefix = if short_counts.get(&model.short) == Some(&1) {
-            format!("models.{}", model.short)
-        } else {
-            format!("models.{}.{}", model.short, model.provider)
-        };
-        for (field, value) in [
-            ("provider", json!(model.provider)),
-            ("id", json!(model.id)),
-            ("released", json!(model.released)),
-        ] {
-            let value = cell(value);
-            rows.push(json!({
-                "path": format!("{prefix}.{field}"),
-                "value": value,
-                "source": source.clone()
-            }));
-        }
-    }
     files.reverse();
     let files = files
         .into_iter()

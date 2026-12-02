@@ -1053,14 +1053,6 @@ mod selection_tests {
             assert_eq!(found[0].0.name, provider_name);
         }
         assert!(candidates("env-model", &models, &seed_providers()?, &seed_models()).is_err());
-        for (key, source) in [
-            ("models.global-model.id", global.0.join("sc-agent.json")),
-            ("models.project-model.id", local_config.join("sc-test.json")),
-        ] {
-            assert!(configuration.rows.iter().any(
-                |row| row["path"] == key && row["source"] == source.to_string_lossy().as_ref()
-            ));
-        }
         Ok(())
     }
 
