@@ -58,22 +58,6 @@ pub const RESPONSES_CACHE_INDEX_SQL: &str = "CREATE INDEX responses_cache_idx ON
 pub const RUN_ENTRIES_SESSION_INDEX_SQL: &str =
     "CREATE INDEX run_entries_session_idx ON run_entries(session_id, request_sha256);";
 
-pub const SESSION_BY_ID_SQL: &str = "SELECT r.insert_seq, r.session_id, r.request_sha256, r.model_requested, r.model_answered, r.provider, r.repo, r.project,
-       r.agent_role, r.tool, r.tool_version, r.usage_json, r.result_json, m.request_json
-FROM responses AS r JOIN messages AS m ON m.request_sha256 = r.request_sha256
-WHERE r.session_id = ?1;";
-
-pub const RUN_BY_ID_SQL: &str = "SELECT u.run_id, u.tool AS run_tool, u.mode, EXISTS(SELECT 1 FROM run_ends AS x WHERE x.run_id = u.run_id) AS ended,
-       e.entry_seq, e.cached,
-       r.insert_seq, r.session_id, r.request_sha256, r.model_requested, r.model_answered, r.provider, r.repo, r.project,
-       r.agent_role, r.tool AS response_tool, r.tool_version, r.usage_json, r.result_json, m.request_json
-FROM runs AS u
-LEFT JOIN run_entries AS e ON e.run_id = u.run_id
-LEFT JOIN responses AS r ON r.session_id = e.session_id AND r.request_sha256 = e.request_sha256
-LEFT JOIN messages AS m ON m.request_sha256 = e.request_sha256
-WHERE u.run_id = ?1
-ORDER BY e.entry_seq;";
-
 /// Read one owner's version from the shared version catalog.
 pub const READ_VERSION_SQL: &str = "SELECT schema_version FROM schema_versions WHERE owner = ?1";
 /// Register one owner's version.

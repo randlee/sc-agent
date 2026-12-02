@@ -927,16 +927,6 @@ impl Reader {
     fn fetch(&self, py: Python<'_>, query: ReadQuery) -> Result<ReadRows, Error> {
         interruptible(py, &self.cancel, || self.reader.query(&query, &self.cancel))
     }
-    fn core(sql: &str, id: String) -> ReadQuery {
-        ReadQuery {
-            sql: sql.to_owned(),
-            params: vec![json!(id)],
-            versions: vec![schema::SchemaVersionRow {
-                owner: schema::CORE_OWNER.to_owned(),
-                schema_version: schema::CORE_SCHEMA_VERSION.to_owned(),
-            }],
-        }
-    }
     fn typed<T>(
         &self,
         py: Python<'_>,
@@ -1009,7 +999,7 @@ impl Reader {
                     .flatten(),
                 "session_id",
             )?;
-            let rows = self.fetch(py, Self::core(schema::SESSION_BY_ID_SQL, id.clone()))?;
+            let rows = self.fetch(py, ReadQuery::session(&id))?;
             session_record(&rows, &id)
         })();
         self.typed(py, outcome, |py, record| {
@@ -1031,7 +1021,7 @@ impl Reader {
                     .flatten(),
                 "run_id",
             )?;
-            let rows = self.fetch(py, Self::core(schema::RUN_BY_ID_SQL, id.clone()))?;
+            let rows = self.fetch(py, ReadQuery::run(&id))?;
             run_record(&rows, &id)
         })();
         self.typed(py, outcome, |py, record| {
@@ -1827,6 +1817,7 @@ mod tests {
         let _cleanup = Cleanup(root.clone());
         let mut config = sc_observability::LoggerConfig::default_for(
             sc_observability::ServiceName::new("wheel-test")?,
+
             root.clone(),
         );
         config.enable_console_sink = false;
@@ -1866,51 +1857,27 @@ mod tests {
         );
         Ok(())
     }
-    fn names(list: &[&str]) -> Vec<String> {
-        list.iter().map(|name| (*name).to_owned()).collect()
+    fn session_value() -> Value {
+        json!({
+            "message": {"request_sha256": "sha", "request_json": {"q": 1}},
+            "response": {"insert_seq": 7, "row": {
+                "session_id": "S1", "request_sha256": "sha", "model_requested": "haiku",
+                "model_answered": null, "provider": "anthropic", "repo": "repo",
+                "project": "proj", "agent_role": "role", "tool": "decidr",
+                "tool_version": "0.4.1", "usage_json": null, "result_json": {"ok": true}
+            }}
+        })
     }
-    fn response_columns(tool: &str) -> Vec<&str> {
-        vec![
-            "insert_seq",
-            "session_id",
-            "request_sha256",
-            "model_requested",
-            "model_answered",
-            "provider",
-            "repo",
-            "project",
-            "agent_role",
-            tool,
-            "tool_version",
-            "usage_json",
-            "result_json",
-            "request_json",
-        ]
-    }
-    fn response_values() -> Vec<Value> {
-        vec![
-            json!(7),
-            json!("S1"),
-            json!("sha"),
-            json!("haiku"),
-            Value::Null,
-            json!("anthropic"),
-            json!("repo"),
-            json!("proj"),
-            json!("role"),
-            json!("decidr"),
-            json!("0.4.1"),
-            Value::Null,
-            json!("{\"ok\":true}"),
-            json!("{\"q\":1}"),
-        ]
+
+    fn record_rows(record: Value) -> ReadRows {
+        ReadRows {
+            columns: vec!["record".into()],
+            rows: vec![vec![json!(record.to_string())]],
+        }
     }
     #[test]
-    fn a_session_row_decodes_by_column_name() -> Result<(), Box<dyn std::error::Error>> {
-        let rows = ReadRows {
-            columns: names(&response_columns("tool")),
-            rows: vec![response_values()],
-        };
+    fn a_session_row_decodes_its_record() -> Result<(), Box<dyn std::error::Error>> {
+        let rows = record_rows(session_value());
         let record = session_record(&rows, "S1")?;
         assert_eq!(record.message.request_json, json!({"q": 1}));
         assert_eq!(record.response.insert_seq, 7);
@@ -1933,31 +1900,13 @@ mod tests {
     #[test]
     fn a_run_row_set_decodes_entries_and_keeps_an_empty_run()
     -> Result<(), Box<dyn std::error::Error>> {
-        let mut columns = names(&["run_id", "run_tool", "mode", "ended", "entry_seq", "cached"]);
-        columns.extend(names(&response_columns("response_tool")));
-        let mut full = vec![
-            json!("R1"),
-            json!("decidr"),
-            json!("send"),
-            json!(1),
-            json!(0),
-            json!(1),
-        ];
-        full.extend(response_values());
-        let mut empty = vec![
-            json!("R1"),
-            json!("decidr"),
-            json!("send"),
-            json!(0),
-            Value::Null,
-            Value::Null,
-        ];
-        empty.extend(response_values().iter().map(|_| Value::Null));
+        let run = json!({"run_id": "R1", "tool": "decidr", "mode": "send"});
+        let entry = json!({"run_id": "R1", "entry_seq": 0, "request_sha256": "sha",
+                           "session_id": "S1", "cached": true});
         let record = run_record(
-            &ReadRows {
-                columns: columns.clone(),
-                rows: vec![full],
-            },
+            &record_rows(json!({
+                "run": run, "ended": true, "entries": [{"entry": entry, "session": session_value()}]
+            })),
             "R1",
         )?;
         assert!(record.ended);
@@ -1969,10 +1918,9 @@ mod tests {
                 .all(|e| e.entry.cached && e.entry.session_id.0 == "S1")
         );
         let record = run_record(
-            &ReadRows {
-                columns,
-                rows: vec![empty],
-            },
+            &record_rows(json!({
+                "run": run, "ended": false, "entries": []
+            })),
             "R1",
         )?;
         assert!(!record.ended && record.entries.is_empty());

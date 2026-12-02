@@ -145,8 +145,14 @@ mod tests {
     use super::*;
     use serde_json::json;
 
-    fn id(Error::Failure { id, .. }: &Error) -> &'static str {
-        id
+    fn assert_schema_mismatch<T>(result: Result<T, Error>) {
+        assert!(matches!(
+            result,
+            Err(Error::Failure {
+                id: "decision.schema_mismatch",
+                ..
+            })
+        ));
     }
 
     #[test]
@@ -155,10 +161,7 @@ mod tests {
         let good = json!({"answers":{"q":{"type":"choice","choice":"a","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}}});
         assert!(schema(&request, &good).is_ok());
         let bad = json!({"answers":{"q":{"type":"choice","choice":"z","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}}});
-        assert_eq!(
-            id(&schema(&request, &bad).unwrap_err()),
-            "decision.schema_mismatch"
-        );
+        assert_schema_mismatch(schema(&request, &bad));
     }
 
     #[test]
@@ -171,8 +174,7 @@ mod tests {
             json!({"type":"box","box":{"top":1,"bottom":2,"left":3,"right":4,"extra":1},"confidence":null}),
             json!({"type":"noul","noul":0.5}),
         ] {
-            let failure = rule_check(box_question.clone(), invalid).unwrap_err();
-            assert_eq!(id(&failure), "decision.schema_mismatch");
+            assert_schema_mismatch(rule_check(box_question.clone(), invalid));
         }
     }
 
@@ -209,8 +211,7 @@ mod tests {
             json!({"type":"mystery","noul":0.5}),
             json!(3),
         ] {
-            let failure = decode_answer(&bad).unwrap_err();
-            assert_eq!(id(&failure), "decision.schema_mismatch");
+            assert_schema_mismatch(decode_answer(&bad));
         }
     }
 

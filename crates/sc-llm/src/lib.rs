@@ -5,10 +5,7 @@ use constants::{
     ASSISTANT, ENCODE_ID, FLUSH_ID, REQUEST_INVALID_ID, RESUME_UNAVAILABLE_ID, SESSION_UNKNOWN_ID,
     USER,
 };
-use sc_agent_schema::{
-    CORE_OWNER, CORE_SCHEMA_VERSION, CacheKey, LlmRequest, RequestDigest, RunEntryRow, RunId,
-    SESSION_BY_ID_SQL, SchemaVersionRow, SessionId,
-};
+use sc_agent_schema::{CacheKey, LlmRequest, RequestDigest, RunEntryRow, RunId, SessionId};
 use sc_agent_types::{
     Decoded, Error, Exchange, Llm, PrepareContext, ReadQuery, RunEnd, RunIdentity, RuntimeParts,
     SessionLogReader, contextual, error, request_digest, session_record,
@@ -157,17 +154,7 @@ impl LlmRun {
                 "resume needs a session log reader and none was supplied",
             )
         })?;
-        let rows = reader.query(
-            &ReadQuery {
-                sql: SESSION_BY_ID_SQL.into(),
-                params: vec![json!(session.0)],
-                versions: vec![SchemaVersionRow {
-                    owner: CORE_OWNER.into(),
-                    schema_version: CORE_SCHEMA_VERSION.into(),
-                }],
-            },
-            &self.parts.cancel,
-        )?;
+        let rows = reader.query(&ReadQuery::session(&session.0), &self.parts.cancel)?;
         let record = session_record(&rows)?
             .ok_or_else(|| error(SESSION_UNKNOWN_ID, format!("no session {}", session.0)))?;
         let session_id = &record.response.row.session_id.0;

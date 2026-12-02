@@ -4,8 +4,8 @@ pub use constants::LOCK_POISONED;
 use constants::{ERROR_ACTION, ERROR_IDS};
 use sc_agent_schema::{
     CacheKey, DecisionRequest, DecisionResult, LlmRequest, MessageRow, NewResponseRow,
-    RequestDigest, ResponseRow, RunEndRow, RunEntryRecord, RunEntryRow, RunId, RunRecord, RunRow,
-    SchemaVersionRow, SessionId, SessionRecord, SuccessfulQuery,
+    RequestDigest, ResponseRow, RunEndRow, RunEntryRow, RunId, RunRecord, RunRow, SchemaVersionRow,
+    SessionId, SessionRecord, SuccessfulQuery,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -674,6 +674,31 @@ pub struct ReadQuery {
     pub params: Vec<Value>,
     pub versions: Vec<SchemaVersionRow>,
 }
+impl ReadQuery {
+    /// Read a session and its message from the core log.
+    #[must_use]
+    pub fn session(id: &str) -> Self {
+        Self::core_record(sc_agent_schema::SESSION_BY_ID_SQL, id)
+    }
+
+    /// Read a run and its ordered entries from the core log.
+    #[must_use]
+    pub fn run(id: &str) -> Self {
+        Self::core_record(sc_agent_schema::RUN_BY_ID_SQL, id)
+    }
+
+    fn core_record(sql: &str, id: &str) -> Self {
+        Self {
+            sql: sql.into(),
+            params: vec![json!(id)],
+            versions: vec![SchemaVersionRow {
+                owner: sc_agent_schema::CORE_OWNER.into(),
+                schema_version: sc_agent_schema::CORE_SCHEMA_VERSION.into(),
+            }],
+        }
+    }
+}
+
 /// Rows returned by a read statement.
 #[derive(Clone, Debug, PartialEq)]
 pub struct ReadRows {
@@ -1353,16 +1378,6 @@ fn integer(rows: &ReadRows, row: &[Value], name: &str) -> Result<i64, Error> {
         .as_i64()
         .ok_or_else(|| column_error(name, "expected an integer"))
 }
-fn flag(rows: &ReadRows, row: &[Value], name: &str) -> Result<bool, Error> {
-    match cell(rows, row, name)? {
-        Value::Bool(value) => Ok(*value),
-        other => match other.as_i64() {
-            Some(0) => Ok(false),
-            Some(1) => Ok(true),
-            _ => Err(column_error(name, "expected 0, 1 or a boolean")),
-        },
-    }
-}
 fn json_cell(value: &Value, name: &str) -> Result<Value, Error> {
     match value {
         Value::String(text) => {
@@ -1383,7 +1398,7 @@ fn optional_json(rows: &ReadRows, row: &[Value], name: &str) -> Result<Option<Va
         value => json_cell(value, name).map(Some),
     }
 }
-fn response_from(rows: &ReadRows, row: &[Value], tool_column: &str) -> Result<ResponseRow, Error> {
+fn response_from(rows: &ReadRows, row: &[Value]) -> Result<ResponseRow, Error> {
     let request_sha256 = RequestDigest(text(rows, row, "request_sha256")?);
     Ok(ResponseRow {
         insert_seq: integer(rows, row, "insert_seq")?,
@@ -1396,7 +1411,7 @@ fn response_from(rows: &ReadRows, row: &[Value], tool_column: &str) -> Result<Re
             repo: text(rows, row, "repo")?,
             project: text(rows, row, "project")?,
             agent_role: text(rows, row, "agent_role")?,
-            tool: text(rows, row, tool_column)?,
+            tool: text(rows, row, "tool")?,
             tool_version: text(rows, row, "tool_version")?,
             usage_json: optional_json(rows, row, "usage_json")?,
             result_json: json(rows, row, "result_json")?,
@@ -1411,67 +1426,34 @@ fn response_from(rows: &ReadRows, row: &[Value], tool_column: &str) -> Result<Re
 pub fn response_record(rows: &ReadRows) -> Result<Option<ResponseRow>, Error> {
     rows.rows
         .first()
-        .map(|row| response_from(rows, row, "tool"))
+        .map(|row| response_from(rows, row))
         .transpose()
 }
 
-fn session_from(rows: &ReadRows, row: &[Value], tool_column: &str) -> Result<SessionRecord, Error> {
-    let response = response_from(rows, row, tool_column)?;
-    let request_sha256 = response.row.request_sha256.clone();
-    Ok(SessionRecord {
-        message: MessageRow {
-            request_sha256: request_sha256.clone(),
-            request_json: json(rows, row, "request_json")?,
-        },
-        response,
-    })
-}
-
-/// Decode rows produced by `sc_agent_schema::SESSION_BY_ID_SQL`.
-///
-/// # Errors
-/// Returns `log.sqlite_schema` for a missing column or a cell of the wrong type.
-pub fn session_record(rows: &ReadRows) -> Result<Option<SessionRecord>, Error> {
-    rows.rows
-        .first()
-        .map(|row| session_from(rows, row, "tool"))
-        .transpose()
-}
-
-/// Decode rows produced by `sc_agent_schema::RUN_BY_ID_SQL`.
-///
-/// # Errors
-/// Returns `log.sqlite_schema` for a missing column or a cell of the wrong type.
-pub fn run_record(rows: &ReadRows) -> Result<Option<RunRecord>, Error> {
-    let Some(first) = rows.rows.first() else {
+fn decode_one<T: serde::de::DeserializeOwned>(rows: &ReadRows) -> Result<Option<T>, Error> {
+    let Some(row) = rows.rows.first() else {
         return Ok(None);
     };
-    let mut entries = Vec::new();
-    for row in &rows.rows {
-        if cell(rows, row, "entry_seq")?.is_null() {
-            continue;
-        }
-        let session = session_from(rows, row, "response_tool")?;
-        entries.push(RunEntryRecord {
-            entry: RunEntryRow {
-                run_id: RunId(text(rows, row, "run_id")?),
-                entry_seq: integer(rows, row, "entry_seq")?,
-                request_sha256: session.message.request_sha256.clone(),
-                session_id: session.response.row.session_id.clone(),
-                cached: flag(rows, row, "cached")?,
-            },
-            session,
-        });
-    }
-    Ok(Some(RunRecord {
-        run: RunRow {
-            run_id: RunId(text(rows, first, "run_id")?),
-            tool: text(rows, first, "run_tool")?,
-            mode: text(rows, first, "mode")?,
-        },
-        ended: flag(rows, first, "ended")?,
-        entries,
-    }))
+    let record = text(rows, row, "record")?;
+    serde_json::from_str(&record)
+        .map(Some)
+        .map_err(|failure| column_error("record", &failure.to_string()))
+}
+
+/// Decode the session returned by `ReadQuery::session`.
+///
+/// # Errors
+/// Returns `log.sqlite_schema` if the record column is missing or malformed.
+pub fn session_record(rows: &ReadRows) -> Result<Option<SessionRecord>, Error> {
+    decode_one(rows)
+}
+
+/// Decode the run returned by `ReadQuery::run`.
+///
+/// # Errors
+/// Returns `log.sqlite_schema` if the record column is missing or malformed.
+pub fn run_record(rows: &ReadRows) -> Result<Option<RunRecord>, Error> {
+    decode_one(rows)
 }
 
 #[cfg(test)]
@@ -2230,50 +2212,32 @@ mod tests {
         assert_ne!(a, request_digest(&json!({"a":2,"b":[2]})).unwrap());
     }
 
-    const SESSION_COLUMNS: [&str; 14] = [
-        "insert_seq",
-        "session_id",
-        "request_sha256",
-        "model_requested",
-        "model_answered",
-        "provider",
-        "repo",
-        "project",
-        "agent_role",
-        "tool",
-        "tool_version",
-        "usage_json",
-        "result_json",
-        "request_json",
-    ];
-    fn session_cells(seq: i64, session: &str) -> Vec<Value> {
-        vec![
-            json!(seq),
-            json!(session),
-            json!(format!("sha-{session}")),
-            json!("model-a"),
-            json!("model-b"),
-            json!("prov"),
-            json!("repo"),
-            json!("proj"),
-            json!("role"),
-            json!("tool"),
-            json!("1.0"),
-            json!("{\"tokens\":3}"),
-            json!({"answers":{}}),
-            json!("{\"questions\":{}}"),
-        ]
+    fn session_value(seq: i64, session: &str) -> Value {
+        let sha = format!("sha-{session}");
+        json!({
+            "message": {"request_sha256": sha, "request_json": {"questions": {}}},
+            "response": {"insert_seq": seq, "row": {
+                "session_id": session, "request_sha256": sha, "model_requested": "model-a",
+                "model_answered": "model-b", "provider": "prov", "repo": "repo",
+                "project": "proj", "agent_role": "role", "tool": "tool",
+                "tool_version": "1.0", "usage_json": {"tokens": 3}, "result_json": {"answers": {}}
+            }}
+        })
     }
-    fn session_rows(rows: Vec<Vec<Value>>) -> ReadRows {
+
+    fn record_rows(records: Vec<Value>) -> ReadRows {
         ReadRows {
-            columns: SESSION_COLUMNS.iter().map(|c| (*c).to_owned()).collect(),
-            rows,
+            columns: vec!["record".into()],
+            rows: records
+                .into_iter()
+                .map(|record| vec![json!(record.to_string())])
+                .collect(),
         }
     }
 
     #[test]
     fn session_record_decodes_one_session() {
-        let rows = session_rows(vec![session_cells(7, "S1")]);
+        let rows = record_rows(vec![session_value(7, "S1")]);
         let record = session_record(&rows).unwrap().unwrap();
         assert_eq!(record.response.insert_seq, 7);
         assert_eq!(record.message.request_json, json!({"questions":{}}));
@@ -2291,58 +2255,43 @@ mod tests {
 
     #[test]
     fn session_record_unknown_id_is_none() {
-        assert_eq!(session_record(&session_rows(vec![])).unwrap(), None);
+        assert_eq!(session_record(&record_rows(vec![])).unwrap(), None);
     }
 
     #[test]
     fn session_record_missing_column_is_error() {
-        let mut rows = session_rows(vec![session_cells(1, "S1")]);
-        rows.columns.retain(|c| c != "provider");
-        rows.rows[0].remove(5);
+        let mut rows = record_rows(vec![session_value(1, "S1")]);
+        rows.columns.clear();
         assert_eq!(id(&session_record(&rows).unwrap_err()), "log.sqlite_schema");
-        let mut wrong = session_rows(vec![session_cells(1, "S1")]);
-        wrong.rows[0][0] = json!("not a number");
+        let mut invalid = session_value(1, "S1");
+        invalid["response"]["insert_seq"] = json!("not a number");
+        let wrong = record_rows(vec![invalid]);
         assert_eq!(
             id(&session_record(&wrong).unwrap_err()),
             "log.sqlite_schema"
         );
     }
 
-    fn run_rows(entries: &[(Option<i64>, &str)], ended: Value) -> ReadRows {
-        let mut columns = vec!["run_id", "run_tool", "mode", "ended", "entry_seq", "cached"];
-        columns.extend(SESSION_COLUMNS.iter().map(
-            |c| {
-                if *c == "tool" { "response_tool" } else { *c }
-            },
-        ));
-        let rows = entries
+    fn run_rows(entries: &[(i64, &str)], ended: bool) -> ReadRows {
+        let entries: Vec<_> = entries
             .iter()
             .map(|(seq, session)| {
-                let mut row = vec![
-                    json!("R1"),
-                    json!("run-tool"),
-                    json!("mode"),
-                    ended.clone(),
-                    json!(seq),
-                    json!(1),
-                ];
-                if seq.is_some() {
-                    row.extend(session_cells(seq.unwrap_or(0) + 10, session));
-                } else {
-                    row.extend(SESSION_COLUMNS.iter().map(|_| Value::Null));
-                }
-                row
+                json!({
+                    "entry": {"run_id": "R1", "entry_seq": seq, "cached": true,
+                              "request_sha256": format!("sha-{session}"), "session_id": session},
+                    "session": session_value(seq + 10, session)
+                })
             })
             .collect();
-        ReadRows {
-            columns: columns.into_iter().map(str::to_owned).collect(),
-            rows,
-        }
+        record_rows(vec![
+            json!({"run": {"run_id": "R1", "tool": "run-tool", "mode": "mode"},
+                               "ended": ended, "entries": entries}),
+        ])
     }
 
     #[test]
     fn run_record_has_entries_in_order() {
-        let rows = run_rows(&[(Some(1), "S1"), (Some(2), "S2")], json!(1));
+        let rows = run_rows(&[(1, "S1"), (2, "S2")], true);
         let record = run_record(&rows).unwrap().unwrap();
         assert_eq!(record.run.run_id, RunId("R1".into()));
         assert_eq!(record.run.tool, "run-tool");
@@ -2357,19 +2306,17 @@ mod tests {
 
     #[test]
     fn run_record_empty_run_and_unknown_run() {
-        let rows = run_rows(&[(None, "")], json!(false));
+        let rows = run_rows(&[], false);
         let record = run_record(&rows).unwrap().unwrap();
         assert!(record.entries.is_empty());
         assert!(!record.ended);
-        assert_eq!(run_record(&run_rows(&[], json!(0))).unwrap(), None);
+        assert_eq!(run_record(&record_rows(vec![])).unwrap(), None);
     }
 
     #[test]
     fn run_record_missing_column_is_error() {
-        let mut rows = run_rows(&[(Some(1), "S1")], json!(0));
-        let index = rows.columns.iter().position(|c| c == "run_tool").unwrap();
-        rows.columns.remove(index);
-        rows.rows[0].remove(index);
+        let mut rows = run_rows(&[(1, "S1")], false);
+        rows.columns.clear();
         assert_eq!(id(&run_record(&rows).unwrap_err()), "log.sqlite_schema");
     }
 
