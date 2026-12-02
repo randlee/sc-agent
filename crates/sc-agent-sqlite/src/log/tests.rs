@@ -1,6 +1,8 @@
 #![cfg(test)]
 use super::*;
-use sc_agent_schema::{RUN_BY_ID_SQL, RunId, SESSION_BY_ID_SQL, SchemaVersionRow};
+use sc_agent_schema::{
+    RUN_BY_ID_SQL, RequestDigest, RunId, SESSION_BY_ID_SQL, SchemaVersionRow, SessionId,
+};
 use serde_json::json;
 use std::{
     path::PathBuf,

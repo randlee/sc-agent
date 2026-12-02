@@ -6,7 +6,7 @@ pub const CORE_SCHEMA_VERSION: &str = "0.1.0";
 /// The session database path relative to the repository root.
 pub const SESSION_DB_PATH: &str = ".sc/sc-agent/sessions.sqlite3";
 
-pub const SCHEMA_VERSIONS_TABLE_SQL: &str = "CREATE TABLE schema_versions (
+pub const SCHEMA_VERSIONS_TABLE_SQL: &str = "CREATE TABLE IF NOT EXISTS schema_versions (
   owner          TEXT NOT NULL PRIMARY KEY,
   schema_version TEXT NOT NULL
 );";
