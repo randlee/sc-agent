@@ -6,6 +6,7 @@ mod constants;
 pub use constants::*;
 
 #[derive(Debug, Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
 pub struct Bounds {
     pub top: f64,
     pub bottom: f64,
@@ -14,7 +15,7 @@ pub struct Bounds {
 }
 
 #[derive(Debug, Deserialize, Serialize)]
-#[serde(tag = "type", rename_all = "lowercase")]
+#[serde(tag = "type", rename_all = "lowercase", deny_unknown_fields)]
 pub enum Answer {
     Choice {
         choice: String,
@@ -31,7 +32,9 @@ pub enum Answer {
         noul: f64,
     },
     Box {
+        #[serde(deserialize_with = "Deserialize::deserialize")]
         r#box: Option<Bounds>,
+        #[serde(deserialize_with = "Deserialize::deserialize")]
         confidence: Option<f64>,
     },
 }

@@ -245,7 +245,7 @@ fn digest(
     })
 }
 
-/// The answer a request question got, typed (`sc_agent_types::decode_answer`).
+/// The answer a request question got, typed (`sc_decision_runner::decode_answer`).
 #[pyfunction(signature=(answer=None,*,general_log=None,tool="decidr"))]
 fn typed_answer(
     py: Python<'_>,
@@ -255,12 +255,12 @@ fn typed_answer(
 ) -> Py<PyAny> {
     let typed = required(answer)
         .and_then(decode)
-        .and_then(|value| sc_agent_types::decode_answer(&value))
+        .and_then(|value| sc_decision_runner::decode_answer(&value))
         .and_then(|answer| answer_object(py, answer).map_err(invalid))
         .and_then(|value| envelope(py, value));
     typed.unwrap_or_else(|e| fail(py, general_log, tool, e))
 }
-/// The check a live reply passes (`sc_agent_types::schema`); the value is the response's answers.
+/// The check a live reply passes (`sc_decision_runner::schema`); the value is the response's answers.
 #[pyfunction(signature=(request=None,response=None,*,general_log=None,tool="decidr"))]
 fn validate_answers(
     py: Python<'_>,
@@ -271,7 +271,7 @@ fn validate_answers(
 ) -> Py<PyAny> {
     respond(py, general_log, tool, "sc_agent", log_root, |_| {
         let response = decode(required(response)?)?;
-        sc_agent_types::schema(&decode(required(request)?)?, &response)?;
+        sc_decision_runner::schema(&decode(required(request)?)?, &response)?;
         Ok(response.get("answers").cloned().unwrap_or(Value::Null))
     })
 }

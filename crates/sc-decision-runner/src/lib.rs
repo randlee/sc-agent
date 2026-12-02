@@ -3,12 +3,14 @@
 //! Everything a Run needs arrives in `RuntimeParts`; this crate names no
 //! configuration, HTTP, SQLite or wire-format crate.
 mod constants;
+mod validation;
+pub use validation::{decode_answer, schema};
 
 use constants::LOG_RESULT;
 use sc_agent_schema::{CacheKey, RequestDigest, RunEntryRow, RunId, SessionId};
 use sc_agent_types::{
     Decision, Decoded, Error, Exchange, PrepareContext, QuestionDigest, RunEnd, RunIdentity,
-    RuntimeParts, contextual, digest, error, request_digest, result, schema,
+    RuntimeParts, contextual, digest, error, request_digest, result,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};

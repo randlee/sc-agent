@@ -3,7 +3,7 @@ mod constants;
 pub use constants::LOCK_POISONED;
 use constants::{ERROR_ACTION, ERROR_IDS};
 use sc_agent_schema::{
-    Answer, CacheKey, DecisionRequest, DecisionResult, LlmRequest, MessageRow, NewResponseRow,
+    CacheKey, DecisionRequest, DecisionResult, LlmRequest, MessageRow, NewResponseRow,
     RequestDigest, ResponseRow, RunEndRow, RunEntryRecord, RunEntryRow, RunId, RunRecord, RunRow,
     SchemaVersionRow, SessionId, SessionRecord, SuccessfulQuery,
 };
@@ -826,131 +826,6 @@ pub fn contextual(mut failure: Error, context: impl Display, session: Option<&st
     causes.push(context.to_string());
     *session_id = session.map(str::to_owned).or_else(|| session_id.take());
     failure
-}
-pub fn schema(request: &Value, response: &Value) -> Result<(), Error> {
-    fn check_shape(value: &Value, shape: &Value, path: &str) -> Result<(), Error> {
-        if let Some(values) = shape.get("enum").and_then(Value::as_array)
-            && !values.contains(value)
-        {
-            return Err(error(
-                "decision.schema_mismatch",
-                format!("{path}: value is outside requested choices"),
-            ));
-        }
-        if let Some(properties) = shape.get("properties").and_then(Value::as_object)
-            && !value.is_null()
-        {
-            let fields = value.as_object().ok_or_else(|| {
-                error(
-                    "decision.schema_mismatch",
-                    format!("{path}: expected an object"),
-                )
-            })?;
-            for key in shape
-                .get("required")
-                .and_then(Value::as_array)
-                .into_iter()
-                .flatten()
-                .filter_map(Value::as_str)
-            {
-                if !fields.contains_key(key) {
-                    return Err(error(
-                        "decision.schema_mismatch",
-                        format!("{path}.{key}: required field is missing"),
-                    ));
-                }
-            }
-            for (key, child) in fields {
-                if let Some(rule) = properties.get(key) {
-                    check_shape(child, rule, &format!("{path}.{key}"))?;
-                } else if shape.get("additionalProperties").and_then(Value::as_bool) == Some(false)
-                {
-                    return Err(error(
-                        "decision.schema_mismatch",
-                        format!("{path}.{key}: unexpected field"),
-                    ));
-                }
-            }
-        }
-        Ok(())
-    }
-    let questions = request
-        .get("questions")
-        .and_then(Value::as_object)
-        .ok_or_else(|| error("decision.request_parse", "questions must be an object"))?;
-    let answers = response
-        .get("answers")
-        .and_then(Value::as_object)
-        .ok_or_else(|| error("decision.schema_mismatch", "answers must be an object"))?;
-    if questions.len() != answers.len() {
-        return Err(error(
-            "decision.schema_mismatch",
-            "answer ids do not match question ids",
-        ));
-    }
-    for (id, question) in questions {
-        let answer = answers
-            .get(id)
-            .ok_or_else(|| error("decision.schema_mismatch", format!("missing answer {id}")))?;
-        let typed =
-            decode_answer(answer).map_err(|e| contextual(e, format!("answer {id}"), None))?;
-        check_probability_rules(id, &typed)?;
-        check_shape(answer, &answer_schema(question), id)?;
-    }
-    Ok(())
-}
-/// Decode one answer value into the typed answer (tagged by `type`).
-pub fn decode_answer(value: &Value) -> Result<Answer, Error> {
-    serde_json::from_value(value.clone())
-        .map_err(|e| error("decision.schema_mismatch", format!("invalid answer: {e}")))
-}
-// T3: probability rules, the same as the consumer fixture validator.
-fn probability_ok(value: f64) -> bool {
-    value.is_finite() && (0.0..=1.0).contains(&value)
-}
-fn probabilities_ok(values: &BTreeMap<String, f64>) -> bool {
-    values.values().all(|value| probability_ok(*value))
-}
-fn check_probability_rules(id: &str, answer: &Answer) -> Result<(), Error> {
-    let bad = |what: &str| Err(error("decision.schema_mismatch", format!("{id}: {what}")));
-    match answer {
-        Answer::Noul { noul } if !probability_ok(*noul) => bad("noul must be within 0 to 1"),
-        Answer::Choice {
-            confidence,
-            probabilities,
-            ..
-        } => {
-            if !probability_ok(*confidence) {
-                return bad("confidence must be within 0 to 1");
-            }
-            if !probabilities_ok(probabilities) {
-                return bad("each probability must be within 0 to 1");
-            }
-            let sum: f64 = probabilities.values().sum();
-            if (sum - 1.0).abs() > 0.01 * probabilities.len().max(1) as f64 {
-                return bad("probabilities must sum to 1");
-            }
-            Ok(())
-        }
-        Answer::Score {
-            confidence,
-            probabilities,
-            ..
-        } => {
-            if !probability_ok(*confidence) {
-                return bad("confidence must be within 0 to 1");
-            }
-            if !probabilities_ok(probabilities) {
-                return bad("each probability must be within 0 to 1");
-            }
-            Ok(())
-        }
-        Answer::Box {
-            confidence: Some(confidence),
-            ..
-        } if !probability_ok(*confidence) => bad("confidence must be within 0 to 1"),
-        _ => Ok(()),
-    }
 }
 pub fn answer_schema(question: &Value) -> Value {
     let kind = question.get("type").and_then(Value::as_str).unwrap_or("");
@@ -2182,15 +2057,7 @@ mod tests {
     }
 
     #[test]
-    fn schema_accepts_matching_and_rejects_bad_answers() {
-        let request = json!({"questions":{"q":{"type":"choice","criteria":{"a":"x","b":"y"}}}});
-        let good = json!({"answers":{"q":{"type":"choice","choice":"a","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}}});
-        assert!(schema(&request, &good).is_ok());
-        let bad = json!({"answers":{"q":{"type":"choice","choice":"z","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}}});
-        assert_eq!(
-            id(&schema(&request, &bad).unwrap_err()),
-            "decision.schema_mismatch"
-        );
+    fn generated_noul_schema_requires_noul_and_type() {
         assert_eq!(
             answer_schema(&json!({"type":"noul"}))["required"],
             json!(["noul", "type"])
@@ -3113,104 +2980,6 @@ mod tests {
             json!(error("log.sqlite_lock", "m")),
             json!({"id":"log.sqlite_lock","message":"m","action":"Wait for the session database lock to clear and retry.","category":"log"})
         );
-    }
-
-    #[test]
-    fn decode_answer_reads_each_kind() {
-        let choice = decode_answer(
-            &json!({"type":"choice","choice":"a","confidence":0.5,"probabilities":{"a":1.0}}),
-        );
-        assert!(matches!(choice, Ok(Answer::Choice { .. })));
-        let score = decode_answer(
-            &json!({"type":"score","score":3,"confidence":0.5,"legend":{"0":"x"},"probabilities":{"0":1.0}}),
-        );
-        assert!(matches!(score, Ok(Answer::Score { .. })));
-        let noul = decode_answer(&json!({"type":"noul","noul":0.25}));
-        assert!(matches!(noul, Ok(Answer::Noul { .. })));
-        let bounds = decode_answer(
-            &json!({"type":"box","box":{"top":1,"bottom":2,"left":3,"right":4},"confidence":null}),
-        );
-        assert!(matches!(
-            bounds,
-            Ok(Answer::Box {
-                r#box: Some(_),
-                confidence: None
-            })
-        ));
-    }
-
-    #[test]
-    fn decode_answer_allows_a_null_box_and_rejects_bad_tags() {
-        let null_box = decode_answer(&json!({"type":"box","box":null,"confidence":null}));
-        assert!(matches!(null_box, Ok(Answer::Box { r#box: None, .. })));
-        for bad in [
-            json!({"noul":0.5}),
-            json!({"type":"mystery","noul":0.5}),
-            json!(3),
-        ] {
-            let failure = decode_answer(&bad).unwrap_err();
-            assert_eq!(id(&failure), "decision.schema_mismatch");
-        }
-    }
-
-    fn rule_check(question: Value, answer: Value) -> Result<(), Error> {
-        schema(
-            &json!({"questions":{"q":question}}),
-            &json!({"answers":{"q":answer}}),
-        )
-    }
-    fn choice_question() -> Value {
-        json!({"type":"choice","criteria":{"a":"x","b":"y"}})
-    }
-    fn choice(confidence: f64, a: f64, b: f64) -> Value {
-        json!({"type":"choice","choice":"a","confidence":confidence,"probabilities":{"a":a,"b":b}})
-    }
-
-    #[test]
-    fn probability_rules_choice_boundaries() {
-        assert!(rule_check(choice_question(), choice(0.0, 1.0, 0.0)).is_ok());
-        assert!(rule_check(choice_question(), choice(1.0, 0.0, 1.0)).is_ok());
-        assert!(rule_check(choice_question(), choice(0.5, 0.6, 0.41)).is_ok());
-        assert!(rule_check(choice_question(), choice(-0.01, 0.5, 0.5)).is_err());
-        assert!(rule_check(choice_question(), choice(1.01, 0.5, 0.5)).is_err());
-        assert!(rule_check(choice_question(), choice(0.5, 1.5, -0.5)).is_err());
-        assert!(rule_check(choice_question(), choice(0.5, 0.6, 0.45)).is_err());
-        assert!(rule_check(choice_question(), choice(0.5, 0.4, 0.4)).is_err());
-    }
-
-    #[test]
-    fn probability_rules_score_noul_and_box() {
-        let question = json!({"type":"score","criteria":["x","y"]});
-        let score = |confidence: f64, p0: f64| json!({"type":"score","score":2,"confidence":confidence,"legend":{"0":"l","1":"m"},"probabilities":{"0":p0,"1":0.5}});
-        assert!(rule_check(question.clone(), score(0.0, 0.0)).is_ok());
-        assert!(rule_check(question.clone(), score(1.0, 1.0)).is_ok());
-        assert!(rule_check(question.clone(), score(1.01, 0.5)).is_err());
-        assert!(rule_check(question.clone(), score(0.5, -0.01)).is_err());
-        assert!(rule_check(question, score(0.5, 1.01)).is_err());
-        let noul = json!({"type":"noul"});
-        assert!(rule_check(noul.clone(), json!({"type":"noul","noul":0.0})).is_ok());
-        assert!(rule_check(noul.clone(), json!({"type":"noul","noul":1.0})).is_ok());
-        assert!(rule_check(noul.clone(), json!({"type":"noul","noul":1.01})).is_err());
-        assert!(rule_check(noul, json!({"type":"noul","noul":-0.01})).is_err());
-        let bounds = json!({"type":"box"});
-        let sides = json!({"top":1,"bottom":2,"left":3,"right":4});
-        for confidence in [json!(0.0), json!(1.0), json!(null)] {
-            assert!(
-                rule_check(
-                    bounds.clone(),
-                    json!({"type":"box","box":sides,"confidence":confidence})
-                )
-                .is_ok()
-            );
-        }
-        assert!(
-            rule_check(
-                bounds.clone(),
-                json!({"type":"box","box":null,"confidence":null})
-            )
-            .is_ok()
-        );
-        assert!(rule_check(bounds, json!({"type":"box","box":sides,"confidence":1.01})).is_err());
     }
 }
 
