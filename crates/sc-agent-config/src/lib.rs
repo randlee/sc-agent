@@ -805,7 +805,16 @@ mod keyring_timeout_test {
 
     #[test]
     fn nonresponding_reader_is_a_typed_timeout() -> Result<(), Box<dyn std::error::Error>> {
-        let value = keyring_wait_until(|| Ok("unused".into()), Duration::ZERO, &Cancel::default());
+        let (release, blocked) = std::sync::mpsc::channel::<()>();
+        let value = keyring_wait_until(
+            move || {
+                let _ = blocked.recv();
+                Ok("late key".into())
+            },
+            Duration::from_millis(1),
+            &Cancel::default(),
+        );
+        drop(release);
         let result = key(
             "TYPESAFE_API_KEY",
             &[],
