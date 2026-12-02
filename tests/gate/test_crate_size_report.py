@@ -48,13 +48,11 @@ class CrateSizeReportTests(unittest.TestCase):
             "INFO unconfigured: 900 production lines; no limit selected",
         ])
 
-    def test_constants_excluded_but_other_files_count(self):
+    def test_reports_sc_lint_crate_totals(self):
+        # Exclusions (e.g. constants.rs) are applied by sc-lint's
+        # [line_counts.exclusions]; the reporter uses crate_totals as given.
         payload = {"ok": True, "data": {
-            "crate_totals": [{"crate": "example", "prod": 2}],
-            "files": [
-                {"crate": "example", "path": "crates/example/src/constants.rs", "prod": 1},
-                {"crate": "example", "path": "crates/example/src/lib.rs", "prod": 1},
-            ],
+            "crate_totals": [{"crate": "example", "prod": 1}],
         }}
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
