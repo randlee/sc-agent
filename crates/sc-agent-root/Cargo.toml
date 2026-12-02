@@ -26,6 +26,9 @@ sc-openai = { path = "../sc-openai", version = "0.4.1" }
 serde.workspace = true
 serde_json.workspace = true
 ulid = "1"
+crossbeam-channel.workspace = true
+dotenvy = "0.15"
+keyring = { version = "3", features = ["apple-native", "windows-native", "sync-secret-service", "vendored"] }
 
 [lints]
 workspace = true

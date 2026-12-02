@@ -1,8 +1,9 @@
 //! Shared provider selection and runtime assembly.
 
-use sc_agent_config::KeyringFn;
 mod planning;
 pub use planning::{PlanInput, ResolvedRun, RunArgs, RunPlan, plan_run};
+mod secrets;
+pub use secrets::{KeySource, KeyringError, KeyringFn, key, key_source};
 mod constants;
 mod doctor;
 pub use doctor::{Probe, doctor, model_ids};
@@ -130,7 +131,7 @@ pub fn keyring(environment: Vec<(OsString, OsString)>, cancel: &Arc<Cancel>) -> 
                         .map_err(std::env::VarError::NotUnicode)
                 })
         };
-        sc_agent_config::os_keyring_until(variable, &cancel, &lookup)
+        secrets::os_keyring_until(variable, &cancel, &lookup)
     })
 }
 
@@ -284,7 +285,6 @@ mod tests {
     #[test]
     fn runtime_uses_injected_keyring_without_environment_credentials()
     -> Result<(), Box<dyn std::error::Error>> {
-        use sc_agent_config::KeyringError;
         use std::sync::atomic::{AtomicBool, Ordering};
 
         let root = std::env::temp_dir().join(format!("sc-agent-root-{}", ulid::Ulid::new()));

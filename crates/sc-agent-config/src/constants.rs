@@ -1,7 +1,6 @@
 //! Seed provider and model rows and configuration defaults.
 use crate::TYPESAFE;
 use sc_agent_types::Wire;
-use std::time::Duration;
 
 pub(crate) const DEFAULT_MAX_SENDS: u32 = 5;
 /// Providers that host open-weight models (the catalog's `open` flag).
@@ -122,5 +121,3 @@ pub(crate) const SEED_MODELS: &[(&str, &str, &str, &str)] = &[
     ("decider_4b", "decider", "decider-4b-v2.1", "2026-09-24"),
     ("decider_2b", "decider", "decider-2b-v11", "2026-09-24"),
 ];
-
-pub(crate) const KEYRING_TIMEOUT: Duration = Duration::from_secs(15);

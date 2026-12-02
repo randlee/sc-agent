@@ -1,8 +1,9 @@
 use crate::planning::candidates;
+use crate::secrets::{KeySource, KeyringError, KeyringFn, key, key_source};
 use crate::{api, keyring, sender};
 use sc_agent_config::{
-    Configuration, KeySource, KeyringError, KeyringFn, ModelEntry, ProviderEntry, key, key_source,
-    load_configuration, model_rows, project_flags, provider_rows, seed_models,
+    Configuration, ModelEntry, ProviderEntry, load_configuration, model_rows, project_flags,
+    provider_rows, seed_models,
 };
 use sc_agent_types::{Cancel, Error, Failure, Repository, SendFn, Target, Wire, error};
 use serde::Serialize;

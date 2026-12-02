@@ -1,9 +1,9 @@
 use crate::constants::{
     AUTH_STATUSES, DEFAULT_BACKOFF, QUOTA_MARKERS, QUOTA_STATUSES, TRANSIENT_STATUSES,
 };
+use crate::secrets::{KeyringFn, key};
 use sc_agent_config::{
-    KeyringFn, ModelEntry, ProviderEntry, Settings, key, load_configuration, project_flags,
-    seed_models,
+    ModelEntry, ProviderEntry, Settings, load_configuration, project_flags, seed_models,
 };
 use sc_agent_types::{
     Error, Repository, ResponseRules, RetryPolicy, Selected, Target, contextual, error,
@@ -341,7 +341,8 @@ mod selection_tests {
         DoctorInput, MissingModel, detected_keys, doctor_report, doctor_warnings,
         doctor_with_warnings,
     };
-    use sc_agent_config::{KeySource, KeyringError, config, provider_rows};
+    use crate::secrets::{KeySource, KeyringError};
+    use sc_agent_config::{config, provider_rows};
 
     use crate::doctor::probe;
     use sc_agent_types::Wire;
