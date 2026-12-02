@@ -238,8 +238,7 @@ pub(crate) fn stored_version(
         return Err(error(
             "log.sqlite_schema",
             format!("owner {owner}: multiple schema version rows"),
-        )
-        .into());
+        ));
     }
     Ok(Some(v))
 }
@@ -422,8 +421,7 @@ impl Db {
                             "owner {}: schema version registration did not insert one row",
                             spec.owner
                         ),
-                    )
-                    .into());
+                    ));
                 }
                 return Ok(None);
             };
@@ -443,7 +441,7 @@ impl Db {
                         return Ok(());
                     }
                     if now.as_deref() != Some(step.from_version) {
-                        return Err(mismatch(spec.owner, spec.version, now.as_deref()).into());
+                        return Err(mismatch(spec.owner, spec.version, now.as_deref()));
                     }
                     for s in step.statements {
                         run(c, s, ctx, end)?;
@@ -462,8 +460,7 @@ impl Db {
                                 "owner {}: schema version update did not change one row",
                                 spec.owner
                             ),
-                        )
-                        .into());
+                        ));
                     }
                     Ok(())
                 })?;
