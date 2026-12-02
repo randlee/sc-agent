@@ -9,6 +9,7 @@ writes loop/scoreboard.md and prints
   "round n: accepted a, in progress b, returned c, cases x of y, m minutes".
 Standard library only; no network; reads no clock (minutes come from timing.json only).
 """
+
 from __future__ import annotations
 
 import argparse
@@ -40,7 +41,9 @@ def parse_time(s: str) -> datetime:
     try:
         return datetime.fromisoformat(s)
     except ValueError:
-        return datetime.strptime(s, "%a %b %d %H:%M:%S UTC %Y")  # plain `date -u` output
+        return datetime.strptime(
+            s, "%a %b %d %H:%M:%S UTC %Y"
+        )  # plain `date -u` output
 
 
 def minutes(timing: dict) -> float:
@@ -82,41 +85,61 @@ def state_text(r: dict, n: int) -> str:
 
 def totals(rows: list, timing: dict) -> dict:
     return {s: sum(r["state"] == s for r in rows) for s in STATES} | {
-        "right": sum(r["_cases"][0] for r in rows), "total": sum(r["_cases"][1] for r in rows),
-        "minutes": minutes(timing)}
+        "right": sum(r["_cases"][0] for r in rows),
+        "total": sum(r["_cases"][1] for r in rows),
+        "minutes": minutes(timing),
+    }
 
 
 def summary_line(n: int, t: dict) -> str:
-    return (f"round {n}: accepted {t['accepted']}, in progress {t['in_progress']}, returned {t['returned']}, "
-            f"cases {t['right']} of {t['total']}, {t['minutes']:.0f} minutes")
+    return (
+        f"round {n}: accepted {t['accepted']}, in progress {t['in_progress']}, returned {t['returned']}, "
+        f"cases {t['right']} of {t['total']}, {t['minutes']:.0f} minutes"
+    )
 
 
 def render(n: int, rows: list, timing: dict) -> str:
     t = totals(rows, timing)
-    out = [f"# Anchor-tuning scoreboard, round {n}", "",
-           f"Round clock (date -u): start {timing['start']}, end {timing['end']}.", "",
-           "| anchor | state | cases right at 0.6 | lowest deciding confidence | rounds used | Jev calls |",
-           "|---|---|---|---|---|---|"]
+    out = [
+        f"# Anchor-tuning scoreboard, round {n}",
+        "",
+        f"Round clock (date -u): start {timing['start']}, end {timing['end']}.",
+        "",
+        "| anchor | state | cases right at 0.6 | lowest deciding confidence | rounds used | Jev calls |",
+        "|---|---|---|---|---|---|",
+    ]
     for r in rows:
         low = r.get("lowest_deciding_conf")
-        out.append(f"| {r['anchor']} | {state_text(r, n)} | {r['_cases'][0]} of {r['_cases'][1]} | "
-                   f"{'-' if low is None else f'{float(low):.2f}'} | {r.get('rounds', '-')} | {r.get('jev_calls', '-')} |")
-    out += ["", f"**Totals:** accepted {t['accepted']}, in progress {t['in_progress']}, returned {t['returned']}; "
-            f"cases right at 0.6: {t['right']} of {t['total']}; wall clock {t['minutes']:.1f} minutes.", ""]
+        out.append(
+            f"| {r['anchor']} | {state_text(r, n)} | {r['_cases'][0]} of {r['_cases'][1]} | "
+            f"{'-' if low is None else f'{float(low):.2f}'} | {r.get('rounds', '-')} | {r.get('jev_calls', '-')} |"
+        )
+    out += [
+        "",
+        f"**Totals:** accepted {t['accepted']}, in progress {t['in_progress']}, returned {t['returned']}; "
+        f"cases right at 0.6: {t['right']} of {t['total']}; wall clock {t['minutes']:.1f} minutes.",
+        "",
+    ]
     return "\n".join(out)
 
 
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("round", type=int, help="round number N (reads loop/r<N>/)")
-    ap.add_argument("--loop-dir", default=HERE, help="loop directory (default: this script's directory)")
+    ap.add_argument(
+        "--loop-dir",
+        default=HERE,
+        help="loop directory (default: this script's directory)",
+    )
     ap.add_argument("--out", help="scoreboard path (default: <loop-dir>/scoreboard.md)")
     a = ap.parse_args(argv)
     rows, timing = load_round(os.path.join(a.loop_dir, f"r{a.round}"))
     if not rows:
         print(f"no result files in r{a.round}/results/", file=sys.stderr)
         return 2
-    with open(a.out or os.path.join(a.loop_dir, "scoreboard.md"), "w", encoding="utf-8") as fh:
+    with open(
+        a.out or os.path.join(a.loop_dir, "scoreboard.md"), "w", encoding="utf-8"
+    ) as fh:
         fh.write(render(a.round, rows, timing))
     print(summary_line(a.round, totals(rows, timing)))
     return 0

@@ -59,6 +59,7 @@ from typing import Any
 
 try:
     from rdflib import Graph, Namespace, RDF, URIRef
+
     _RDFLIB_ERROR: str | None = None
 except ImportError as exc:  # pragma: no cover - environment error
     Graph = Namespace = RDF = URIRef = None  # type: ignore[assignment]
@@ -214,7 +215,9 @@ def _sprint_for_branch(
         phase = requested_phase.removeprefix("phase-")
         candidates = [sprints_dir / phase]
         if not (candidates[0] / "structure.ttl").is_file():
-            raise QueryError(f"missing phase structure: {candidates[0] / 'structure.ttl'}")
+            raise QueryError(
+                f"missing phase structure: {candidates[0] / 'structure.ttl'}"
+            )
     else:
         candidates = sorted(p.parent for p in sprints_dir.glob("*/structure.ttl"))
         if not candidates:
@@ -233,17 +236,24 @@ def _sprint_for_branch(
                 if str(sprint) == str(TRIAGE[sprint_id]):
                     matches.append((phase_path.name, phase_path, sprint))
                 continue
-            declared = [str(value) for value in structure.objects(sprint, TRIAGE.branch)]
+            declared = [
+                str(value) for value in structure.objects(sprint, TRIAGE.branch)
+            ]
             if branch in declared:
                 matches.append((phase_path.name, phase_path, sprint))
             elif not declared:
                 criteria = next(structure.objects(sprint, TRIAGE.criteria), None)
-                if criteria is not None and _branch_from_criteria(str(criteria)) == branch:
+                if (
+                    criteria is not None
+                    and _branch_from_criteria(str(criteria)) == branch
+                ):
                     matches.append((phase_path.name, phase_path, sprint))
     if len(matches) != 1:
         searched = ", ".join(path.name for path in candidates)
         found = ", ".join(f"{phase}:{sprint}" for phase, _, sprint in matches) or "none"
-        subject = f"sprint {sprint_id!r}" if sprint_id is not None else f"branch {branch!r}"
+        subject = (
+            f"sprint {sprint_id!r}" if sprint_id is not None else f"branch {branch!r}"
+        )
         raise QueryError(
             f"{subject} must map to exactly one declared sprint; searched "
             f"phase(s) [{searched}] under {sprints_dir} and found {len(matches)} "
@@ -256,8 +266,17 @@ def _sprint_for_branch(
 
 TERMINAL_STATUSES = frozenset(
     {
-        "absent", "accepted", "closed", "dismissed", "false_positive",
-        "fixed", "fixed-ci-green", "inherited-fix", "invalid", "merged", "waived",
+        "absent",
+        "accepted",
+        "closed",
+        "dismissed",
+        "false_positive",
+        "fixed",
+        "fixed-ci-green",
+        "inherited-fix",
+        "invalid",
+        "merged",
+        "waived",
     }
 )
 
@@ -291,11 +310,16 @@ def _graph_runner(script_dir: Path):
     gate's notion of "open".
     """
     runner_path = (
-        script_dir.resolve().parents[1] / "graph-orchestration" / "scripts" / "query_runner.py"
+        script_dir.resolve().parents[1]
+        / "graph-orchestration"
+        / "scripts"
+        / "query_runner.py"
     )
     if not runner_path.is_file():
         raise QueryError(f"cannot find graph query runner: {runner_path}")
-    spec = importlib.util.spec_from_file_location("closing_triage_graph_runner", runner_path)
+    spec = importlib.util.spec_from_file_location(
+        "closing_triage_graph_runner", runner_path
+    )
     if spec is None or spec.loader is None:
         raise QueryError(f"cannot load graph query runner: {runner_path}")
     module = importlib.util.module_from_spec(spec)
@@ -322,21 +346,30 @@ def query_open_findings(
     sprint_id: str | None = None,
 ) -> list[dict[str, Any]]:
     if _RDFLIB_ERROR:
-        raise QueryError(f"rdflib is required; install it with pip install rdflib ({_RDFLIB_ERROR})")
+        raise QueryError(
+            f"rdflib is required; install it with pip install rdflib ({_RDFLIB_ERROR})"
+        )
 
     phase_name, phase_path, sprint = _sprint_for_branch(root, branch, phase, sprint_id)
     runner = _graph_runner(script_dir)
     try:
         source = runner.resolve_phase_source(phase_name, str(phase_path))
     except Exception as exc:  # noqa: BLE001 - normalize shared source errors
-        raise QueryError(f"could not resolve current integration phase source: {exc}") from exc
+        raise QueryError(
+            f"could not resolve current integration phase source: {exc}"
+        ) from exc
 
     try:
         graph = runner.load_graph(str(source.ttl_dir), findings_dir=source.findings_dir)
     except Exception as exc:  # noqa: BLE001 - normalize graph runner failures
         raise QueryError(f"could not load finding graph: {exc}") from exc
 
-    query_path = script_dir.resolve().parents[1] / "graph-orchestration" / "scripts" / "open-findings-for-sprint.sparql"
+    query_path = (
+        script_dir.resolve().parents[1]
+        / "graph-orchestration"
+        / "scripts"
+        / "open-findings-for-sprint.sparql"
+    )
     if not query_path.is_file():
         raise QueryError(f"cannot find shared query file: {query_path}")
 
@@ -356,7 +389,15 @@ def query_open_findings(
     findings: list[dict[str, Any]] = []
     seen: set[str] = set()
     for row in rows:
-        finding_uri, finding_id, severity, raw_severity, status, found_at, description = row
+        (
+            finding_uri,
+            finding_id,
+            severity,
+            raw_severity,
+            status,
+            found_at,
+            description,
+        ) = row
         if str(finding_uri) in seen or is_closed_finding(graph, finding_uri):
             continue
         seen.add(str(finding_uri))
@@ -364,7 +405,9 @@ def query_open_findings(
             {
                 "finding": str(finding_uri),
                 "files": occurrence_files(graph, finding_uri),
-                "finding_id": str(finding_id) if finding_id is not None else str(finding_uri).rsplit(":", 1)[-1],
+                "finding_id": str(finding_id)
+                if finding_id is not None
+                else str(finding_uri).rsplit(":", 1)[-1],
                 "severity": str(severity),
                 "raw_severity": str(raw_severity),
                 "status": str(status) if status is not None else None,
@@ -395,8 +438,12 @@ def _print_table(branch: str, findings: list[dict[str, Any]]) -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--branch", required=True, help="branch name to query open findings for")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "--branch", required=True, help="branch name to query open findings for"
+    )
     parser.add_argument(
         "--integration-root",
         type=Path,
@@ -416,7 +463,9 @@ def main(argv: list[str] | None = None) -> int:
         help="sprint local name (e.g. BB6) to scope by directly; required for a "
         "stacked fix layer whose branch no phase structure declares",
     )
-    parser.add_argument("--json", action="store_true", help="emit JSON instead of a table")
+    parser.add_argument(
+        "--json", action="store_true", help="emit JSON instead of a table"
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -433,7 +482,13 @@ def main(argv: list[str] | None = None) -> int:
         return 2
 
     if args.json:
-        print(json.dumps({"branch": args.branch, "count": len(findings), "findings": findings}, indent=2, sort_keys=True))
+        print(
+            json.dumps(
+                {"branch": args.branch, "count": len(findings), "findings": findings},
+                indent=2,
+                sort_keys=True,
+            )
+        )
     else:
         _print_table(args.branch, findings)
     return 0

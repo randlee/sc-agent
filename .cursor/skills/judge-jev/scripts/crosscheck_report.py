@@ -251,7 +251,7 @@ def build(args, *, runner=subprocess.run, now=None) -> Result[dict, ToolError]:
     out, name = found.value
     binary = shutil.which("sc-compose")
     if not binary:
-        return err("DEPENDENCY.SC_COMPOSE", "sc-compose is not on PATH", "Install sc-compose 1.7.0 or newer.")
+        return err("DEPENDENCY.SC_COMPOSE", "sc-compose is not on PATH", "Install sc-compose 1.9.0 or newer.")
     model, copies, restriction, overlap = prepared.value
     model.update(name=name, generated_at=now.strftime("%Y-%m-%d %H:%M UTC"), title=args.title or "Crosscheck: " + (args.subject or model["index_identity"]["repository"]))
     try:

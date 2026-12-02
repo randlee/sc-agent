@@ -1,4 +1,5 @@
 """Generic installer regression with real offline wheels/venv and controlled binary versions."""
+
 import contextlib
 import importlib.util
 import io
@@ -12,7 +13,9 @@ from unittest import mock
 import zipfile
 
 ROOT = Path(__file__).resolve().parents[3]
-SPEC = importlib.util.spec_from_file_location("install_wheels", ROOT / "scripts/install_wheels.py")
+SPEC = importlib.util.spec_from_file_location(
+    "install_wheels", ROOT / "scripts/install_wheels.py"
+)
 helper = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(helper)
 VERSION = "1.2.3"
@@ -43,7 +46,9 @@ def wheel(path, package, module):
         f"{info}/METADATA": f"Metadata-Version: 2.1\nName: {package}\nVersion: {VERSION}\n",
         f"{info}/WHEEL": "Wheel-Version: 1.0\nGenerator: installer-unit-test\nRoot-Is-Purelib: true\nTag: py3-none-any\n",
     }
-    files[f"{info}/RECORD"] = "".join(f"{name},,\n" for name in [*files, f"{info}/RECORD"])
+    files[f"{info}/RECORD"] = "".join(
+        f"{name},,\n" for name in [*files, f"{info}/RECORD"]
+    )
     target = path / f"{dist}-{VERSION}-py3-none-any.whl"
     with zipfile.ZipFile(target, "w") as archive:
         for name, content in files.items():
@@ -64,29 +69,61 @@ class WheelInstall(unittest.TestCase):
             '[[python_packages]]\npackage = "sc-decidr"\nmodule = "sc_agent"\n'
             '[[python_packages]]\npackage = "sitr"\nmodule = "sc_treesitter"\n'
         )
-        wheels = [wheel(cls.root, "sc-decidr", "sc_agent"), wheel(cls.root, "sitr", "sc_treesitter")]
-        with mock.patch.dict(os.environ, {"PIP_NO_INPUT": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}), \
-                mock.patch.object(helper.subprocess, "run", side_effect=run_child), \
-                mock.patch.object(sys, "argv", ["install_wheels", "--stage", str(cls.stage), *map(str, wheels)]):
+        wheels = [
+            wheel(cls.root, "sc-decidr", "sc_agent"),
+            wheel(cls.root, "sitr", "sc_treesitter"),
+        ]
+        with (
+            mock.patch.dict(
+                os.environ, {"PIP_NO_INPUT": "1", "PIP_DISABLE_PIP_VERSION_CHECK": "1"}
+            ),
+            mock.patch.object(helper.subprocess, "run", side_effect=run_child),
+            mock.patch.object(
+                sys,
+                "argv",
+                ["install_wheels", "--stage", str(cls.stage), *map(str, wheels)],
+            ),
+        ):
             helper.main()  # real venv creation and offline pip --no-index --no-deps
         suffix = ".exe" if sys.platform == "win32" else ""
-        cls.binaries = [cls.stage / "bin" / f"{name}{suffix}" for name in ("decidr", "sitr")]
+        cls.binaries = [
+            cls.stage / "bin" / f"{name}{suffix}" for name in ("decidr", "sitr")
+        ]
         for binary in cls.binaries:
             binary.parent.mkdir(exist_ok=True)
             binary.touch()  # only --version below is controlled; these files never execute
 
     def verify(self, version=VERSION, binary_version=VERSION):
         binary_calls = []
+
         def controlled(command, **kwargs):
             if Path(command[0]) in self.binaries:
                 self.assertEqual(command[1:], ["--version"])
                 binary_calls.append(Path(command[0]))
-                return subprocess.CompletedProcess(command, 0, stdout=f"tool {binary_version}\n", stderr="")
-            return run_child(command, **kwargs)  # actual installed interpreter/import/metadata check
-        with mock.patch.object(helper, "ROOT", self.root), \
-                mock.patch.object(helper.subprocess, "run", side_effect=controlled), \
-                mock.patch.object(sys, "argv", ["install_wheels", "--verify", "--stage", str(self.stage), "--version", version]), \
-                contextlib.redirect_stdout(io.StringIO()) as output:
+                return subprocess.CompletedProcess(
+                    command, 0, stdout=f"tool {binary_version}\n", stderr=""
+                )
+            return run_child(
+                command, **kwargs
+            )  # actual installed interpreter/import/metadata check
+
+        with (
+            mock.patch.object(helper, "ROOT", self.root),
+            mock.patch.object(helper.subprocess, "run", side_effect=controlled),
+            mock.patch.object(
+                sys,
+                "argv",
+                [
+                    "install_wheels",
+                    "--verify",
+                    "--stage",
+                    str(self.stage),
+                    "--version",
+                    version,
+                ],
+            ),
+            contextlib.redirect_stdout(io.StringIO()) as output,
+        ):
             helper.main()
         return binary_calls, output.getvalue()
 
@@ -104,7 +141,9 @@ class WheelInstall(unittest.TestCase):
             self.verify(version="9.9.9", binary_version="9.9.9")
 
     def test_install_requires_wheel_arguments(self):
-        with mock.patch.object(sys, "argv", ["install_wheels", "--stage", str(self.stage)]):
+        with mock.patch.object(
+            sys, "argv", ["install_wheels", "--stage", str(self.stage)]
+        ):
             with self.assertRaises(SystemExit) as caught:
                 helper.main()
         self.assertEqual(caught.exception.code, 2)
@@ -112,8 +151,12 @@ class WheelInstall(unittest.TestCase):
 
 class ChildBackstop(unittest.TestCase):
     def test_timeout_reports_captured_output_without_waiting(self):
-        error = subprocess.TimeoutExpired(["controlled-child"], HANG_GUARD,
-                                          output=b"stdout detail", stderr=b"stderr detail")
+        error = subprocess.TimeoutExpired(
+            ["controlled-child"],
+            HANG_GUARD,
+            output=b"stdout detail",
+            stderr=b"stderr detail",
+        )
         with mock.patch(__name__ + ".RUN", side_effect=error) as child:
             with self.assertRaisesRegex(AssertionError, "stdout detail.*stderr detail"):
                 run_child(["controlled-child"])

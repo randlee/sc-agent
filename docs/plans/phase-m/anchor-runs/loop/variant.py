@@ -14,6 +14,7 @@ counts as "not_applicable": agent agreement is assumed). Gate cells have no orac
 verdicts. Only recorded answers are re-scored; re-running Jev (e.g. on a variant of the canonical
 question text) is out of scope for v1.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -34,22 +35,32 @@ def current_rule(records: list) -> str:
     return score.score_cell(records)["verdict"]
 
 
-def flag_rule(relevance_threshold=None, relevance_yes_deciding=False, bundled_threshold=None):
+def flag_rule(
+    relevance_threshold=None, relevance_yes_deciding=False, bundled_threshold=None
+):
     """Variant built from score.py's pieces; unset flags keep the current rule's behaviour."""
     rt = score.THRESHOLD if relevance_threshold is None else relevance_threshold
     bt = score.THRESHOLD if bundled_threshold is None else bundled_threshold
 
     def rule(records: list) -> str:
-        base = score.score_cell(records, bt)  # compliance/conflict tree at the bundled threshold
+        base = score.score_cell(
+            records, bt
+        )  # compliance/conflict tree at the bundled threshold
         if not any(r.get("answers") for r in records):
             return base["verdict"]
-        rels = [score.choice_of(r["answers"], {**score.DEFAULT_ROLES, **(r.get("roles") or {})}["relevance"])
-                for r in records]
+        rels = [
+            score.choice_of(
+                r["answers"],
+                {**score.DEFAULT_ROLES, **(r.get("roles") or {})}["relevance"],
+            )
+            for r in records
+        ]
         if len(records) >= 2 and all(c == "no" and p >= rt for c, p in rels):
             return "candidate_not_applicable"
         if relevance_yes_deciding and not all(c == "yes" and p >= rt for c, p in rels):
             return "underspecified"
         return base["full"]
+
     return rule
 
 
@@ -79,7 +90,9 @@ def pick_candidate(folder: str, records: list) -> str:
 def load_test_sets(round_dir: str) -> list:
     """[(anchor_folder, case_id, expected_verdict, records)] for every case in every frozen oracle."""
     cases = []
-    for oracle_path in sorted(glob.glob(os.path.join(round_dir, "*", "oracle.frozen.json"))):
+    for oracle_path in sorted(
+        glob.glob(os.path.join(round_dir, "*", "oracle.frozen.json"))
+    ):
         folder = os.path.dirname(oracle_path)
         with open(oracle_path, encoding="utf-8") as fh:
             oracle = json.load(fh)
@@ -87,11 +100,27 @@ def load_test_sets(round_dir: str) -> list:
             records = [json.loads(l) for l in fh if l.strip()]
         cand = pick_candidate(folder, records)
         for case in oracle["cases"]:
-            recs = sorted((r for r in records if r["item_id"] == case["case_id"]
-                           and r.get("candidate_id", "baseline") == cand), key=lambda r: r.get("repeat", 0))
+            recs = sorted(
+                (
+                    r
+                    for r in records
+                    if r["item_id"] == case["case_id"]
+                    and r.get("candidate_id", "baseline") == cand
+                ),
+                key=lambda r: r.get("repeat", 0),
+            )
             if not recs:
-                raise ValueError(f"{folder}: no records for case {case['case_id']} candidate {cand}")
-            cases.append((os.path.basename(folder), case["case_id"], case["expected_verdict"], recs))
+                raise ValueError(
+                    f"{folder}: no records for case {case['case_id']} candidate {cand}"
+                )
+            cases.append(
+                (
+                    os.path.basename(folder),
+                    case["case_id"],
+                    case["expected_verdict"],
+                    recs,
+                )
+            )
     return cases
 
 
@@ -104,28 +133,62 @@ def run(rule, cases: list, gate_cells: dict) -> dict:
 
 def line(r: dict) -> str:
     g = Counter(r["gate"].values())
-    return f"cases {r['right']} of {r['total']}; gate cells {len(r['gate'])}: " + \
-        ", ".join(f"{k} {v}" for k, v in sorted(g.items()))
+    return (
+        f"cases {r['right']} of {r['total']}; gate cells {len(r['gate'])}: "
+        + ", ".join(f"{k} {v}" for k, v in sorted(g.items()))
+    )
 
 
 def main(argv=None) -> int:
-    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0], epilog=(
-        "Out of scope for v1: re-running Jev (for example on a variant of the canonical question text); "
-        "only recorded answers are re-scored, offline."))
-    ap.add_argument("round", type=int, help="round N: test sets under loop/r<N>/<ANCHOR>/")
+    ap = argparse.ArgumentParser(
+        description=__doc__.splitlines()[0],
+        epilog=(
+            "Out of scope for v1: re-running Jev (for example on a variant of the canonical question text); "
+            "only recorded answers are re-scored, offline."
+        ),
+    )
+    ap.add_argument(
+        "round", type=int, help="round N: test sets under loop/r<N>/<ANCHOR>/"
+    )
     ap.add_argument("--loop-dir", default=HERE)
-    ap.add_argument("--gate", nargs="*", default=[os.path.join(QUAL, "r1", "results.jsonl"),
-                                                 os.path.join(QUAL, "r2", "results.jsonl")],
-                    help="gate repeat files (default: qual/r1 and qual/r2 results.jsonl)")
-    ap.add_argument("--relevance-threshold", type=float, help="confidence a relevance 'no' (or 'yes' with "
-                    "--relevance-yes-deciding) needs on every repeat to decide (current 0.6)")
-    ap.add_argument("--relevance-yes-deciding", action="store_true", help="a cell that is not stopped needs "
-                    "relevance 'yes' at the relevance threshold on every repeat, otherwise underspecified")
-    ap.add_argument("--bundled-threshold", type=float, help="threshold for the compliance/conflict answers (current 0.6)")
-    ap.add_argument("--rule-file", help="Python file defining rule(records) -> verdict; overrides the flags")
+    ap.add_argument(
+        "--gate",
+        nargs="*",
+        default=[
+            os.path.join(QUAL, "r1", "results.jsonl"),
+            os.path.join(QUAL, "r2", "results.jsonl"),
+        ],
+        help="gate repeat files (default: qual/r1 and qual/r2 results.jsonl)",
+    )
+    ap.add_argument(
+        "--relevance-threshold",
+        type=float,
+        help="confidence a relevance 'no' (or 'yes' with "
+        "--relevance-yes-deciding) needs on every repeat to decide (current 0.6)",
+    )
+    ap.add_argument(
+        "--relevance-yes-deciding",
+        action="store_true",
+        help="a cell that is not stopped needs "
+        "relevance 'yes' at the relevance threshold on every repeat, otherwise underspecified",
+    )
+    ap.add_argument(
+        "--bundled-threshold",
+        type=float,
+        help="threshold for the compliance/conflict answers (current 0.6)",
+    )
+    ap.add_argument(
+        "--rule-file",
+        help="Python file defining rule(records) -> verdict; overrides the flags",
+    )
     a = ap.parse_args(argv)
-    rule = load_rule_file(a.rule_file) if a.rule_file else flag_rule(
-        a.relevance_threshold, a.relevance_yes_deciding, a.bundled_threshold)
+    rule = (
+        load_rule_file(a.rule_file)
+        if a.rule_file
+        else flag_rule(
+            a.relevance_threshold, a.relevance_yes_deciding, a.bundled_threshold
+        )
+    )
     cases = load_test_sets(os.path.join(a.loop_dir, f"r{a.round}"))
     gate_cells = score.load(a.gate) if a.gate else {}
     cur, var = run(current_rule, cases, gate_cells), run(rule, cases, gate_cells)
@@ -134,7 +197,9 @@ def main(argv=None) -> int:
     exp = {(a_, c): e for a_, c, e, _ in cases}
     for k in sorted(cur["tests"]):
         if cur["tests"][k] != var["tests"][k]:
-            print(f"test {k[0]} {k[1]}: {cur['tests'][k]} -> {var['tests'][k]} (expected {exp[k]})")
+            print(
+                f"test {k[0]} {k[1]}: {cur['tests'][k]} -> {var['tests'][k]} (expected {exp[k]})"
+            )
     for k in sorted(cur["gate"]):
         if cur["gate"][k] != var["gate"][k]:
             print(f"gate {k[0]} {k[1]}: {cur['gate'][k]} -> {var['gate'][k]}")

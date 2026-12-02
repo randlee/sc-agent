@@ -43,11 +43,15 @@ def find_problems(
         name, alias = member["name"], member.get("alias")
         declared = config.get(name)
         if name in ALIAS_REQUIRED and not alias:
-            problems.append(f"{name}: roster alias missing (required for a unique Herdr name)")
+            problems.append(
+                f"{name}: roster alias missing (required for a unique Herdr name)"
+            )
         if name in ALIAS_REQUIRED and not declared:
             problems.append(f"{name}: .atm.toml declares no alias (required)")
         if declared != alias and (declared or alias):
-            problems.append(f"{name}: .atm.toml alias {declared!r} != roster alias {alias!r}")
+            problems.append(
+                f"{name}: .atm.toml alias {declared!r} != roster alias {alias!r}"
+            )
         if member.get("backend") == "herdr" and (alias or name) not in live:
             problems.append(f"{name}: no live Herdr agent named {(alias or name)!r}")
     roster_names = {member["name"] for member in roster}
@@ -76,7 +80,9 @@ def main() -> int:
         print("roster_check: set ATM_TEAM or pass --team", file=sys.stderr)
         return 2
     try:
-        config = config_aliases(tomllib.loads(Path(args.atm_toml).read_text("utf-8")), args.team)
+        config = config_aliases(
+            tomllib.loads(Path(args.atm_toml).read_text("utf-8")), args.team
+        )
         roster = run_json(["atm", "members", "--team", args.team, "--json"])["members"]
         agents = run_json(["herdr", "agent", "list"])["result"]["agents"]
     except (OSError, RuntimeError, KeyError, ValueError) as error:
@@ -84,7 +90,9 @@ def main() -> int:
         return 2
     herdr_names = [agent["name"] for agent in agents if agent.get("name")]
 
-    print(f"{'member':<14}{'.atm.toml alias':<18}{'roster alias':<16}{'herdr agent':<16}state")
+    print(
+        f"{'member':<14}{'.atm.toml alias':<18}{'roster alias':<16}{'herdr agent':<16}state"
+    )
     for member in roster:
         target = member.get("alias") or member["name"]
         print(
@@ -96,7 +104,11 @@ def main() -> int:
     print()
     for problem in problems:
         print(f"PROBLEM {problem}")
-    print("OK: .atm.toml, roster and Herdr agree" if not problems else f"{len(problems)} problem(s)")
+    print(
+        "OK: .atm.toml, roster and Herdr agree"
+        if not problems
+        else f"{len(problems)} problem(s)"
+    )
     return 1 if problems else 0
 
 
