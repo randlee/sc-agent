@@ -93,7 +93,6 @@ pub struct ProviderEntry {
 #[derive(Clone, Debug, Deserialize, Serialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct ModelEntry {
-    #[serde(skip)]
     pub short: String,
     pub provider: String,
     pub id: String,
@@ -117,24 +116,6 @@ fn deserialize_model_release<'de, D: serde::Deserializer<'de>>(
 pub const TYPESAFE: &str = "typesafe";
 
 type Models = Vec<ModelEntry>;
-type ModelEntries = BTreeMap<String, ModelEntry>;
-
-fn model_entries<'de, D: serde::Deserializer<'de>>(deserializer: D) -> Result<Models, D::Error> {
-    Ok(ModelEntries::deserialize(deserializer)?
-        .into_iter()
-        .map(|(alias, mut row)| {
-            row.short = alias;
-            row
-        })
-        .collect())
-}
-fn serialize_model_entries<S: serde::Serializer>(
-    rows: &Models,
-    serializer: S,
-) -> Result<S::Ok, S::Error> {
-    serializer.collect_map(rows.iter().map(|row| (&row.short, row)))
-}
-
 type Providers = BTreeMap<String, ProviderEntry>;
 type Prompts = BTreeMap<String, String>;
 /// A setting's accepted key, default and Rust type, declared together.
@@ -161,10 +142,6 @@ pub struct Settings {
     pub timeout_secs: f64,
     pub cache: bool,
     pub max_sends: NonZeroU32,
-    #[serde(
-        deserialize_with = "model_entries",
-        serialize_with = "serialize_model_entries"
-    )]
     pub models: Models,
     pub decidr: Prompts,
     #[serde(rename = "providers")]
@@ -239,6 +216,78 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
     )
 }
 
+fn parse_models(value: Value) -> Result<Models, serde_json::Error> {
+    match value {
+        Value::Array(_) => serde_json::from_value(value),
+        Value::Object(rows) => rows
+            .into_iter()
+            .map(|(short, mut row)| {
+                if let Some(row) = row.as_object_mut() {
+                    row.insert("short".into(), Value::String(short));
+                }
+                serde_json::from_value(row)
+            })
+            .collect(),
+        _ => serde_json::from_value(value),
+    }
+}
+
+fn configured_models(
+    files: &[PathBuf],
+    env_prefix: &str,
+    environment: &[(OsString, OsString)],
+) -> Result<Models, Error> {
+    let mut rows = Vec::<ModelEntry>::new();
+    for path in files {
+        if !path.exists() {
+            continue;
+        }
+        let contents = std::fs::read(path)
+            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
+        let value: Value = serde_json::from_slice(&contents)
+            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
+        if let Some(models) = value.get("models") {
+            let parsed = parse_models(models.clone()).map_err(|failure| {
+                error(
+                    "config.invalid",
+                    format!("models from {}: {failure}", path.display()),
+                )
+            })?;
+            rows.extend(parsed);
+        }
+    }
+    let env_name = format!("{env_prefix}MODELS");
+    if let Some((_, value)) = environment.iter().find(|(name, _)| {
+        name.to_str()
+            .is_some_and(|name| name.eq_ignore_ascii_case(&env_name))
+    }) {
+        let text = value.to_str().ok_or_else(|| {
+            error(
+                "config.invalid",
+                format!("{env_name} must be valid UTF-8 JSON"),
+            )
+        })?;
+        let json: Value = serde_json::from_str(text)
+            .map_err(|failure| error("config.invalid", format!("{env_name}: {failure}")))?;
+        rows.extend(
+            parse_models(json)
+                .map_err(|failure| error("config.invalid", format!("{env_name}: {failure}")))?,
+        );
+    }
+
+    let mut combined = Vec::with_capacity(rows.len());
+    for row in rows {
+        if let Some(existing) = combined.iter_mut().find(|existing: &&mut ModelEntry| {
+            existing.short == row.short && existing.provider == row.provider
+        }) {
+            *existing = row;
+        } else {
+            combined.push(row);
+        }
+    }
+    Ok(combined)
+}
+
 pub fn config(
     tool: &str,
     local: Option<&Path>,
@@ -276,7 +325,7 @@ fn config_with_flags(
     let mut schema = vec![
         Setting::new::<Option<String>>("project", Some(Value::Null)),
         Setting::new::<NonZeroUsize>("workers", Some(json!(8))),
-        Setting::new::<ModelEntries>("models", Some(json!({}))),
+        Setting::new::<Value>("models", Some(json!([]))),
         Setting::new::<Providers>("providers", Some(json!({}))),
         Setting::new::<NonZeroU32>("max_sends", Some(json!(DEFAULT_MAX_SENDS))),
         Setting::new::<Prompts>("decidr", Some(json!({}))),
@@ -295,7 +344,7 @@ fn config_with_flags(
                 .and_then(|key| key.split("__").next())
                 .unwrap_or("")
                 .to_ascii_lowercase();
-            !matches!(key.as_str(), "log_root" | "models")
+            key != "log_root"
         })
         .cloned()
         .collect();
@@ -350,12 +399,19 @@ fn config_with_flags(
             files.push(path);
         }
     }
-    let resolved = layers
+    let models = configured_models(&files, &env_prefix, environment)?;
+    let mut resolved = layers
         .env([env_prefix])
         .alias("SC_PROJECT", ["project"])
         .flags(Value::Object(flags))
         .resolve()
         .map_err(config_error)?;
+    if let Some(values) = resolved.value.as_object_mut() {
+        values.insert(
+            "models".into(),
+            serde_json::to_value(models).map_err(|failure| error("config.invalid", failure))?,
+        );
+    }
     for declaration in &schema {
         let path = &declaration.key;
         if let Some(value) = at(&resolved.value, path) {

@@ -490,6 +490,71 @@ mod selection_tests {
     }
 
     #[test]
+    fn configured_rows_keep_duplicate_shorts_and_apply_provider_precedence() -> Test {
+        let root = TempRoot::new()?;
+        let file = json!({
+            "providers": {
+                "free": {
+                    "base_url": "https://free.example.test/v1",
+                    "wire": "chat/completions",
+                    "timeout_secs": 30
+                }
+            },
+            "models": [
+                {"short":"shared", "provider":"openai", "id":"older", "released":"2026-11-01"},
+                {"short":"shared", "provider":"anthropic", "id":"newer", "released":"2026-12-01"},
+                {"short":"tie", "provider":"together", "id":"first", "released":"2026-12-01"},
+                {"short":"tie", "provider":"openrouter", "id":"second", "released":"2026-12-01"},
+                {"short":"free-choice", "provider":"openai", "id":"keyed", "released":"2026-12-01"},
+                {"short":"free-choice", "provider":"free", "id":"keyless", "released":"2026-12-01"}
+            ]
+        });
+
+        let newest = options(
+            &root,
+            &file,
+            "shared",
+            env(&[("ANTHROPIC_API_KEY", "anthropic-key")]),
+            None,
+        )?;
+        let selected = select(&newest, &nothing)?;
+        assert_eq!(
+            (selected.provider.as_str(), selected.model.as_str()),
+            ("anthropic", "newer")
+        );
+
+        let first_key = options(
+            &root,
+            &file,
+            "tie",
+            env(&[
+                ("TOGETHER_API_KEY", "together-key"),
+                ("OPENROUTER_API_KEY", "openrouter-key"),
+            ]),
+            None,
+        )?;
+        let selected = select(&first_key, &nothing)?;
+        assert_eq!(
+            (selected.provider.as_str(), selected.model.as_str()),
+            ("together", "first")
+        );
+
+        let keyless = options(
+            &root,
+            &file,
+            "free-choice",
+            env(&[("OPENAI_API_KEY", "openai-key")]),
+            None,
+        )?;
+        let selected = select(&keyless, &nothing)?;
+        assert_eq!(
+            (selected.provider.as_str(), selected.model.as_str()),
+            ("free", "keyless")
+        );
+        Ok(())
+    }
+
+    #[test]
     fn keyless_base_url_override_is_allowed() -> Test {
         let root = TempRoot::new()?;
         let options = options(
