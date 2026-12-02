@@ -1,11 +1,11 @@
-use crate::planning::candidates;
+use crate::planning::{candidates, provider_timeout};
 use crate::secrets::{KeySource, KeyringError, KeyringFn, key_source, provider_target};
 use crate::{api, keyring, sender};
 use sc_agent_config::{
     Configuration, ModelEntry, ProviderEntry, load_configuration, model_rows, project_flags,
     provider_rows, seed_models,
 };
-use sc_agent_types::{Cancel, Error, Failure, Repository, SendFn, Target, Wire, error};
+use sc_agent_types::{Cancel, Error, Failure, Repository, SendFn, Target, Wire};
 use serde::Serialize;
 use serde_json::{Value, json};
 use std::{ffi::OsString, path::Path, sync::Arc, time::Duration};
@@ -214,8 +214,7 @@ pub(crate) fn probe(
         root,
         keyring,
     )?;
-    let timeout = Duration::try_from_secs_f64(provider.timeout_secs)
-        .map_err(|e| error("decidr.invalid_provider_timeout", e))?;
+    let timeout = provider_timeout(provider.timeout_secs)?;
     Ok(Probe {
         wire: provider.wire,
         target,

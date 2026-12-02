@@ -153,6 +153,10 @@ fn found_for(options: &Options) -> Result<Vec<(ProviderEntry, ModelEntry)>, Erro
         &seed_models(),
     )
 }
+pub(crate) fn provider_timeout(seconds: f64) -> Result<Duration, Error> {
+    Duration::try_from_secs_f64(seconds).map_err(|e| error("decidr.invalid_provider_timeout", e))
+}
+
 fn select_found(
     found: &[(ProviderEntry, ModelEntry)],
     options: &Options,
@@ -161,8 +165,7 @@ fn select_found(
     let (provider, row, target) = resolve(found, options, keyring)?;
     let timeout = match options.timeout {
         Some(timeout) => timeout,
-        None => Duration::try_from_secs_f64(row.timeout_secs.unwrap_or(provider.timeout_secs))
-            .map_err(|e| error("decidr.invalid_provider_timeout", e))?,
+        None => provider_timeout(row.timeout_secs.unwrap_or(provider.timeout_secs))?,
     };
     let system = system_prompt(
         &options.settings,
@@ -1218,7 +1221,7 @@ mod selection_tests {
             let counted = std::sync::Arc::clone(&calls);
             let tripwire = move |_: &str| -> Result<String, KeyringError> {
                 counted.fetch_add(1, Ordering::Relaxed);
-                Err(KeyringError::from("must not be called".to_owned()))
+                Err(KeyringError::Read("must not be called".to_owned()))
             };
             let plan = plan_run(input(&dir, &repo, |a| {
                 a.project = None;

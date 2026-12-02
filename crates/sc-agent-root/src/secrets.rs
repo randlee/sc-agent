@@ -12,12 +12,6 @@ pub enum KeyringError {
     Cancelled,
 }
 
-impl From<String> for KeyringError {
-    fn from(value: String) -> Self {
-        Self::Read(value)
-    }
-}
-
 pub type KeyringFn = dyn Fn(&str) -> Result<String, KeyringError> + Send + Sync;
 
 #[derive(Clone, Copy, Debug, PartialEq, serde::Serialize)]
