@@ -36,22 +36,17 @@ fn seed_providers() -> Vec<ProviderEntry> {
         .collect()
 }
 
-/// Seed model rows as (short name, row), in provider table order.
-fn seed_models() -> Vec<(String, ModelEntry)> {
+/// Seed model rows in provider table order.
+fn seed_models() -> Vec<ModelEntry> {
     SEED_MODELS
         .iter()
-        .map(|(provider, short, id, released)| {
-            (
-                (*short).to_owned(),
-                ModelEntry {
-                    provider: (*provider).to_owned(),
-                    id: (*id).to_owned(),
-                    short: (*short).to_owned(),
-                    released: (*released).to_owned(),
-                    timeout_secs: None,
-                    retry: None,
-                },
-            )
+        .map(|(provider, short, id, released)| ModelEntry {
+            provider: (*provider).to_owned(),
+            id: (*id).to_owned(),
+            short: (*short).to_owned(),
+            released: (*released).to_owned(),
+            timeout_secs: None,
+            retry: None,
         })
         .collect()
 }
@@ -705,7 +700,7 @@ pub fn config(
     let builtin = seed_models();
     let names = builtin
         .iter()
-        .flat_map(|(short, entry)| [short.as_str(), entry.id.as_str()]);
+        .flat_map(|entry| [entry.short.as_str(), entry.id.as_str()]);
     for model in names.chain(models.iter().map(|entry| entry.short.as_str())) {
         let key = format!("decidr.{model}-system-prompt");
         schema.push(Setting::new::<String>(key, None));
@@ -1170,10 +1165,7 @@ pub fn provider_rows(configuration: &Configuration) -> Result<Vec<ProviderEntry>
     provider_table(&configuration.config)
 }
 pub fn model_rows(configuration: &Configuration) -> Result<Vec<ModelEntry>, Error> {
-    let mut rows = seed_models()
-        .into_iter()
-        .map(|(_, entry)| entry)
-        .collect::<Vec<_>>();
+    let mut rows = seed_models();
     rows.extend(configuration.config.get::<Models>("models")?);
     rows.sort_by_key(|row| std::cmp::Reverse(row.released.clone()));
     Ok(rows)
@@ -1182,11 +1174,10 @@ fn candidates(
     name: &str,
     configured: &Models,
     providers: &[ProviderEntry],
-    seeds: &[(String, ModelEntry)],
+    seeds: &[ModelEntry],
 ) -> Result<Vec<(ProviderEntry, ModelEntry)>, Error> {
     let mut rows = seeds
         .iter()
-        .map(|(_, row)| row)
         .chain(configured.iter())
         .filter(|row| row.short == name || row.id == name)
         .collect::<Vec<_>>();
@@ -1331,8 +1322,8 @@ fn system_prompt(
     let seeds = seed_models();
     let short = seeds
         .iter()
-        .find(|(_, e)| e.provider == provider && e.id == id)
-        .map_or(name, |(short, _)| short.as_str());
+        .find(|e| e.provider == provider && e.id == id)
+        .map_or(name, |entry| entry.short.as_str());
     Ok(prompts
         .get(&format!("{name}-system-prompt"))
         .or_else(|| prompts.get(&format!("{short}-system-prompt")))
@@ -1425,12 +1416,11 @@ fn catalog(settings: &Settings) -> Result<Value, Error> {
     let seeds = seed_models();
     let mut catalog = Vec::new();
     for provider in provider_table(settings)? {
-        let seeded = seeds.iter().map(|(alias, entry)| (alias, entry));
-        let added = configured.iter().map(|entry| (&entry.short, entry));
-        let models = seeded
-            .chain(added)
-            .filter(|(_, entry)| entry.provider == provider.name)
-            .map(|(alias, entry)| json!([alias, entry.id, entry.released]))
+        let models = seeds
+            .iter()
+            .chain(&configured)
+            .filter(|entry| entry.provider == provider.name)
+            .map(|entry| json!([entry.short, entry.id, entry.released]))
             .collect::<Vec<_>>();
         catalog.push(json!({
             "name": provider.name,
@@ -1665,9 +1655,9 @@ mod selection_tests {
     fn a_short_name_resolves_to_its_newest_row_and_a_configured_row_overrides() -> Test {
         let providers = seed_providers();
         let seeds = vec![
-            ("jev".to_owned(), row("typesafe", "jev-old", "2026-01-01")),
-            ("jev".to_owned(), row("openrouter", "jev-new", "2026-06-01")),
-            ("jev".to_owned(), row("together", "jev-mid", "2026-03-01")),
+            row("typesafe", "jev-old", "2026-01-01"),
+            row("openrouter", "jev-new", "2026-06-01"),
+            row("together", "jev-mid", "2026-03-01"),
         ];
         let found = candidates("jev", &Models::new(), &providers, &seeds)?;
         let ids = found.iter().map(|(_, r)| r.id.as_str()).collect::<Vec<_>>();
@@ -2921,7 +2911,7 @@ mod resolve_tests {
     fn doctor_does_not_warn_about_a_seed_model_and_skips_a_missing_key() -> Test {
         let dir = Dir::new(&json!({}))?;
         let repo = repository(&dir);
-        let seeded = seed_models().into_iter().next().ok_or("no seed")?.1;
+        let seeded = seed_models().into_iter().next().ok_or("no seed")?;
         let missing = |_: &str| -> Result<String, KeyringError> { Ok(String::new()) };
         let input = DoctorInput {
             tool: "sc-resolve-test",
