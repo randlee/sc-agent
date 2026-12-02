@@ -744,7 +744,13 @@ impl PyRun {
     }
 }
 fn catalog() -> Result<Value, Error> {
-    sc_agent_config::model_catalog("decidr", None, None, &sc_agent_log::repository()?)
+    sc_agent_config::model_catalog(
+        "decidr",
+        None,
+        None,
+        &sc_agent_log::repository()?,
+        &std::env::vars_os().collect::<Vec<_>>(),
+    )
 }
 #[pyfunction]
 fn provider_keys(py: Python<'_>) -> Py<PyAny> {
@@ -770,13 +776,16 @@ fn doctor_value(
     cancel: &Arc<Cancel>,
 ) -> Result<Value, Error> {
     let repository = sc_agent_log::repository()?;
+    let environment = std::env::vars_os().collect::<Vec<_>>();
+    let keyring = sc_agent_root::keyring(environment.clone(), cancel);
     sc_agent_config::doctor_with_warnings(
         &DoctorInput {
             tool,
             config_dir,
             project,
             repository: &repository,
-            keyring: &sc_agent_config::os_keyring,
+            keyring: keyring.as_ref(),
+            environment: &environment,
         },
         &|probe| sc_agent_root::model_ids(probe, cancel),
     )

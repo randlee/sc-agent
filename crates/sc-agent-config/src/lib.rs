@@ -815,10 +815,6 @@ fn keyring_account(
     }
 }
 
-pub fn os_keyring(variable: &str) -> Result<String, KeyringError> {
-    os_keyring_until(variable, &Cancel::default(), &|name| std::env::var(name))
-}
-
 pub fn os_keyring_until(
     variable: &str,
     cancel: &Cancel,
@@ -1375,15 +1371,6 @@ fn load_with(
         environment,
     })
 }
-pub fn load(
-    tool: &str,
-    config_dir: Option<&Path>,
-    project: Option<&str>,
-    repository: &Repository,
-) -> Result<Loaded, Error> {
-    let environment = std::env::vars_os().collect::<Vec<_>>();
-    load_with(tool, config_dir, project, repository, environment)
-}
 fn catalog(settings: &Settings) -> Result<Value, Error> {
     let configured = settings
         .get::<Option<Models>>("models")?
@@ -1414,8 +1401,9 @@ pub fn model_catalog(
     config_dir: Option<&Path>,
     project: Option<&str>,
     repository: &Repository,
+    environment: &[(OsString, OsString)],
 ) -> Result<Value, Error> {
-    let loaded = load(tool, config_dir, project, repository)?;
+    let loaded = load_with(tool, config_dir, project, repository, environment.to_vec())?;
     catalog(&loaded.configuration.config)
 }
 fn doctor_fields(
@@ -1455,6 +1443,7 @@ fn doctor_fields(
     fields.insert("keys".into(), json!(keys));
     Ok(fields)
 }
+#[cfg(test)]
 fn doctor_report(
     tool: &str,
     loaded: &Loaded,
@@ -1462,16 +1451,6 @@ fn doctor_report(
 ) -> Result<Value, Error> {
     Ok(Value::Object(doctor_fields(tool, loaded, keyring)?))
 }
-pub fn doctor(
-    tool: &str,
-    config_dir: Option<&Path>,
-    project: Option<&str>,
-    repository: &Repository,
-) -> Result<Value, Error> {
-    let loaded = load(tool, config_dir, project, repository)?;
-    doctor_report(tool, &loaded, &os_keyring)
-}
-
 #[cfg(test)]
 mod selection_tests {
     use super::*;
@@ -2112,7 +2091,10 @@ mod selection_tests {
             root: root.0.clone(),
             identity: "repo".into(),
         };
-        let environment = env(&[("TYPESAFE_API_KEY", "doctor-secret")]);
+        let environment = vec![
+            ("TYPESAFE_API_KEY".into(), "doctor-secret".into()),
+            ("SC_TEST_LOG_ROOT".into(), root.0.clone().into_os_string()),
+        ];
         let loaded = load_with("sc-test", Some(&root.0), None, &repository, environment)?;
         assert_eq!(loaded.repository.identity, "repo");
         let report = doctor_report("sc-test", &loaded, &nothing)?;
@@ -2138,11 +2120,12 @@ mod selection_tests {
             root: root.0.clone(),
             identity: "repo".into(),
         };
-        let environment = env(&[
-            ("ANTHROPIC_API_KEY", "a"),
-            ("OPENROUTER_API_KEY", "o"),
-            ("TYPESAFE_API_KEY", "t"),
-        ]);
+        let environment = vec![
+            ("ANTHROPIC_API_KEY".into(), "a".into()),
+            ("OPENROUTER_API_KEY".into(), "o".into()),
+            ("TYPESAFE_API_KEY".into(), "t".into()),
+            ("SC_TEST_LOG_ROOT".into(), root.0.clone().into_os_string()),
+        ];
         let loaded = load_with("sc-test", Some(&root.0), None, &repository, environment)?;
         let report = doctor_report("sc-test", &loaded, &nothing)?;
         let names = report["keys"]
@@ -2525,6 +2508,7 @@ pub struct DoctorInput<'a> {
     pub project: Option<&'a str>,
     pub repository: &'a Repository,
     pub keyring: &'a KeyringFn,
+    pub environment: &'a [(OsString, OsString)],
 }
 
 fn probe(
@@ -2561,11 +2545,12 @@ pub fn doctor_with_warnings(
     input: &DoctorInput<'_>,
     fetch: &dyn Fn(&Probe) -> Result<Vec<String>, Error>,
 ) -> Result<Value, Error> {
-    let loaded = load(
+    let loaded = load_with(
         input.tool,
         input.config_dir,
         input.project,
         input.repository,
+        input.environment.to_vec(),
     )?;
     let mut fields = doctor_fields(input.tool, &loaded, input.keyring)?;
     let providers = provider_rows(&loaded.configuration)?;
@@ -2636,7 +2621,10 @@ mod resolve_tests {
             repository,
             tool_version: "9.9".into(),
             mode: "send".into(),
-            environment: Vec::new(),
+            environment: vec![(
+                "SC_RESOLVE_TEST_LOG_ROOT".into(),
+                dir.0.clone().into_os_string(),
+            )],
             cache: None,
         }
     }
@@ -2864,6 +2852,10 @@ mod resolve_tests {
             project: None,
             repository: &repo,
             keyring: &any_key,
+            environment: &[(
+                "SC_RESOLVE_TEST_LOG_ROOT".into(),
+                dir.0.clone().into_os_string(),
+            )],
         };
         let report = doctor_with_warnings(&input, &|probe| {
             asked.borrow_mut().push(probe.timeout);
@@ -2897,6 +2889,10 @@ mod resolve_tests {
             project: None,
             repository: &repo,
             keyring: &any_key,
+            environment: &[(
+                "SC_RESOLVE_TEST_LOG_ROOT".into(),
+                dir.0.clone().into_os_string(),
+            )],
         };
         let report = doctor_with_warnings(&input, &|_| Ok(vec![seeded.id.clone()]))?;
         let named = report["warnings"].as_array().ok_or("warnings")?;
@@ -2930,6 +2926,10 @@ mod resolve_tests {
             project: None,
             repository: &repo,
             keyring: &any_key,
+            environment: &[(
+                "SC_RESOLVE_TEST_LOG_ROOT".into(),
+                dir.0.clone().into_os_string(),
+            )],
         };
         let failed = doctor_with_warnings(&input, &|_| Ok(Vec::new()));
         assert_eq!(
