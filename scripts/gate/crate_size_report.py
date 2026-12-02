@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Fail when any crate's sc-lint production-line total exceeds its limit or has no limit."""
+
 import json
 from pathlib import Path
 import subprocess
@@ -16,7 +17,9 @@ def report(totals, limits):
         name, count = row["crate"], row["prod"]
         limit = limits.get(name)
         if limit is None:
-            rows.append(f"FAIL {name}: {count} production lines; no limit set in sc-lint.toml")
+            rows.append(
+                f"FAIL {name}: {count} production lines; no limit set in sc-lint.toml"
+            )
             ok = False
         elif count > limit:
             rows.append(f"FAIL {name}: {count} production lines exceeds {limit}")
@@ -31,9 +34,23 @@ def main():
     limits = config["tool"]["sc-agent"]["crate-size-limits"]
     try:
         result = subprocess.run(
-            [sys.executable, str(ROOT / ".sc-lint" / "bootstrap.py"), "exec", "--config", str(ROOT / "sc-lint.toml"),
-             "--", "sc-lint", "--root", str(ROOT), "lint", "line-counts", "--json"],
-            stdout=subprocess.PIPE, text=True, check=False,
+            [
+                sys.executable,
+                str(ROOT / ".sc-lint" / "bootstrap.py"),
+                "exec",
+                "--config",
+                str(ROOT / "sc-lint.toml"),
+                "--",
+                "sc-lint",
+                "--root",
+                str(ROOT),
+                "lint",
+                "line-counts",
+                "--json",
+            ],
+            stdout=subprocess.PIPE,
+            text=True,
+            check=False,
         )
     except OSError as error:
         print(f"sc-lint line-counts unavailable: {error}", file=sys.stderr)

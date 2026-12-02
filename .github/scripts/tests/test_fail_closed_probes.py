@@ -62,7 +62,8 @@ def run_probe_script(
             "GH_TOKEN": "stub-token",
             "GITHUB_OUTPUT": str(output_file),
             **env,
-        }, timeout=30,
+        },
+        timeout=30,
     )
     outputs = dict(
         line.split("=", 1)
@@ -373,7 +374,8 @@ def run_bash(
         text=True,
         capture_output=True,
         check=False,
-        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", **env}, timeout=30,
+        env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", **env},
+        timeout=30,
     )
 
 

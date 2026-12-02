@@ -4401,7 +4401,10 @@ def test_fixture_command_timeout_terminates_stalled_child(
     def run_stalled_child(command, **kwargs):
         # Fail promptly if a helper loses its deadline, then exercise real cleanup.
         assert kwargs["timeout"] == deadline
-        return real_run([sys.executable, "-c", "import threading; threading.Event().wait()"], **kwargs)
+        return real_run(
+            [sys.executable, "-c", "import threading; threading.Event().wait()"],
+            **kwargs,
+        )
 
     monkeypatch.setattr(subprocess, "Popen", track_child)
     monkeypatch.setattr(subprocess, "run", run_stalled_child)

@@ -1,4 +1,5 @@
 """Export provider credentials for consumer integration runs; requires decidr on PATH."""
+
 import argparse
 import getpass
 import json
@@ -11,30 +12,57 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 def credential_variables() -> dict[str, str]:
-    found = subprocess.run(["decidr", "models"], capture_output=True, text=True, timeout=20)
+    found = subprocess.run(
+        ["decidr", "models"], capture_output=True, text=True, timeout=20
+    )
     if found.returncode:
         raise RuntimeError(found.stdout + found.stderr)
-    return {row["name"]: row["key"] for row in json.loads(found.stdout)["value"] if row["key"]}
+    return {
+        row["name"]: row["key"]
+        for row in json.loads(found.stdout)["value"]
+        if row["key"]
+    }
 
 
 def key_for(provider, variable):
     if sys.platform == "darwin":
-        found = subprocess.run(["security", "find-generic-password", "-s", variable,
-                                "-a", getpass.getuser(), "-w"], capture_output=True, text=True, timeout=20)
+        found = subprocess.run(
+            [
+                "security",
+                "find-generic-password",
+                "-s",
+                variable,
+                "-a",
+                getpass.getuser(),
+                "-w",
+            ],
+            capture_output=True,
+            text=True,
+            timeout=20,
+        )
         if found.returncode == 0:
             return found.stdout.rstrip("\n")
         if found.returncode != 44:  # Missing item; every other keystore error fails.
-            raise RuntimeError(f"{provider}: keychain lookup failed (exit {found.returncode})")
+            raise RuntimeError(
+                f"{provider}: keychain lookup failed (exit {found.returncode})"
+            )
     return os.environ.get(variable)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--export-env", type=Path, required=True,
-                        help="Write a new mode-0600 credential .env outside the checkout")
+    parser.add_argument(
+        "--export-env",
+        type=Path,
+        required=True,
+        help="Write a new mode-0600 credential .env outside the checkout",
+    )
     args = parser.parse_args()
     variables = credential_variables()
-    keys = {variable: key_for(provider, variable) for provider, variable in variables.items()}
+    keys = {
+        variable: key_for(provider, variable)
+        for provider, variable in variables.items()
+    }
     if not any(keys.values()):
         parser.error("no provider credentials found (environment or platform keychain)")
     destination = args.export_env.resolve()
