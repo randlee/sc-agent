@@ -65,9 +65,7 @@ pub enum Answer {
         noul: f64,
     },
     Box {
-        #[serde(deserialize_with = "Deserialize::deserialize")]
         r#box: Option<Bounds>,
-        #[serde(deserialize_with = "Deserialize::deserialize")]
         confidence: Option<f64>,
     },
 }

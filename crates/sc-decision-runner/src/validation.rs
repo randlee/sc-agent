@@ -30,6 +30,16 @@ pub fn schema(request: &Value, response: &Value) -> Result<(), Error> {
             decode_answer(answer).map_err(|e| contextual(e, format!("answer {id}"), None))?;
         check_probability_rules(id, &typed)?;
         check_answer_shape(id, question, &typed)?;
+        if matches!(typed, Answer::Box { .. }) {
+            for field in ["box", "confidence"] {
+                if answer.get(field).is_none() {
+                    return Err(error(
+                        "decision.schema_mismatch",
+                        format!("{id}.{field}: required field is missing"),
+                    ));
+                }
+            }
+        }
     }
     Ok(())
 }
@@ -206,6 +216,13 @@ mod tests {
     fn decode_answer_allows_a_null_box_and_rejects_bad_tags() {
         let null_box = decode_answer(&json!({"type":"box","box":null,"confidence":null}));
         assert!(matches!(null_box, Ok(Answer::Box { r#box: None, .. })));
+        assert!(matches!(
+            decode_answer(&json!({"type":"box","box":null})),
+            Ok(Answer::Box {
+                r#box: None,
+                confidence: None
+            })
+        ));
         for bad in [
             json!({"noul":0.5}),
             json!({"type":"mystery","noul":0.5}),
