@@ -411,18 +411,25 @@ mod tests {
     fn production_receive_wakes_when_a_pending_send_is_cancelled() {
         let cancel = Arc::new(Cancel::default());
         let (worker, receiver) = crossbeam_channel::bounded(1);
-        let (started, ready) = crossbeam_channel::bounded(0);
-        std::thread::scope(|scope| {
-            let waiting = cancel.clone();
-            let result = scope.spawn(move || {
-                let _ = started.send(());
-                receive(&waiting, &receiver)
-            });
-            ready.recv().unwrap();
-            cancel.cancel();
-            let failure = result.join().unwrap().unwrap_err();
-            assert_eq!(failure_fields(&failure).0, "decision.cancelled");
+        let (started, ready) = crossbeam_channel::bounded(1);
+        let (finished, result) = crossbeam_channel::bounded(1);
+        let waiting = cancel.clone();
+        std::thread::spawn(move || {
+            if started.send(()).is_ok() {
+                let _ = finished.send(receive(&waiting, &receiver));
+            }
         });
+        // The channels drive the test. These deadlines only bound a failure.
+        let backstop = Duration::from_secs(5);
+        ready
+            .recv_timeout(backstop)
+            .expect("receive thread did not start");
+        cancel.cancel();
+        let failure = result
+            .recv_timeout(backstop)
+            .expect("receive did not return after cancellation")
+            .expect_err("pending receive succeeded after cancellation");
+        assert_eq!(failure_fields(&failure).0, "decision.cancelled");
         drop(worker);
     }
 

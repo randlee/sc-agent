@@ -60,6 +60,38 @@ fn main() {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::{
+        io,
+        path::PathBuf,
+        sync::atomic::{AtomicUsize, Ordering},
+    };
+
+    struct TempLogRoot(PathBuf);
+
+    impl TempLogRoot {
+        fn new() -> io::Result<Self> {
+            static NEXT: AtomicUsize = AtomicUsize::new(0);
+            loop {
+                let path = std::env::temp_dir().join(format!(
+                    "sitr-flush-test-{}-{}",
+                    std::process::id(),
+                    NEXT.fetch_add(1, Ordering::Relaxed),
+                ));
+                match std::fs::create_dir(&path) {
+                    Ok(()) => return Ok(Self(path)),
+                    Err(error) if error.kind() == io::ErrorKind::AlreadyExists => continue,
+                    Err(error) => return Err(error),
+                }
+            }
+        }
+    }
+
+    impl Drop for TempLogRoot {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+
     #[test]
     fn parser_errors_keep_the_original_tagged_output() -> Result<(), Box<dyn std::error::Error>> {
         let language = sc_treesitter::language("python")?;
@@ -96,10 +128,9 @@ mod tests {
     #[test]
     fn closed_logger_flush_returns_the_original_failure() -> Result<(), Box<dyn std::error::Error>>
     {
-        let root =
-            sc_agent_log::log_root("sitr-flush-test", &std::env::vars_os().collect::<Vec<_>>())?;
+        let root = TempLogRoot::new()?;
         let logger =
-            sc_agent_log::default_logger(&sc_agent_types::Slug::new("sitr-flush-test")?, &root)?;
+            sc_agent_log::default_logger(&sc_agent_types::Slug::new("sitr-flush-test")?, &root.0)?;
         logger.shutdown()?;
         let failed = sc_agent_types::after_failure(
             sc_agent_types::result(Ok(json!("success"))),
