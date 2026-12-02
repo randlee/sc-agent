@@ -1399,11 +1399,6 @@ impl<P: ?Sized> RuntimeParts<P> {
     }
 }
 
-/// Exponential backoff, limited to the request policy's maximum send count.
-pub fn next_delay(settings: &BackoffSettings) -> Arc<dyn Fn(u32) -> Duration + Send + Sync> {
-    next_delay_with_max_sends(settings, u32::MAX)
-}
-
 fn next_delay_with_max_sends(
     settings: &BackoffSettings,
     max_sends: u32,
@@ -2273,11 +2268,14 @@ mod tests {
 
     #[test]
     fn next_delay_without_jitter_is_exponential() {
-        let delay = next_delay(&BackoffSettings {
-            initial: Duration::from_secs(2),
-            factor: 2.0,
-            jitter: false,
-        });
+        let delay = next_delay_with_max_sends(
+            &BackoffSettings {
+                initial: Duration::from_secs(2),
+                factor: 2.0,
+                jitter: false,
+            },
+            u32::MAX,
+        );
         assert_eq!(delay(1), Duration::from_secs(2));
         assert_eq!(delay(2), Duration::from_secs(4));
         assert_eq!(delay(9), Duration::from_secs(512));
@@ -2314,11 +2312,14 @@ mod tests {
 
     #[test]
     fn next_delay_with_jitter_stays_near_the_curve() {
-        let delay = next_delay(&BackoffSettings {
-            initial: Duration::from_secs(2),
-            factor: 2.0,
-            jitter: true,
-        });
+        let delay = next_delay_with_max_sends(
+            &BackoffSettings {
+                initial: Duration::from_secs(2),
+                factor: 2.0,
+                jitter: true,
+            },
+            u32::MAX,
+        );
         let d = delay(2);
         assert!(
             d >= Duration::from_secs(4) && d <= Duration::from_secs(8),
@@ -2507,11 +2508,14 @@ mod tests {
 
     #[test]
     fn next_delay_is_exponential_without_jitter() {
-        let delay = next_delay(&BackoffSettings {
-            initial: Duration::from_secs(1),
-            factor: 2.0,
-            jitter: false,
-        });
+        let delay = next_delay_with_max_sends(
+            &BackoffSettings {
+                initial: Duration::from_secs(1),
+                factor: 2.0,
+                jitter: false,
+            },
+            u32::MAX,
+        );
         for (attempt, secs) in [1u32, 2, 3, 4, 5, 6, 7]
             .into_iter()
             .zip([1u64, 2, 4, 8, 16, 32, 64])
