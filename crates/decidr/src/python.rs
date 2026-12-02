@@ -186,6 +186,8 @@ fn interruptible<T: Send>(
             {
                 cancel.cancel();
             }
+            // Python has no wake for a pending signal during a native wait, so
+            // check for KeyboardInterrupt after each timed wait.
             let receive = &mut receiver;
             match py.detach(move || receive.recv_timeout(SIGNAL_POLL)) {
                 Ok(value) => return value,
