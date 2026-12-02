@@ -8,6 +8,18 @@ minimum_version = "0.8.9"
 # sc-lint line-counts supplies the counts; its built-in limits are per file.
 [line_counts]
 
+# Rand 2026-12-02: size counts exclude only constants and test code. A constants file that
+# gains a fn, impl or struct loses its exclusion.
+[line_counts.exclusions]
+"crates/decidr/src/python/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-agent-config/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-agent-schema/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-anthropic/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-decision-runner/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-decision-systemone/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-llm/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-openai/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
+
 [tool.sc-agent.crate-size-limits]
 sc-agent-config = 780
 sc-agent-types = 660
