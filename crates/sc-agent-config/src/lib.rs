@@ -10,7 +10,8 @@ use sc_agent_types::{
     contextual, error,
 };
 use sc_config::{
-    ConfigError, EnvSource, FileSource, Layers, Resolved, Source, SourceKind, ValueSource,
+    AppName, ConfigError, EnvSource, FileSource, Resolved, Slot, Source, SourceKind,
+    StandardContext, StandardLayers, ValueSource,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned, de::Error as DeError};
 use serde_json::{Value, json};
@@ -625,7 +626,7 @@ fn config_with_flags(
     ];
     schema.extend_from_slice(extra);
     let env_prefix = prefix(tool);
-    let variables = environment
+    let variables: Vec<_> = environment
         .iter()
         .filter(|(name, _)| {
             let key = name
@@ -638,38 +639,51 @@ fn config_with_flags(
         })
         .cloned()
         .collect();
+    let variable = |variable: &str| {
+        environment
+            .iter()
+            .find(|(name, value)| name == variable && !value.is_empty())
+            .map(|(_, value)| PathBuf::from(value))
+    };
+    let home = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
     let global = global
         .map(Path::to_path_buf)
-        .or_else(|| {
-            environment
-                .iter()
-                .find(|(name, value)| name == "SC_AGENT_HOME" && !value.is_empty())
-                .map(|(_, value)| PathBuf::from(value))
-        })
-        .map_or_else(home_root, Ok)?;
-    let mut layers = Layers::new();
+        .or_else(|| variable("SC_AGENT_HOME"))
+        .or_else(|| variable(home).map(|path| path.join(".sc-agent")))
+        .ok_or_else(|| error("config.home", "Home directory unavailable"))?;
+    let family = AppName::new("sc-agent").map_err(config_error)?;
+    let product = AppName::new(tool).map_err(config_error)?;
+    let context =
+        StandardContext::new(family, vec![product.clone()], Vec::new()).with_home(&global);
+    let accepted = || schema.iter().map(|d| d.key.split('.').collect::<Vec<_>>());
+    let file = |path| FileSource::new(path).optional().accepts(accepted());
+    let paths = |folder: &Path| {
+        [
+            folder.join("sc-agent.json"),
+            folder.join(format!("{tool}.json")),
+            folder.join(format!("{tool}.local.json")),
+        ]
+    };
+    // Only the tool has a .local.json override in the global folder.
+    let mut files = Vec::from(paths(&global));
+    let mut layers = StandardLayers::new(context)
+        .user()
+        .accepts(&product, accepted())
+        .insert(Slot::System, file(files[0].clone()));
     for Setting { key, default, .. } in &schema {
         if let Some(value) = default {
             let keys = key.rsplit('.');
             let value = keys.fold(value.clone(), |value, key| json!({key:value}));
-            let source = ValueSource::new(Source::default("default"), value);
-            layers = layers.push(source);
+            layers = layers.insert(
+                Slot::Defaults,
+                ValueSource::new(Source::default("default"), value),
+            );
         }
     }
-    let mut files = Vec::new();
-    for folder in [Some(global.as_path()), local].into_iter().flatten() {
-        for name in [
-            "sc-agent.json".into(),
-            format!("{tool}.json"),
-            format!("{tool}.local.json"),
-        ] {
-            let path = folder.join(name);
-            files.push(path.clone());
-            layers = layers.push(
-                FileSource::new(path)
-                    .optional()
-                    .accepts(schema.iter().map(|d| d.key.split('.').collect::<Vec<_>>())),
-            );
+    if let Some(folder) = local {
+        for path in paths(folder) {
+            layers = layers.insert(Slot::User, file(path.clone()));
+            files.push(path);
         }
     }
     let flag_name = if flags
@@ -683,8 +697,11 @@ fn config_with_flags(
     let flags = ValueSource::new(Source::flag(flag_name), flags);
     let models = configured_models(&files, &env_prefix, environment)?;
     let mut resolved = layers
-        .push(EnvSource::new(env_prefix, variables).alias("SC_PROJECT", ["project"]))
-        .push(flags)
+        .insert(
+            Slot::Env,
+            EnvSource::new(env_prefix, variables).alias("SC_PROJECT", ["project"]),
+        )
+        .insert(Slot::Flags, flags)
         .resolve()
         .map_err(config_error)?;
     let model_values =
@@ -791,11 +808,6 @@ fn config_with_flags(
         rows,
         files,
     })
-}
-fn home_root() -> Result<PathBuf, Error> {
-    std::env::home_dir()
-        .map(|home| home.join(".sc-agent"))
-        .ok_or_else(|| error("config.home", "Home directory unavailable"))
 }
 fn keyring_wait_until(
     reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
