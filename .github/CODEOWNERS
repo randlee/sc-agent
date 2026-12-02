@@ -1,0 +1,2 @@
+# Crate size limits: raising one needs Rand (crate budgets are a merge gate, 2 Dec).
+/sc-lint.toml @randlee

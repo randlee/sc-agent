@@ -82,17 +82,16 @@ def raises_wheel_error(path):
 
 rust = sorted(p for p in SOURCE.rglob("*.rs") if not set(p.relative_to(SOURCE).parts) & {"target", ".git"})
 check("Rust sources", [] if rust else ["replacement Rust source does not exist"])
-# This report is advisory: an over-limit crate must not fail a sprint.
+# Crate budgets are a merge gate (Rand 00:31 / 02:18 2 Dec): over limit or unlimited fails.
 try:
     size_report = subprocess.run(
         [sys.executable, str(ROOT / "scripts/gate/crate_size_report.py")],
         cwd=ROOT, check=False, timeout=COMMAND_TIMEOUT_SECONDS,
     )
+    size_errors = ["crate size report failed (see FAIL rows above)"] if size_report.returncode else []
 except subprocess.TimeoutExpired:
-    print("WARNING crate-size report timed out; size results unavailable", flush=True)
-else:
-    if size_report.returncode:
-        print("WARNING crate-size report failed; size results unavailable", flush=True)
+    size_errors = ["crate size report timed out"]
+check("crate size limits", size_errors)
 check("no re-exports of another crate", (
     f"{p.relative_to(ROOT)}:{i}: pub use {name}"
     for p in rust for i, name in reexports(mask_rust(p.read_text()),

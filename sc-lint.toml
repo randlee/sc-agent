@@ -22,20 +22,25 @@ minimum_version = "0.8.9"
 "crates/sc-openai/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
 
 [tool.sc-agent.crate-size-limits]
-sc-agent-config = 780
-sc-agent-types = 660
-sc-decision-runner = 432
-sc-agent-log = 288
-sc-agent-schema = 288
-decidr = 264
-sc-llm = 240
-sc-agent-http = 200
-sc-agent-sqlite = 166
-sc-anthropic = 120
-sc-openai = 120
-sitr = 120
-sc-decision-systemone = 84
-sc-treesitter = 84
+# Rand 02:18 2 Dec. A crate over its limit, or with no limit, fails the size gate.
+# Raising a number needs Rand (CODEOWNERS). sc-agent holds no code until wave 9.
+decidr = 200
+sc-agent = 0
+sc-agent-py = 900
+sitr = 180
+sc-agent-types = 1060
+sc-agent-config = 430
+sc-agent-root = 760
+sc-agent-sqlite = 640
+sc-agent-http = 220
+sc-agent-log = 320
+sc-decision-runner = 410
+sc-agent-schema = 260
+sc-llm = 220
+sc-anthropic = 70
+sc-openai = 65
+sc-decision-systemone = 50
+sc-treesitter = 85
 
 # Only the boundary analyzer is on (phase-m sprint m-0). Portability, runtime,
 # line-count and function-length checks stay off.
