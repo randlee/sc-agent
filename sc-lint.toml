@@ -11,7 +11,7 @@ minimum_version = "0.8.9"
 # Rand 2026-12-02: size counts exclude only constants and test code. A constants file that
 # gains a fn, impl or struct loses its exclusion.
 [line_counts.exclusions]
-"crates/decidr/src/python/constants.rs" = "data-only constants (Rand 2026-12-02)"
+"crates/sc-agent-py/src/decidr/constants.rs" = "data-only constants (Rand 2026-12-02)"
 "crates/sc-agent-config/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
 "crates/sc-agent-schema/src/constants.rs" = "data-only constants (Rand 2026-12-02)"
 "crates/sc-agent-types/src/constants.rs" = "error ID, category, and action data (Rand 2026-12-02)"

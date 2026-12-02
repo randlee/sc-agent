@@ -4,9 +4,8 @@ Install `sc-agent` and import `sc_agent`. The wheel contains the native decision
 
 ## Public API
 
-Product binding crates expose a Python registration entry point at
-`<crate>::python::register`. The wheel assembles its products through
-`decidr::python::register` and `sitr::python::register`.
+The wheel assembles its decidr binding and the standalone sitr binding through
+`sitr::python::register`.
 
 Every operation returns a result envelope and does not raise for an operation failure. A successful call has `{"ok": true, "value": ...}`. A failed call has `{"ok": false, "error": {"id": ..., "message": ..., "action": ..., "category": ...}}`; decision results may also include attempt, session, and question-digest metadata. Success values depend on the operation.
 

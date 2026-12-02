@@ -1,4 +1,4 @@
-# Layer 6, thin public surface: the decidr CLI and binding (ADR-SAG-0004). Its sc-agent-sqlite edge is hexide exception X1 (until a store port exists).
+# Layer 6, thin public surface: the decidr CLI (ADR-SAG-0004).
 boundary_id = "BOUNDARY-PHASE-N-decidr"
 owner_package = "decidr"
 owner_crate_path = "decidr"
@@ -17,8 +17,8 @@ constructor = "none"
 roots = []
 
 [dependencies]
-allowed_dependencies = ["sc-agent-config", "sc-agent-log", "sc-agent-root", "sc-agent-schema", "sc-agent-sqlite", "sc-agent-types", "sc-decision-runner"]
-allowed_dependents = ["sc-agent-py"]
+allowed_dependencies = ["sc-agent-config", "sc-agent-log", "sc-agent-root", "sc-agent-types", "sc-decision-runner"]
+allowed_dependents = []
 allowed_dev_dependencies = []
 allowed_dev_dependents = []
 forbidden_edges = []

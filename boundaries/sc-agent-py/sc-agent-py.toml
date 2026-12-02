@@ -1,4 +1,4 @@
-# Layer 6, thin public surface: builds the one Python extension module (ADR-SAG-0005, ADR-SAG-0021).
+# Layer 6, thin public surface: builds the Python extension (ADR-SAG-0005, ADR-SAG-0021). Its sc-agent-sqlite edge is exception X1 until a store port exists.
 boundary_id = "BOUNDARY-PHASE-N-sc-agent-py"
 owner_package = "sc-agent-py"
 owner_crate_path = "_native"
@@ -17,7 +17,7 @@ constructor = "none"
 roots = []
 
 [dependencies]
-allowed_dependencies = ["decidr", "sitr"]
+allowed_dependencies = ["sitr", "sc-agent-config", "sc-agent-log", "sc-agent-root", "sc-agent-schema", "sc-agent-sqlite", "sc-agent-types", "sc-decision-runner"]
 allowed_dependents = []
 allowed_dev_dependencies = []
 allowed_dev_dependents = []
