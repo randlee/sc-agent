@@ -88,10 +88,7 @@ fn perform_with(
     let key = prepared.key.as_deref();
     let mut reply = send(&prepared).map_err(|failure| redact_failure(failure, key))?;
     redact(&mut reply.body, key);
-    // HTTP header names arrive in lowercase.
-    let header_key = key.map(str::to_ascii_lowercase);
-    for (name, value) in &mut reply.headers {
-        redact(name, header_key.as_deref());
+    for (_, value) in &mut reply.headers {
         redact(value, key);
     }
     Ok(reply)
@@ -191,7 +188,7 @@ fn receive(cancel: &Cancel, receiver: &WorkerResult) -> Result<Reply, Failure> {
 /// Reuse an HTTP agent for single sends. Each send uses the caller's preflight
 /// target and whole-send timeout, preserves all response statuses, and disables
 /// redirects. Cancellation wakes the caller while the worker may still be in
-/// flight. Returned bodies, headers and errors redact the attached key.
+/// flight. Returned bodies, header values and errors redact the attached key.
 /// Environment proxy settings are honored except for destinations in `NO_PROXY`.
 #[must_use]
 pub fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
@@ -416,16 +413,13 @@ mod tests {
     }
 
     #[test]
-    fn unreserved_key_is_redacted_in_structured_body_and_headers() -> Result<(), Error> {
+    fn unreserved_key_is_redacted_in_structured_body_and_header_values() -> Result<(), Error> {
         let key = "aZ09-._~";
         let body = serde_json::json!({"error": key}).to_string();
         let reply = perform_with(prepared("/v1", Some(key))?, |_| {
             Ok(Reply {
                 status: 401,
-                headers: vec![(
-                    format!("x-{}", key.to_ascii_lowercase()),
-                    format!("echo {key} {key}"),
-                )],
+                headers: vec![("x-echo".into(), format!("echo {key} {key}"))],
                 body,
             })
         })
@@ -435,7 +429,7 @@ mod tests {
         assert_eq!(reply.body, r#"{"error":"[redacted]"}"#);
         assert_eq!(
             reply.headers,
-            vec![("x-[redacted]".into(), "echo [redacted] [redacted]".into())]
+            vec![("x-echo".into(), "echo [redacted] [redacted]".into())]
         );
         Ok(())
     }
