@@ -1300,11 +1300,6 @@ fn system_prompt(
         .or_else(|| prompts.get(&format!("{short}-system-prompt")))
         .cloned())
 }
-/// Resolve the model and provider (REQ-SAG-0102, REQ-SAG-0103), check where the key may go
-/// (REQ-SAG-0013), look the key up once and return the values a runtime needs.
-pub fn select(options: &Options, keyring: &KeyringFn) -> Result<Selected, Error> {
-    select_found(found_for(options)?, options, keyring)
-}
 /// The candidate rows for the requested model: needs neither a key nor the project.
 fn found_for(options: &Options) -> Result<Vec<(ProviderEntry, ModelEntry)>, Error> {
     let providers = provider_table(&options.settings)?;
@@ -1454,6 +1449,11 @@ fn doctor_report(
 #[cfg(test)]
 mod selection_tests {
     use super::*;
+
+    fn select(options: &Options, keyring: &KeyringFn) -> Result<Selected, Error> {
+        select_found(found_for(options)?, options, keyring)
+    }
+
     use std::{
         fs, io,
         sync::atomic::{AtomicUsize, Ordering},
