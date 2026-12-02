@@ -1,6 +1,6 @@
 # sc-agent-config size justification
 
-Consumer: Rand. The crate is at 588 production lines against the 430-line limit, 158 over, measured with `sc-lint lint line-counts` after restoring multi-provider model rows. Delete this note when the crate fits the limit or Rand replaces the limit.
+Consumer: Rand. The crate is at 606 production lines against the 430-line limit, 176 over, measured with `sc-lint lint line-counts` after restoring multi-provider model rows and source reporting. Delete this note when the crate fits the limit or Rand replaces the limit.
 
 ## Ordered review
 
@@ -14,16 +14,16 @@ Consumer: Rand. The crate is at 588 production lines against the 430-line limit,
 | Feature | Production lines | What it does and why it stays | Source |
 | --- | ---: | --- | --- |
 | Imports | 18 | Connects serde, sc-config and shared configuration types used below. | no record |
-| Seed and typed provider/model rows | 108 | Defines typed provider/model rows, retry values and seed conversion. Configured model rows are read from each layer and merged by short name and provider. | REQ-SAG-0019, REQ-SAG-0813 |
+| Seed and typed provider/model rows | 108 | Defines typed provider/model rows, retry values and seed conversion. Configured model rows are read from file layers and merged by short name and provider. | REQ-SAG-0019 covers configured model entries adding one row and release-date validation; no record for typed rows, retry values, seed conversion, or the keyed-object compatibility form. |
 | Settings schema and source helpers | 100 | Declares accepted settings, defaults and typed values; reports invalid values with their source. | REQ-SAG-0020; F16 Hold (Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md`) |
-| Configuration resolution and model loading | 271 | Resolves config files, injected environment and flags; validates settings, merges model rows by short name and provider, and builds source and file reports, including absent candidate files. | ADR-SAG-0020, REQ-SAG-0020 |
-| Provider and model row APIs | 38 | Merges configured rows with seeds, rejects duplicate providers/key variables and returns sorted model rows. | REQ-SAG-0019, REQ-SAG-0813; F16 Hold (Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md`) |
+| Configuration resolution and model loading | 289 | Resolves config files, injected environment and flags; validates settings, merges model rows by short name and provider, and builds source and file reports, including absent candidate files. | ADR-SAG-0020, REQ-SAG-0020 |
+| Provider and model row APIs | 38 | Merges configured rows with seeds, rejects duplicate providers/key variables and returns sorted model rows. | REQ-SAG-0813 covers duplicate-provider/shared-key rejection; REQ-SAG-0019 covers model entries adding a row; no record for seed merging or sorted listing. F16 Hold (Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md`) covers the public exports. |
 | Repository configuration entry point | 15 | Selects the repository-local `.sc/sc-agent` folder and delegates to the common resolver. | ADR-SAG-0020 |
-| Model catalog | 38 | Builds the public provider/model catalog used by the CLI. The `open` field has no separate record; its removal remains held with F17. | REQ-SAG-0501; F17 Hold (Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md`) |
-| **Total** | **534** | | |
+| Model catalog | 38 | Builds the public provider/model catalog used by the CLI. | No record for the catalog; F17 Hold (Rand 2026-12-02, `/Users/randlee/github/sc-agent/.sc/size-ledger/review-97209e94/CLEANUP.md`). |
+| **Total** | **606** | | |
 
 ## Removed
 
 Budget moves, measured with the production-line classifier: F10 moved from sc-agent-config to sc-agent-root, with 168 fewer lines in config and 181 more in root (`fae0c77e`); F12 and F13 moved run planning and doctor from sc-agent-config to sc-agent-root, with 488 fewer lines in config and 517 more in root (`ea54d259`). F11 was already centralized in sc-agent-types at `e7ae8f0b`.
 
-This review found no additional production code that can be removed without changing documented behavior or touching a hold. The remaining 158-line excess stays visible for the next authorized review. No limit was changed.
+This review found no additional production code that can be removed without changing documented behavior or touching a hold. The remaining 176-line excess stays visible for the next authorized review. No limit was changed.

@@ -1,6 +1,10 @@
 #![cfg(test)]
 use super::ERROR_IDS;
-use std::collections::BTreeMap;
+use std::{
+    collections::{BTreeMap, BTreeSet},
+    fs, io,
+    path::Path,
+};
 
 const SOURCE_FILES: &[(&str, &str)] = &[
     ("decidr/src/cli.rs", include_str!("../../decidr/src/cli.rs")),
@@ -77,12 +81,20 @@ const SOURCE_FILES: &[(&str, &str)] = &[
         include_str!("../../sc-agent-sqlite/src/log.rs"),
     ),
     (
+        "sc-agent-sqlite/src/log/tests.rs",
+        include_str!("../../sc-agent-sqlite/src/log/tests.rs"),
+    ),
+    (
         "sc-agent-sqlite/src/upgrade_tests.rs",
         include_str!("../../sc-agent-sqlite/src/upgrade_tests.rs"),
     ),
     (
         "sc-agent-types/src/constants.rs",
         include_str!("constants.rs"),
+    ),
+    (
+        "sc-agent-types/src/error_id_coverage.rs",
+        include_str!("error_id_coverage.rs"),
     ),
     ("sc-agent-types/src/lib.rs", include_str!("lib.rs")),
     (
@@ -110,6 +122,10 @@ const SOURCE_FILES: &[(&str, &str)] = &[
         include_str!("../../sc-decision-runner/src/validation.rs"),
     ),
     (
+        "sc-decision-runner/src/tests.rs",
+        include_str!("../../sc-decision-runner/src/tests.rs"),
+    ),
+    (
         "sc-decision-systemone/src/constants.rs",
         include_str!("../../sc-decision-systemone/src/constants.rs"),
     ),
@@ -122,6 +138,10 @@ const SOURCE_FILES: &[(&str, &str)] = &[
         include_str!("../../sc-llm/src/constants.rs"),
     ),
     ("sc-llm/src/lib.rs", include_str!("../../sc-llm/src/lib.rs")),
+    (
+        "sc-llm/src/tests.rs",
+        include_str!("../../sc-llm/src/tests.rs"),
+    ),
     (
         "sc-openai/src/constants.rs",
         include_str!("../../sc-openai/src/constants.rs"),
@@ -244,6 +264,18 @@ fn tokens(source: &str) -> Vec<String> {
 }
 
 fn production(tokens: &[String]) -> Vec<String> {
+    if tokens.starts_with(&[
+        "#".into(),
+        "!".into(),
+        "[".into(),
+        "cfg".into(),
+        "(".into(),
+        "test".into(),
+        ")".into(),
+        "]".into(),
+    ]) {
+        return Vec::new();
+    }
     let mut out = Vec::new();
     let mut i = 0;
     while i < tokens.len() {
@@ -283,8 +315,62 @@ fn production(tokens: &[String]) -> Vec<String> {
     out
 }
 
+fn collect_rust_sources(
+    root: &Path,
+    directory: &Path,
+    sources: &mut BTreeSet<String>,
+) -> io::Result<()> {
+    for entry in fs::read_dir(directory)? {
+        let path = entry?.path();
+        if path.is_dir() {
+            collect_rust_sources(root, &path, sources)?;
+        } else if path.extension().is_some_and(|extension| extension == "rs") {
+            let relative = path
+                .strip_prefix(root)
+                .expect("source path is under crates")
+                .to_string_lossy()
+                .replace('\\', "/");
+            sources.insert(relative);
+        }
+    }
+    Ok(())
+}
+
 #[test]
 fn production_error_ids_are_registered() {
+    let crates_root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .ancestors()
+        .nth(1)
+        .expect("sc-agent-types lives directly under crates");
+    let workspace = crates_root
+        .parent()
+        .expect("crates directory lives under workspace root");
+    let mut disk_sources = BTreeSet::new();
+    for crate_entry in fs::read_dir(crates_root).expect("read crates directory") {
+        let source_dir = crate_entry.expect("read crate entry").path().join("src");
+        if source_dir.is_dir() {
+            collect_rust_sources(crates_root, &source_dir, &mut disk_sources)
+                .expect("walk Rust source files under crates/*/src");
+        }
+    }
+    let included_sources = SOURCE_FILES
+        .iter()
+        .map(|(path, _)| (*path).to_owned())
+        .collect::<BTreeSet<_>>();
+    let unlisted = disk_sources
+        .difference(&included_sources)
+        .cloned()
+        .collect::<Vec<_>>();
+    let missing = included_sources
+        .difference(&disk_sources)
+        .cloned()
+        .collect::<Vec<_>>();
+    assert!(
+        unlisted.is_empty() && missing.is_empty(),
+        "SOURCE_FILES must match crates/*/src/**/*.rs; unlisted: {unlisted:?}; missing: {missing:?}; workspace: {}",
+        workspace.display()
+    );
+
     let sources: Vec<_> = SOURCE_FILES
         .iter()
         .map(|(path, source)| (*path, production(&tokens(source))))

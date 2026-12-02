@@ -232,12 +232,8 @@ fn parse_models(value: Value) -> Result<Models, serde_json::Error> {
     }
 }
 
-fn configured_models(
-    files: &[PathBuf],
-    env_prefix: &str,
-    environment: &[(OsString, OsString)],
-) -> Result<Models, Error> {
-    let mut rows = Vec::<ModelEntry>::new();
+fn configured_models(files: &[PathBuf]) -> Result<Vec<(ModelEntry, String)>, Error> {
+    let mut rows = Vec::<(ModelEntry, String)>::new();
     for path in files {
         if !path.exists() {
             continue;
@@ -253,36 +249,26 @@ fn configured_models(
                     format!("models from {}: {failure}", path.display()),
                 )
             })?;
-            rows.extend(parsed);
+            rows.extend(
+                parsed
+                    .into_iter()
+                    .map(|row| (row, path.display().to_string())),
+            );
         }
-    }
-    let env_name = format!("{env_prefix}MODELS");
-    if let Some((_, value)) = environment.iter().find(|(name, _)| {
-        name.to_str()
-            .is_some_and(|name| name.eq_ignore_ascii_case(&env_name))
-    }) {
-        let text = value.to_str().ok_or_else(|| {
-            error(
-                "config.invalid",
-                format!("{env_name} must be valid UTF-8 JSON"),
-            )
-        })?;
-        let json: Value = serde_json::from_str(text)
-            .map_err(|failure| error("config.invalid", format!("{env_name}: {failure}")))?;
-        rows.extend(
-            parse_models(json)
-                .map_err(|failure| error("config.invalid", format!("{env_name}: {failure}")))?,
-        );
     }
 
     let mut combined = Vec::with_capacity(rows.len());
-    for row in rows {
-        if let Some(existing) = combined.iter_mut().find(|existing: &&mut ModelEntry| {
-            existing.short == row.short && existing.provider == row.provider
-        }) {
-            *existing = row;
+    for (row, source) in rows {
+        if let Some(existing) =
+            combined
+                .iter_mut()
+                .find(|(existing, _): &&mut (ModelEntry, String)| {
+                    existing.short == row.short && existing.provider == row.provider
+                })
+        {
+            *existing = (row, source);
         } else {
-            combined.push(row);
+            combined.push((row, source));
         }
     }
     Ok(combined)
@@ -399,7 +385,11 @@ fn config_with_flags(
             files.push(path);
         }
     }
-    let models = configured_models(&files, &env_prefix, environment)?;
+    let model_sources = configured_models(&files)?;
+    let models = model_sources
+        .iter()
+        .map(|(model, _)| model.clone())
+        .collect::<Models>();
     let mut resolved = layers
         .env([env_prefix])
         .alias("SC_PROJECT", ["project"])
@@ -476,6 +466,9 @@ fn config_with_flags(
         .collect::<std::collections::BTreeSet<Vec<String>>>();
     for row in resolved.rows() {
         let path = row.path.join(".");
+        if row.path.first().is_some_and(|part| part == "models") {
+            continue;
+        }
         let model_row = row.path.len() > 1
             && row
                 .path
@@ -488,7 +481,7 @@ fn config_with_flags(
         };
         rows.insert(path, (value, row.source));
     }
-    let rows = rows
+    let mut rows = rows
         .into_iter()
         .map(|(path, (value, source))| {
             let value = match value {
@@ -503,7 +496,33 @@ fn config_with_flags(
             };
             json!({"path":path,"value":value,"source":source})
         })
-        .collect();
+        .collect::<Vec<_>>();
+    let mut short_counts = BTreeMap::new();
+    for (model, _) in &model_sources {
+        *short_counts.entry(model.short.clone()).or_insert(0usize) += 1;
+    }
+    for (model, source) in model_sources {
+        let prefix = if short_counts.get(&model.short) == Some(&1) {
+            format!("models.{}", model.short)
+        } else {
+            format!("models.{}.{}", model.short, model.provider)
+        };
+        for (field, value) in [
+            ("provider", json!(model.provider)),
+            ("id", json!(model.id)),
+            ("released", json!(model.released)),
+        ] {
+            let value = match value {
+                Value::String(text) => text,
+                other => other.to_string(),
+            };
+            rows.push(json!({
+                "path": format!("{prefix}.{field}"),
+                "value": value,
+                "source": source.clone()
+            }));
+        }
+    }
     files.reverse();
     let files = files
         .into_iter()
