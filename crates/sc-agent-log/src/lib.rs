@@ -136,13 +136,23 @@ pub fn report(logger: &Logger, outcome: Result<Value, Error>) -> Value {
     after_failure(result(outcome), logged, "log.write")
 }
 
+/// Flush the logger and shut it down when owned, preserving the result envelope.
 #[cfg(feature = "python")]
-fn finish(logger: &Logger, owned: bool, value: Value) -> Value {
+pub fn finish(logger: &Logger, owned: bool, value: Value) -> Value {
     let value = after_failure(value, logger.flush(), "log.flush");
     if owned {
         after_failure(value, logger.shutdown(), "log.shutdown")
     } else {
         value
+    }
+}
+
+/// Report and flush through an optional borrowed logger.
+#[cfg(feature = "python")]
+pub fn report_optional(logger: Option<&Logger>, outcome: Result<Value, Error>) -> Value {
+    match logger {
+        Some(logger) => finish(logger, false, report(logger, outcome)),
+        None => result(outcome),
     }
 }
 

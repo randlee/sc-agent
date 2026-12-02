@@ -62,20 +62,6 @@ fn default_logger(name: &str) -> Result<Logger, Error> {
         &sc_agent_log::log_root(name, &std::env::vars_os().collect::<Vec<_>>())?,
     )
 }
-fn finish(logger: &Logger, owned: bool, mut value: Value) -> Value {
-    value = sc_agent_types::after_failure(value, logger.flush(), "log.flush");
-    if owned {
-        value = sc_agent_types::after_failure(value, logger.shutdown(), "log.shutdown");
-    }
-    value
-}
-fn reported(logger: &Option<Arc<Logger>>, outcome: Result<Value, Error>) -> Value {
-    match logger {
-        Some(logger) => finish(logger, false, sc_agent_log::report(logger, outcome)),
-        None => sc_agent_types::result(outcome),
-    }
-}
-
 fn arg<T: for<'a, 'py> FromPyObject<'a, 'py>>(
     value: Option<&Bound<'_, PyAny>>,
     name: &str,
@@ -485,7 +471,7 @@ impl PyRun {
         sc_agent_log::python::raw(
             py,
             match &self.0 {
-                Ok(live) => finish(
+                Ok(live) => sc_agent_log::finish(
                     &live.logger,
                     false,
                     sc_agent_log::report(&live.logger, f(live)),
@@ -504,7 +490,7 @@ impl PyRun {
         sc_agent_log::python::raw(
             py,
             match &self.0 {
-                Ok(live) => finish(
+                Ok(live) => sc_agent_log::finish(
                     &live.logger,
                     false,
                     match f(live) {
@@ -848,7 +834,10 @@ impl Database {
             let mut db = self.cancel.lock(&self.db)?;
             store(&self.cancel, |ctx| f(&mut db, ctx))
         });
-        sc_agent_log::python::raw(py, reported(&self.logger, outcome))
+        sc_agent_log::python::raw(
+            py,
+            sc_agent_log::report_optional(self.logger.as_deref(), outcome),
+        )
     }
 }
 #[pymethods]
@@ -871,7 +860,10 @@ impl Database {
             Ok::<_, Error>((owner, version, create, upgrades.unwrap_or_default()))
         })();
         match parsed {
-            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(
+                py,
+                sc_agent_log::report_optional(self.logger.as_deref(), Err(e)),
+            ),
             Ok((owner, version, create, upgrades)) => self.with(py, move |db, ctx| {
                 let create = statements(&create);
                 let owned = upgrades
@@ -910,7 +902,10 @@ impl Database {
         kwargs: Option<&Bound<'_, PyDict>>,
     ) -> Py<PyAny> {
         match statement(args, kwargs) {
-            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(
+                py,
+                sc_agent_log::report_optional(self.logger.as_deref(), Err(e)),
+            ),
             Ok(stmt) => self.with(py, move |db, ctx| db.execute(&stmt, ctx).map(|n| json!(n))),
         }
     }
@@ -940,7 +935,10 @@ impl Database {
                 .collect::<Result<Vec<_>, Error>>()
         })();
         match parsed {
-            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(
+                py,
+                sc_agent_log::report_optional(self.logger.as_deref(), Err(e)),
+            ),
             Ok(batch) => self.with(py, move |db, ctx| {
                 db.execute_batch(&batch, ctx).map(|()| Value::Null)
             }),
@@ -954,7 +952,10 @@ impl Database {
         kwargs: Option<&Bound<'_, PyDict>>,
     ) -> Py<PyAny> {
         match statement(args, kwargs) {
-            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(
+                py,
+                sc_agent_log::report_optional(self.logger.as_deref(), Err(e)),
+            ),
             Ok(stmt) => self.with(py, move |db, ctx| {
                 db.query(&stmt, ctx).map(|rows| json!(rows))
             }),
@@ -1038,7 +1039,10 @@ impl Reader {
             .and_then(|v| envelope(py, v))
         {
             Ok(value) => value,
-            Err(e) => sc_agent_log::python::raw(py, reported(&self.logger, Err(e))),
+            Err(e) => sc_agent_log::python::raw(
+                py,
+                sc_agent_log::report_optional(self.logger.as_deref(), Err(e)),
+            ),
         }
     }
 }
@@ -1075,7 +1079,10 @@ impl Reader {
         })();
         sc_agent_log::python::raw(
             py,
-            reported(&self.logger, outcome.map(|rows| json!(rows.rows))),
+            sc_agent_log::report_optional(
+                self.logger.as_deref(),
+                outcome.map(|rows| json!(rows.rows)),
+            ),
         )
     }
     #[pyo3(signature=(*args, **kwargs))]
@@ -1874,7 +1881,7 @@ mod tests {
         let logger = Logger::new(config)?;
         logger.shutdown()?;
         let original = sc_agent_types::result(Err(error("http.auth", "original error")));
-        let kept = finish(&logger, false, original);
+        let kept = sc_agent_log::finish(&logger, false, original);
         assert_eq!(kept["error"]["id"], "http.auth");
         let message = kept["error"]["message"].as_str().ok_or("message absent")?;
         assert!(message.contains("original error"));
@@ -1894,7 +1901,8 @@ mod tests {
             .ok_or("message absent")?;
         assert!(message.contains("bad model"));
         assert!(message.contains(&logger_detail));
-        let failure = finish(&logger, false, sc_agent_types::result(Ok(json!("success"))));
+        let failure =
+            sc_agent_log::finish(&logger, false, sc_agent_types::result(Ok(json!("success"))));
         assert_eq!(failure["error"]["id"], "log.flush");
         assert_eq!(
             failure["error"]["message"],
