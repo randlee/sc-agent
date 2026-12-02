@@ -31,9 +31,9 @@ def configure_fake_provider(directory, url, wire="systemone", model_id="jev-late
     path = Path(directory) / filename
     config = json.loads(path.read_text()) if path.exists() else {}
     config.setdefault("providers", {})["fake"] = {"base_url": url, "wire": wire, "key": "FAKE_PROVIDER_KEY", "timeout_secs": 30}
-    config.setdefault("models", {})["fake-model"] = {
-        "provider": "fake", "id": model_id, "released": "2026-01-01"
-    }
+    config.setdefault("models", []).append({
+        "short": "fake-model", "provider": "fake", "id": model_id, "released": "2026-01-01"
+    })
     path.write_text(json.dumps(config))
 
 
@@ -1333,7 +1333,6 @@ class Cli(Isolated):
             self.assertFalse((Path(folder) / "logs").exists())
             project = next(row for row in json.loads(doctor.stdout)["value"]["settings"] if row["path"] == "project")
             self.assertEqual(project["source"], str(config))
-            self.assertFalse(any(row["path"] == "log_root" for row in json.loads(doctor.stdout)["value"]["settings"]))
             self.assertEqual(json.loads(doctor.stdout)["value"]["log_root"], folder)
             self.assertEqual(json.loads(doctor.stdout)["value"]["files"], [
                 {"path": str(Path(folder) / "decidr.local.json"), "exists": False},

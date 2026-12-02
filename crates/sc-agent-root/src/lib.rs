@@ -3,7 +3,7 @@
 mod planning;
 pub use planning::{PlanInput, ResolvedRun, RunArgs, RunPlan, plan_run};
 mod secrets;
-pub use secrets::{KeySource, KeyringError, KeyringFn, key, key_source, keyring};
+pub use secrets::{KeySource, KeyringError, KeyringFn, keyring};
 mod constants;
 mod doctor;
 pub use doctor::doctor;

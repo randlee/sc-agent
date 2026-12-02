@@ -120,13 +120,13 @@ type Providers = BTreeMap<String, ProviderEntry>;
 type Prompts = BTreeMap<String, String>;
 /// A setting's accepted key, default and Rust type, declared together.
 #[derive(Clone)]
-pub struct Setting {
+pub(crate) struct Setting {
     key: String,
     default: Option<Value>,
     validate: fn(&Value) -> Result<(), serde_json::Error>,
 }
 impl Setting {
-    pub fn new<T: DeserializeOwned>(key: impl Into<String>, default: Option<Value>) -> Self {
+    pub(crate) fn new<T: DeserializeOwned>(key: impl Into<String>, default: Option<Value>) -> Self {
         Self {
             key: key.into(),
             default,
@@ -216,10 +216,6 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
     )
 }
 
-fn parse_models(value: Value) -> Result<Models, serde_json::Error> {
-    serde_json::from_value(value)
-}
-
 fn configured_models(files: &[PathBuf]) -> Result<Vec<(ModelEntry, String)>, Error> {
     let mut rows = Vec::<(ModelEntry, String)>::new();
     for path in files {
@@ -231,7 +227,7 @@ fn configured_models(files: &[PathBuf]) -> Result<Vec<(ModelEntry, String)>, Err
         let value: Value = serde_json::from_slice(&contents)
             .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
         if let Some(models) = value.get("models") {
-            let parsed = parse_models(models.clone()).map_err(|failure| {
+            let parsed = serde_json::from_value::<Models>(models.clone()).map_err(|failure| {
                 error(
                     "config.invalid",
                     format!("models from {}: {failure}", path.display()),
@@ -262,24 +258,6 @@ fn configured_models(files: &[PathBuf]) -> Result<Vec<(ModelEntry, String)>, Err
     Ok(combined)
 }
 
-pub fn config(
-    tool: &str,
-    local: Option<&Path>,
-    global: Option<&Path>,
-    environment: &[(OsString, OsString)],
-    project: Option<&str>,
-    extra: &[Setting],
-) -> Result<Configuration, Error> {
-    config_with_flags(
-        tool,
-        local,
-        global,
-        environment,
-        project_flags(project),
-        extra,
-    )
-}
-
 #[must_use]
 pub fn project_flags(project: Option<&str>) -> serde_json::Map<String, Value> {
     project
@@ -294,7 +272,6 @@ fn config_with_flags(
     global: Option<&Path>,
     environment: &[(OsString, OsString)],
     flags: serde_json::Map<String, Value>,
-    extra: &[Setting],
 ) -> Result<Configuration, Error> {
     let mut schema = vec![
         Setting::new::<Option<String>>("project", Some(Value::Null)),
@@ -307,7 +284,6 @@ fn config_with_flags(
         Setting::new::<f64>("timeout_secs", Some(json!(120))),
         Setting::new::<bool>("cache", Some(json!(true))),
     ];
-    schema.extend_from_slice(extra);
     let env_prefix = prefix(tool);
     let variables = environment
         .iter()
@@ -457,11 +433,8 @@ fn config_with_flags(
         if row.path.first().is_some_and(|part| part == "models") {
             continue;
         }
-        let model_row = row.path.len() > 1
-            && row
-                .path
-                .first()
-                .is_some_and(|part| matches!(part.as_str(), "models" | "providers"));
+        let model_row =
+            row.path.len() > 1 && row.path.first().is_some_and(|part| part == "providers");
         let value = if declared.contains(&row.path) || model_row {
             row.value
         } else {
@@ -472,11 +445,7 @@ fn config_with_flags(
     let mut rows = rows
         .into_iter()
         .map(|(path, (value, source))| {
-            let value = match value {
-                Value::Null => "unset".into(),
-                Value::String(text) => text,
-                other => other.to_string(),
-            };
+            let value = cell(value);
             let source = if source.kind == SourceKind::Flag {
                 format!("--{}", path.replace('_', "-"))
             } else {
@@ -500,10 +469,7 @@ fn config_with_flags(
             ("id", json!(model.id)),
             ("released", json!(model.released)),
         ] {
-            let value = match value {
-                Value::String(text) => text,
-                other => other.to_string(),
-            };
+            let value = cell(value);
             rows.push(json!({
                 "path": format!("{prefix}.{field}"),
                 "value": value,
@@ -521,6 +487,13 @@ fn config_with_flags(
         rows,
         files,
     })
+}
+fn cell(value: Value) -> String {
+    match value {
+        Value::Null => "unset".into(),
+        Value::String(text) => text,
+        other => other.to_string(),
+    }
 }
 /// Configured providers add rows; existing names and key variables cannot be reused.
 fn provider_table(configured: &Providers) -> Result<Vec<ProviderEntry>, Error> {
@@ -553,14 +526,11 @@ fn provider_table(configured: &Providers) -> Result<Vec<ProviderEntry>, Error> {
     }
     Ok(table)
 }
-pub fn provider_rows(configuration: &Configuration) -> Result<Vec<ProviderEntry>, Error> {
-    Ok(configuration.config.providers.clone())
-}
-pub fn model_rows(configuration: &Configuration) -> Result<Vec<ModelEntry>, Error> {
+pub fn model_rows(configuration: &Configuration) -> Vec<ModelEntry> {
     let mut rows = seed_models();
     rows.extend(configuration.config.models.iter().cloned());
     rows.sort_by_key(|row| std::cmp::Reverse(row.released.clone()));
-    Ok(rows)
+    rows
 }
 /// Load configuration for a repository using the supplied environment and run flags.
 ///
@@ -579,11 +549,11 @@ pub fn load_configuration(
         .join(".git")
         .exists()
         .then_some(local.as_path());
-    config_with_flags(tool, local, config_dir, environment, flags, &[])
+    config_with_flags(tool, local, config_dir, environment, flags)
 }
-fn catalog(configuration: &Configuration) -> Result<Value, Error> {
-    let providers = provider_rows(configuration)?;
-    let models = model_rows(configuration)?;
+fn catalog(configuration: &Configuration) -> Value {
+    let providers = &configuration.config.providers;
+    let models = model_rows(configuration);
     let mut catalog = Vec::new();
     for provider in providers {
         let rows = models
@@ -601,7 +571,7 @@ fn catalog(configuration: &Configuration) -> Result<Value, Error> {
             "models": rows,
         }));
     }
-    Ok(json!(catalog))
+    json!(catalog)
 }
 pub fn model_catalog(
     tool: &str,
@@ -617,7 +587,7 @@ pub fn model_catalog(
         environment,
         project_flags(project),
     )?;
-    catalog(&configuration)
+    Ok(catalog(&configuration))
 }
 #[cfg(test)]
 mod config_tests {
@@ -682,9 +652,10 @@ mod config_tests {
                     json!({"models": [config_row]})
                 };
                 fs::write(root.0.join("sc-agent.json"), file.to_string())?;
-                let failure = config("sc-test", None, Some(&root.0), &[], None, &[])
-                    .err()
-                    .ok_or("invalid factor accepted")?;
+                let failure =
+                    config_with_flags("sc-test", None, Some(&root.0), &[], project_flags(None))
+                        .err()
+                        .ok_or("invalid factor accepted")?;
                 assert_eq!(failure_id(&failure), "config.invalid");
                 assert!(failure.to_string().contains("backoff.factor"));
             }
@@ -693,7 +664,9 @@ mod config_tests {
             root.0.join("sc-agent.json"),
             r#"{"providers":{"bad":{"base_url":"https://example.test","wire":"systemone","timeout_secs":1,"retry":{"backoff":{"initial_secs":1,"factor":NaN,"jitter":false}}}}}"#,
         )?;
-        assert!(config("sc-test", None, Some(&root.0), &[], None, &[]).is_err());
+        assert!(
+            config_with_flags("sc-test", None, Some(&root.0), &[], project_flags(None)).is_err()
+        );
         let retry = RetrySettings {
             max_sends: None,
             backoff: Some(BackoffSettings {
@@ -705,7 +678,9 @@ mod config_tests {
         };
         assert!(validate_retry(&retry).is_err());
         fs::write(root.0.join("sc-agent.json"), json!({"providers":{"bad":{"base_url":"https://example.test", "wire":"systemone", "timeout_secs":1,"retry":{"max_sends":0}}}}).to_string())?;
-        assert!(config("sc-test", None, Some(&root.0), &[], None, &[]).is_err());
+        assert!(
+            config_with_flags("sc-test", None, Some(&root.0), &[], project_flags(None)).is_err()
+        );
         Ok(())
     }
     #[test]
@@ -721,14 +696,17 @@ mod config_tests {
             }}),
         ] {
             fs::write(root.0.join("sc-agent.json"), file.to_string())?;
-            assert!(config("sc-test", None, Some(&root.0), &[], None, &[]).is_err());
+            assert!(
+                config_with_flags("sc-test", None, Some(&root.0), &[], project_flags(None))
+                    .is_err()
+            );
         }
         fs::write(
             root.0.join("sc-agent.json"),
             json!({"models":{"bad":{"provider":"laya","id":"bad","released":"2026-01-01"}}})
                 .to_string(),
         )?;
-        let failure = config("sc-test", None, Some(&root.0), &[], None, &[])
+        let failure = config_with_flags("sc-test", None, Some(&root.0), &[], project_flags(None))
             .err()
             .ok_or("keyed model object was accepted")?;
         assert_eq!(failure_id(&failure), "config.invalid");
@@ -741,9 +719,10 @@ mod config_tests {
         for variable in ["ANTHROPIC_API_KEY", "anthropic_api_key"] {
             let file = json!({"providers": {"fake": {"base_url": "http://localhost:1234/v1", "wire": "messages", "key": variable, "timeout_secs": 30}}});
             fs::write(root.0.join("sc-agent.json"), file.to_string())?;
-            let failure = config("sc-test", None, Some(&root.0), &[], None, &[])
-                .err()
-                .ok_or("builtin key was accepted")?;
+            let failure =
+                config_with_flags("sc-test", None, Some(&root.0), &[], project_flags(None))
+                    .err()
+                    .ok_or("builtin key was accepted")?;
             assert_eq!(failure_id(&failure), "config.key_variable_shared");
             assert!(failure.to_string().contains("fake"));
             assert!(failure.to_string().contains(variable));
@@ -759,15 +738,20 @@ mod config_tests {
             json!({"project":"file"}).to_string(),
         )?;
         let environment = env(&[("SC_TEST_PROJECT", "environment")]);
-        let loaded = config("sc-test", None, Some(&root.0), &environment, None, &[])?;
-        assert_eq!(loaded.config.project_required()?, "environment");
-        let flagged = config(
+        let loaded = config_with_flags(
             "sc-test",
             None,
             Some(&root.0),
             &environment,
-            Some("flag"),
-            &[],
+            project_flags(None),
+        )?;
+        assert_eq!(loaded.config.project_required()?, "environment");
+        let flagged = config_with_flags(
+            "sc-test",
+            None,
+            Some(&root.0),
+            &environment,
+            project_flags(Some("flag")),
         )?;
         assert_eq!(flagged.config.project_required()?, "flag");
         Ok(())
@@ -778,8 +762,9 @@ mod config_tests {
         let root = TempRoot::new()?;
         let file = json!({"models": [{"short":"zed", "provider": "nous", "id": "n/zed", "released": "2026-11-20"}]});
         fs::write(root.0.join("sc-agent.json"), file.to_string())?;
-        let configuration = config("sc-test", None, Some(&root.0), &[], None, &[])?;
-        let catalog = catalog(&configuration)?;
+        let configuration =
+            config_with_flags("sc-test", None, Some(&root.0), &[], project_flags(None))?;
+        let catalog = catalog(&configuration);
         let nous = catalog
             .as_array()
             .and_then(|rows| rows.iter().find(|r| r["name"] == "nous"))
@@ -797,15 +782,16 @@ mod config_tests {
         let duplicate = json!({"providers":{"openai":{"base_url":"https://o.example/v1","wire":"chat/completions","timeout_secs":9}}});
         fs::write(root.0.join("sc-agent.json"), duplicate.to_string())?;
         assert!(
-            config("sc-test", None, Some(&root.0), &[], None, &[])
+            config_with_flags("sc-test", None, Some(&root.0), &[], project_flags(None))
                 .err()
                 .is_some_and(|e| failure_id(&e) == "config.provider_exists")
         );
         let file = json!({"models":[{"short":"luna", "provider":"openai","id":"my-luna","released":"2026-12-01"}]});
         fs::write(root.0.join("sc-agent.json"), file.to_string())?;
-        let configuration = config("sc-test", None, Some(&root.0), &[], None, &[])?;
-        assert_eq!(provider_rows(&configuration)?.len(), seed_providers().len());
-        let models = model_rows(&configuration)?;
+        let configuration =
+            config_with_flags("sc-test", None, Some(&root.0), &[], project_flags(None))?;
+        assert_eq!(configuration.config.providers.len(), seed_providers().len());
+        let models = model_rows(&configuration);
         assert!(models.iter().any(|m| m.id == "my-luna"));
         assert!(models.iter().any(|m| m.id == "gpt-6-luna"));
         assert_eq!(models.len(), seed_models().len() + 1);
@@ -825,7 +811,13 @@ mod config_tests {
             json!({"models":[{"short":"same", "provider":"openai","id":"local-id","released":"2026-02-01"}]}).to_string(),
         )?;
 
-        let configuration = config("sc-test", Some(&local.0), Some(&global.0), &[], None, &[])?;
+        let configuration = config_with_flags(
+            "sc-test",
+            Some(&local.0),
+            Some(&global.0),
+            &[],
+            project_flags(None),
+        )?;
         let models = configuration.config.models;
         let matches = models
             .iter()

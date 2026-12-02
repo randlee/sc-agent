@@ -6,7 +6,6 @@ use std::{env::VarError, ffi::OsString, path::Path, sync::Arc};
 #[derive(Debug)]
 pub enum KeyringError {
     Read(String),
-    Timeout,
     Cancelled,
 }
 
@@ -92,7 +91,7 @@ pub(crate) fn lookup(
 }
 
 /// Resolve a key from the injected environment, repository `.env`, then keyring.
-pub fn key(
+pub(crate) fn key(
     variable: &str,
     environment: &[(OsString, OsString)],
     root: &Path,
@@ -103,28 +102,12 @@ pub fn key(
         .ok_or_else(|| missing_key(variable))
 }
 
-/// Where a usable key for `variable` comes from; `None` when no source holds one.
-pub fn key_source(
-    variable: &str,
-    environment: &[(OsString, OsString)],
-    root: &Path,
-    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
-) -> Result<Option<KeySource>, Error> {
-    Ok(lookup(variable, environment, root, keyring)?.map(|(_, source)| source))
-}
-
 fn keyring_error(variable: &str, failure: KeyringError) -> Error {
     match failure {
         KeyringError::Read(detail) => error(
             "secrets.keyring_read",
             format!(
                 "The platform keyring is unavailable for {variable} : {detail}. Set {variable} in the environment or repository .env."
-            ),
-        ),
-        KeyringError::Timeout => error(
-            "secrets.keyring_timeout",
-            format!(
-                "OS keychain did not answer for {variable}; it may be waiting for approval. Approve access or set {variable} in the environment or .env."
             ),
         ),
         KeyringError::Cancelled => error("decision.cancelled", "request cancelled"),
@@ -260,17 +243,17 @@ mod tests {
     fn lookup_follows_environment_dotenv_keyring_order() -> Result<(), Box<dyn std::error::Error>> {
         let root = TempRoot::new()?;
         let ring = |_: &str| Ok::<_, KeyringError>("from-ring".into());
-        assert_eq!(key_source("SOME_KEY", &[], &root.0, &no_key)?, None);
+        assert_eq!(lookup("SOME_KEY", &[], &root.0, &no_key)?, None);
         assert_eq!(
-            key_source("SOME_KEY", &[], &root.0, &ring)?,
-            Some(KeySource::Keyring)
+            lookup("SOME_KEY", &[], &root.0, &ring)?,
+            Some(("from-ring".into(), KeySource::Keyring))
         );
 
         fs::write(root.0.join(".env"), "SOME_KEY=from-file\n")?;
         assert_eq!(key("SOME_KEY", &[], &root.0, &ring)?, "from-file");
         assert_eq!(
-            key_source("SOME_KEY", &[], &root.0, &ring)?,
-            Some(KeySource::DotEnv)
+            lookup("SOME_KEY", &[], &root.0, &ring)?,
+            Some(("from-file".into(), KeySource::DotEnv))
         );
 
         let held_environment = environment(&[("SOME_KEY", "from-env")]);
@@ -279,8 +262,8 @@ mod tests {
             "from-env"
         );
         assert_eq!(
-            key_source("SOME_KEY", &held_environment, &root.0, &ring)?,
-            Some(KeySource::Environment)
+            lookup("SOME_KEY", &held_environment, &root.0, &ring)?,
+            Some(("from-env".into(), KeySource::Environment))
         );
 
         let malformed = environment(&[("SOME_KEY", "has space")]);
@@ -298,10 +281,6 @@ mod tests {
         let valid = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~";
         let held = environment(&[("KEY", valid)]);
         assert_eq!(key("KEY", &held, &root.0, &no_key)?, valid);
-        assert_eq!(
-            key_source("KEY", &held, &root.0, &no_key)?,
-            Some(KeySource::Environment)
-        );
 
         for invalid in [
             "a/b", "a+b", "a=", "a%b", "a\"b", "a\\b", "a b", "café", "x\x7f",
@@ -309,10 +288,6 @@ mod tests {
             let held = environment(&[("KEY", invalid)]);
             assert_eq!(
                 id(&key("KEY", &held, &root.0, &no_key).unwrap_err()),
-                "secrets.key_malformed"
-            );
-            assert_eq!(
-                id(&key_source("KEY", &held, &root.0, &no_key).unwrap_err()),
                 "secrets.key_malformed"
             );
         }
@@ -323,10 +298,6 @@ mod tests {
             "secrets.key_malformed"
         );
         fs::write(root.0.join(".env"), "KEY=from/file\n")?;
-        assert_eq!(
-            id(&key_source("KEY", &[], &root.0, &no_key).unwrap_err()),
-            "secrets.key_malformed"
-        );
         Ok(())
     }
 
@@ -450,13 +421,6 @@ mod tests {
     #[test]
     fn keyring_failure_ids_and_actions_are_preserved() {
         let root = TempRoot::new().expect("temporary root");
-        let timeout = key("TYPESAFE_API_KEY", &[], root.0.as_path(), &|_| {
-            Err(KeyringError::Timeout)
-        })
-        .unwrap_err();
-        assert_eq!(id(&timeout), "secrets.keyring_timeout");
-        assert!(timeout.to_string().contains("Approve access"));
-
         let read = key("TYPESAFE_API_KEY", &[], root.0.as_path(), &|_| {
             Err(KeyringError::Read("access denied".into()))
         })

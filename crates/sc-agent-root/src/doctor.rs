@@ -3,7 +3,7 @@ use crate::secrets::{KeySource, KeyringError, KeyringFn, lookup, missing_key, pr
 use crate::{api, keyring, sender};
 use sc_agent_config::{
     Configuration, ModelEntry, ProviderEntry, load_configuration, model_rows, project_flags,
-    provider_rows, seed_models,
+    seed_models,
 };
 use sc_agent_types::{Cancel, Error, Failure, Repository, SendFn, Target, Wire};
 use serde::Serialize;
@@ -126,12 +126,13 @@ pub(crate) fn doctor_warnings(
 }
 
 fn doctor_fields(
+    tool: &str,
     configuration: &Configuration,
     repository: &Repository,
     environment: &[(OsString, OsString)],
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<(serde_json::Map<String, Value>, Vec<HeldKey>), Error> {
-    let mut providers = provider_rows(configuration)?;
+    let mut providers = configuration.config.providers.clone();
     let settings = &configuration.config;
     match candidates(
         &settings.model,
@@ -152,10 +153,12 @@ fn doctor_fields(
         Err(failure) => return Err(failure),
     }
     let keys = detected_keys(&providers, environment, &repository.root, keyring)?;
+    let log_root = sc_agent_log::log_root(tool, environment)?;
     let detected: Vec<_> = keys.iter().map(|key| &key.report).collect();
     let fields = [
         ("settings".into(), json!(configuration.rows)),
         ("files".into(), json!(configuration.files)),
+        ("log_root".into(), json!(log_root)),
         ("keys".into(), json!(detected)),
     ]
     .into_iter()
@@ -164,12 +167,13 @@ fn doctor_fields(
 }
 #[cfg(test)]
 pub(crate) fn doctor_report(
+    tool: &str,
     configuration: &Configuration,
     repository: &Repository,
     environment: &[(OsString, OsString)],
     keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
 ) -> Result<Value, Error> {
-    let (fields, _) = doctor_fields(configuration, repository, environment, keyring)?;
+    let (fields, _) = doctor_fields(tool, configuration, repository, environment, keyring)?;
     Ok(Value::Object(fields))
 }
 /// What the doctor root needs to send one provider's models request.
@@ -219,12 +223,13 @@ pub(crate) fn doctor_with_warnings(
         project_flags(input.project),
     )?;
     let (mut fields, keys) = doctor_fields(
+        input.tool,
         &configuration,
         input.repository,
         input.environment,
         input.keyring,
     )?;
-    let models = model_rows(&configuration)?;
+    let models = model_rows(&configuration);
     let warnings = doctor_warnings(&configuration.config.providers, &models, &|provider| {
         fetch(&probe(provider, |variable| {
             keys.iter()

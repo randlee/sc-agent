@@ -5,7 +5,6 @@ use sc_agent_types::{Cancel, Error, error};
 use serde_json::Value;
 use std::{
     io::{Read, Write},
-    path::PathBuf,
     sync::Arc,
 };
 mod cli;
@@ -31,9 +30,11 @@ fn main() {
         .as_ref()
         .is_ok_and(|cli| matches!(cli.command, Command::Doctor));
     let setup = signal.and_then(|()| {
+        let environment = std::env::vars_os().collect::<Vec<_>>();
         let repository = sc_agent_log::repository()?;
-        let root: PathBuf = sc_agent_log::log_root(TOOL, &std::env::vars_os().collect::<Vec<_>>())?;
-        let logger = sc_agent_log::default_logger(&sc_agent_types::Slug::new(TOOL)?, &root)?;
+        let logger = sc_agent_log::open_tool_logger(TOOL, |name| {
+            sc_agent_log::log_root(name, &environment)
+        })?;
         Ok((repository, Arc::new(logger)))
     });
     let value = match setup {

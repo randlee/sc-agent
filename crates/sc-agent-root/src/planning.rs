@@ -326,7 +326,7 @@ mod selection_tests {
         doctor_with_warnings,
     };
     use crate::secrets::{KeySource, KeyringError};
-    use sc_agent_config::{config, provider_rows};
+    use sc_agent_config::{load_configuration, project_flags};
 
     use crate::doctor::probe;
     use sc_agent_types::Wire;
@@ -396,7 +396,18 @@ mod selection_tests {
         base_url: Option<&str>,
     ) -> Result<Options, Box<dyn std::error::Error>> {
         fs::write(root.0.join("sc-agent.json"), file.to_string())?;
-        let mut settings = config("sc-test", None, Some(&root.0), &environment, None, &[])?.config;
+        let repository = Repository {
+            root: root.0.clone(),
+            identity: "test".into(),
+        };
+        let mut settings = load_configuration(
+            "sc-test",
+            Some(&root.0),
+            &repository,
+            &environment,
+            project_flags(None),
+        )?
+        .config;
         settings.model = model.into();
         Ok(Options {
             environment,
@@ -416,8 +427,19 @@ mod selection_tests {
     }
     fn seed_providers() -> Result<Vec<ProviderEntry>, Box<dyn std::error::Error>> {
         let root = TempRoot::new()?;
-        let configuration = config("sc-test", None, Some(&root.0), &[], None, &[])?;
-        Ok(provider_rows(&configuration)?)
+        let repository = Repository {
+            root: root.0.clone(),
+            identity: "test".into(),
+        };
+        Ok(load_configuration(
+            "sc-test",
+            Some(&root.0),
+            &repository,
+            &[],
+            project_flags(None),
+        )?
+        .config
+        .providers)
     }
 
     fn failure_id(failure: &Error) -> &'static str {
@@ -678,7 +700,9 @@ mod selection_tests {
         let (Some(keyed), Some(keyless)) = (pick("anthropic"), pick("laya")) else {
             return Err("seed providers missing".into());
         };
-        let seam = |_: &str| -> Result<String, KeyringError> { Err(KeyringError::Timeout) };
+        let seam = |_: &str| -> Result<String, KeyringError> {
+            Err(KeyringError::Read("keyring unavailable".into()))
+        };
         let found = vec![
             (keyed.clone(), row("anthropic", "keyed", "2026-01-01")),
             (keyless, row("laya", "keyless", "2026-01-01")),
@@ -883,7 +907,10 @@ mod selection_tests {
             root: root.0.clone(),
             identity: "repo".into(),
         };
-        let environment = vec![("TYPESAFE_API_KEY".into(), "doctor-secret".into())];
+        let environment = vec![
+            ("TYPESAFE_API_KEY".into(), "doctor-secret".into()),
+            ("SC_TEST_LOG_ROOT".into(), root.0.clone().into_os_string()),
+        ];
         let configuration = load_configuration(
             "sc-test",
             Some(&root.0),
@@ -892,11 +919,17 @@ mod selection_tests {
             project_flags(None),
         )?;
         assert_eq!(repository.identity, "repo");
-        let report = doctor_report(&configuration, &repository, &environment, &nothing)?;
-        for field in ["settings", "files", "keys"] {
+        let report = doctor_report(
+            "sc-test",
+            &configuration,
+            &repository,
+            &environment,
+            &nothing,
+        )?;
+        for field in ["settings", "files", "log_root", "keys"] {
             assert!(report.get(field).is_some(), "{field}");
         }
-        assert!(report.get("log_root").is_none());
+        assert_eq!(report["log_root"], root.0.to_string_lossy().as_ref());
         assert_eq!(
             report["keys"],
             json!([{"provider": "typesafe", "variable": "TYPESAFE_API_KEY", "source": "Environment"}])
@@ -929,7 +962,13 @@ mod selection_tests {
             &environment,
             project_flags(None),
         )?;
-        let report = doctor_report(&configuration, &repository, &environment, &nothing)?;
+        let report = doctor_report(
+            "sc-test",
+            &configuration,
+            &repository,
+            &environment,
+            &nothing,
+        )?;
         let names = report["keys"]
             .as_array()
             .ok_or("missing keys")?
@@ -985,21 +1024,27 @@ mod selection_tests {
             global.0.join("sc-agent.json"),
             json!({"models":[{"short":"global-model", "provider":"openai","id":"global-id","released":"2026-01-01"}]}).to_string(),
         )?;
+        let local_config = local.0.join(".sc/sc-agent");
+        fs::create_dir_all(&local_config)?;
         fs::write(
-            local.0.join("sc-test.json"),
+            local_config.join("sc-test.json"),
             json!({"models":[{"short":"project-model", "provider":"nous","id":"project-id","released":"2026-02-01"}]}).to_string(),
         )?;
         let environment = env(&[(
             "SC_TEST_MODELS",
             r#"{"env-model":{"provider":"together","id":"env-id","released":"2026-03-01"}}"#,
         )]);
-        let configuration = config(
+        std::fs::create_dir(local.0.join(".git"))?;
+        let repository = Repository {
+            root: local.0.clone(),
+            identity: "test".into(),
+        };
+        let configuration = load_configuration(
             "sc-test",
-            Some(&local.0),
             Some(&global.0),
+            &repository,
             &environment,
-            None,
-            &[],
+            project_flags(None),
         )?;
         let models = configuration.config.models;
         for (short, provider_name) in [("global-model", "openai"), ("project-model", "nous")] {
@@ -1010,7 +1055,7 @@ mod selection_tests {
         assert!(candidates("env-model", &models, &seed_providers()?, &seed_models()).is_err());
         for (key, source) in [
             ("models.global-model.id", global.0.join("sc-agent.json")),
-            ("models.project-model.id", local.0.join("sc-test.json")),
+            ("models.project-model.id", local_config.join("sc-test.json")),
         ] {
             assert!(configuration.rows.iter().any(
                 |row| row["path"] == key && row["source"] == source.to_string_lossy().as_ref()
@@ -1060,7 +1105,7 @@ mod selection_tests {
         let fetch = |p: &ProviderEntry| match p.name.as_str() {
             "a" => Ok(vec!["known".to_owned(), "new".to_owned()]),
             "none" => Err(error("secrets.key_missing", "absent")),
-            "locked" => Err(error("secrets.keyring_timeout", "waiting")),
+            "locked" => Err(error("secrets.keyring_read", "unavailable")),
             other => Err(error("test.unexpected", other)),
         };
         let warnings = doctor_warnings(&providers[..2], &models, &fetch)?;
@@ -1074,7 +1119,7 @@ mod selection_tests {
         assert!(matches!(
             doctor_warnings(&providers, &models, &fetch),
             Err(Error::Failure {
-                id: "secrets.keyring_timeout",
+                id: "secrets.keyring_read",
                 ..
             })
         ));
