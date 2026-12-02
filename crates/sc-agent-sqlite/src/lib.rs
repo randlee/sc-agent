@@ -33,14 +33,20 @@ pub struct Statement {
 /// Caller-controlled cancellation and deadline.
 pub struct Context {
     pub(crate) cancel: CancelWait,
-    pub deadline: Instant,
+    pub deadline: Option<Instant>,
 }
 impl Context {
     /// Create a database context using the caller's cancellation signal and deadline.
     pub fn new(cancel: &Cancel, deadline: Instant) -> Self {
         Self {
             cancel: cancel.wait_handle(),
-            deadline,
+            deadline: Some(deadline),
+        }
+    }
+    pub(crate) fn without_deadline(cancel: &Cancel) -> Self {
+        Self {
+            cancel: cancel.wait_handle(),
+            deadline: None,
         }
     }
 }
@@ -81,7 +87,10 @@ fn check(ctx: &Context) -> Result<(), Error> {
     if ctx.cancel.is_cancelled() {
         return Err(error("decision.cancelled", "database operation cancelled"));
     }
-    if Instant::now() >= ctx.deadline {
+    if ctx
+        .deadline
+        .is_some_and(|deadline| Instant::now() >= deadline)
+    {
         return Err(error(
             "log.sqlite_lock",
             "SQLite operation deadline reached",
@@ -119,7 +128,9 @@ fn busy_handler_with(
         tests::signal_busy();
         let start = *started.get_or_insert_with(Instant::now);
         let remaining = end
-            .saturating_duration_since(Instant::now())
+            .map_or(Duration::MAX, |deadline| {
+                deadline.saturating_duration_since(Instant::now())
+            })
             .min(limit.saturating_sub(start.elapsed()));
         if remaining.is_zero() || cancel.is_cancelled() {
             return false;
@@ -538,6 +549,19 @@ mod tests {
         assert_eq!(id(&failure), "log.sqlite_schema");
         assert!(message(&failure).contains("owner bad"));
         Ok(())
+    }
+    #[test]
+    fn operation_without_deadline_still_respects_cancellation() {
+        let cancel = Cancel::default();
+        let context = Context::without_deadline(&cancel);
+        cancel.cancel();
+        assert_eq!(
+            Db::open(Path::new(":memory:"), &context)
+                .err()
+                .as_ref()
+                .map(id),
+            Some("decision.cancelled")
+        );
     }
     #[test]
     fn uncontended_work_runs_without_a_lock_wait() -> Result<(), Box<dyn std::error::Error>> {

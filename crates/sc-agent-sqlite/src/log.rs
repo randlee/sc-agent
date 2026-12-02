@@ -20,16 +20,14 @@ use std::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
     },
-    time::{Duration, Instant},
+    time::Duration,
 };
 
-/// Overall bound on one operation; lock waiting inside it stays capped at five seconds.
-const OPERATION_LIMIT: Duration = Duration::from_secs(60);
 fn with_context<T>(
     cancel: &Cancel,
     body: impl FnOnce(&Context) -> Result<T, Error>,
 ) -> Result<T, Error> {
-    let context = Context::new(cancel, Instant::now() + OPERATION_LIMIT);
+    let context = Context::without_deadline(cancel);
     body(&context)
 }
 fn statement(sql: &str, params: Vec<Value>) -> Statement {
