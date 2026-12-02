@@ -713,18 +713,11 @@ pub fn config(
         let key = format!("decidr.{model}-system-prompt");
         schema.push(Setting::new::<String>(key, None));
     }
-    let mut prompt_sources = vec![resolved.clone()];
-    for path in &files {
-        let input = Layers::new().push(FileSource::new(path).optional());
-        prompt_sources.push(input.resolve().map_err(config_error)?);
-    }
-    for source in prompt_sources {
-        let prompts = at(&source.value, "decidr").and_then(Value::as_object);
-        for (prompt, _) in prompts.into_iter().flatten() {
-            let path = format!("decidr.{prompt}");
-            if !schema.iter().skip(prompt_start).any(|d| d.key == path) {
-                return Err(invalid_setting(&source, &path, "unknown setting"));
-            }
+    let prompts = at(&resolved.value, "decidr").and_then(Value::as_object);
+    for (prompt, _) in prompts.into_iter().flatten() {
+        let path = format!("decidr.{prompt}");
+        if !schema.iter().skip(prompt_start).any(|d| d.key == path) {
+            return Err(invalid_setting(&resolved, &path, "unknown setting"));
         }
     }
     let mut rows = schema
