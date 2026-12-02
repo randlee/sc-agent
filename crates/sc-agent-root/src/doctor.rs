@@ -32,16 +32,8 @@ pub fn doctor(
             keyring: keyring.as_ref(),
             environment: &environment,
         },
-        &|probe| model_ids(probe, cancel),
+        &|probe| model_ids_with(probe, &*sender(cancel)),
     )
-}
-
-/// Fetch a provider's model IDs using its models request.
-///
-/// # Errors
-/// Returns the send or response parsing error unchanged.
-pub fn model_ids(probe: &Probe, cancel: &Arc<Cancel>) -> Result<Vec<String>, Error> {
-    model_ids_with(probe, &*sender(cancel))
 }
 
 fn model_ids_with(probe: &Probe, send: &SendFn) -> Result<Vec<String>, Error> {
@@ -186,7 +178,7 @@ pub(crate) fn doctor_report(
     )?))
 }
 /// What the doctor root needs to send one provider's models request.
-pub struct Probe {
+pub(crate) struct Probe {
     pub wire: Wire,
     pub target: Target,
     pub timeout: Duration,

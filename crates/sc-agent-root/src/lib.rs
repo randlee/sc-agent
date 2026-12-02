@@ -6,7 +6,7 @@ mod secrets;
 pub use secrets::{KeySource, KeyringError, KeyringFn, key, key_source, keyring};
 mod constants;
 mod doctor;
-pub use doctor::{Probe, doctor, model_ids};
+pub use doctor::doctor;
 use sc_agent_http::sender;
 use sc_agent_types::{
     Cancel, Decision, Error, Holdoffs, Llm, Repository, Resolved, ResolvedMemo, RunIdentity,
