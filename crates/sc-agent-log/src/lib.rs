@@ -21,7 +21,7 @@ pub fn log_event(logger: &Logger, supplied: Value) -> Result<(), Error> {
     let mut event = json!({"version":"v1", "timestamp":sc_observability::Timestamp::now_utc(),
                           "service":logger.service_name(), "identity":sc_observability::ProcessIdentity::default(),
                           "target":"sc-agent", "level":sc_observability::Level::Info, "fields":{}});
-    let (Some(event), Value::Object(supplied)) = (event.as_object_mut(), supplied) else {
+    let (Some(fields), Value::Object(supplied)) = (event.as_object_mut(), supplied) else {
         return Err(error("sc_agent.invalid_option", "event must be an object"));
     };
     for field in ["service", "identity", "version", "timestamp"] {
@@ -32,7 +32,7 @@ pub fn log_event(logger: &Logger, supplied: Value) -> Result<(), Error> {
             ));
         }
     }
-    event.extend(supplied);
+    fields.extend(supplied);
     let event = serde_json::from_value(event).map_err(|e| error("sc_agent.invalid_option", e))?;
     logger.log(event).map_err(|e| error("log.write", e))
 }
