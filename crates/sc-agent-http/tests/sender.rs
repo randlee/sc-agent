@@ -135,7 +135,7 @@ fn target(listener: &TcpListener, prefix: &str) -> Result<Target, Error> {
 }
 fn send_with(target: &Target, request: &Request) -> Result<Reply, Failure> {
     let cancel = Arc::new(Cancel::default());
-    sender(&cancel)(request, target, Duration::from_secs(10))
+    sender(&cancel, None).map_err(Failure::Other)?(request, target, Duration::from_secs(10))
 }
 
 #[test]
@@ -164,5 +164,129 @@ fn sender_posts_to_endpoint_path_with_body_and_bound_key() -> Result<(), Error> 
     );
     assert_eq!(reply.status, 201);
     assert_eq!(reply.body, REPLY);
+    Ok(())
+}
+
+fn get_request() -> Request {
+    Request {
+        method: Method::Get,
+        path: "/observed".into(),
+        headers: vec![],
+        body: serde_json::Value::Null,
+        auth: None,
+    }
+}
+
+fn read_head(stream: &mut TcpStream) -> Result<String, Error> {
+    let mut bytes = Vec::new();
+    let mut byte = [0; 1];
+    while !bytes.ends_with(b"\r\n\r\n") {
+        stream.read_exact(&mut byte).map_err(io)?;
+        bytes.push(byte[0]);
+    }
+    Ok(String::from_utf8_lossy(&bytes).into_owned())
+}
+
+fn proxy_server(listener: TcpListener) -> Result<Server, Error> {
+    let address = listener.local_addr().map_err(io)?;
+    let (sender, result) = mpsc::sync_channel(1);
+    std::thread::spawn(move || {
+        let result = (|| {
+            let (mut stream, _) = listener.accept().map_err(io)?;
+            stream.set_read_timeout(Some(SERVER_DEADLINE)).map_err(io)?;
+            stream
+                .set_write_timeout(Some(SERVER_DEADLINE))
+                .map_err(io)?;
+            let connect = read_head(&mut stream)?;
+            stream
+                .write_all(b"HTTP/1.1 200 Connection Established\r\n\r\n")
+                .map_err(io)?;
+            let request = read_head(&mut stream)?;
+            write!(
+                stream,
+                "HTTP/1.1 200 OK\r\ncontent-length: {}\r\nconnection: close\r\n\r\n{REPLY}",
+                REPLY.len()
+            )
+            .map_err(io)?;
+            Ok(format!("{connect}{request}"))
+        })();
+        let _ = sender.send(result);
+    });
+    Ok(Server {
+        address,
+        result,
+        finished: false,
+    })
+}
+
+#[test]
+fn configured_proxy_receives_and_answers_provider_send() -> Result<(), Error> {
+    let listener = TcpListener::bind("127.0.0.1:0").map_err(io)?;
+    let proxy_url = format!("http://{}", listener.local_addr().map_err(io)?);
+    let mut proxy = proxy_server(listener)?;
+    let target = Target::new("http://provider.test".into(), None)?;
+    let cancel = Arc::new(Cancel::default());
+    let reply =
+        sender(&cancel, Some(&proxy_url))?(&get_request(), &target, Duration::from_secs(30))
+            .map_err(|failure| match failure {
+                Failure::Timeout(error) | Failure::Other(error) => error,
+            })?;
+    let observed = proxy.receive()?;
+    assert!(
+        observed.starts_with("CONNECT provider.test:80 HTTP/1.1\r\n"),
+        "{observed}"
+    );
+    assert!(
+        observed.contains("GET /observed HTTP/1.1\r\n"),
+        "{observed}"
+    );
+    assert_eq!(reply.status, 200);
+    assert_eq!(reply.body, REPLY);
+    Ok(())
+}
+
+#[test]
+fn unset_proxy_ignores_ambient_proxy_and_reaches_direct_target() -> Result<(), Error> {
+    const CHILD: &str = "SC_AGENT_PROXY_E2E_CHILD";
+    if let Some(endpoint) = std::env::var_os(CHILD) {
+        let target = Target::new(endpoint.to_string_lossy().into_owned(), None)?;
+        let cancel = Arc::new(Cancel::default());
+        let reply = sender(&cancel, None)?(&get_request(), &target, Duration::from_secs(30))
+            .map_err(|failure| match failure {
+                Failure::Timeout(error) | Failure::Other(error) => error,
+            })?;
+        assert_eq!(reply.status, 201);
+        assert_eq!(reply.body, REPLY);
+        return Ok(());
+    }
+    let proxy = TcpListener::bind("127.0.0.1:0").map_err(io)?;
+    proxy.set_nonblocking(true).map_err(io)?;
+    let proxy_url = format!("http://{}", proxy.local_addr().map_err(io)?);
+    let listener = TcpListener::bind("127.0.0.1:0").map_err(io)?;
+    let endpoint = format!("http://{}", listener.local_addr().map_err(io)?);
+    let mut direct = serve(listener)?;
+    let status = std::process::Command::new(std::env::current_exe().map_err(io)?)
+        .args([
+            "--exact",
+            "unset_proxy_ignores_ambient_proxy_and_reaches_direct_target",
+        ])
+        .env(CHILD, endpoint)
+        .env("HTTP_PROXY", &proxy_url)
+        .env("HTTPS_PROXY", &proxy_url)
+        .env("ALL_PROXY", &proxy_url)
+        .env_remove("NO_PROXY")
+        .env_remove("no_proxy")
+        .status()
+        .map_err(io)?;
+    assert!(status.success(), "direct-send child failed");
+    let observed = direct.receive()?;
+    assert!(
+        observed.starts_with("GET /observed HTTP/1.1\r\n"),
+        "{observed}"
+    );
+    assert!(
+        matches!(proxy.accept(), Err(error) if error.kind() == std_io::ErrorKind::WouldBlock),
+        "ambient proxy received a connection"
+    );
     Ok(())
 }

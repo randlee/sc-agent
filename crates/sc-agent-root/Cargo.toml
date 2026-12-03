@@ -9,7 +9,7 @@ homepage.workspace = true
 authors.workspace = true
 publish = true
 description = "Provider API selection and runtime assembly for sc-agent."
-readme.workspace = true
+readme = "README.md"
 
 [dependencies]
 sc-agent-config.workspace = true

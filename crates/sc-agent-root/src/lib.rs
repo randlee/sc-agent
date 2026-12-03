@@ -104,7 +104,7 @@ pub fn runtime<P: ?Sized + 'static>(
     pick: fn(Api) -> Result<Box<P>, Error>,
     keyring: Arc<KeyringFn>,
 ) -> Result<RuntimeParts<P>, Error> {
-    let effects = SendEffects::standard(sender(cancel), cancel.clone());
+    let effects = SendEffects::standard(sender(cancel, plan.proxy())?, cancel.clone());
     let session =
         sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
     let resolve = {

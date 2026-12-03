@@ -1,4 +1,4 @@
-use clap::Parser;
+use clap::{CommandFactory, FromArgMatches};
 use cli::{Cli, Command};
 use sc_agent_root::{PlanInput, RunArgs};
 use sc_agent_types::{Cancel, Error, error};
@@ -14,7 +14,13 @@ fn main() {
     let flag = cancelled.clone();
     let signal = ctrlc::set_handler(move || flag.cancel())
         .map_err(|error| sc_agent_types::error("decidr.signal", error));
-    let parsed = Cli::try_parse();
+    let parsed = Cli::command()
+        .after_help(format!(
+            "Installed user docs: {}",
+            user_docs_readme().display()
+        ))
+        .try_get_matches()
+        .and_then(|m| Cli::from_arg_matches(&m));
     if let Err(error) = &parsed
         && matches!(
             error.kind(),
@@ -157,4 +163,16 @@ fn main() {
         std::process::exit(1);
     }
     std::process::exit(status);
+}
+
+fn user_docs_readme() -> std::path::PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| {
+            exe.parent()?
+                .parent()
+                .map(|root| root.join("share/doc/sc-agent/README.md"))
+        })
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| "crates/sc-agent-py/python/sc_agent/docs/README.md".into())
 }

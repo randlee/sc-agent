@@ -27,8 +27,9 @@ fn send_error(error: ureq::Error) -> Failure {
 fn read_error(error: ureq::Error) -> Failure {
     with_context(transport_error(error), "reading HTTP response body")
 }
-fn agent() -> ureq::Agent {
+fn agent(proxy: Option<ureq::Proxy>) -> ureq::Agent {
     ureq::Agent::config_builder()
+        .proxy(proxy)
         .max_redirects(0)
         .http_status_as_error(false)
         .build()
@@ -174,31 +175,61 @@ fn dispatch(
 }
 
 fn receive(cancel: &Cancel, receiver: &WorkerResult) -> Result<Reply, Failure> {
-    cancel.recv(receiver, "http.network").map_err(|error| {
-        let Error::Failure { id, .. } = &error;
-        let disconnected = *id == "http.network";
-        let failure = Failure::Other(error);
-        if disconnected {
-            with_context(failure, "waiting for HTTP worker result")
-        } else {
-            failure
+    cancel
+        .recv(receiver, "http.network")
+        .map_err(|error| match error {
+            Error::Failure {
+                id: "http.network", ..
+            } => with_context(Failure::Other(error), "waiting for HTTP worker result"),
+            _ => Failure::Other(error),
+        })?
+}
+fn is_loopback(url: &str) -> bool {
+    url.parse::<ureq::http::Uri>().is_ok_and(|uri| {
+        uri.host().is_some_and(|host| {
+            host.eq_ignore_ascii_case("localhost")
+                || host
+                    .trim_matches(['[', ']'])
+                    .parse::<std::net::IpAddr>()
+                    .is_ok_and(|ip| ip.is_loopback())
+        })
+    })
+}
+fn agent_for<'a>(url: &str, direct: &'a ureq::Agent, proxied: &'a ureq::Agent) -> &'a ureq::Agent {
+    if is_loopback(url) { direct } else { proxied }
+}
+fn configured_proxy(proxy: Option<&str>) -> Result<Option<ureq::Proxy>, Error> {
+    let proxy = match proxy {
+        None => None,
+        Some("env") => ureq::Proxy::try_from_env(),
+        Some(url) => {
+            Some(ureq::Proxy::new(url).map_err(|_| error("config.invalid", "invalid proxy URL"))?)
         }
-    })?
+    };
+    match proxy {
+        Some(proxy) if proxy.username().is_some() || proxy.password().is_some() => Err(error(
+            "config.invalid",
+            "proxy credentials are not supported",
+        )),
+        proxy => Ok(proxy),
+    }
 }
 /// Reuse an HTTP agent for single sends. Each send uses the caller's preflight
 /// target and whole-send timeout, preserves all response statuses, and disables
 /// redirects. Cancellation wakes the caller while the worker may still be in
 /// flight. Returned bodies, header values and errors redact the attached key.
-/// Environment proxy settings are honored except for destinations in `NO_PROXY`.
-#[must_use]
-pub fn sender(cancel: &Arc<Cancel>) -> Arc<SendFn> {
+/// Proxies are disabled unless configured, and loopback targets are always direct.
+/// # Errors
+/// Returns `config.invalid` when the proxy URL cannot be parsed.
+pub fn sender(cancel: &Arc<Cancel>, proxy: Option<&str>) -> Result<Arc<SendFn>, Error> {
+    let direct = agent(None);
+    let proxied = agent(configured_proxy(proxy)?);
     let cancel = cancel.clone();
-    let agent = agent();
-    Arc::new(move |request, target, timeout| {
-        dispatch(request, target, timeout, &cancel, |prepared, timeout| {
-            start_worker(agent.clone(), prepared, timeout)
+    Ok(Arc::new(move |request, target, timeout| {
+        dispatch(request, target, timeout, &cancel, |job, limit| {
+            start_worker(agent_for(&job.url, &direct, &proxied).clone(), job, limit)
         })
-    })
+    }))
 }
 
 #[cfg(test)]
@@ -239,8 +270,95 @@ mod tests {
         (id, category.as_str(), action, message)
     }
     #[test]
+    fn proxy_off_by_default_and_loopback_always_direct() {
+        const CHILD: &str = "SC_HTTP_PROXY_TEST_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "tests::proxy_off_by_default_and_loopback_always_direct",
+                ])
+                .env(CHILD, "1")
+                .env("HTTPS_PROXY", "http://proxy.example:8080")
+                .env_remove("ALL_PROXY")
+                .env_remove("all_proxy")
+                .env("NO_PROXY", "bypass.example")
+                .status()
+                .expect("run isolated proxy test");
+            assert!(status.success());
+            return;
+        }
+        let direct = agent(configured_proxy(None).unwrap());
+        assert!(direct.config().proxy().is_none());
+        let env_proxy = configured_proxy(Some("env"))
+            .unwrap()
+            .expect("environment proxy");
+        assert!(env_proxy.is_no_proxy(&"https://bypass.example/".parse().unwrap()));
+        assert!(!env_proxy.is_no_proxy(&"https://other.example/".parse().unwrap()));
+        let proxied = agent(Some(ureq::Proxy::new("http://proxy.example:8080").unwrap()));
+        assert!(proxied.config().proxy().is_some());
+        for url in [
+            "http://localhost:3/",
+            "http://127.3.4.5:3/",
+            "http://[::1]:3/",
+        ] {
+            assert!(
+                agent_for(url, &direct, &proxied).config().proxy().is_none(),
+                "{url}"
+            );
+        }
+        assert!(
+            agent_for("https://example.test/", &direct, &proxied)
+                .config()
+                .proxy()
+                .is_some()
+        );
+    }
+    #[test]
+    fn environment_proxy_credentials_are_rejected_without_leaking() {
+        const CHILD: &str = "SC_HTTP_AUTH_PROXY_TEST_CHILD";
+        if std::env::var_os(CHILD).is_none() {
+            let status = std::process::Command::new(std::env::current_exe().unwrap())
+                .args([
+                    "--exact",
+                    "tests::environment_proxy_credentials_are_rejected_without_leaking",
+                ])
+                .env(CHILD, "1")
+                .env("ALL_PROXY", "http://user:secret@proxy.example:8080")
+                .status()
+                .expect("run isolated credential test");
+            assert!(status.success());
+            return;
+        }
+        let error = match configured_proxy(Some("env")) {
+            Ok(_) => panic!("credentialed env proxy accepted"),
+            Err(error) => error,
+        };
+        let Error::Failure { id, message, .. } = error;
+        assert_eq!(id, "config.invalid");
+        assert!(!message.contains("secret"));
+    }
+    #[test]
+    fn invalid_proxy_error_omits_credentials() {
+        let cancel = Arc::new(Cancel::default());
+        let error = match sender(&cancel, Some("http://user:secret@")) {
+            Ok(_) => panic!("invalid proxy accepted"),
+            Err(error) => error,
+        };
+        let Error::Failure { id, message, .. } = error;
+        assert_eq!(id, "config.invalid");
+        assert!(!message.contains("secret"));
+        let error = match sender(&cancel, Some("http://user:secret@proxy.example:8080")) {
+            Ok(_) => panic!("credentialed proxy accepted"),
+            Err(error) => error,
+        };
+        let Error::Failure { id, message, .. } = error;
+        assert_eq!(id, "config.invalid");
+        assert!(!message.contains("secret"));
+    }
+    #[test]
     fn agent_configuration_preserves_statuses_and_disables_redirects() {
-        let client = agent();
+        let client = agent(None);
         assert_eq!(client.config().max_redirects(), 0);
         assert!(!client.config().http_status_as_error());
     }

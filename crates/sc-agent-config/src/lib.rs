@@ -5,7 +5,7 @@ use constants::{
 };
 use sc_agent_types::{BackoffSettings, Error, Repository, ResponseRules, Wire, error};
 use sc_config::{
-    AppName, ConfigError, FileSource, Resolved, Slot, Source, SourceKind, StandardContext,
+    AppName, ConfigError, FileSource, Layers, Resolved, Slot, Source, SourceKind, StandardContext,
     StandardLayers, ValueSource,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned, de::Error as DeError};
@@ -15,7 +15,6 @@ use std::{
     ffi::OsString,
     num::{NonZeroU32, NonZeroUsize},
     path::{Path, PathBuf},
-    time::Duration,
 };
 
 fn seed_providers() -> Vec<ProviderEntry> {
@@ -139,8 +138,8 @@ pub struct Settings {
     project: Option<String>,
     pub workers: NonZeroUsize,
     pub model: String,
-    pub timeout_secs: f64,
     pub cache: bool,
+    pub proxy: Option<String>,
     pub max_sends: NonZeroU32,
     pub models: Models,
     pub decidr: Prompts,
@@ -204,37 +203,25 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
     )
 }
 
-fn configured_models(files: &[PathBuf]) -> Result<Models, Error> {
-    let mut rows = Models::new();
-    for path in files {
-        if !path.exists() {
-            continue;
-        }
-        let contents = std::fs::read(path)
-            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
-        let value: Value = serde_json::from_slice(&contents)
-            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
-        if let Some(models) = value.get("models") {
-            let parsed = serde_json::from_value::<Models>(models.clone()).map_err(|failure| {
-                error(
-                    "config.invalid",
-                    format!("models from {}: {failure}", path.display()),
-                )
-            })?;
-            rows.extend(parsed);
+fn merge_models(combined: &mut Models, value: &Value, path: &Path) -> Result<(), Error> {
+    if let Some(models) = value.get("models") {
+        let parsed = serde_json::from_value::<Models>(models.clone()).map_err(|e| {
+            error(
+                "config.invalid",
+                format!("models from {}: {e}", path.display()),
+            )
+        })?;
+        for row in parsed {
+            match combined
+                .iter_mut()
+                .find(|existing| existing.short == row.short && existing.provider == row.provider)
+            {
+                Some(existing) => *existing = row,
+                None => combined.push(row),
+            }
         }
     }
-
-    let mut combined = Models::with_capacity(rows.len());
-    for row in rows {
-        match combined.iter_mut().find(|existing: &&mut ModelEntry| {
-            existing.short == row.short && existing.provider == row.provider
-        }) {
-            Some(existing) => *existing = row,
-            None => combined.push(row),
-        }
-    }
-    Ok(combined)
+    Ok(())
 }
 
 #[must_use]
@@ -254,13 +241,13 @@ fn config_with_flags(
 ) -> Result<Configuration, Error> {
     let mut schema = vec![
         Setting::new::<Option<String>>("project", Some(Value::Null)),
+        Setting::new::<Option<String>>("proxy", Some(Value::Null)),
         Setting::new::<NonZeroUsize>("workers", Some(json!(8))),
         Setting::new::<Value>("models", Some(json!([]))),
         Setting::new::<Providers>("providers", Some(json!({}))),
         Setting::new::<NonZeroU32>("max_sends", Some(json!(DEFAULT_MAX_SENDS))),
         Setting::new::<Prompts>("decidr", Some(json!({}))),
         Setting::new::<String>("model", Some(json!("jev"))),
-        Setting::new::<f64>("timeout_secs", Some(json!(120))),
         Setting::new::<bool>("cache", Some(json!(true))),
     ];
     let env_prefix = prefix(tool);
@@ -279,11 +266,7 @@ fn config_with_flags(
         .collect();
     let family = AppName::new("sc-agent").map_err(config_error)?;
     let product = AppName::new(tool).map_err(config_error)?;
-    let context = StandardContext::new(family, vec![product.clone()], variables);
-    let context = match global {
-        Some(directory) => context.with_home(directory),
-        None => context,
-    };
+    let context = StandardContext::new(family, vec![product], variables);
     // The file report includes absent layers, which sc-config's provenance omits.
     let variable = |variable: &str| {
         environment
@@ -308,10 +291,9 @@ fn config_with_flags(
     };
     // Only the tool has a .local.json override in the global folder.
     let mut files = Vec::from(paths(&global));
-    let mut layers = StandardLayers::new(context)
-        .user()
-        .accepts(&product, accepted())
-        .insert(Slot::System, file(global.join("sc-agent.json")));
+    let global_count = files.len();
+    files.extend(local.into_iter().flat_map(paths));
+    let mut layers = StandardLayers::new(context);
     for Setting { key, default, .. } in &schema {
         if let Some(value) = default {
             let keys = key.rsplit('.');
@@ -322,13 +304,43 @@ fn config_with_flags(
             );
         }
     }
-    if let Some(folder) = local {
-        for path in paths(folder) {
-            layers = layers.insert(Slot::User, file(path.clone()));
-            files.push(path);
+    let mut models = Models::new();
+    for (index, path) in files.iter().enumerate() {
+        let value = Layers::new()
+            .push(file(path.clone()))
+            .resolve()
+            .map_err(config_error)?
+            .value;
+        if index >= global_count {
+            let global_only = |setting| {
+                error(
+                    "config.invalid",
+                    format!(
+                        "{}: {setting} is allowed only in global configuration",
+                        path.display()
+                    ),
+                )
+            };
+            if value.get("proxy").is_some() {
+                return Err(global_only("proxy".into()));
+            }
+            for (provider, row) in value
+                .get("providers")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+            {
+                if let Some(field) = ["base_url", "key"]
+                    .into_iter()
+                    .find(|field| row.get(field).is_some())
+                {
+                    return Err(global_only(format!("providers.{provider}.{field}")));
+                }
+            }
         }
+        merge_models(&mut models, &value, path)?;
+        layers = layers.insert(Slot::User, ValueSource::new(Source::file(path), value));
     }
-    let models = configured_models(&files)?;
     let mut resolved = layers
         .env([env_prefix])
         .alias("SC_PROJECT", ["project"])
@@ -349,9 +361,24 @@ fn config_with_flags(
     }
     let mut config = Settings::deserialize(&resolved.value)
         .map_err(|failure| error("config.invalid", failure))?;
+    if config.proxy.as_deref().is_some_and(|proxy| {
+        proxy != "env"
+            && (!["http://", "https://", "socks4://", "socks5://"]
+                .iter()
+                .any(|scheme| proxy.starts_with(scheme))
+                || proxy.split_once("://").is_some_and(|(_, rest)| {
+                    rest.split('/')
+                        .next()
+                        .is_some_and(|authority| authority.contains('@'))
+                }))
+    }) {
+        return Err(invalid_setting(
+            &resolved,
+            "proxy",
+            "proxy must be env or an http/https/socks4/socks5 URL without credentials",
+        ));
+    }
     config.tool = tool.into();
-    Duration::try_from_secs_f64(config.timeout_secs)
-        .map_err(|e| invalid_setting(&resolved, "timeout_secs", e))?;
     config.providers = provider_table(&config.configured_providers)?;
     for provider in &config.providers {
         validate_retry(&provider.retry).map_err(|e| {
@@ -580,6 +607,85 @@ mod config_tests {
     }
 
     #[test]
+    fn repo_local_provider_fields_are_refused_before_configuration_is_returned() -> Test {
+        let repo = TempRoot::new()?;
+        let global = TempRoot::new()?;
+        let repository = Repository {
+            root: repo.0.clone(),
+            identity: "fixture".into(),
+        };
+        fs::create_dir(repo.0.join(".git"))?;
+        let local = repo.0.join(".sc/sc-agent");
+        fs::create_dir_all(&local)?;
+        let load = || {
+            load_configuration(
+                "decidr",
+                Some(&global.0),
+                &repository,
+                &[],
+                project_flags(None),
+            )
+        };
+
+        for file in ["sc-agent.json", "decidr.json", "decidr.local.json"] {
+            let path = local.join(file);
+            for (field, value) in [
+                ("base_url", "https://private.example/v1"),
+                ("key", "PRIVATE_VARIABLE"),
+            ] {
+                fs::write(
+                    &path,
+                    json!({"providers": {"custom": {field: value}}}).to_string(),
+                )?;
+                let failure = load().err().ok_or("local provider field accepted")?;
+                assert_eq!(failure_id(&failure), "config.invalid");
+                let message = failure.to_string();
+                assert!(message.contains(&path.display().to_string()), "{message}");
+                assert!(
+                    message.contains(&format!("providers.custom.{field}")),
+                    "{message}"
+                );
+                assert!(!message.contains(value), "{message}");
+            }
+            fs::remove_file(path)?;
+        }
+
+        fs::write(
+            global.0.join("decidr.json"),
+            json!({"providers": {"custom": {
+                "base_url": "https://configured.example/v1", "key": "CUSTOM_KEY",
+                "wire": "systemone", "timeout_secs": 5
+            }}})
+            .to_string(),
+        )?;
+        fs::write(local.join("decidr.local.json"), json!({"workers": 2, "models": [{
+            "short": "custom-model", "provider": "custom", "id": "custom/model", "released": "2026-01-01"
+        }]}).to_string())?;
+        fs::write(
+            repo.0.join(".env"),
+            "DECIDR_PROVIDERS__CUSTOM__BASE_URL=https://dot-env.example/v1\nDECIDR_PROVIDERS__CUSTOM__KEY=OTHER_KEY\n",
+        )?;
+        let loaded = load()?;
+        let provider = loaded
+            .config
+            .providers
+            .iter()
+            .find(|row| row.name == "custom")
+            .ok_or("global provider missing")?;
+        assert_eq!(provider.base_url, "https://configured.example/v1");
+        assert_eq!(provider.key.as_deref(), Some("CUSTOM_KEY"));
+        assert_eq!(loaded.config.workers.get(), 2);
+        assert!(
+            loaded
+                .config
+                .models
+                .iter()
+                .any(|row| row.short == "custom-model")
+        );
+        Ok(())
+    }
+
+    #[test]
     fn invalid_retry_settings_are_rejected_at_load() -> Test {
         let root = TempRoot::new()?;
         for factor in [-2.0, 0.5] {
@@ -615,7 +721,7 @@ mod config_tests {
         let retry = RetrySettings {
             max_sends: None,
             backoff: Some(BackoffSettings {
-                initial: Duration::from_secs(1),
+                initial: std::time::Duration::from_secs(1),
                 factor: f64::NAN,
                 jitter: false,
             }),
@@ -675,6 +781,69 @@ mod config_tests {
         Ok(())
     }
 
+    #[test]
+    fn proxy_defaults_overrides_and_redacts_credentials() -> Test {
+        let root = TempRoot::new()?;
+        let local = TempRoot::new()?;
+        let load = |environment: &[(OsString, OsString)]| {
+            config_with_flags(
+                "sc-test",
+                Some(&local.0),
+                Some(&root.0),
+                environment,
+                project_flags(None),
+            )
+        };
+        assert_eq!(load(&[])?.config.proxy, None);
+        let path = local.0.join("sc-test.local.json");
+        fs::write(
+            &path,
+            json!({"proxy":"http://untrusted.test:8080"}).to_string(),
+        )?;
+        let rejection = load(&env(&[("SC_TEST_PROXY", "http://override.example:8080")]))
+            .err()
+            .ok_or("local proxy accepted")?;
+        assert_eq!(failure_id(&rejection), "config.invalid");
+        let message = rejection.to_string();
+        assert!(message.contains(&path.display().to_string()), "{message}");
+        assert!(
+            message.contains("proxy is allowed only in global configuration"),
+            "{message}"
+        );
+        assert!(!message.contains("untrusted.test"), "{message}");
+        fs::remove_file(path)?;
+
+        fs::write(
+            root.0.join("sc-agent.json"),
+            json!({"proxy":"http://proxy.test:8080"}).to_string(),
+        )?;
+        let file = load(&[])?;
+        assert_eq!(file.config.proxy.as_deref(), Some("http://proxy.test:8080"));
+        assert!(!json!(file.rows).to_string().contains("secret"));
+        let credentials = match load(&env(&[(
+            "SC_TEST_PROXY",
+            "http://user:secret@proxy.test:8080",
+        )])) {
+            Ok(_) => panic!("credentialed proxy accepted"),
+            Err(error) => error,
+        };
+        assert_eq!(failure_id(&credentials), "config.invalid");
+        assert!(!credentials.to_string().contains("secret"));
+        let overridden = load(&env(&[("SC_TEST_PROXY", "http://override.example:8080")]))?;
+        assert_eq!(
+            overridden.config.proxy.as_deref(),
+            Some("http://override.example:8080")
+        );
+        let overridden = load(&env(&[("SC_TEST_PROXY", "env")]))?;
+        assert_eq!(overridden.config.proxy.as_deref(), Some("env"));
+        let failure = match load(&env(&[("SC_TEST_PROXY", "bad-secret")])) {
+            Ok(_) => panic!("invalid proxy accepted"),
+            Err(error) => error,
+        };
+        assert_eq!(failure_id(&failure), "config.invalid");
+        assert!(!failure.to_string().contains("bad-secret"));
+        Ok(())
+    }
     #[test]
     fn tool_project_environment_overrides_file_and_flag_overrides_environment() -> Test {
         let root = TempRoot::new()?;

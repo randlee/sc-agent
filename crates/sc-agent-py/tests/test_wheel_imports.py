@@ -11,6 +11,31 @@ from unittest.mock import patch
 
 
 class WheelImports(unittest.TestCase):
+    def test_installed_user_docs_and_help(self):
+        from importlib.resources import files
+
+        docs = files("sc_agent").joinpath("docs")
+        expected = {
+            "README.md",
+            "decision-models.md",
+            "llms.md",
+            "local-llm.md",
+            "models-and-timeouts.md",
+            "cache.md",
+            "proxy.md",
+        }
+        self.assertEqual({path.name for path in docs.iterdir()}, expected)
+        completed = subprocess.run(
+            [sys.executable, "-m", "sc_agent", "help"],
+            check=True,
+            capture_output=True,
+            text=True,
+            timeout=10,
+        )
+        self.assertIn(
+            f"Installed user docs: {docs.joinpath('README.md')}", completed.stdout
+        )
+
     def test_lazy_submodules_and_public_inventory(self):
         subprocess.run(
             [

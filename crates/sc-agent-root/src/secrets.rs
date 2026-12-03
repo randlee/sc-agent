@@ -298,6 +298,10 @@ mod tests {
             "secrets.key_malformed"
         );
         fs::write(root.0.join(".env"), "KEY=from/file\n")?;
+        assert_eq!(
+            id(&key("KEY", &[], &root.0, &no_key).unwrap_err()),
+            "secrets.key_malformed"
+        );
         Ok(())
     }
 

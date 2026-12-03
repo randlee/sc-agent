@@ -75,7 +75,10 @@ fn repository_at(cwd: PathBuf) -> Result<Repository, Error> {
         .as_ref()
         .and_then(|_| git(&["remote", "get-url", "origin"]));
     let root = git_root.map(PathBuf::from).unwrap_or(cwd);
-    let host = hostname(std::process::Command::new("hostname").output())?;
+    let host = match origin {
+        Some(_) => String::new(),
+        None => hostname(std::process::Command::new("hostname").output())?,
+    };
     let name = repository_identity(origin.as_deref(), &host, &root)?;
     Ok(Repository {
         root,

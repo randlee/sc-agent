@@ -215,21 +215,12 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
             assert_eq!(agent_role, "test");
             let resolved = load_decidr_config(&config_dir, &[])?;
             assert_eq!(resolved.config.model, "jev");
-            assert_eq!(resolved.config.timeout_secs, 120.0);
-            fs::write(
-                config_dir.join("decidr.json"),
-                r#"{"model":"haiku","timeout_secs":37.0}"#,
-            )?;
+            fs::write(config_dir.join("decidr.json"), r#"{"model":"haiku"}"#)?;
             let configured = load_decidr_config(&config_dir, &[])?;
             assert_eq!(configured.config.model, "haiku");
-            assert_eq!(configured.config.timeout_secs, 37.0);
-            let overrides = [
-                ("DECIDR_MODEL".into(), "jev".into()),
-                ("DECIDR_TIMEOUT_SECS".into(), "19".into()),
-            ];
+            let overrides = [("DECIDR_MODEL".into(), "jev".into())];
             let overridden = load_decidr_config(&config_dir, &overrides)?;
             assert_eq!(overridden.config.model, "jev");
-            assert_eq!(overridden.config.timeout_secs, 19.0);
             let override_cli = cli::Cli::try_parse_from([
                 "decidr",
                 "--project",
@@ -435,5 +426,23 @@ fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer
     assert_eq!(envelope["ok"], true, "{stdout}");
     assert_eq!(envelope["value"]["answers"]["q"]["noul"], 0.5, "{stdout}");
     assert!(!stdout.contains("sk-loop-marker"));
+    Ok(())
+}
+
+#[test]
+fn help_prints_the_installed_user_docs_path() -> Result<(), Box<dyn std::error::Error>> {
+    let output = Command::new(env!("CARGO_BIN_EXE_decidr"))
+        .arg("help")
+        .output()?;
+    let stdout = String::from_utf8(output.stdout)?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        stdout.contains("Installed user docs: crates/sc-agent-py/python/sc_agent/docs/README.md"),
+        "{stdout}"
+    );
     Ok(())
 }

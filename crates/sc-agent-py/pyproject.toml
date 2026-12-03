@@ -14,3 +14,4 @@ dependencies = []
 features = ["pyo3/extension-module"]
 python-source = "python"
 module-name = "sc_agent._native"
+include = [{ path = "python/sc_agent/docs/*.md", format = ["wheel", "sdist"] }]

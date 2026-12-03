@@ -232,7 +232,7 @@ jobs:
           sitr_python="$RUNNER_TEMP/sitr-venv/bin/python"
           python -m venv "$RUNNER_TEMP/sitr-venv"
           "$sitr_python" -m pip install --no-index "$wheel_dir"/*.whl
-          "$sitr_python" -m unittest crates/sitr/tests/test_wheel_imports.py
+          "$sitr_python" -m unittest crates/sitr/tests/test_wheel_imports.py crates/sitr/tests/test_wheel.py
 
       - name: Type-check both installed-wheel consumer renders
         run: python scripts/check_consumer_template.py

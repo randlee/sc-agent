@@ -9,7 +9,7 @@ homepage.workspace = true
 authors.workspace = true
 publish = true
 description = "Shared types support for sc-agent."
-readme.workspace = true
+readme = "README.md"
 
 [dependencies]
 crossbeam-channel.workspace = true
