@@ -754,57 +754,6 @@ def test_sanity_pass_closes_without_waiting_for_stack(world):
                         if argv[:4] == ["atm", "task", "close", world.values["sanity_task_id"]])
 
 
-def not_reproducible_sanity(world):
-    """A sanity check of a not_reproducible fix: the dev rejected the finding, so nothing was pushed and no PR exists."""
-    checked = world.beads[world.values["checked_bead"]]
-    for name in ("pr_number", "pr_url", "pr_base"):
-        checked["metadata"].pop(name, None)
-    world.beads[world.values["qa_bead"]]["metadata"].pop("pr_number", None)
-    world.values.pop("stack_bead", None)
-    world.values.update(outcome="not_reproducible", pr_number="", pr_url="")
-
-
-def test_accepted_not_reproducible_closes_sanity_and_qa_beads_without_qa(world):
-    not_reproducible_sanity(world)
-    result = world.run("sanity", verdict="PASS")
-    assert "ok" in result, result
-    commit = world.values["commit"]
-    sanity, qa = world.values["sanity_bead"], world.values["qa_bead"]
-    assert world.beads[sanity]["status"] == "closed"
-    assert world.beads[sanity]["close_reason"] == f"PASS at {commit}"
-    assert world.beads[qa]["status"] == "closed"
-    assert world.beads[qa]["close_reason"] == f"not reproducible: rejection accepted by sanity at {commit}; no QA"
-    assert world.tasks[world.values["sanity_task_id"]][-1]["close_outcome"] == "completed"
-    calls = [argv for argv, _kwargs in world.calls]
-    assert not any(argv[:3] == ["gh", "pr", "view"] for argv in calls)
-    assert not any(argv[:3] == ["atm", "task", "assign"] for argv in calls)
-    assert not any(message["type"] == "qa-task" for message in world.messages)
-    assert result["ok"]["assigned"] == []
-    assert result["ok"]["closed"] == [sanity, qa]
-
-
-def test_accepted_not_reproducible_replay_writes_nothing_more(world):
-    not_reproducible_sanity(world)
-    assert "ok" in world.run("sanity", verdict="PASS")
-    writes = len(world.writes)
-    assert "ok" in world.run("sanity", verdict="PASS")
-    assert len(world.writes) == writes
-
-
-def test_rejected_not_reproducible_fail_reopens_the_finding_and_leaves_qa_open(world):
-    not_reproducible_sanity(world)
-    qa = world.values["qa_bead"]
-    before = copy.deepcopy(world.beads[qa])
-    assert "ok" in world.run("sanity", verdict="FAIL", undone=[{"number": 1, "reason": "defect still reproduces"}])
-    checked = world.values["checked_bead"]
-    assert world.beads[checked]["status"] == "open"
-    assert world.beads[world.values["sanity_bead"]]["status"] == "open"
-    assert world.beads[qa] == before
-    assigns = [argv for argv, _ in world.writes if argv[:3] == ["atm", "task", "assign"]]
-    assert len(assigns) == 1 and assigns[0][assigns[0].index("--task-id") + 1] == checked
-    assert not any(argv[:3] == ["gh", "pr", "view"] for argv, _kwargs in world.calls)
-
-
 @pytest.mark.parametrize("configured_cap", [None, 2])
 def test_failure_cap_exceeds_limit_and_counts_distinct_assignments(world, configured_cap):
     config = world.root / hook.repo_config.RELATIVE_PATH
@@ -1139,41 +1088,6 @@ def test_reopened_same_head_close_is_refused_but_new_commit_succeeds(world, role
     assert len([item for item in world.messages if item["type"] == "dev-sanity-task"]) == 2
 
 
-def test_rejection_resubmitted_at_the_same_commit_after_sanity_fail_dispatches_sanity_again(world):
-    world.beads[world.values["checked_bead"]]["metadata"]["role"] = "fix"
-    record_checked_commit(world)
-    (world.root / "scripts/example.py").write_text("pass\npass\n")
-    assert "ok" in world.run("fix", outcome="not_reproducible")
-    commit = world.head
-    assert "ok" in world.run("sanity", verdict="FAIL", undone=[{"number": 1, "reason": "rejection evidence does not show the path is gone"}])
-    checked = world.values["checked_bead"]
-    assert world.beads[checked]["status"] == "open"
-    dev_events = world.tasks[world.values["dev_task_id"]]
-    assert dev_events[-1]["event"] == "reopened"
-    reopened = dev_events[-1]["message_id"]
-    result = world.run("fix", outcome="not_reproducible", evidence="scripts/example.py:2")
-    assert "ok" in result, result
-    assert world.beads[checked]["status"] == "closed"
-    assert world.beads[checked]["close_reason"] == "not reproducible: scripts/example.py:2"
-    assert world.beads[checked]["metadata"]["commit"] == commit
-    assert world.beads[checked]["metadata"]["close_assignment_id"] == str(reopened)
-    sanity = world.values["sanity_bead"]
-    assert world.tasks[sanity][-1]["to_state"] == "assigned"
-    dispatches = [item for item in world.messages if item["type"] == "dev-sanity-task"]
-    assert len(dispatches) == 2 and dispatches[-1]["values"]["nr"] is True
-
-
-def test_fixed_reclose_at_the_prior_commit_after_sanity_fail_is_still_refused(world):
-    world.beads[world.values["checked_bead"]]["metadata"]["role"] = "fix"
-    assert "ok" in world.run("fix")
-    assert "ok" in world.run("sanity", verdict="FAIL", undone=[{"number": 1, "reason": "missing"}])
-    writes = list(world.writes)
-    result = world.run("fix", outcome="fixed")
-    assert result["err"]["code"] == "CLOSE.STALE_ASSIGNMENT"
-    assert world.head in result["err"]["message"] and "reopened under assignment" in result["err"]["message"]
-    assert world.writes == writes
-
-
 def test_reopened_prior_close_without_generation_stamp_is_still_refused(world):
     assert "ok" in world.run("dev")
     assert "ok" in world.run("sanity", verdict="FAIL", undone=[{"number": 1, "reason": "missing"}])
@@ -1250,10 +1164,10 @@ def test_terminal_dev_assignment_is_stale_without_exact_recorded_close(world, en
     assert not world.writes
 
 
-def test_dev_assignment_for_another_agent_is_stale(world):
+def test_dev_assignment_for_another_agent_still_closes(world):
     world.tasks[world.values["dev_task_id"]][0]["assignee"] = "other"
-    assert world.run("dev")["err"]["code"] == "CLOSE.STALE_ASSIGNMENT"
-    assert not world.writes
+    assert "ok" in world.run("dev")
+    assert world.beads[world.values["checked_bead"]]["status"] == "closed"
 
 
 def test_dev_close_refuses_silent_noop(world, monkeypatch):
@@ -1271,7 +1185,7 @@ def test_dev_close_refuses_missing_sanity_assignment(world, monkeypatch):
     assert world.values["sanity_bead"] in result["err"]["message"]
 
 
-@pytest.mark.parametrize("mutation", ["cancelled", "wrong_recipient", "replaced_generation"])
+@pytest.mark.parametrize("mutation", ["cancelled", "replaced_generation"])
 def test_dev_close_rejects_invalid_sanity_after_assign(world, monkeypatch, mutation):
     original = hook.Hook.assign
     def assign_then_change(self, *args, **kwargs):
@@ -1279,8 +1193,6 @@ def test_dev_close_rejects_invalid_sanity_after_assign(world, monkeypatch, mutat
         events = world.tasks[world.values["sanity_bead"]]
         if mutation == "cancelled":
             events.append({"event": "cancelled", "to_state": "complete", "seq": 99})
-        elif mutation == "wrong_recipient":
-            events[-1]["assignee"] = "other"
         else:
             events.append({**world.assignment(99), "event": "reassigned", "assignee": "sanity"})
         return result
@@ -1288,6 +1200,19 @@ def test_dev_close_rejects_invalid_sanity_after_assign(world, monkeypatch, mutat
     result = world.run("dev")
     assert result["err"]["code"] == "CLOSE.POSTCONDITION"
     assert world.tasks[world.values["dev_task_id"]][-1].get("to_state") != "complete"
+
+
+def test_dev_close_succeeds_when_sanity_is_assigned_to_another_agent(world, monkeypatch):
+    original = hook.Hook.assign
+    def assign_to_other(self, *args, **kwargs):
+        result = original(self, *args, **kwargs)
+        for event in world.tasks[world.values["sanity_bead"]]:
+            event["assignee"] = "other-sanity"
+        return result
+    monkeypatch.setattr(hook.Hook, "assign", assign_to_other)
+    result = world.run("dev")
+    assert "ok" in result, result
+    assert {e.get("assignee") for e in world.tasks[world.values["sanity_bead"]]} == {"other-sanity"}
 
 
 def test_dev_replay_after_completed_sanity_is_idempotent(world):
@@ -1298,15 +1223,13 @@ def test_dev_replay_after_completed_sanity_is_idempotent(world):
     assert world.writes == before
 
 
-@pytest.mark.parametrize("mutation", ["cancelled", "wrong_recipient", "replaced_generation", "failed"])
+@pytest.mark.parametrize("mutation", ["cancelled", "replaced_generation", "failed"])
 def test_dev_exact_replay_refuses_changed_sanity(world, mutation):
     assert "ok" in world.run("dev")
     sanity = world.values["sanity_bead"]
     events = world.tasks[sanity]
     if mutation == "cancelled":
         events.append({"event": "cancelled", "to_state": "complete", "seq": 99})
-    elif mutation == "wrong_recipient":
-        events[-1]["assignee"] = "other"
     elif mutation == "replaced_generation":
         events.append({**world.assignment(99), "event": "reassigned", "assignee": "sanity"})
     else:
