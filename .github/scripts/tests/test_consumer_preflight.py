@@ -1,4 +1,5 @@
 """Consumer checks use the existing preflight verdict."""
+
 from pathlib import Path
 import shutil
 import subprocess
@@ -15,7 +16,9 @@ def setup_repo(tmp_path):
 
 
 def run(script):
-    return subprocess.run(["bash", str(script)], capture_output=True, text=True, timeout=30)
+    return subprocess.run(
+        ["bash", str(script)], capture_output=True, text=True, timeout=30
+    )
 
 
 def test_no_checks_declared_is_noop(tmp_path):

@@ -1,6 +1,6 @@
 ---
 name: quality-workflow
-version: 0.11.1
+version: 0.11.7
 description: Judge whether REQ, NFR and ADR records are well written - the quality command, reading its verdict and answers, and the offline checks validate, doctor and --dry-run.
 ---
 
@@ -26,7 +26,6 @@ It prints each record's verdict and, for a failing REQ or NFR, every failing sta
 
 What fails a statement (REQ, NFR):
 
-- `term` is `no`;
 - `checkable` is `needs a measure` or `no`;
 - `obligations` is 2, 3 or 4+ **and** `joined_by` is `and-list`, `alternatives` or `obligation+rationale` (`joined_by` is asked in wave-2, only of statements with 2 or more obligations).
 

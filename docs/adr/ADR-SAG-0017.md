@@ -1,9 +1,9 @@
 # Decision: First release surfaces via sc-publish
 
 **Status:** Approved  
-**Version:** 0.4.0  
+**Version:** 0.5.0  
 **Created:** 2026-11-11  
-**Last Updated:** 2026-11-21  
+**Last Updated:** 2026-12-02  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-11  
 
@@ -30,12 +30,12 @@ The problem is that every channel must release from the same tag, and per-channe
 
 ### Decision
 
-Phase A first release surfaces are **crates.io** (the crates listed in `release/publish-artifacts.toml`), **PyPI** (the `sc-decidr` wheel, holding the decidr and sitr APIs), **Homebrew**, **Scoop**, and **WinGet** (archives containing **decidr** and **sitr**), plus GitHub Release assets from the same tag.
+Phase A first release surfaces are **crates.io** (the crates listed in `release/publish-artifacts.toml`), **PyPI** (the `sc-agent` wheel, holding the decidr and sitr APIs), **Homebrew**, **Scoop**, and **WinGet** (archives containing **decidr** and **sitr**), plus GitHub Release assets from the same tag.
 
 **Key Principles:**
 
 - Customer-facing CLI names on channels are **decidr** and **sitr**.
-- The PyPI distribution name is **sc-decidr**.
+- The PyPI distribution name is **sc-agent**; the PyPI `sc-decidr` distribution gets one final release that points to `sc-agent`.
 - No ad-hoc per-channel workflow literals for crate lists or binary names.
 
 ### Rationale
@@ -43,6 +43,8 @@ Phase A first release surfaces are **crates.io** (the crates listed in `release/
 - One manifest-driven kit drives all five consumer channels from the same tag.
 
 Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
+
+Owner ruling, Rand Lee (2026-12-01 layout, relayed by arch-ai 2026-12-02 04:05): one PyPI wheel named `sc-agent`.
 
 ### Consequences
 

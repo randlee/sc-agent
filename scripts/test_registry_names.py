@@ -27,10 +27,12 @@ def package_names(root):
     cargo = root / "Cargo.toml"
     manifest = read_manifest(cargo)
     workspace = manifest.get("workspace", {})
-    members = {path for pattern in workspace.get("members", [])
-               for path in root.glob(pattern)}
-    excluded = {path for pattern in workspace.get("exclude", [])
-                for path in root.glob(pattern)}
+    members = {
+        path for pattern in workspace.get("members", []) for path in root.glob(pattern)
+    }
+    excluded = {
+        path for pattern in workspace.get("exclude", []) for path in root.glob(pattern)
+    }
     cargo_manifests = {path / "Cargo.toml" for path in members - excluded}
     if "package" in manifest:
         cargo_manifests.add(cargo)
@@ -53,7 +55,9 @@ def taken_names(root):
     owners = {(registry, name): holder for registry, name, holder in TAKEN_NAMES}
     collisions = []
     for registry, name, path in package_names(root):
-        normalized = re.sub(r"[-_.]+", "-", name).lower() if registry == "PyPI" else name
+        normalized = (
+            re.sub(r"[-_.]+", "-", name).lower() if registry == "PyPI" else name
+        )
         holder = owners.get((registry, normalized))
         if holder is not None:
             collisions.append(f"{path}: {registry} name {name!r} is held by {holder}")
@@ -74,11 +78,16 @@ class RegistryNamesTest(unittest.TestCase):
             cargo = root / "crate/Cargo.toml"
             cargo.write_text('[package]\nname = "agent"\npublish = false\n')
             (root / "pyproject.toml").write_text('[project]\nname = "Decidr"\n')
-            pypi_collision = "pyproject.toml: PyPI name 'Decidr' is held by devanmolsharma/decidr"
+            pypi_collision = (
+                "pyproject.toml: PyPI name 'Decidr' is held by devanmolsharma/decidr"
+            )
             self.assertEqual(taken_names(root), [pypi_collision])
 
             cargo.write_text('[package]\nname = "agent"\n')
-            self.assertEqual(taken_names(root), [
-                "crate/Cargo.toml: crates.io name 'agent' is held by another owner",
-                pypi_collision,
-            ])
+            self.assertEqual(
+                taken_names(root),
+                [
+                    "crate/Cargo.toml: crates.io name 'agent' is held by another owner",
+                    pypi_collision,
+                ],
+            )

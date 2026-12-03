@@ -1,9 +1,11 @@
 """Python bindings for sc-agent."""
+
 from importlib import import_module as _import_module
 from importlib.metadata import version as _version
 
 __version__ = _version("sc-agent")
 __all__ = ["decidr", "sitr"]
+
 
 def __getattr__(name: str):
     if name in __all__:

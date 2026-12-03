@@ -1,4 +1,5 @@
 """Gate rule: a crate does not re-export another crate's items (`pub use <other_crate>::...`)."""
+
 import re
 
 PUB_USE = re.compile(r"\bpub(?:\([^)]*\))?\s+use\s+(?:::)?\s*([A-Za-z_]\w*)")

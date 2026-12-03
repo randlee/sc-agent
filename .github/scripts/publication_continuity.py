@@ -4,6 +4,7 @@
 The comparison accepts an injected previous-release inventory. Network and Git
 access live in publication_inventory; unit tests never need either service.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,7 +28,11 @@ class ContinuityError(ValueError):
 
 
 def string(value, label):
-    if not isinstance(value, str) or not value.strip() or any(ord(c) < 32 for c in value):
+    if (
+        not isinstance(value, str)
+        or not value.strip()
+        or any(ord(c) < 32 for c in value)
+    ):
         raise ContinuityError(f"{label} must be a nonempty string without controls")
     return value
 
@@ -38,7 +43,9 @@ def configuration(manifest):
         return None
     config = manifest["publication_continuity"]
     if not isinstance(config, dict) or set(config) - {"deprecations"}:
-        raise ContinuityError("publication_continuity must be a table containing only deprecations")
+        raise ContinuityError(
+            "publication_continuity must be a table containing only deprecations"
+        )
     rows = config.get("deprecations", [])
     if not isinstance(rows, list):
         raise ContinuityError("publication_continuity.deprecations must be an array")
@@ -46,15 +53,22 @@ def configuration(manifest):
     required = {"identifier", "reason", "approved_by", "approval_ref"}
     for row in rows:
         if not isinstance(row, dict) or set(row) != required:
-            raise ContinuityError("deprecation requires exactly identifier, reason, approved_by and approval_ref")
+            raise ContinuityError(
+                "deprecation requires exactly identifier, reason, approved_by and approval_ref"
+            )
         for field in required:
             string(row[field], f"deprecation.{field}")
         identifier = row["identifier"]
         kind, separator, value = identifier.partition(":")
         if not separator or kind not in KINDS or not value.strip():
             raise ContinuityError(f"invalid publication identifier: {identifier!r}")
-        if not re.fullmatch(r"https://[^\s]+/(?:issues|pull)/[1-9][0-9]*(?:#[^\s]+)?", row["approval_ref"]):
-            raise ContinuityError("approval_ref must link to the issue or PR containing user approval")
+        if not re.fullmatch(
+            r"https://[^\s]+/(?:issues|pull)/[1-9][0-9]*(?:#[^\s]+)?",
+            row["approval_ref"],
+        ):
+            raise ContinuityError(
+                "approval_ref must link to the issue or PR containing user approval"
+            )
         if identifier in approved:
             raise ContinuityError(f"duplicate deprecation: {identifier}")
         approved[identifier] = row
@@ -64,7 +78,9 @@ def configuration(manifest):
 def normalize_asset(name, version):
     string(name, "release asset name")
     version = version.removeprefix("v")
-    return re.sub(rf"(?<![A-Za-z0-9])v?{re.escape(version)}(?![A-Za-z0-9])", "{version}", name)
+    return re.sub(
+        rf"(?<![A-Za-z0-9])v?{re.escape(version)}(?![A-Za-z0-9])", "{version}", name
+    )
 
 
 def pypi_name(name):
@@ -73,20 +89,32 @@ def pypi_name(name):
 
 def planned_identifiers(manifest):
     """Registry/channel identities come only from this release's declarations."""
-    result = {f"crate:{row['package']}" for row in manifest.get("crates", []) if row.get("publish") is True}
+    result = {
+        f"crate:{row['package']}"
+        for row in manifest.get("crates", [])
+        if row.get("publish") is True
+    }
     channels = manifest.get("channels", {})
     unknown = set(channels) - CHANNELS
     if unknown:
-        raise ContinuityError(f"no continuity provider for channel(s): {', '.join(sorted(unknown))}")
+        raise ContinuityError(
+            f"no continuity provider for channel(s): {', '.join(sorted(unknown))}"
+        )
     if "pypi" in channels:
-        result.update(f"pypi:{pypi_name(row['name'])}" for row in manifest.get("python_distributions", []))
+        result.update(
+            f"pypi:{pypi_name(row['name'])}"
+            for row in manifest.get("python_distributions", [])
+        )
     if "npm" in channels:
         result.update(f"npm:{row['name']}" for row in manifest.get("npm_packages", []))
     for row in manifest.get("go_modules", []):
         result.add(f"go:{row['module']}")
     if "homebrew" in channels:
         channel = channels["homebrew"]
-        result.update(f"homebrew:{channel['tap_repository']}/{row['path']}" for row in channel["formulas"])
+        result.update(
+            f"homebrew:{channel['tap_repository']}/{row['path']}"
+            for row in channel["formulas"]
+        )
     if "scoop" in channels:
         channel = channels["scoop"]
         result.add(f"scoop:{channel['bucket_repository']}/{channel['manifest_path']}")
@@ -100,8 +128,10 @@ def planned_asset_patterns(manifest):
     patterns = [r"^checksums\.txt$"]
     if manifest.get("release_binaries"):
         prefix = re.escape(manifest["project"]["archive_prefix"])
-        patterns += [rf"^{prefix}_.*_{re.escape(row['target'])}\.{re.escape(row['archive'])}$"
-                     for row in manifest.get("release_targets", [])]
+        patterns += [
+            rf"^{prefix}_.*_{re.escape(row['target'])}\.{re.escape(row['archive'])}$"
+            for row in manifest.get("release_targets", [])
+        ]
     for row in manifest.get("python_distributions", []):
         name = re.escape(row["name"]).replace(r"\-", "[-_]")
         if row.get("sdist"):
@@ -115,7 +145,9 @@ def planned_asset_patterns(manifest):
     for row in manifest.get("go_modules", []):
         for target in row["targets"]:
             triple = target["target"] if isinstance(target, dict) else target
-            patterns.append(rf"^{re.escape(row['artifact_prefix'])}-{re.escape(triple)}\.zip$")
+            patterns.append(
+                rf"^{re.escape(row['artifact_prefix'])}-{re.escape(triple)}\.zip$"
+            )
     return [re.compile(pattern) for pattern in patterns]
 
 
@@ -132,16 +164,25 @@ def check(manifest, previous):
     approved = configuration(manifest)
     if approved is None:
         return {"status": "disabled"}
-    if (not isinstance(previous, dict) or not {"tag", "assets", "publications"} <= set(previous)
-            or set(previous) - {"tag", "assets", "publications", "notes"}):
-        raise ContinuityError("previous inventory requires tag, assets and publications, with optional notes")
+    if (
+        not isinstance(previous, dict)
+        or not {"tag", "assets", "publications"} <= set(previous)
+        or set(previous) - {"tag", "assets", "publications", "notes"}
+    ):
+        raise ContinuityError(
+            "previous inventory requires tag, assets and publications, with optional notes"
+        )
     notes = previous.get("notes", [])
     if not isinstance(notes, list) or any(not isinstance(note, str) for note in notes):
         raise ContinuityError("previous inventory notes must be an array of strings")
     tag = previous["tag"]
-    if tag is not None and not re.fullmatch(r"v?\d+\.\d+\.\d+", string(tag, "previous tag")):
+    if tag is not None and not re.fullmatch(
+        r"v?\d+\.\d+\.\d+", string(tag, "previous tag")
+    ):
         raise ContinuityError("invalid previous release tag")
-    if not isinstance(previous["assets"], list) or not isinstance(previous["publications"], list):
+    if not isinstance(previous["assets"], list) or not isinstance(
+        previous["publications"], list
+    ):
         raise ContinuityError("previous assets and publications must be arrays")
     if tag is None and previous["assets"]:
         raise ContinuityError("asset inventory without a previous release")
@@ -168,14 +209,27 @@ def check(manifest, previous):
     stale = set(approved) - published - planned
     retained = (set(approved) - missing) - stale
     if retained:
-        raise ContinuityError(f"deprecation does not name a dropped item: {', '.join(sorted(retained))}")
+        raise ContinuityError(
+            f"deprecation does not name a dropped item: {', '.join(sorted(retained))}"
+        )
     denied = missing - set(approved)
     if denied:
-        raise ContinuityError(f"publication continuity would drop: {', '.join(sorted(denied))}")
-    return {"status": "pass", "previous_release": tag, "published": sorted(published),
-            "deprecated": sorted(missing), "notes": [*notes, *[
+        raise ContinuityError(
+            f"publication continuity would drop: {', '.join(sorted(denied))}"
+        )
+    return {
+        "status": "pass",
+        "previous_release": tag,
+        "published": sorted(published),
+        "deprecated": sorted(missing),
+        "notes": [
+            *notes,
+            *[
                 f"Stale deprecation (absent from previous release and current plan): {identifier}"
-                for identifier in sorted(stale)]]}
+                for identifier in sorted(stale)
+            ],
+        ],
+    }
 
 
 def write_summary(result, approvals, path):
@@ -188,9 +242,11 @@ def write_summary(result, approvals, path):
         lines.append("\nUser-approved deprecated publications:")
         for identifier in result["deprecated"]:
             row = approvals[identifier]
-            lines.append(f"- <code>{escape(identifier)}</code>: {escape(row['reason'])}; "
-                         f"approved by {escape(row['approved_by'])}; "
-                         f"<a href=\"{escape(row['approval_ref'], quote=True)}\">approval reference</a>")
+            lines.append(
+                f"- <code>{escape(identifier)}</code>: {escape(row['reason'])}; "
+                f"approved by {escape(row['approved_by'])}; "
+                f'<a href="{escape(row["approval_ref"], quote=True)}">approval reference</a>'
+            )
     for note in result.get("notes", []):
         lines.append(f"- Note: {escape(note)}")
     with Path(path).open("a", encoding="utf-8") as output:
@@ -202,23 +258,47 @@ def main():
     parser.add_argument("--manifest", required=True)
     parser.add_argument("--version", required=True)
     parser.add_argument("--repository", default=os.environ.get("GITHUB_REPOSITORY", ""))
-    parser.add_argument("--source-ref", help="resolved release commit; read the planned manifest at this ref")
+    parser.add_argument(
+        "--source-ref",
+        help="resolved release commit; read the planned manifest at this ref",
+    )
     args = parser.parse_args()
     try:
         from publication_inventory import Inventory
+
         inventory = Inventory(args.repository)
         if args.source_ref:
-            if Path(args.manifest).is_absolute() or PureWindowsPath(args.manifest).is_absolute():
-                raise ContinuityError("--source-ref requires a repository-relative manifest path")
-            commit = subprocess.run(["git", "rev-parse", "--verify", args.source_ref + "^{commit}"],
-                                    capture_output=True, text=True, timeout=30, check=True).stdout.strip()
-            entry = subprocess.run(["git", "ls-tree", "--name-only", commit, "--", args.manifest],
-                                   capture_output=True, text=True, timeout=30, check=True).stdout.strip()
+            if (
+                Path(args.manifest).is_absolute()
+                or PureWindowsPath(args.manifest).is_absolute()
+            ):
+                raise ContinuityError(
+                    "--source-ref requires a repository-relative manifest path"
+                )
+            commit = subprocess.run(
+                ["git", "rev-parse", "--verify", args.source_ref + "^{commit}"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=True,
+            ).stdout.strip()
+            entry = subprocess.run(
+                ["git", "ls-tree", "--name-only", commit, "--", args.manifest],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=True,
+            ).stdout.strip()
             if not entry:
                 print(json.dumps({"status": "disabled"}))
                 return 0
-            source = subprocess.run(["git", "show", f"{commit}:{args.manifest}"],
-                                    capture_output=True, text=True, timeout=30, check=True).stdout
+            source = subprocess.run(
+                ["git", "show", f"{commit}:{args.manifest}"],
+                capture_output=True,
+                text=True,
+                timeout=30,
+                check=True,
+            ).stdout
             manifest = tomllib.loads(source)
         else:
             manifest = tomllib.loads(Path(args.manifest).read_text(encoding="utf-8"))
@@ -227,10 +307,19 @@ def main():
             return 0
         previous = inventory.previous(args.version, args.manifest)
         result = check(manifest, previous)
-        write_summary(result, configuration(manifest), os.environ.get("GITHUB_STEP_SUMMARY"))
+        write_summary(
+            result, configuration(manifest), os.environ.get("GITHUB_STEP_SUMMARY")
+        )
         print(json.dumps(result, sort_keys=True))
         return 0
-    except (ContinuityError, OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
+    except (
+        ContinuityError,
+        OSError,
+        ValueError,
+        KeyError,
+        TypeError,
+        subprocess.SubprocessError,
+    ) as error:
         print(f"Publication continuity failed: {error}", file=sys.stderr)
         return 1
 

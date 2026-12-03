@@ -1,4 +1,5 @@
 """Check the public imports in a fresh interpreter using the installed wheel."""
+
 import json
 import os
 from pathlib import Path
@@ -55,12 +56,15 @@ assert set(decidr.__all__) == {
             timeout=20,
         )
 
-
     def test_decidr_handle_is_used_by_sitr(self):
         from sc_agent import _native, decidr, sitr
 
-        with tempfile.TemporaryDirectory() as root, patch.dict(
-            os.environ, {"SHARED_LOG_ROOT": root},
+        with (
+            tempfile.TemporaryDirectory() as root,
+            patch.dict(
+                os.environ,
+                {"SHARED_LOG_ROOT": root},
+            ),
         ):
             opened = decidr.logger("shared")
             self.assertTrue(opened["ok"], opened)
@@ -75,7 +79,9 @@ assert set(decidr.__all__) == {
             flushed = decidr.flush(handle)
             self.assertTrue(flushed["ok"], flushed)
             path = Path(root) / "logs/shared.log.jsonl"
-            actions = {json.loads(line)["action"] for line in path.read_text().splitlines()}
+            actions = {
+                json.loads(line)["action"] for line in path.read_text().splitlines()
+            }
             self.assertEqual(actions, {"test.shared", "sitr.languages"})
 
 

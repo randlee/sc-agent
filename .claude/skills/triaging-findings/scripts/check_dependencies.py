@@ -39,10 +39,12 @@ def _candidates(name: str) -> list[Path]:
         Path("/usr/local/bin") / name,
     ]
     if sys.platform == "win32":
-        values.extend([
-            home / "AppData" / "Local" / "Programs" / name / name,
-            home / "AppData" / "Roaming" / "Python" / "Scripts" / f"{name}.exe",
-        ])
+        values.extend(
+            [
+                home / "AppData" / "Local" / "Programs" / name / name,
+                home / "AppData" / "Roaming" / "Python" / "Scripts" / f"{name}.exe",
+            ]
+        )
     return list(dict.fromkeys(path for path in values if str(path)))
 
 
@@ -59,29 +61,58 @@ def _find(name: str) -> Path | None:
 
 def _run_version(path: Path) -> tuple[str | None, str | None]:
     try:
-        result = subprocess.run([str(path), "--version"], capture_output=True, text=True, timeout=10)
+        result = subprocess.run(
+            [str(path), "--version"], capture_output=True, text=True, timeout=10
+        )
     except (OSError, subprocess.SubprocessError) as exc:
         return None, str(exc)
     output = (result.stdout or result.stderr).strip()
     return output if result.returncode == 0 else None, output
 
 
-def _entry(name: str, required: str, *, minimum: tuple[int, int, int] | None = None) -> dict[str, Any]:
+def _entry(
+    name: str, required: str, *, minimum: tuple[int, int, int] | None = None
+) -> dict[str, Any]:
     path = _find(name)
     if path is None:
-        return {"name": name, "required": required, "ok": False, "error": "not found on PATH or fallback paths"}
+        return {
+            "name": name,
+            "required": required,
+            "ok": False,
+            "error": "not found on PATH or fallback paths",
+        }
     version_text, detail = _run_version(path)
     parsed = _version(version_text)
     if version_text is None:
-        return {"name": name, "required": required, "path": str(path), "ok": False, "error": detail or "--version failed"}
+        return {
+            "name": name,
+            "required": required,
+            "path": str(path),
+            "ok": False,
+            "error": detail or "--version failed",
+        }
     if minimum is not None and (parsed is None or parsed < minimum):
-        return {"name": name, "required": required, "path": str(path), "version": version_text, "ok": False, "error": f"requires >= {'.'.join(map(str, minimum))}"}
-    return {"name": name, "required": required, "path": str(path), "version": version_text, "ok": True}
+        return {
+            "name": name,
+            "required": required,
+            "path": str(path),
+            "version": version_text,
+            "ok": False,
+            "error": f"requires >= {'.'.join(map(str, minimum))}",
+        }
+    return {
+        "name": name,
+        "required": required,
+        "path": str(path),
+        "version": version_text,
+        "ok": True,
+    }
 
 
 def _python_binding_entry() -> dict[str, Any]:
     try:
         import sc_compose  # noqa: F401
+
         installed = _version(importlib.metadata.version("sc-compose"))
         version_text = importlib.metadata.version("sc-compose")
     except (ImportError, importlib.metadata.PackageNotFoundError):
@@ -102,9 +133,18 @@ def _python_binding_entry() -> dict[str, Any]:
             "path": sys.executable,
             "version": version_text,
             "ok": False,
-            "error": "requires " + MIN_SC_COMPOSE_BINDING_TEXT + "; reinstall with: " + SC_COMPOSE_BINDING_INSTALL,
+            "error": "requires "
+            + MIN_SC_COMPOSE_BINDING_TEXT
+            + "; reinstall with: "
+            + SC_COMPOSE_BINDING_INSTALL,
         }
-    return {"name": "sc_compose", "required": f"Python binding {MIN_SC_COMPOSE_BINDING_TEXT}", "path": sys.executable, "version": version_text, "ok": True}
+    return {
+        "name": "sc_compose",
+        "required": f"Python binding {MIN_SC_COMPOSE_BINDING_TEXT}",
+        "path": sys.executable,
+        "version": version_text,
+        "ok": True,
+    }
 
 
 def run() -> dict[str, Any]:
@@ -115,15 +155,41 @@ def run() -> dict[str, Any]:
     ]
     try:
         import rdflib  # noqa: F401
-        checks.append({"name": "rdflib", "required": "importable by this Python", "path": sys.executable, "version": getattr(rdflib, "__version__", "unknown"), "ok": True})
+
+        checks.append(
+            {
+                "name": "rdflib",
+                "required": "importable by this Python",
+                "path": sys.executable,
+                "version": getattr(rdflib, "__version__", "unknown"),
+                "ok": True,
+            }
+        )
     except ImportError as exc:
-        checks.append({"name": "rdflib", "required": "importable by this Python", "path": sys.executable, "ok": False, "error": str(exc)})
+        checks.append(
+            {
+                "name": "rdflib",
+                "required": "importable by this Python",
+                "path": sys.executable,
+                "ok": False,
+                "error": str(exc),
+            }
+        )
     checks.append(_python_binding_entry())
     failures = [item for item in checks if not item["ok"]]
     return {
         "success": not failures,
-        "data": {"dependencies": checks, "reference": REFERENCE} if not failures else None,
-        "error": None if not failures else {"code": "EXECUTION.DEPENDENCY", "message": "dependency preflight failed", "failures": failures, "reference": REFERENCE},
+        "data": {"dependencies": checks, "reference": REFERENCE}
+        if not failures
+        else None,
+        "error": None
+        if not failures
+        else {
+            "code": "EXECUTION.DEPENDENCY",
+            "message": "dependency preflight failed",
+            "failures": failures,
+            "reference": REFERENCE,
+        },
     }
 
 
