@@ -139,5 +139,6 @@ a:gap-0817-4 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0817>
 d:credential-variable-name a jj:Definition ; jj:term "credential-variable name" ; jj:text "The name of the environment variable that holds a provider's credential, the API key for that provider." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0401.md" ; jj:attachedTo a:credential-variable-name-REQ-SAG-0135 .
 a:credential-variable-name-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
 
-d:repository-local-configuration a jj:Definition ; jj:term "repository-local configuration" ; jj:text "Configuration that sc-agent reads from the `.sc/sc-agent/` directory of the repository it runs in." ; jj:source "crates/sc-agent-config/src/lib.rs" ; jj:attachedTo a:repository-local-configuration-REQ-SAG-0135 .
+d:repository-local-configuration a jj:Definition ; jj:term "repository-local configuration" ; jj:text "Configuration that sc-agent reads from the `.sc/sc-agent/` directory of the repository it runs in." ; jj:source "crates/sc-agent-config/src/lib.rs" ; jj:attachedTo a:repository-local-configuration-REQ-SAG-0135, a:repository-local-configuration-REQ-SAG-0621 .
 a:repository-local-configuration-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
+a:repository-local-configuration-REQ-SAG-0621 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0621> .
