@@ -32,4 +32,4 @@ with Run(tool="my-tool", model="haiku", project="phase", agent_role="my-tool",
 
 `sc_agent.sitr` exposes `languages()`, `queries(language)`, `query(language, source, query)`, and `run(language, name, source)`. These functions return result envelopes and can share the decision API's logger.
 
-See the [sc-agent user guide](https://github.com/randlee/sc-agent/tree/main/docs/user).
+See the [sc-agent user guide](https://github.com/randlee/sc-agent/tree/main/crates/sc-agent-py/python/sc_agent/docs).

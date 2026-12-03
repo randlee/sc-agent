@@ -441,7 +441,7 @@ fn help_prints_the_installed_user_docs_path() -> Result<(), Box<dyn std::error::
         String::from_utf8_lossy(&output.stderr)
     );
     assert!(
-        stdout.contains("Installed user docs: docs/user/README.md"),
+        stdout.contains("Installed user docs: crates/sc-agent-py/python/sc_agent/docs/README.md"),
         "{stdout}"
     );
     Ok(())

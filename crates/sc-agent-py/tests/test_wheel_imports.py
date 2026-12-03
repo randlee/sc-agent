@@ -32,7 +32,9 @@ class WheelImports(unittest.TestCase):
             text=True,
             timeout=10,
         )
-        self.assertIn(f"Installed user docs: {docs.joinpath('README.md')}", completed.stdout)
+        self.assertIn(
+            f"Installed user docs: {docs.joinpath('README.md')}", completed.stdout
+        )
 
     def test_lazy_submodules_and_public_inventory(self):
         subprocess.run(

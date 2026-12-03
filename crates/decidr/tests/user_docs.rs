@@ -54,7 +54,7 @@ fn contains_subset(expected: &Value, actual: &Value) -> bool {
 }
 
 fn json_examples() -> Result<Vec<(PathBuf, Value)>, Box<dyn std::error::Error>> {
-    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../docs/user");
+    let docs = Path::new(env!("CARGO_MANIFEST_DIR")).join("../sc-agent-py/python/sc_agent/docs");
     let mut files = fs::read_dir(docs)?.collect::<Result<Vec<_>, _>>()?;
     files.sort_by_key(|entry| entry.path());
     let mut examples = Vec::new();

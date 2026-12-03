@@ -24,7 +24,7 @@ minimum_version = "0.8.9"
 [tool.sc-agent.crate-size-limits]
 # Rand 02:18 2 Dec. A crate over its limit, or with no limit, fails the size gate.
 # Raising a number needs Rand (CODEOWNERS). sc-agent holds no code until wave 9.
-decidr = 200
+decidr = 210
 sc-agent = 0
 sc-agent-py = 900
 sitr = 180

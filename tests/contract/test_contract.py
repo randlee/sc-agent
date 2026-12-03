@@ -288,10 +288,19 @@ class Wheel(Isolated):
             "proxy.md",
         }
         self.assertEqual({path.name for path in docs.iterdir()}, expected)
-        source_docs = Path(__file__).resolve().parents[2] / "docs" / "user"
+        source_docs = (
+            Path(__file__).resolve().parents[2]
+            / "crates"
+            / "sc-agent-py"
+            / "python"
+            / "sc_agent"
+            / "docs"
+        )
         self.assertEqual({path.name for path in source_docs.iterdir()}, expected)
         for name in expected:
-            self.assertEqual((docs / name).read_bytes(), (source_docs / name).read_bytes())
+            self.assertEqual(
+                (docs / name).read_bytes(), (source_docs / name).read_bytes()
+            )
         completed = subprocess.run(
             [sys.executable, "-m", "sc_agent", "help"],
             cwd=self.directory.name,

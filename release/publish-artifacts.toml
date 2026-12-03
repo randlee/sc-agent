@@ -200,7 +200,7 @@ verify_registry_visibility = false
 name = "decidr"
 bundled_paths = [
   { source = "site/cli/decidr", destination = "docs/decidr", homebrew_destination_components = ["pkgshare", "docs", "decidr"] },
-  { source = "docs/user", destination = "share/doc/sc-agent", homebrew_destination_components = ["share", "doc", "sc-agent"] },
+  { source = "crates/sc-agent-py/python/sc_agent/docs", destination = "share/doc/sc-agent", homebrew_destination_components = ["share", "doc", "sc-agent"] },
 ]
 [[release_binaries]]
 name = "sitr"
