@@ -2,7 +2,7 @@
 @prefix d: <urn:judge-jev:definition:> .
 @prefix a: <urn:judge-jev:attachment:> .
 
-d:provider a jj:Definition ; jj:term "provider" ; jj:text "The service a request is sent to, such as OpenRouter, Nous, Together, OpenAI or Anthropic." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0103.md" ; jj:attachedTo a:provider-ADR-SAG-0001, a:provider-ADR-SAG-0004, a:provider-ADR-SAG-0019, a:provider-ADR-SAG-0023, a:provider-REQ-SAG-0002, a:provider-REQ-SAG-0019, a:provider-REQ-SAG-0102, a:provider-REQ-SAG-0103, a:provider-REQ-SAG-0401, a:provider-REQ-SAG-0503, a:provider-REQ-SAG-0601, a:provider-REQ-SAG-0611, a:provider-REQ-SAG-0702, a:provider-REQ-SAG-0801, a:provider-REQ-SAG-0901, a:provider-REQ-SAG-0813, a:provider-REQ-SAG-0812, a:provider-REQ-SAG-0815, a:provider-REQ-SAG-0621, a:provider-REQ-SAG-0622 .
+d:provider a jj:Definition ; jj:term "provider" ; jj:text "The service a request is sent to, such as OpenRouter, Nous, Together, OpenAI or Anthropic." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0103.md" ; jj:attachedTo a:provider-ADR-SAG-0001, a:provider-ADR-SAG-0004, a:provider-ADR-SAG-0019, a:provider-ADR-SAG-0023, a:provider-REQ-SAG-0002, a:provider-REQ-SAG-0019, a:provider-REQ-SAG-0102, a:provider-REQ-SAG-0103, a:provider-REQ-SAG-0401, a:provider-REQ-SAG-0503, a:provider-REQ-SAG-0601, a:provider-REQ-SAG-0611, a:provider-REQ-SAG-0702, a:provider-REQ-SAG-0801, a:provider-REQ-SAG-0901, a:provider-REQ-SAG-0813, a:provider-REQ-SAG-0812, a:provider-REQ-SAG-0815, a:provider-REQ-SAG-0621, a:provider-REQ-SAG-0622, a:provider-REQ-SAG-0135 .
 a:provider-ADR-SAG-0001 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#ADR-SAG-0001> .
 a:provider-ADR-SAG-0004 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#ADR-SAG-0004> .
 a:provider-ADR-SAG-0019 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#ADR-SAG-0019> .
@@ -16,12 +16,13 @@ a:provider-REQ-SAG-0503 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#RE
 a:provider-REQ-SAG-0601 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0601> .
 a:provider-REQ-SAG-0621 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0621> .
 a:provider-REQ-SAG-0622 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0622> .
+a:provider-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
 a:provider-REQ-SAG-0611 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0611> .
 a:provider-REQ-SAG-0702 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0702> .
 a:provider-REQ-SAG-0801 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0801> .
 a:provider-REQ-SAG-0901 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0901> .
 
-d:endpoint a jj:Definition ; jj:term "endpoint" ; jj:text "The URL a provider's requests are sent to." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0401.md" ; jj:attachedTo a:endpoint-REQ-SAG-0013, a:endpoint-REQ-SAG-0019, a:endpoint-REQ-SAG-0401, a:endpoint-REQ-SAG-0503, a:endpoint-REQ-SAG-0601, a:endpoint-REQ-SAG-0801, a:endpoint-REQ-SAG-0812 .
+d:endpoint a jj:Definition ; jj:term "endpoint" ; jj:text "The URL a provider's requests are sent to." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0401.md" ; jj:attachedTo a:endpoint-REQ-SAG-0013, a:endpoint-REQ-SAG-0019, a:endpoint-REQ-SAG-0401, a:endpoint-REQ-SAG-0503, a:endpoint-REQ-SAG-0601, a:endpoint-REQ-SAG-0801, a:endpoint-REQ-SAG-0812, a:endpoint-REQ-SAG-0135 .
 a:endpoint-REQ-SAG-0013 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0013> .
 a:endpoint-REQ-SAG-0019 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0019> .
 a:endpoint-REQ-SAG-0401 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0401> .
@@ -31,6 +32,7 @@ a:endpoint-REQ-SAG-0801 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#RE
 a:provider-REQ-SAG-0813 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0813> .
 a:provider-REQ-SAG-0812 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0812> .
 a:endpoint-REQ-SAG-0812 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0812> .
+a:endpoint-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
 
 d:wave9-fork a jj:Definition ; jj:term "fork" ; jj:text "A fork is an agent send with --fork and the session_id of an earlier reply." ; jj:source "docs/requirements/REQ-SAG-1003.md" ; jj:attachedTo a:wave9-fork-1003, a:wave9-fork-1005 .
 a:wave9-fork-1003 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-1003> .
@@ -133,3 +135,9 @@ a:gap-0817-3 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0817>
 
 d:gap-0817-4 a jj:Definition ; jj:term "wheel" ; jj:text "The Python distribution containing the APIs of decidr, agent and sitr." ; jj:source "docs/requirements/REQ-SAG-0817.md" ; jj:attachedTo a:gap-0817-4 .
 a:gap-0817-4 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0817> .
+
+d:credential-variable-name a jj:Definition ; jj:term "credential-variable name" ; jj:text "The name of the environment variable that holds a provider's credential, the API key for that provider." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0401.md" ; jj:attachedTo a:credential-variable-name-REQ-SAG-0135 .
+a:credential-variable-name-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
+
+d:repository-local-configuration a jj:Definition ; jj:term "repository-local configuration" ; jj:text "Configuration that sc-agent reads from the `.sc/sc-agent/` directory of the repository it runs in." ; jj:source "crates/sc-agent-config/src/lib.rs" ; jj:attachedTo a:repository-local-configuration-REQ-SAG-0135 .
+a:repository-local-configuration-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
