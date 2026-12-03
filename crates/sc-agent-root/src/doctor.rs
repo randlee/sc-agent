@@ -32,7 +32,7 @@ pub fn doctor(
             keyring: keyring.as_ref(),
             environment: &environment,
         },
-        &|probe| model_ids_with(probe, &*sender(cancel)),
+        &|probe| model_ids_with(probe, &*sender(cancel, probe.proxy.as_deref())?),
     )
 }
 
@@ -181,6 +181,7 @@ pub(crate) struct Probe {
     pub wire: Wire,
     pub target: Target,
     pub timeout: Duration,
+    pub proxy: Option<String>,
 }
 
 pub(crate) struct DoctorInput<'a> {
@@ -202,6 +203,7 @@ pub(crate) fn probe(
         wire: provider.wire,
         target,
         timeout,
+        proxy: None,
     })
 }
 
@@ -231,12 +233,14 @@ pub(crate) fn doctor_with_warnings(
     )?;
     let models = model_rows(&configuration);
     let warnings = doctor_warnings(&configuration.config.providers, &models, &|provider| {
-        fetch(&probe(provider, |variable| {
+        let mut probe = probe(provider, |variable| {
             keys.iter()
                 .find(|key| key.report.variable == variable)
                 .map(|key| key.value.clone())
                 .ok_or_else(|| missing_key(variable))
-        })?)
+        })?;
+        probe.proxy = configuration.config.proxy.clone();
+        fetch(&probe)
     })?;
     fields.insert("warnings".into(), json!(warnings));
     Ok(Value::Object(fields))
@@ -254,6 +258,7 @@ mod tests {
             wire: Wire::Jev,
             target: Target::new("https://example.test".into(), Some("key".into()))?,
             timeout: Duration::from_secs(3),
+            proxy: None,
         };
         let send = |request: &sc_agent_types::Request, target: &Target, timeout| {
             assert_eq!(request.method, Method::Get);

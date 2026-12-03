@@ -135,7 +135,7 @@ fn target(listener: &TcpListener, prefix: &str) -> Result<Target, Error> {
 }
 fn send_with(target: &Target, request: &Request) -> Result<Reply, Failure> {
     let cancel = Arc::new(Cancel::default());
-    sender(&cancel)(request, target, Duration::from_secs(10))
+    sender(&cancel, None).map_err(Failure::Other)?(request, target, Duration::from_secs(10))
 }
 
 #[test]

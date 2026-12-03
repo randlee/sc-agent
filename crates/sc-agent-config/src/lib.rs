@@ -139,6 +139,7 @@ pub struct Settings {
     pub workers: NonZeroUsize,
     pub model: String,
     pub cache: bool,
+    pub proxy: Option<String>,
     pub max_sends: NonZeroU32,
     pub models: Models,
     pub decidr: Prompts,
@@ -252,6 +253,7 @@ fn config_with_flags(
 ) -> Result<Configuration, Error> {
     let mut schema = vec![
         Setting::new::<Option<String>>("project", Some(Value::Null)),
+        Setting::new::<Option<String>>("proxy", Some(Value::Null)),
         Setting::new::<NonZeroUsize>("workers", Some(json!(8))),
         Setting::new::<Value>("models", Some(json!([]))),
         Setting::new::<Providers>("providers", Some(json!({}))),
@@ -346,6 +348,23 @@ fn config_with_flags(
     }
     let mut config = Settings::deserialize(&resolved.value)
         .map_err(|failure| error("config.invalid", failure))?;
+    if config.proxy.as_deref().is_some_and(|proxy| {
+        proxy != "env"
+            && (!["http://", "https://", "socks4://", "socks5://"]
+                .iter()
+                .any(|scheme| proxy.starts_with(scheme))
+                || proxy.split_once("://").is_some_and(|(_, rest)| {
+                    rest.split('/')
+                        .next()
+                        .is_some_and(|authority| authority.contains('@'))
+                }))
+    }) {
+        return Err(invalid_setting(
+            &resolved,
+            "proxy",
+            "proxy must be env or an http/https/socks4/socks5 URL without credentials",
+        ));
+    }
     config.tool = tool.into();
     config.providers = provider_table(&config.configured_providers)?;
     for provider in &config.providers {
@@ -670,6 +689,50 @@ mod config_tests {
         Ok(())
     }
 
+    #[test]
+    fn proxy_defaults_overrides_and_redacts_credentials() -> Test {
+        let root = TempRoot::new()?;
+        let load = |environment: &[(OsString, OsString)]| {
+            config_with_flags(
+                "sc-test",
+                None,
+                Some(&root.0),
+                environment,
+                project_flags(None),
+            )
+        };
+        assert_eq!(load(&[])?.config.proxy, None);
+        fs::write(
+            root.0.join("sc-agent.json"),
+            json!({"proxy":"http://proxy.test:8080"}).to_string(),
+        )?;
+        let file = load(&[])?;
+        assert_eq!(file.config.proxy.as_deref(), Some("http://proxy.test:8080"));
+        assert!(!json!(file.rows).to_string().contains("secret"));
+        let credentials = match load(&env(&[(
+            "SC_TEST_PROXY",
+            "http://user:secret@proxy.test:8080",
+        )])) {
+            Ok(_) => panic!("credentialed proxy accepted"),
+            Err(error) => error,
+        };
+        assert_eq!(failure_id(&credentials), "config.invalid");
+        assert!(!credentials.to_string().contains("secret"));
+        let overridden = load(&env(&[("SC_TEST_PROXY", "http://override.example:8080")]))?;
+        assert_eq!(
+            overridden.config.proxy.as_deref(),
+            Some("http://override.example:8080")
+        );
+        let overridden = load(&env(&[("SC_TEST_PROXY", "env")]))?;
+        assert_eq!(overridden.config.proxy.as_deref(), Some("env"));
+        let failure = match load(&env(&[("SC_TEST_PROXY", "bad-secret")])) {
+            Ok(_) => panic!("invalid proxy accepted"),
+            Err(error) => error,
+        };
+        assert_eq!(failure_id(&failure), "config.invalid");
+        assert!(!failure.to_string().contains("bad-secret"));
+        Ok(())
+    }
     #[test]
     fn tool_project_environment_overrides_file_and_flag_overrides_environment() -> Test {
         let root = TempRoot::new()?;

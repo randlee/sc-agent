@@ -293,6 +293,10 @@ pub fn plan_run(input: PlanInput<'_>) -> Result<RunPlan, Error> {
 }
 
 impl RunPlan {
+    pub(crate) fn proxy(&self) -> Option<&str> {
+        self.options.settings.proxy.as_deref()
+    }
+
     pub(crate) fn environment(&self) -> &[(OsString, OsString)] {
         &self.options.environment
     }
@@ -1405,8 +1409,8 @@ mod selection_tests {
         }
 
         #[test]
-        fn doctor_checks_seed_providers_and_seed_models_when_nothing_is_configured() -> Test {
-            let dir = Dir::new(&json!({}))?;
+        fn doctor_checks_seed_providers_and_passes_proxy_to_probes() -> Test {
+            let dir = Dir::new(&json!({"proxy":"http://proxy.example:8080"}))?;
             let repo = repository(&dir);
             let asked = RefCell::new(Vec::new());
             let input = DoctorInput {
@@ -1421,6 +1425,7 @@ mod selection_tests {
                 )],
             };
             let report = doctor_with_warnings(&input, &|probe| {
+                assert_eq!(probe.proxy.as_deref(), Some("http://proxy.example:8080"));
                 asked.borrow_mut().push(probe.timeout);
                 Ok(vec!["brand-new-model".to_owned()])
             })?;
