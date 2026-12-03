@@ -168,8 +168,9 @@ fn every_json_example_loads_and_resolves_through_the_real_config_loader() -> Tes
                 .ok_or("global-only example accepted as local config")?;
             let sc_agent_types::Error::Failure { id, message, .. } = failure;
             assert_eq!(id, "config.invalid");
-            assert!(
-                message.contains(&local_path.display().to_string()),
+            assert_eq!(
+                message.rsplit_once(": ").map(|(path, _)| Path::new(path)),
+                Some(local_path.as_path()),
                 "{message}"
             );
             assert!(
