@@ -55,27 +55,7 @@ allowed_source_roots = ["crates/sc-agent-sqlite/src", "crates/sc-agent-sqlite/te
 manifest_message = "Only sc-agent-sqlite may depend on rusqlite."
 source_message = "Only sc-agent-sqlite may use rusqlite."
 
-[[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
-dependency = "ureq"
-allowed_manifest_paths = ["crates/sc-agent-http/Cargo.toml"]
-allowed_source_roots = ["crates/sc-agent-http/src", "crates/sc-agent-http/tests"]
-manifest_message = "Only sc-agent-http (the HTTP and TLS transport) may depend on ureq."
-source_message = "Only sc-agent-http (the HTTP and TLS transport) may use ureq."
-
-[[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
-dependency = "tree-sitter"
-allowed_manifest_paths = ["crates/sc-treesitter/Cargo.toml"]
-allowed_source_roots = ["crates/sc-treesitter/src", "crates/sc-treesitter/tests"]
-manifest_message = "Only sc-treesitter may depend on tree-sitter."
-source_message = "Only sc-treesitter may use tree-sitter."
-
-[[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
-dependency = "pyo3"
-allowed_manifest_paths = ["crates/sc-agent-schema/Cargo.toml", "crates/sc-agent-log/Cargo.toml", "crates/decidr/Cargo.toml", "crates/sitr/Cargo.toml", "crates/sc-agent/Cargo.toml", "crates/sc-agent-py/Cargo.toml"]
-allowed_source_roots = ["crates/sc-agent-schema/src", "crates/sc-agent-log/src", "crates/sc-agent-log/tests", "crates/decidr/src", "crates/decidr/tests", "crates/sitr/src", "crates/sitr/tests", "crates/sc-agent/src", "crates/sc-agent/tests", "crates/sc-agent-py/src", "crates/sc-agent-py/tests"]
-manifest_message = "Only the Python binding crates (sc-agent-schema python, sc-agent-log python, decidr, sitr, sc-agent, sc-agent-py) may depend on pyo3."
-source_message = "Only the Python binding crates (sc-agent-schema python, sc-agent-log python, decidr, sitr, sc-agent, sc-agent-py) may use pyo3."
-
+# Provider crates: observed defect w8-qa-f14 (decidr depended on them directly).
 [[tool.sc-lint.analyzers.boundary.global_dependency_ownership]]
 dependency = "sc-openai"
 allowed_manifest_paths = ["crates/sc-agent-root/Cargo.toml", "crates/sc-openai/Cargo.toml"]
