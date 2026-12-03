@@ -121,7 +121,8 @@ fn every_json_example_loads_and_resolves_through_the_real_config_loader() -> Tes
             "top-level timeout_secs is not a configuration setting ({})",
             path.display()
         );
-        let config_path = if example.get("providers").is_some() {
+        let global_only = example.get("providers").is_some() || example.get("proxy").is_some();
+        let config_path = if global_only {
             root.0.join("home/decidr.json")
         } else {
             root.0.join(".sc/sc-agent/decidr.json")
@@ -159,12 +160,12 @@ fn every_json_example_loads_and_resolves_through_the_real_config_loader() -> Tes
             assert_eq!(provider.timeout_secs, 55.0);
         }
         fs::remove_file(config_path)?;
-        if example.get("providers").is_some() {
+        if global_only {
             let local_path = root.0.join(".sc/sc-agent/decidr.json");
             fs::write(&local_path, serde_json::to_vec(&example)?)?;
             let failure = load_doc_config(&root.0, &[])
                 .err()
-                .ok_or("provider example accepted as local config")?;
+                .ok_or("global-only example accepted as local config")?;
             let sc_agent_types::Error::Failure { id, message, .. } = failure;
             assert_eq!(id, "config.invalid");
             assert!(
@@ -172,7 +173,11 @@ fn every_json_example_loads_and_resolves_through_the_real_config_loader() -> Tes
                 "{message}"
             );
             assert!(
-                message.contains(".base_url is allowed only in global configuration"),
+                message.contains(if example.get("proxy").is_some() {
+                    "proxy is allowed only in global configuration"
+                } else {
+                    ".base_url is allowed only in global configuration"
+                }),
                 "{message}"
             );
             fs::remove_file(local_path)?;

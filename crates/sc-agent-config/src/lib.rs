@@ -312,6 +312,18 @@ fn config_with_flags(
             .map_err(config_error)?
             .value;
         if index >= global_count {
+            let global_only = |setting| {
+                error(
+                    "config.invalid",
+                    format!(
+                        "{}: {setting} is allowed only in global configuration",
+                        path.display()
+                    ),
+                )
+            };
+            if value.get("proxy").is_some() {
+                return Err(global_only("proxy".into()));
+            }
             for (provider, row) in value
                 .get("providers")
                 .and_then(Value::as_object)
@@ -322,13 +334,7 @@ fn config_with_flags(
                     .into_iter()
                     .find(|field| row.get(field).is_some())
                 {
-                    return Err(error(
-                        "config.invalid",
-                        format!(
-                            "{}: providers.{provider}.{field} is allowed only in global configuration",
-                            path.display()
-                        ),
-                    ));
+                    return Err(global_only(format!("providers.{provider}.{field}")));
                 }
             }
         }
@@ -778,16 +784,35 @@ mod config_tests {
     #[test]
     fn proxy_defaults_overrides_and_redacts_credentials() -> Test {
         let root = TempRoot::new()?;
+        let local = TempRoot::new()?;
         let load = |environment: &[(OsString, OsString)]| {
             config_with_flags(
                 "sc-test",
-                None,
+                Some(&local.0),
                 Some(&root.0),
                 environment,
                 project_flags(None),
             )
         };
         assert_eq!(load(&[])?.config.proxy, None);
+        let path = local.0.join("sc-test.local.json");
+        fs::write(
+            &path,
+            json!({"proxy":"http://untrusted.test:8080"}).to_string(),
+        )?;
+        let rejection = load(&env(&[("SC_TEST_PROXY", "http://override.example:8080")]))
+            .err()
+            .ok_or("local proxy accepted")?;
+        assert_eq!(failure_id(&rejection), "config.invalid");
+        let message = rejection.to_string();
+        assert!(message.contains(&path.display().to_string()), "{message}");
+        assert!(
+            message.contains("proxy is allowed only in global configuration"),
+            "{message}"
+        );
+        assert!(!message.contains("untrusted.test"), "{message}");
+        fs::remove_file(path)?;
+
         fs::write(
             root.0.join("sc-agent.json"),
             json!({"proxy":"http://proxy.test:8080"}).to_string(),

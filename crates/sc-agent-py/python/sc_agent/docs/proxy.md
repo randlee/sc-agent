@@ -3,7 +3,7 @@
 Provider sends use **no proxy** by default. `HTTP_PROXY`, `HTTPS_PROXY` and
 `ALL_PROXY` are ignored unless you opt in (REQ-SAG-0621).
 
-Set the top-level `proxy` key in the configuration file, or override it with
+Set the top-level `proxy` key in global configuration, or override it with
 `<TOOL>_PROXY` (for example `DECIDR_PROXY`):
 
 | Value | Effect |
