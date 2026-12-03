@@ -9,7 +9,7 @@ homepage.workspace = true
 authors.workspace = true
 publish = true
 description = "Shared sqlite support for sc-agent."
-readme.workspace = true
+readme = "README.md"
 
 [dependencies]
 serde_json.workspace = true

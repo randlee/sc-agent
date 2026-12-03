@@ -9,7 +9,7 @@ homepage.workspace = true
 authors.workspace = true
 publish = true
 description = "Shared config support for sc-agent."
-readme.workspace = true
+readme = "README.md"
 
 [dependencies]
 serde.workspace = true

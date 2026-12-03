@@ -275,6 +275,33 @@ class Wheel(Isolated):
             self.assertIsInstance(value["error"][field], str)
         return value["error"]
 
+    def test_installed_user_docs_are_packaged_and_help_points_to_them(self):
+        package = importlib.import_module("sc_agent")
+        docs = Path(package.__file__).parent / "docs"
+        expected = {
+            "README.md",
+            "decision-models.md",
+            "llms.md",
+            "local-llm.md",
+            "models-and-timeouts.md",
+            "cache.md",
+            "proxy.md",
+        }
+        self.assertEqual({path.name for path in docs.iterdir()}, expected)
+        source_docs = Path(__file__).resolve().parents[2] / "docs" / "user"
+        self.assertEqual({path.name for path in source_docs.iterdir()}, expected)
+        for name in expected:
+            self.assertEqual((docs / name).read_bytes(), (source_docs / name).read_bytes())
+        completed = subprocess.run(
+            [sys.executable, "-m", "sc_agent", "help"],
+            cwd=self.directory.name,
+            text=True,
+            capture_output=True,
+            check=True,
+            timeout=10,
+        )
+        self.assertIn(f"Installed user docs: {docs / 'README.md'}", completed.stdout)
+
     def test_run_sends_through_loopback_and_closes(self):
         with (
             server([(200, {}, ANSWER)]) as (url, received),

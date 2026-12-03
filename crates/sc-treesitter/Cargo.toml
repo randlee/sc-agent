@@ -9,7 +9,7 @@ homepage.workspace = true
 authors.workspace = true
 publish = true
 description = "Tree-sitter syntax queries for Python and Rust."
-readme.workspace = true
+readme = "README.md"
 [dependencies]
 serde_json.workspace = true
 tree-sitter = "0.27"

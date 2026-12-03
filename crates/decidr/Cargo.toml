@@ -9,7 +9,7 @@ homepage.workspace = true
 authors.workspace = true
 publish = true
 description = "Command-line client for TypeSafe decisions and language model providers."
-readme.workspace = true
+readme = "README.md"
 [dependencies]
 crossbeam-channel.workspace = true
 sc-agent-types.workspace = true

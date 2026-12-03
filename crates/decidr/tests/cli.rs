@@ -428,3 +428,21 @@ fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer
     assert!(!stdout.contains("sk-loop-marker"));
     Ok(())
 }
+
+#[test]
+fn help_prints_the_installed_user_docs_path() -> Result<(), Box<dyn std::error::Error>> {
+    let output = Command::new(env!("CARGO_BIN_EXE_decidr"))
+        .arg("help")
+        .output()?;
+    let stdout = String::from_utf8(output.stdout)?;
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    assert!(
+        stdout.contains("Installed user docs: docs/user/README.md"),
+        "{stdout}"
+    );
+    Ok(())
+}

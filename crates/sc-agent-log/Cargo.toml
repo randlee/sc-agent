@@ -9,7 +9,7 @@ homepage.workspace = true
 authors.workspace = true
 publish = true
 description = "Shared log support for sc-agent."
-readme.workspace = true
+readme = "README.md"
 
 [features]
 python = ["dep:pyo3"]

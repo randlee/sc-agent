@@ -1,4 +1,7 @@
-use clap::Parser;
+use clap::{
+    CommandFactory, FromArgMatches,
+    error::ErrorKind::{DisplayHelp, DisplayVersion},
+};
 use cli::{Cli, Command};
 use sc_agent_root::{PlanInput, RunArgs};
 use sc_agent_types::{Cancel, Error, error};
@@ -12,14 +15,16 @@ const TOOL: &str = "decidr";
 fn main() {
     let cancelled = Arc::new(Cancel::default());
     let flag = cancelled.clone();
-    let signal = ctrlc::set_handler(move || flag.cancel())
-        .map_err(|error| sc_agent_types::error("decidr.signal", error));
-    let parsed = Cli::try_parse();
+    let signal = ctrlc::set_handler(move || flag.cancel()).map_err(|e| error("decidr.signal", e));
+    let parsed = Cli::command()
+        .after_help(format!(
+            "Installed user docs: {}",
+            user_docs_readme().display()
+        ))
+        .try_get_matches()
+        .and_then(|m| Cli::from_arg_matches(&m));
     if let Err(error) = &parsed
-        && matches!(
-            error.kind(),
-            clap::error::ErrorKind::DisplayVersion | clap::error::ErrorKind::DisplayHelp
-        )
+        && matches!(error.kind(), DisplayVersion | DisplayHelp)
     {
         if error.print().is_err() {
             std::process::exit(1);
@@ -158,3 +163,6 @@ fn main() {
     }
     std::process::exit(status);
 }
+
+#[rustfmt::skip]
+fn user_docs_readme() -> std::path::PathBuf { std::env::current_exe().ok().and_then(|e| e.ancestors().nth(2).map(|r| r.join("share/doc/sc-agent/README.md"))).filter(|p| p.is_file()).unwrap_or_else(|| "docs/user/README.md".into()) }

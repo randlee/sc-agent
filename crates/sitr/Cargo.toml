@@ -9,7 +9,7 @@ homepage.workspace = true
 authors.workspace = true
 publish = true
 description = "Command-line tree-sitter syntax queries for Python and Rust."
-readme.workspace = true
+readme = "README.md"
 
 [lib]
 crate-type = ["rlib", "cdylib"]
