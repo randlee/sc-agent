@@ -8,7 +8,7 @@
 | `decider-2b-local` | `http://127.0.0.1:18000/v1` | `decider-2b-v11` | `2026-09-24` |
 | `decider-4b-local` | `http://127.0.0.1:18001/v1` | `decider-4b-v2.1` | `2026-09-24` |
 
-Add the provider and model rows to `.sc/sc-agent/decidr.json` in a Git work tree, or to the global `decidr.json` under `~/.sc-agent/`:
+Add the provider rows to the global `decidr.json` under `~/.sc-agent/` (or `SC_AGENT_HOME`). You can keep the model rows there or put them in `.sc/sc-agent/decidr.json` in a Git work tree. Provider URLs and credential-variable names are global settings.
 
 ```json
 {

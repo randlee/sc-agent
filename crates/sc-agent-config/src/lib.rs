@@ -5,7 +5,7 @@ use constants::{
 };
 use sc_agent_types::{BackoffSettings, Error, Repository, ResponseRules, Wire, error};
 use sc_config::{
-    AppName, ConfigError, FileSource, Resolved, Slot, Source, SourceKind, StandardContext,
+    AppName, ConfigError, FileSource, Layers, Resolved, Slot, Source, SourceKind, StandardContext,
     StandardLayers, ValueSource,
 };
 use serde::{Deserialize, Serialize, de::DeserializeOwned, de::Error as DeError};
@@ -203,37 +203,25 @@ fn invalid_setting(resolved: &Resolved, path: &str, failure: impl ToString) -> E
     )
 }
 
-fn configured_models(files: &[PathBuf]) -> Result<Models, Error> {
-    let mut rows = Models::new();
-    for path in files {
-        if !path.exists() {
-            continue;
-        }
-        let contents = std::fs::read(path)
-            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
-        let value: Value = serde_json::from_slice(&contents)
-            .map_err(|failure| error("config.invalid", format!("{}: {failure}", path.display())))?;
-        if let Some(models) = value.get("models") {
-            let parsed = serde_json::from_value::<Models>(models.clone()).map_err(|failure| {
-                error(
-                    "config.invalid",
-                    format!("models from {}: {failure}", path.display()),
-                )
-            })?;
-            rows.extend(parsed);
+fn merge_models(combined: &mut Models, value: &Value, path: &Path) -> Result<(), Error> {
+    if let Some(models) = value.get("models") {
+        let parsed = serde_json::from_value::<Models>(models.clone()).map_err(|e| {
+            error(
+                "config.invalid",
+                format!("models from {}: {e}", path.display()),
+            )
+        })?;
+        for row in parsed {
+            match combined
+                .iter_mut()
+                .find(|existing| existing.short == row.short && existing.provider == row.provider)
+            {
+                Some(existing) => *existing = row,
+                None => combined.push(row),
+            }
         }
     }
-
-    let mut combined = Models::with_capacity(rows.len());
-    for row in rows {
-        match combined.iter_mut().find(|existing: &&mut ModelEntry| {
-            existing.short == row.short && existing.provider == row.provider
-        }) {
-            Some(existing) => *existing = row,
-            None => combined.push(row),
-        }
-    }
-    Ok(combined)
+    Ok(())
 }
 
 #[must_use]
@@ -278,11 +266,7 @@ fn config_with_flags(
         .collect();
     let family = AppName::new("sc-agent").map_err(config_error)?;
     let product = AppName::new(tool).map_err(config_error)?;
-    let context = StandardContext::new(family, vec![product.clone()], variables);
-    let context = match global {
-        Some(directory) => context.with_home(directory),
-        None => context,
-    };
+    let context = StandardContext::new(family, vec![product], variables);
     // The file report includes absent layers, which sc-config's provenance omits.
     let variable = |variable: &str| {
         environment
@@ -307,10 +291,9 @@ fn config_with_flags(
     };
     // Only the tool has a .local.json override in the global folder.
     let mut files = Vec::from(paths(&global));
-    let mut layers = StandardLayers::new(context)
-        .user()
-        .accepts(&product, accepted())
-        .insert(Slot::System, file(global.join("sc-agent.json")));
+    let global_count = files.len();
+    files.extend(local.into_iter().flat_map(paths));
+    let mut layers = StandardLayers::new(context);
     for Setting { key, default, .. } in &schema {
         if let Some(value) = default {
             let keys = key.rsplit('.');
@@ -321,13 +304,37 @@ fn config_with_flags(
             );
         }
     }
-    if let Some(folder) = local {
-        for path in paths(folder) {
-            layers = layers.insert(Slot::User, file(path.clone()));
-            files.push(path);
+    let mut models = Models::new();
+    for (index, path) in files.iter().enumerate() {
+        let value = Layers::new()
+            .push(file(path.clone()))
+            .resolve()
+            .map_err(config_error)?
+            .value;
+        if index >= global_count {
+            for (provider, row) in value
+                .get("providers")
+                .and_then(Value::as_object)
+                .into_iter()
+                .flatten()
+            {
+                if let Some(field) = ["base_url", "key"]
+                    .into_iter()
+                    .find(|field| row.get(field).is_some())
+                {
+                    return Err(error(
+                        "config.invalid",
+                        format!(
+                            "{}: providers.{provider}.{field} is allowed only in global configuration",
+                            path.display()
+                        ),
+                    ));
+                }
+            }
         }
+        merge_models(&mut models, &value, path)?;
+        layers = layers.insert(Slot::User, ValueSource::new(Source::file(path), value));
     }
-    let models = configured_models(&files)?;
     let mut resolved = layers
         .env([env_prefix])
         .alias("SC_PROJECT", ["project"])
@@ -591,6 +598,85 @@ mod config_tests {
     fn failure_id(failure: &Error) -> &'static str {
         let Error::Failure { id, .. } = failure;
         id
+    }
+
+    #[test]
+    fn repo_local_provider_fields_are_refused_before_configuration_is_returned() -> Test {
+        let repo = TempRoot::new()?;
+        let global = TempRoot::new()?;
+        let repository = Repository {
+            root: repo.0.clone(),
+            identity: "fixture".into(),
+        };
+        fs::create_dir(repo.0.join(".git"))?;
+        let local = repo.0.join(".sc/sc-agent");
+        fs::create_dir_all(&local)?;
+        let load = || {
+            load_configuration(
+                "decidr",
+                Some(&global.0),
+                &repository,
+                &[],
+                project_flags(None),
+            )
+        };
+
+        for file in ["sc-agent.json", "decidr.json", "decidr.local.json"] {
+            let path = local.join(file);
+            for (field, value) in [
+                ("base_url", "https://private.example/v1"),
+                ("key", "PRIVATE_VARIABLE"),
+            ] {
+                fs::write(
+                    &path,
+                    json!({"providers": {"custom": {field: value}}}).to_string(),
+                )?;
+                let failure = load().err().ok_or("local provider field accepted")?;
+                assert_eq!(failure_id(&failure), "config.invalid");
+                let message = failure.to_string();
+                assert!(message.contains(&path.display().to_string()), "{message}");
+                assert!(
+                    message.contains(&format!("providers.custom.{field}")),
+                    "{message}"
+                );
+                assert!(!message.contains(value), "{message}");
+            }
+            fs::remove_file(path)?;
+        }
+
+        fs::write(
+            global.0.join("decidr.json"),
+            json!({"providers": {"custom": {
+                "base_url": "https://configured.example/v1", "key": "CUSTOM_KEY",
+                "wire": "systemone", "timeout_secs": 5
+            }}})
+            .to_string(),
+        )?;
+        fs::write(local.join("decidr.local.json"), json!({"workers": 2, "models": [{
+            "short": "custom-model", "provider": "custom", "id": "custom/model", "released": "2026-01-01"
+        }]}).to_string())?;
+        fs::write(
+            repo.0.join(".env"),
+            "DECIDR_PROVIDERS__CUSTOM__BASE_URL=https://dot-env.example/v1\nDECIDR_PROVIDERS__CUSTOM__KEY=OTHER_KEY\n",
+        )?;
+        let loaded = load()?;
+        let provider = loaded
+            .config
+            .providers
+            .iter()
+            .find(|row| row.name == "custom")
+            .ok_or("global provider missing")?;
+        assert_eq!(provider.base_url, "https://configured.example/v1");
+        assert_eq!(provider.key.as_deref(), Some("CUSTOM_KEY"));
+        assert_eq!(loaded.config.workers.get(), 2);
+        assert!(
+            loaded
+                .config
+                .models
+                .iter()
+                .any(|row| row.short == "custom-model")
+        );
+        Ok(())
     }
 
     #[test]
