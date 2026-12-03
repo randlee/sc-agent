@@ -266,7 +266,12 @@ impl Run {
         parts.cancel.check()?;
         valid_identity(&parts.identity)?;
         let resolved = parts.resolved()?;
-        let sha = request_digest(request)?;
+        let context = PrepareContext {
+            model: resolved.selected.model.clone(),
+            system: resolved.selected.system.clone(),
+        };
+        let prepared = resolved.shape.prepare(request, &context)?;
+        let sha = request_digest(&prepared.body)?;
         if parts.cache {
             let key = CacheKey {
                 request_sha256: &sha,
@@ -277,11 +282,6 @@ impl Run {
                 return Ok((sha, Answered::Cached(Box::new(stored)), 0));
             }
         }
-        let context = PrepareContext {
-            model: resolved.selected.model.clone(),
-            system: resolved.selected.system.clone(),
-        };
-        let prepared = resolved.shape.prepare(request, &context)?;
         let sent = parts.send(&prepared)?;
         let attempts = sent.attempts;
         let decoded = resolved

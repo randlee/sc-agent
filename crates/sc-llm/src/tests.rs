@@ -350,7 +350,10 @@ fn call_success_records_one_row() -> Check {
     assert_eq!(extras[0].0.as_deref(), Some("m-answered"));
     assert_eq!(extras[0].1, Some(json!({"tokens": 3})));
     assert_eq!(rows[0].0, serde_json::to_value(request()).map_err(s)?);
-    assert_eq!(request_digest(&rows[0].0).map_err(s)?.0, extras[0].2);
+    assert_eq!(
+        request_digest(&lock(&f.bodies)?[0]).map_err(s)?.0,
+        extras[0].2
+    );
     assert_eq!(rows[0].0["messages"], request().messages);
     assert_eq!(f.run.run_id().0, "id-0");
     assert_eq!(lock(&f.log.runs)?.as_slice(), [f.run.run_id().0.clone()]);
@@ -747,7 +750,7 @@ fn cache_hit_returns_the_stored_result_and_records_only_its_entry() -> Check {
     assert_eq!(lock(&f.bodies)?.len(), 1);
     assert_eq!(lock(&f.log.successes)?.len(), 1);
     assert_eq!(*lock(&f.log.cached_response)?, original);
-    let sha = request_digest(&serde_json::to_value(request()).map_err(s)?).map_err(s)?;
+    let sha = request_digest(&json!({"messages": request().messages})).map_err(s)?;
     assert_eq!(
         *lock(&f.log.cache_keys)?,
         vec![(sha.clone(), "m".into()); 2]

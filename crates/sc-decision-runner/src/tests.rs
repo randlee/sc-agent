@@ -161,7 +161,7 @@ impl Decision for Fake {
             method: Method::Post,
             path: "/decide".into(),
             headers: vec![],
-            body: req.clone(),
+            body: prepared_body(req, ctx.system.as_deref()),
             auth: None,
         })
     }
@@ -253,6 +253,16 @@ impl Drop for TempRoot {
 
 fn answer() -> Value {
     json!({"answers":{"q":{"type":"noul","noul":0.5}}})
+}
+
+fn prepared_body(request: &Value, system: Option<&str>) -> Value {
+    let mut body = request.clone();
+    body["system"] = json!(system);
+    body
+}
+
+fn expected_digest(request: &Value) -> Result<RequestDigest, Error> {
+    request_digest(&prepared_body(request, Some("selected-system")))
 }
 
 fn request(n: usize) -> Value {
@@ -544,7 +554,7 @@ fn single_send_writes_one_row_with_the_identity() -> Test {
     } = &**row;
     assert_eq!(rows.len(), 1);
     assert_eq!(value["session_id"], json!(session));
-    assert_eq!(sha, &request_digest(&request(7))?.0);
+    assert_eq!(sha, &expected_digest(&request(7))?.0);
     assert_eq!((*seq, n), (0, &json!(7)));
     let identity = [model, provider, repo, project, role, tool, version];
     let expected = [
@@ -570,7 +580,7 @@ fn cache_hit_serves_the_stored_result_and_sends_nothing() -> Test {
     let f = fixture(1, true, None)?;
     let stored = json!({"answers":{"q":{"type":"noul","noul":0.9}}});
     *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
-        request_digest(&request(1))?.0,
+        expected_digest(&request(1))?.0,
         "m".into(),
         "01SEEDEDSESSION".into(),
         stored.clone(),
@@ -590,10 +600,61 @@ fn cache_hit_serves_the_stored_result_and_sends_nothing() -> Test {
 }
 
 #[test]
+fn cache_only_hits_for_the_same_prepared_system_prompt() -> Test {
+    let original = fixture(1, true, None)?;
+    let input = request(1);
+    let sent = original.run.send(&input)?;
+    let successes = original.log.successes();
+    let Some(Event::Success(row)) = successes.first() else {
+        return Err("no stored session".into());
+    };
+    let stored = (
+        row.sha.clone(),
+        row.model.clone(),
+        row.session.clone(),
+        answer(),
+    );
+    *original
+        .log
+        .seeded
+        .lock()
+        .map_err(|e| error("test.lock", e))? = Some(stored.clone());
+    let cached = original.run.send(&input)?;
+    assert_eq!(cached["session_id"], sent["session_id"]);
+    assert_eq!(cached["attempts"], 0);
+    assert_eq!(original.calls.load(Ordering::SeqCst), 1);
+
+    let mut changed = fixture(1, true, None)?;
+    *changed
+        .log
+        .seeded
+        .lock()
+        .map_err(|e| error("test.lock", e))? = Some(stored);
+    let resolve = changed.run.parts.resolve.clone();
+    changed.run.parts.resolve = Arc::new(move || {
+        let mut resolved = resolve()?;
+        resolved.selected.system = Some("different-system".into());
+        Ok(resolved)
+    });
+    changed.run.send(&input)?;
+    assert_eq!(changed.calls.load(Ordering::SeqCst), 1);
+    let successes = changed.log.successes();
+    let Some(Event::Success(changed_row)) = successes.first() else {
+        return Err("changed request sent without a stored row".into());
+    };
+    assert_ne!(row.sha, changed_row.sha);
+    assert_eq!(
+        changed_row.sha,
+        request_digest(&prepared_body(&input, Some("different-system")))?.0
+    );
+    Ok(())
+}
+
+#[test]
 fn cache_key_and_message_key_are_the_request_digest() -> Test {
     let f = fixture(1, true, None)?;
     f.run.send(&request(5))?;
-    let expected = request_digest(&request(5))?.0;
+    let expected = expected_digest(&request(5))?.0;
     assert_eq!(
         *f.log.keys.lock().map_err(|e| error("test.lock", e))?,
         vec![expected.clone()]
@@ -624,7 +685,7 @@ fn entries_follow_submissions_across_refusals_failures_cache_and_batches() -> Te
     f.run.parts.identity.repo = "github.com/o/r".into();
     assert!(f.run.send(&failing(1)).is_err());
     *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
-        request_digest(&request(2))?.0,
+        expected_digest(&request(2))?.0,
         "m".into(),
         "01SEEDEDSESSION".into(),
         answer(),
@@ -694,7 +755,7 @@ fn model_answered_and_usage_are_recorded() -> Test {
 fn cache_is_not_consulted_when_off() -> Test {
     let f = fixture(1, false, None)?;
     *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
-        request_digest(&request(1))?.0,
+        expected_digest(&request(1))?.0,
         "m".into(),
         "01SEEDEDSESSION".into(),
         answer(),
@@ -1025,7 +1086,7 @@ fn a_run_that_never_sends_closes_with_one_run_end() -> Test {
 fn the_cache_cannot_answer_before_the_project_check() -> Test {
     let f = fixture_with(1, true, None, Ok("Phase B"))?;
     *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
-        request_digest(&request(1))?.0,
+        expected_digest(&request(1))?.0,
         "m".into(),
         "01SEEDEDSESSION".into(),
         answer(),

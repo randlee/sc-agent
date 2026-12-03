@@ -275,7 +275,7 @@ pub fn digest(request: &Value, question: &str) -> Result<QuestionDigest, Error> 
     request_digest(&Value::Object(input)).map(|digest| QuestionDigest(digest.0))
 }
 
-/// The request-level digest used for the cache key and for LLM requests.
+/// Hash compact JSON. Cache callers pass the prepared provider request body.
 ///
 /// # Errors
 /// Returns `decision.encode` when the request cannot be serialized or hashed.

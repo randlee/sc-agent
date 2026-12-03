@@ -96,7 +96,15 @@ impl LlmRun {
         valid_identity(&parts.identity)?;
         let resolved = parts.resolved()?;
         let request_json = serde_json::to_value(req).map_err(|e| error(ENCODE_ID, e))?;
-        let sha = request_digest(&request_json)?;
+        let context = PrepareContext {
+            model: resolved.selected.model.clone(),
+            system: req
+                .system
+                .clone()
+                .or_else(|| resolved.selected.system.clone()),
+        };
+        let request = resolved.shape.prepare(req, &context)?;
+        let sha = request_digest(&request.body)?;
         if parts.cache {
             let key = CacheKey {
                 request_sha256: &sha,
@@ -115,14 +123,6 @@ impl LlmRun {
                 return Ok(hit.row.result_json);
             }
         }
-        let context = PrepareContext {
-            model: resolved.selected.model.clone(),
-            system: req
-                .system
-                .clone()
-                .or_else(|| resolved.selected.system.clone()),
-        };
-        let request = resolved.shape.prepare(req, &context)?;
         let sent = parts.send(&request)?;
         let decoded = resolved.shape.decode(&sent.reply)?;
         self.record(&request_json, &sha, &decoded, entry_seq)?;
