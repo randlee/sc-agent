@@ -63,6 +63,7 @@ def run_probe_script(
             "GITHUB_OUTPUT": str(output_file),
             **env,
         },
+        timeout=30,
     )
     outputs = dict(
         line.split("=", 1)
@@ -374,6 +375,7 @@ def run_bash(
         capture_output=True,
         check=False,
         env={**os.environ, "PATH": f"{bin_dir}:{os.environ['PATH']}", **env},
+        timeout=30,
     )
 
 

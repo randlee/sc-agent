@@ -1,0 +1,22 @@
+[package]
+name = "sc-agent-config"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish = true
+description = "Shared config support for sc-agent."
+readme = "README.md"
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+sc-observability.workspace = true
+sc-config = "0.3.0"
+sc-agent-types = { path = "../sc-agent-types", version = "0.5.0" }
+
+[lints]
+workspace = true

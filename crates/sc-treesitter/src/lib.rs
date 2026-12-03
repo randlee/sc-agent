@@ -1,11 +1,37 @@
 use serde_json::{Value, json};
 use tree_sitter::{Language, Parser, Query, QueryCursor, StreamingIterator};
 
-use sc_agent::error;
-pub fn languages() -> Value {
-    json!(["python", "rust"])
+/// An error produced by the standalone parser.
+#[derive(Debug)]
+pub struct Error {
+    pub id: &'static str,
+    pub message: String,
 }
-pub fn language(name: &str) -> Result<Language, sc_agent::Error> {
+impl std::fmt::Display for Error {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.write_str(&self.message)
+    }
+}
+impl std::error::Error for Error {}
+fn error(id: &'static str, message: impl std::fmt::Display) -> Error {
+    Error {
+        id,
+        message: message.to_string(),
+    }
+}
+
+const PREDEFINED: &[(&str, &str, &str)] = &[
+    ("python", "branches", "(case_clause (case_pattern) @arm)"),
+    ("rust", "match-arms", "(match_arm pattern: (_) @arm)"),
+];
+
+pub fn languages() -> Value {
+    let mut names = PREDEFINED.iter().map(|entry| entry.0).collect::<Vec<_>>();
+    names.sort_unstable();
+    names.dedup();
+    json!(names)
+}
+pub fn language(name: &str) -> Result<Language, Error> {
     match name {
         "python" => Ok(tree_sitter_python::LANGUAGE.into()),
         "rust" => Ok(tree_sitter_rust::LANGUAGE.into()),
@@ -15,15 +41,16 @@ pub fn language(name: &str) -> Result<Language, sc_agent::Error> {
         )),
     }
 }
-pub fn queries(name: &str) -> Result<Value, sc_agent::Error> {
+pub fn queries(name: &str) -> Result<Value, Error> {
     language(name)?;
-    Ok(if name == "rust" {
-        json!(["match-arms"])
-    } else {
-        json!(["branches"])
-    })
+    Ok(json!(
+        PREDEFINED
+            .iter()
+            .filter_map(|(language, query, _)| (*language == name).then_some(*query))
+            .collect::<Vec<_>>()
+    ))
 }
-pub fn query(language: &Language, source: &str, query: &str) -> Result<Value, sc_agent::Error> {
+pub fn query(language: &Language, source: &str, query: &str) -> Result<Value, Error> {
     let query = Query::new(language, query).map_err(|e| error("treesitter.query_compile", e))?;
     let mut parser = Parser::new();
     parser
@@ -47,16 +74,15 @@ pub fn query(language: &Language, source: &str, query: &str) -> Result<Value, sc
     }
     Ok(json!(captures))
 }
-pub fn predefined(language_name: &str, name: &str, source: &str) -> Result<Value, sc_agent::Error> {
-    let text = match (language_name, name) {
-        ("rust", "match-arms") => "(match_arm pattern: (_) @arm)",
-        ("python", "branches") => "(case_clause (case_pattern) @arm)",
-        _ => {
-            return Err(error(
-                "treesitter.unknown_query",
-                format!("unknown query {name:?}; use sitr queries"),
-            ));
-        }
+pub fn predefined(language_name: &str, name: &str, source: &str) -> Result<Value, Error> {
+    let Some((_, _, query_text)) = PREDEFINED
+        .iter()
+        .find(|(language, query, _)| *language == language_name && *query == name)
+    else {
+        return Err(error(
+            "treesitter.unknown_query",
+            format!("unknown query {name:?}; use sitr queries"),
+        ));
     };
-    query(&language(language_name)?, source, text)
+    query(&language(language_name)?, source, query_text)
 }

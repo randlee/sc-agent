@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Build and verify the shipped five-crate workspace and installed wheel."""
+"""Build and verify the shipped workspace and installed wheel."""
 
+import ast
 import json
 from pathlib import Path
 import re
@@ -9,13 +10,36 @@ import sys
 import tempfile
 import tomllib
 
+from reexports import reexports
+
 ROOT = Path(__file__).resolve().parents[2]
 SOURCE = ROOT
 MANIFEST = SOURCE / "Cargo.toml"
+WHEEL = SOURCE / "crates/sc-agent-py"
+# The wheel owns decidr's bindings; sitr also builds a standalone wheel.
+BINDINGS = [WHEEL, SOURCE / "crates/sitr/src/python.rs", SOURCE / "crates/sc-agent/src"]
 ALLOWED = set(
-    "ureq serde serde_json keyring dotenvy ulid sc-sha sc-config ctrlc sc-observability clap pyo3 thiserror tree-sitter tree-sitter-python tree-sitter-rust rusqlite".split()
+    "ureq serde serde_json crossbeam-channel keyring dotenvy ulid sc-sha sc-config ctrlc sc-observability clap pyo3 thiserror tree-sitter tree-sitter-python tree-sitter-rust rusqlite".split()
 )
-PACKAGES = {"sc-agent", "decidr", "sc-agent-py", "sc-treesitter", "sitr"}
+PACKAGES = {
+    "sc-agent",
+    "sc-agent-py",
+    "decidr",
+    "sc-agent-root",
+    "sc-treesitter",
+    "sitr",
+    "sc-agent-schema",
+    "sc-agent-sqlite",
+    "sc-agent-types",
+    "sc-agent-config",
+    "sc-agent-http",
+    "sc-agent-log",
+    "sc-decision-systemone",
+    "sc-anthropic",
+    "sc-openai",
+    "sc-decision-runner",
+    "sc-llm",
+}
 COMMAND_TIMEOUT_SECONDS = 900
 failed = []
 
@@ -42,13 +66,58 @@ def run(name, command):
     return result.returncode == 0
 
 
+def mask_rust(text):
+    """Blank Rust comments and string/char literals, keeping newlines so line numbers hold."""
+    masked = list(text)
+    tokens = re.compile(
+        r"""//[^\n]*|/\*|(?:b|c)?r(?P<hash>\#{0,255})".*?"(?P=hash)|"(?:\\.|[^"\\])*"|b?'(?:\\(?:x[0-9a-fA-F]{2}|u\{[0-9a-fA-F][0-9a-fA-F_]*\}|.)|[^'\\\n])' """,
+        re.S | re.X,
+    )
+    offset = 0
+    while match := tokens.search(text, offset):
+        start, end = match.span()
+        if match.group() == "/*":
+            depth = 1
+            for marker in re.finditer(r"/\*|\*/", text[end:]):
+                depth += 1 if marker.group() == "/*" else -1
+                if depth == 0:
+                    end += marker.end()
+                    break
+            else:
+                end = len(text)
+        masked[start:end] = ["\n" if char == "\n" else " " for char in text[start:end]]
+        offset = end
+    return "".join(masked)
+
+
+def raises_wheel_error(path):
+    """Public operations return errors; module attribute lookup follows Python's protocol."""
+    tree = ast.parse(path.read_text(), filename=str(path))
+    attribute_errors = {
+        node
+        for function in tree.body
+        if path == WHEEL / "python/sc_agent/__init__.py"
+        and isinstance(function, ast.FunctionDef)
+        and function.name == "__getattr__"
+        for node in function.body
+        if isinstance(node, ast.Raise)
+        and isinstance(node.exc, ast.Call)
+        and isinstance(node.exc.func, ast.Name)
+        and node.exc.func.id == "AttributeError"
+    }
+    return any(
+        isinstance(node, ast.Raise) and node not in attribute_errors
+        for node in ast.walk(tree)
+    )
+
+
 rust = sorted(
     p
     for p in SOURCE.rglob("*.rs")
     if not set(p.relative_to(SOURCE).parts) & {"target", ".git"}
 )
 check("Rust sources", [] if rust else ["replacement Rust source does not exist"])
-# This report is advisory: an over-limit crate must not fail a sprint.
+# Crate budgets are a merge gate (Rand 00:31 / 02:18 2 Dec): over limit or unlimited fails.
 try:
     size_report = subprocess.run(
         [sys.executable, str(ROOT / "scripts/gate/crate_size_report.py")],
@@ -56,21 +125,33 @@ try:
         check=False,
         timeout=COMMAND_TIMEOUT_SECONDS,
     )
+    size_errors = (
+        ["crate size report failed (see FAIL rows above)"]
+        if size_report.returncode
+        else []
+    )
 except subprocess.TimeoutExpired:
-    print("WARNING crate-size report timed out; size results unavailable", flush=True)
-else:
-    if size_report.returncode:
-        print("WARNING crate-size report failed; size results unavailable", flush=True)
+    size_errors = ["crate size report timed out"]
+check("crate size limits", size_errors)
 check(
-    "forbidden architecture",
+    "no re-exports of another crate",
+    (
+        f"{p.relative_to(ROOT)}:{i}: pub use {name}"
+        for p in rust
+        for i, name in reexports(
+            mask_rust(p.read_text()),
+            {n.replace("-", "_") for n in ALLOWED | PACKAGES}
+            | {"std", "core", "alloc"},
+        )
+    ),
+)
+check(
+    "data-only constants",
     (
         f"{p.relative_to(ROOT)}:{i}: {match.group()}"
-        for p in rust
-        for i, line in enumerate(p.read_text().splitlines(), 1)
-        for match in re.finditer(
-            r"\b(?:Transport|Clock|CancelToken|Catalog)\b|\btrait\s+(?!(?:Decision|Llm)\b)|\bpub\s+use\b",
-            line,
-        )
+        for p in sorted(SOURCE.glob("crates/*/src/**/constants.rs"))
+        for i, line in enumerate(mask_rust(p.read_text()).splitlines(), 1)
+        for match in re.finditer(r"\b(?:fn|impl|mod|macro)\b|\b[A-Za-z_]\w*!", line)
     ),
 )
 # The only permitted builder use is in the default_logger function.
@@ -98,7 +179,7 @@ check(
 )
 python = [
     p
-    for p in (ROOT / "crates/sc-agent-py/python").rglob("*.py")
+    for p in (WHEEL / "python").rglob("*.py")
     if "tests" not in p.parts and "target" not in p.parts
 ]
 templates = list(SOURCE.rglob("consumer.py.j2"))
@@ -107,7 +188,11 @@ check(
     (
         str(p.relative_to(ROOT))
         for p in python + templates
-        if re.search(r"(?m)^\s*raise\b", p.read_text())
+        if (
+            raises_wheel_error(p)
+            if p.suffix == ".py"
+            else re.search(r"(?m)^\s*raise\b", p.read_text())
+        )
     ),
 )
 check(
@@ -115,7 +200,7 @@ check(
     (
         str(p.relative_to(ROOT))
         for p in rust
-        if "sc-agent-py" in p.parts
+        if any(p == b or p.is_relative_to(b) for b in BINDINGS)
         and re.search(
             r"(?s)#\[pyfunction[^]]*\]\s*fn\s+\w+[^{}]*->\s*(?:PyResult|Result\s*<[^;{}]*PyErr)",
             p.read_text(),
@@ -230,7 +315,7 @@ if MANIFEST.exists():
 else:
     check("workspace", [f"missing {MANIFEST.relative_to(ROOT)}"])
 with tempfile.TemporaryDirectory(prefix="sc-agent-rewrite-") as temporary:
-    wheel_manifest = SOURCE / "crates/sc-agent-py/Cargo.toml"
+    wheel_manifest = WHEEL / "Cargo.toml"
     installed = False
     if run(
         "wheel build",
@@ -260,6 +345,10 @@ with tempfile.TemporaryDirectory(prefix="sc-agent-rewrite-") as temporary:
             )
         else:
             check("wheel install", [f"expected one wheel, found {len(wheels)}"])
+    run(
+        "gate script tests",
+        [sys.executable, "-m", "unittest", "discover", "-s", "tests/gate", "-v"],
+    )
     if installed and cli_ready:
         run(
             "wheel and CLI contracts",
@@ -275,7 +364,7 @@ with tempfile.TemporaryDirectory(prefix="sc-agent-rewrite-") as temporary:
         )
         run(
             "rendered wheel loopback contracts",
-            [sys.executable, "crates/sc-agent-py/tests/loopback.py"],
+            [sys.executable, str(WHEEL / "tests/loopback.py")],
         )
     else:
         check(

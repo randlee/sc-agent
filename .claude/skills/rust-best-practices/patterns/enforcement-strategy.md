@@ -15,8 +15,8 @@ Read `practice-inventory.md` first for stable ids. Use this file to decide what 
 
 | Stage | Primary Practices |
 |-------|-------------------|
-| Design review | `RBP-001`, `RBP-002`, `RBP-003`, `RBP-004`, `RBP-005`, `RBP-008`, `RBP-010` |
-| Code review | `RBP-001`, `RBP-004`, `RBP-005`, `RBP-006`, `RBP-007`, `RBP-009` |
+| Design review | `RBP-001`, `RBP-002`, `RBP-003`, `RBP-004`, `RBP-005`, `RBP-008`, `RBP-010`, `RBP-011` |
+| Code review | `RBP-001`, `RBP-004`, `RBP-005`, `RBP-006`, `RBP-007`, `RBP-009`, `RBP-011` |
 | Crate-boundary review | `RBP-003`, `RBP-008`, `RBP-004` |
 | Performance review | `RBP-009`, selective `RBP-006` |
 | CI / hooks | error-shape checks from `RBP-001`, targeted audits for `RBP-006` and `RBP-007` |
@@ -42,6 +42,7 @@ Legend:
 | `RBP-008` Trait Object Safety | `Trigger` | `Skip` | `Trigger` |
 | `RBP-009` `Cow` / Clone-on-Write | `Skip` | `Trigger` | `Run` |
 | `RBP-010` `PhantomData` Lifetime / Capability Token | `Trigger` | `Skip` | `Trigger` |
+| `RBP-011` Event-Driven Waits (No Polling) | `Trigger` | `Run` | `Run` |
 
 ## Upstream Review Surface
 

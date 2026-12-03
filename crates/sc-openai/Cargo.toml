@@ -1,0 +1,20 @@
+[package]
+name = "sc-openai"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+readme = "README.md"
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+authors.workspace = true
+publish = true
+
+[dependencies]
+sc-agent-types = { path = "../sc-agent-types", version = "0.5.0" }
+sc-agent-schema = { path = "../sc-agent-schema", version = "0.5.0" }
+
+serde_json.workspace = true
+
+[lints]
+workspace = true

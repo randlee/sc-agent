@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Report sc-lint production-line totals against provisional per-crate limits."""
+"""Fail when any crate's sc-lint production-line total exceeds its limit or has no limit."""
 
 import json
 from pathlib import Path
@@ -11,20 +11,22 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 def report(totals, limits):
-    """Return warning and unconfigured rows; budget overruns are not failures."""
-    rows = []
+    """Return one row per crate and whether every crate is within a configured limit."""
+    rows, ok = [], True
     for row in totals:
         name, count = row["crate"], row["prod"]
         limit = limits.get(name)
         if limit is None:
-            rows.append(f"INFO {name}: {count} production lines; no limit selected")
-        elif count > limit:
             rows.append(
-                f"WARNING {name}: {count} production lines exceeds {limit}; address after wave or phase"
+                f"FAIL {name}: {count} production lines; no limit set in sc-lint.toml"
             )
+            ok = False
+        elif count > limit:
+            rows.append(f"FAIL {name}: {count} production lines exceeds {limit}")
+            ok = False
         else:
             rows.append(f"OK {name}: {count}/{limit} production lines")
-    return rows
+    return rows, ok
 
 
 def main():
@@ -32,7 +34,20 @@ def main():
     limits = config["tool"]["sc-agent"]["crate-size-limits"]
     try:
         result = subprocess.run(
-            ["sc-lint", "--root", str(ROOT), "lint", "line-counts", "--json"],
+            [
+                sys.executable,
+                str(ROOT / ".sc-lint" / "bootstrap.py"),
+                "exec",
+                "--config",
+                str(ROOT / "sc-lint.toml"),
+                "--",
+                "sc-lint",
+                "--root",
+                str(ROOT),
+                "lint",
+                "line-counts",
+                "--json",
+            ],
             stdout=subprocess.PIPE,
             text=True,
             check=False,
@@ -47,9 +62,10 @@ def main():
     if not payload.get("ok"):
         print(json.dumps(payload), file=sys.stderr)
         return 1
-    for line in report(payload["data"]["crate_totals"], limits):
+    rows, ok = report(payload["data"]["crate_totals"], limits)
+    for line in rows:
         print(line)
-    return 0
+    return 0 if ok else 1
 
 
 if __name__ == "__main__":

@@ -1,18 +1,26 @@
-use clap::Parser;
+use clap::{CommandFactory, FromArgMatches};
 use cli::{Cli, Command};
-use serde_json::{Value, json};
+use sc_agent_root::{PlanInput, RunArgs};
+use sc_agent_types::{Cancel, Error, error};
+use serde_json::Value;
 use std::{
     io::{Read, Write},
-    sync::{Arc, mpsc},
-    time::Duration,
+    sync::Arc,
 };
 mod cli;
+const TOOL: &str = "decidr";
 fn main() {
-    let cancelled = Arc::new(sc_agent::Cancel::default());
+    let cancelled = Arc::new(Cancel::default());
     let flag = cancelled.clone();
     let signal = ctrlc::set_handler(move || flag.cancel())
-        .map_err(|error| sc_agent::error("decidr.signal", error));
-    let parsed = Cli::try_parse();
+        .map_err(|error| sc_agent_types::error("decidr.signal", error));
+    let parsed = Cli::command()
+        .after_help(format!(
+            "Installed user docs: {}",
+            user_docs_readme().display()
+        ))
+        .try_get_matches()
+        .and_then(|m| Cli::from_arg_matches(&m));
     if let Err(error) = &parsed
         && matches!(
             error.kind(),
@@ -24,135 +32,129 @@ fn main() {
         }
         return;
     }
-    let doctor = parsed
+    let doctor_run = parsed
         .as_ref()
         .is_ok_and(|cli| matches!(cli.command, Command::Doctor));
-    let value = match signal.and_then(|()| sc_agent::default_logger("decidr")) {
-        Err(error) => sc_agent::result(Err(error)),
-        Ok(logger) => {
-            let outcome = (|| -> Result<Value, sc_agent::Error> {
-                let cli = parsed.map_err(|e| sc_agent::error("decidr.usage", e))?;
-                if matches!(cli.command, Command::Models) {
-                    return Ok(json!(sc_agent::PROVIDERS));
-                }
-                if matches!(cli.command, Command::Doctor) {
-                    return sc_agent::doctor(cli.config_dir.as_deref(), cli.project.as_deref());
-                }
-                let (root, repo) = sc_agent::repository()?;
-                let local = root.join(".sc/sc-agent");
-                let mut settings = sc_agent::config(
-                    root.join(".git").exists().then_some(local.as_path()),
-                    cli.config_dir.as_deref(),
-                    &std::env::vars_os().collect::<Vec<_>>(),
-                    cli.project.as_deref(),
-                )?
-                .config;
-                let Command::Send {
-                    model,
-                    provider,
-                    agent_role,
-                    input,
-                    batch,
-                    workers,
-                    timeout_secs,
-                } = cli.command
-                else {
-                    return Ok(Value::Null);
-                };
-                if let Some(workers) = workers {
-                    settings.workers = sc_agent::workers(workers)?;
-                }
-                if cancelled.is_cancelled() {
-                    return Err(sc_agent::error("decision.cancelled", "interrupted"));
-                }
-                let text = match input {
-                    Some(path) => std::fs::read_to_string(path)
-                        .map_err(|e| sc_agent::error("decidr.input_read", e))?,
-                    None => {
-                        let (sender, receiver) = mpsc::sync_channel(1);
-                        std::thread::spawn(move || {
-                            let mut text = String::new();
-                            let read = std::io::stdin().read_to_string(&mut text).map(|_| text);
-                            let _ = sender.send(read);
-                        });
-                        loop {
-                            if cancelled.is_cancelled() {
-                                return Err(sc_agent::error("decision.cancelled", "interrupted"));
-                            }
-                            match receiver.recv_timeout(Duration::from_millis(20)) {
-                                Ok(value) => {
-                                    break value
-                                        .map_err(|e| sc_agent::error("decidr.input_read", e))?;
-                                }
-                                Err(mpsc::RecvTimeoutError::Timeout) => {}
-                                Err(e) => return Err(sc_agent::error("decidr.input_read", e)),
-                            }
-                        }
+    let setup = signal.and_then(|()| {
+        let environment = std::env::vars_os().collect::<Vec<_>>();
+        let repository = sc_agent_log::repository()?;
+        let logger = sc_agent_log::open_tool_logger(TOOL, |name| {
+            sc_agent_log::log_root(name, &environment)
+        })?;
+        Ok((repository, Arc::new(logger)))
+    });
+    let value = match setup {
+        Err(error) => sc_agent_types::result(Err(error)),
+        Ok((repository, logger)) => {
+            let outcome = (|| -> Result<Value, Error> {
+                let cli = parsed.map_err(|e| error("decidr.usage", e))?;
+                let (model, agent_role, input, batch, workers, timeout_secs) = match &cli.command {
+                    Command::Models => {
+                        return sc_agent_config::model_catalog(
+                            TOOL,
+                            cli.config_dir.as_deref(),
+                            cli.project.as_deref(),
+                            &repository,
+                            &std::env::vars_os().collect::<Vec<_>>(),
+                        );
                     }
+                    Command::Doctor => {
+                        return sc_agent_root::doctor(
+                            TOOL,
+                            cli.config_dir.as_deref(),
+                            cli.project.as_deref(),
+                            &repository,
+                            &cancelled,
+                        );
+                    }
+                    Command::Send {
+                        model,
+                        agent_role,
+                        input,
+                        batch,
+                        workers,
+                        timeout_secs,
+                    } => (
+                        model.clone(),
+                        agent_role.clone(),
+                        input.clone(),
+                        *batch,
+                        *workers,
+                        *timeout_secs,
+                    ),
                 };
-                let log_root = sc_agent::log_root("decidr")?;
-                let options = sc_agent::Options {
-                    environment: std::env::vars_os().collect(),
-                    settings,
-                    model,
-                    provider,
-                    agent_role,
-                    timeout: Duration::try_from_secs_f64(timeout_secs)
-                        .map_err(|e| sc_agent::error("decidr.invalid_request_timeout", e))?,
-                    base_url: None,
-                    root,
-                    log_root,
-                    repo,
-                };
-                let result = if batch {
-                    let requests = text
-                        .lines()
-                        .enumerate()
-                        .map(|(i, line)| {
-                            serde_json::from_str(line).map_err(|e| {
-                                sc_agent::error(
-                                    "decision.request_parse",
-                                    format!("line {}: {e}", i + 1),
-                                )
+                let environment: Vec<_> = std::env::vars_os().collect();
+                let run = sc_agent_root::decision_run(
+                    PlanInput {
+                        args: RunArgs {
+                            tool: TOOL.into(),
+                            model,
+                            agent_role,
+                            project: cli.project.clone(),
+                            config_dir: cli.config_dir.clone(),
+                            timeout_secs,
+                            workers,
+                            base_url: None,
+                        },
+                        repository: &repository,
+                        tool_version: env!("CARGO_PKG_VERSION").into(),
+                        mode: "send".into(),
+                        environment: environment.clone(),
+                        cache: None,
+                    },
+                    &cancelled,
+                    sc_agent_root::keyring(environment, &cancelled),
+                    Some(logger.clone()),
+                    |effects| effects,
+                )?
+                .run;
+                let sent = (|| -> Result<Value, Error> {
+                    cancelled.check()?;
+                    let text = match input {
+                        Some(path) => std::fs::read_to_string(path)
+                            .map_err(|e| error("decidr.input_read", e))?,
+                        None => {
+                            let (sender, receiver) = crossbeam_channel::bounded(1);
+                            std::thread::spawn(move || {
+                                let mut text = String::new();
+                                let read = std::io::stdin().read_to_string(&mut text).map(|_| text);
+                                let _ = sender.send(read);
+                            });
+                            cancelled
+                                .recv(&receiver, "decidr.input_read")?
+                                .map_err(|e| error("decidr.input_read", e))?
+                        }
+                    };
+                    if batch {
+                        let requests = text
+                            .lines()
+                            .enumerate()
+                            .map(|(i, line)| {
+                                serde_json::from_str(line).map_err(|e| {
+                                    error("decision.request_parse", format!("line {}: {e}", i + 1))
+                                })
                             })
-                        })
-                        .collect::<Result<Vec<_>, _>>()?;
-                    sc_agent::batch(
-                        &requests,
-                        &options,
-                        &logger,
-                        &cancelled,
-                        &|delay| cancelled.wait(delay),
-                        &sc_agent::os_keyring,
-                        &|_, _| {},
-                    )
-                } else {
-                    let request = serde_json::from_str(&text)
-                        .map_err(|e| sc_agent::error("decision.request_parse", e))?;
-                    sc_agent::send(
-                        &request,
-                        &options,
-                        &logger,
-                        &cancelled,
-                        &|delay| cancelled.wait(delay),
-                        &sc_agent::os_keyring,
-                    )
-                };
-                if cancelled.is_cancelled() {
-                    return Err(sc_agent::error("decision.cancelled", "interrupted"));
-                }
-                result
+                            .collect::<Result<Vec<_>, _>>()?;
+                        run.send_batch(&requests, &|_, _| {})
+                    } else {
+                        run.send(
+                            &serde_json::from_str(&text)
+                                .map_err(|e| error("decision.request_parse", e))?,
+                        )
+                    }
+                })();
+                run.finish(sent)
             })();
-            let value = if doctor {
-                sc_agent::result(outcome)
+            let value = if doctor_run {
+                sc_agent_types::result(outcome)
             } else {
-                sc_agent::report(&logger, outcome)
+                sc_agent_log::report(&logger, outcome)
             };
-            let _ = logger.shutdown();
-            value
+            // ARCH-21: this root created the Logger, so this root shuts it down after close().
+            sc_agent_types::after_failure(value, logger.shutdown(), "log.shutdown")
         }
     };
-    let status = if value.get("ok") == Some(&Value::Bool(true)) {
+    let status = if value.get("ok") == Some(&Value::Bool(true)) && !cancelled.is_cancelled() {
         0
     } else {
         1
@@ -161,4 +163,16 @@ fn main() {
         std::process::exit(1);
     }
     std::process::exit(status);
+}
+
+fn user_docs_readme() -> std::path::PathBuf {
+    std::env::current_exe()
+        .ok()
+        .and_then(|exe| {
+            exe.parent()?
+                .parent()
+                .map(|root| root.join("share/doc/sc-agent/README.md"))
+        })
+        .filter(|path| path.is_file())
+        .unwrap_or_else(|| "crates/sc-agent-py/python/sc_agent/docs/README.md".into())
 }

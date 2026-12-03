@@ -2,7 +2,7 @@
 
 sc-agent provides one synchronous Rust core for decision requests, provider selection, credentials, cancellation and session logging, plus syntax queries through tree-sitter.
 
-It ships the `decidr` and `sitr` CLIs and one Python wheel, `sc-decidr` (`import sc_agent`, including `sc_agent.sitr`).
+It ships the `decidr` and `sitr` CLIs and one Python wheel, `sc-agent` (`sc_agent.decidr` and `sc_agent.sitr`).
 
 Documentation, CLI reference and release announcements: https://randlee.github.io/sc-agent/
 
@@ -11,10 +11,10 @@ Documentation, CLI reference and release announcements: https://randlee.github.i
 For Python 3.11 or newer, install the wheel containing both the decision and syntax-query APIs:
 
 ```bash
-pip install sc-decidr
+pip install sc-agent
 ```
 
-Import them with `import sc_agent` and `import sc_agent.sitr`. Building from the source distribution requires Rust; dependencies are fetched from crates.io.
+Import decision APIs from `sc_agent.decidr` and syntax-query APIs from `sc_agent.sitr`. Building from the source distribution requires Rust; dependencies are fetched from crates.io.
 
 Install the `decidr` and `sitr` binaries from a matching platform archive on [GitHub Releases](https://github.com/randlee/sc-agent/releases), or use a package manager:
 
@@ -32,7 +32,7 @@ PyPI `sitr` 0.2.9 was the last separate sitr wheel. Replace it with the combined
 
 ```bash
 pip uninstall sitr
-pip install sc-decidr
+pip install sc-agent
 ```
 
 Use `import sc_agent.sitr` for Python queries. Install the `sitr` CLI from the binary release archives or package managers above.
@@ -50,7 +50,7 @@ sitr query rust match-arms input.rs
 ```
 
 - `decidr send` reads JSON from `--input` or stdin; `--batch` reads JSONL and returns one JSON array of indexed results. Single sends return one tagged JSON result.
-- `--model` accepts a short name or model id. `--provider` overrides the provider; otherwise the first provider table supporting the selector is used. A local `laya` runner uses its configured host, port and model.
+- `--model` accepts a short name or model id. Provider selection follows the model table and available credentials; configured provider rows can add local or remote endpoints.
 - `--workers` controls batch concurrency; `--timeout-secs` sets the request timeout. Images and long-context CLI flags are not exposed.
 - `models` reports the built-in provider tables. `doctor` reports configuration values, sources, layer-file paths/existence and the fixed log root without sending or writing files.
 - `--config-dir PATH` selects the global configuration directory; the default is `~/.sc-agent/`.
@@ -60,18 +60,20 @@ Ctrl-C or SIGTERM cancels unfinished work. Cancellation returns a typed error an
 ## Python
 
 ```python
-import sc_agent
+from sc_agent import decidr, sitr
 
-line = sc_agent.send(request_json, model="jev", project="my-project", agent_role="judge")
-lines = sc_agent.send_batch(requests, model="haiku", project="my-project", agent_role="judge")
-sc_agent.sitr.languages()
+with decidr.Run(tool="my-tool", model="haiku", project="my-project", agent_role="judge") as run:
+    line = run.send(request_json)
+    lines = run.send_batch(requests)
+sitr.languages()
 ```
 
-The wheel exposes decision calls, digests, cancellation and sitr queries. Calls return tagged success or error values. `general_log=` accepts an opaque Logger handle obtained with `sc_agent.logger(name)`; the generated client creates one named Logger and injects it into its decision and sitr calls. `cancel=` accepts `sc_agent.Cancel()`. A keyboard interrupt cancels unfinished work and returns a cancellation error.
+The wheel exposes decision calls, digests, cancellation and sitr queries. Calls return tagged success or error values. `decidr.Run(general_log=...)` accepts a native Logger obtained with `decidr.logger(name)`; the generated client creates one named Logger and injects it into its decision and sitr calls. Call `run.cancel()` to cancel its unfinished calls. A keyboard interrupt cancels unfinished work and returns a cancellation error.
 
 ## Configuration, keys and logs
 
-- **Configuration:** first value wins: CLI flag, environment variable, local `decidr.local.json`, local `decidr.json`, local `sc-agent.json`, global `decidr.local.json`, global `decidr.json`, global `sc-agent.json`, built-in default. Local files live in `<worktree>/.sc/sc-agent/`; global files live in `~/.sc-agent/`, relocated by `SC_AGENT_HOME` or an explicit `--config-dir`/wheel `config_dir`. `SC_PROJECT` sets project/phase; other variables use names such as `DECIDR_WORKERS` and `DECIDR_LAYA__PORT`. The `models` setting maps a model name to `{"provider": "<built-in provider>", "id": "<wire model id>"}`, for example `{"models":{"jev":{"provider":"typesafe","id":"jev-1.14.0"}}}`. A configured name wins over the built-in table (`jev` is `jev-latest` unless configured), so new or replacement models need no code change; an unknown provider fails with `types.unknown_provider`, and API keys still go only to that provider's built-in URL. `decidr doctor` reports values, sources and layer-file paths/existence without sending a request.
+- **Configuration:** first value wins: CLI flag, environment variable, local `decidr.local.json`, local `decidr.json`, local `sc-agent.json`, global `decidr.local.json`, global `decidr.json`, global `sc-agent.json`, built-in default. Local files live in `<worktree>/.sc/sc-agent/`; global files live in `~/.sc-agent/`, relocated by `SC_AGENT_HOME` or an explicit `--config-dir`/wheel `config_dir`. `SC_PROJECT` sets project/phase; other variables use names such as `DECIDR_WORKERS`. Configuration files can add model rows under `models.<alias>`. For example, `{"models":{"jev":{"provider":"typesafe","id":"jev-1.14.0","released":"2026-01-01"}}}` adds a row with the short name `jev`. A configured name wins over the built-in table (`jev` is `jev-latest` unless configured), so new or replacement models need no code change. Provider rows contain `base_url` and `wire`, with optional key and timeout settings. `decidr doctor` reports values, sources and layer-file paths/existence without sending a request.
+- **HTTP proxies:** Local runners use the environment proxy settings. Add `localhost,127.0.0.1,::1` to `NO_PROXY` to connect to local runners directly.
 - **Keys:** read from the environment, then the repository-root `.env`, then the OS keyring; the first source that has the key wins. An attached key is redacted from all error text.
 - **Logs:** the fixed root is `~/.sc-agent/`, with a `<NAME>_LOG_ROOT` environment override for tests; it is not a configuration setting. General logs are `logs/<name>.log.jsonl`, rotated by sc-observability. Session rows append to `sessions/<repo>/<agent_role>/<project>/sessions.jsonl` and are never rotated or pruned.
 
@@ -83,7 +85,7 @@ The wheel exposes decision calls, digests, cancellation and sitr queries. Calls 
 | `decidr` | Decision CLI |
 | `sc-treesitter` | Grammar and query library |
 | `sitr` | Syntax-query CLI |
-| `sc-agent-py` | One wheel exposing `sc_agent` and `sc_agent.sitr` |
+| `sc-agent` | Python wheel exposing `sc_agent.decidr` and `sc_agent.sitr` |
 
 There is no async runtime: the workspace is synchronous and uses no tokio.
 
@@ -97,7 +99,7 @@ cargo test --workspace --all-features
 cargo clippy --workspace --all-targets --all-features -- -D warnings
 ```
 
-Build the Python wheel with maturin from `crates/sc-agent-py`.
+Build the Python wheel with maturin from `crates/sc-agent`.
 
 ## Docs
 

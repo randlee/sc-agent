@@ -425,7 +425,11 @@ def test_download_step_requires_immutable_release(tmp_path, immutable, expected)
         "RELEASE_REPOSITORY": "example/project",
     }
     result = subprocess.run(
-        ["bash", "-c", step["run"]], cwd=tmp_path, env=env, capture_output=True
+        ["bash", "-c", step["run"]],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        timeout=30,
     )
     assert result.returncode == expected
     assert (tmp_path / "downloaded").exists() is immutable
@@ -465,6 +469,7 @@ def test_lockstep_blocks_unsuitable_npm_sources_before_tag(tmp_path, override):
         cwd=tmp_path,
         capture_output=True,
         text=True,
+        timeout=30,
     )
     assert result.returncode != 0
     assert "source npm package" in result.stderr

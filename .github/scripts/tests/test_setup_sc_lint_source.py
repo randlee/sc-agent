@@ -124,6 +124,7 @@ class SourceSetupTests(unittest.TestCase):
                 env=env,
                 capture_output=True,
                 text=True,
+                timeout=30,
             )
             self.assertNotEqual(result.returncode, 0)
             self.assertIn("cannot reuse", result.stderr)
@@ -168,7 +169,7 @@ class SourceSetupTests(unittest.TestCase):
                     else [shell, str(script)]
                 )
                 result = subprocess.run(
-                    cmd, cwd=root, env=env, capture_output=True, text=True
+                    cmd, cwd=root, env=env, capture_output=True, text=True, timeout=30
                 )
                 self.assertEqual(result.returncode, 0, result.stderr)
                 self.assertEqual(

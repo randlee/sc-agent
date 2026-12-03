@@ -180,6 +180,7 @@ esac
         },
         capture_output=True,
         text=True,
+        timeout=30,
     )
     assert result.returncode == 0, result.stderr
     assert (tmp_path / "cargo-args").read_text().splitlines() == [

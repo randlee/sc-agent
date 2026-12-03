@@ -36,19 +36,8 @@ fn req_sag_0303_unknown_languages_queries_and_invalid_query_are_errors()
         query(&language("python")?, "x", "("),
     ] {
         let error = result.err().ok_or("invalid query accepted")?;
-        let value = serde_json::to_value(error)?;
-        assert!(
-            value["id"]
-                .as_str()
-                .ok_or("missing id")?
-                .starts_with("treesitter.")
-        );
-        assert!(
-            !value["message"]
-                .as_str()
-                .ok_or("missing message")?
-                .is_empty()
-        );
+        assert!(error.id.starts_with("treesitter."));
+        assert!(!error.message.is_empty());
     }
     Ok(())
 }

@@ -477,8 +477,9 @@ def published_registry_url() -> str:
         yield f"http://{host}:{port}"
     finally:
         server.shutdown()
-        thread.join()
+        thread.join(timeout=TEST_COMMAND_TIMEOUT_SECONDS)
         server.server_close()
+        assert not thread.is_alive(), "registry server thread did not stop"
 
 
 def configure_fixture_crates_registry(manifest: Path, registry_url: str) -> None:
@@ -4400,7 +4401,10 @@ def test_fixture_command_timeout_terminates_stalled_child(
     def run_stalled_child(command, **kwargs):
         # Fail promptly if a helper loses its deadline, then exercise real cleanup.
         assert kwargs["timeout"] == deadline
-        return real_run([sys.executable, "-c", "import time; time.sleep(60)"], **kwargs)
+        return real_run(
+            [sys.executable, "-c", "import threading; threading.Event().wait()"],
+            **kwargs,
+        )
 
     monkeypatch.setattr(subprocess, "Popen", track_child)
     monkeypatch.setattr(subprocess, "run", run_stalled_child)
@@ -4412,7 +4416,7 @@ def test_fixture_command_timeout_terminates_stalled_child(
         else:
             kit_tests.ReleaseScriptTests._git(tmp_path, "status")
     assert caught.value.timeout == deadline
-    assert "time.sleep(60)" in str(caught.value)
+    assert "threading.Event().wait()" in str(caught.value)
     assert len(children) == 1
     assert children[0].poll() is not None, "timed-out child must be killed and reaped"
 

@@ -1,0 +1,288 @@
+use crate::planning::{candidates, provider_timeout};
+use crate::secrets::{KeySource, KeyringError, KeyringFn, lookup, missing_key, provider_target};
+use crate::{api, keyring, sender};
+use sc_agent_config::{
+    Configuration, ModelEntry, ProviderEntry, load_configuration, model_rows, project_flags,
+    seed_models,
+};
+use sc_agent_types::{Cancel, Error, Failure, Repository, SendFn, Target, Wire};
+use serde::Serialize;
+use serde_json::{Value, json};
+use std::{ffi::OsString, path::Path, sync::Arc, time::Duration};
+
+/// Report provider configuration and model availability for a tool.
+///
+/// # Errors
+/// Returns a configuration or provider error.
+pub fn doctor(
+    tool: &str,
+    config_dir: Option<&Path>,
+    project: Option<&str>,
+    repository: &Repository,
+    cancel: &Arc<Cancel>,
+) -> Result<serde_json::Value, Error> {
+    let environment = std::env::vars_os().collect::<Vec<_>>();
+    let keyring = keyring(environment.clone(), cancel);
+    doctor_with_warnings(
+        &DoctorInput {
+            tool,
+            config_dir,
+            project,
+            repository,
+            keyring: keyring.as_ref(),
+            environment: &environment,
+        },
+        &|probe| model_ids_with(probe, &*sender(cancel, probe.proxy.as_deref())?),
+    )
+}
+
+fn model_ids_with(probe: &Probe, send: &SendFn) -> Result<Vec<String>, Error> {
+    let request = api(probe.wire).decision.models();
+    let reply = send(&request, &probe.target, probe.timeout).map_err(|failure| match failure {
+        Failure::Timeout(error) | Failure::Other(error) => error,
+    })?;
+    sc_agent_types::model_ids(&reply)
+}
+
+/// A key that was found, by provider and variable name; never the key value.
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub(crate) struct DetectedKey {
+    pub provider: String,
+    pub variable: String,
+    pub source: KeySource,
+}
+pub(crate) struct HeldKey {
+    pub report: DetectedKey,
+    value: String,
+}
+
+/// The providers that hold a key, in the order of `providers` (the order `select` tries them).
+pub(crate) fn detected_keys(
+    providers: &[ProviderEntry],
+    environment: &[(OsString, OsString)],
+    root: &Path,
+    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
+) -> Result<Vec<HeldKey>, Error> {
+    let mut found = Vec::new();
+    for provider in providers {
+        let Some(variable) = provider.key.as_deref() else {
+            continue;
+        };
+        if let Some((value, source)) = lookup(variable, environment, root, keyring)? {
+            found.push(HeldKey {
+                report: DetectedKey {
+                    provider: provider.name.clone(),
+                    variable: variable.to_owned(),
+                    source,
+                },
+                value,
+            });
+        }
+    }
+    Ok(found)
+}
+#[derive(Clone, Debug, PartialEq, Serialize)]
+pub(crate) struct MissingModel {
+    pub provider: String,
+    pub model: String,
+}
+/// REQ-SAG-0503: for every keyed provider, fetch its model list and warn about each listed model
+/// that no model row names.
+///
+/// `secrets.key_missing` from `fetch` means the key is set nowhere: the provider is skipped.
+/// Other failures are returned so the report does not imply a provider was checked when it was
+/// not. Providers with no key variable are skipped.
+///
+/// # Errors
+/// The first non-`secrets.*` failure `fetch` returns.
+pub(crate) fn doctor_warnings(
+    providers: &[ProviderEntry],
+    models: &[ModelEntry],
+    fetch: &dyn Fn(&ProviderEntry) -> Result<Vec<String>, Error>,
+) -> Result<Vec<MissingModel>, Error> {
+    let mut warnings = Vec::new();
+    for provider in providers.iter().filter(|p| p.key.is_some()) {
+        match fetch(provider) {
+            Ok(ids) => warnings.extend(
+                ids.into_iter()
+                    .filter(|id| {
+                        !models
+                            .iter()
+                            .any(|row| row.provider == provider.name && row.id == *id)
+                    })
+                    .map(|model| MissingModel {
+                        provider: provider.name.clone(),
+                        model,
+                    }),
+            ),
+            Err(Error::Failure {
+                id: "secrets.key_missing",
+                ..
+            }) => {}
+            Err(failure) => return Err(failure),
+        }
+    }
+    Ok(warnings)
+}
+
+fn doctor_fields(
+    tool: &str,
+    configuration: &Configuration,
+    repository: &Repository,
+    environment: &[(OsString, OsString)],
+    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
+) -> Result<(serde_json::Map<String, Value>, Vec<HeldKey>), Error> {
+    let mut providers = configuration.config.providers.clone();
+    let settings = &configuration.config;
+    match candidates(
+        &settings.model,
+        &settings.models,
+        &providers,
+        &seed_models(),
+    ) {
+        Ok(ordered) => providers.sort_by_key(|provider| {
+            ordered
+                .iter()
+                .position(|(candidate, _)| candidate.name == provider.name)
+                .unwrap_or(usize::MAX)
+        }),
+        Err(Error::Failure {
+            id: "types.unknown_short_name",
+            ..
+        }) => {}
+        Err(failure) => return Err(failure),
+    }
+    let keys = detected_keys(&providers, environment, &repository.root, keyring)?;
+    let log_root = sc_agent_log::log_root(tool, environment)?;
+    let detected: Vec<_> = keys.iter().map(|key| &key.report).collect();
+    let fields = [
+        ("settings".into(), json!(configuration.rows)),
+        ("files".into(), json!(configuration.files)),
+        ("log_root".into(), json!(log_root)),
+        ("keys".into(), json!(detected)),
+    ]
+    .into_iter()
+    .collect();
+    Ok((fields, keys))
+}
+#[cfg(test)]
+pub(crate) fn doctor_report(
+    tool: &str,
+    configuration: &Configuration,
+    repository: &Repository,
+    environment: &[(OsString, OsString)],
+    keyring: &dyn Fn(&str) -> Result<String, KeyringError>,
+) -> Result<Value, Error> {
+    let (fields, _) = doctor_fields(tool, configuration, repository, environment, keyring)?;
+    Ok(Value::Object(fields))
+}
+/// What the doctor root needs to send one provider's models request.
+pub(crate) struct Probe {
+    pub wire: Wire,
+    pub target: Target,
+    pub timeout: Duration,
+    pub proxy: Option<String>,
+}
+
+pub(crate) struct DoctorInput<'a> {
+    pub tool: &'a str,
+    pub config_dir: Option<&'a Path>,
+    pub project: Option<&'a str>,
+    pub repository: &'a Repository,
+    pub keyring: &'a KeyringFn,
+    pub environment: &'a [(OsString, OsString)],
+}
+
+pub(crate) fn probe(
+    provider: &ProviderEntry,
+    lookup: impl FnOnce(&str) -> Result<String, Error>,
+) -> Result<Probe, Error> {
+    let target = provider_target(provider.base_url.clone(), provider.key.as_deref(), lookup)?;
+    let timeout = provider_timeout(provider.timeout_secs)?;
+    Ok(Probe {
+        wire: provider.wire,
+        target,
+        timeout,
+        proxy: None,
+    })
+}
+
+/// REQ-SAG-0503: the doctor report plus `warnings`. Every seed provider and
+/// model row, as overridden by configuration, is checked. `fetch` only sends the models request
+/// and returns the listed ids; key lookup and the timeout are done here.
+///
+/// # Errors
+/// Configuration and key failures per `doctor_warnings`, and whatever `fetch` returns.
+pub(crate) fn doctor_with_warnings(
+    input: &DoctorInput<'_>,
+    fetch: &dyn Fn(&Probe) -> Result<Vec<String>, Error>,
+) -> Result<Value, Error> {
+    let configuration = load_configuration(
+        input.tool,
+        input.config_dir,
+        input.repository,
+        input.environment,
+        project_flags(input.project),
+    )?;
+    let (mut fields, keys) = doctor_fields(
+        input.tool,
+        &configuration,
+        input.repository,
+        input.environment,
+        input.keyring,
+    )?;
+    let models = model_rows(&configuration);
+    let warnings = doctor_warnings(&configuration.config.providers, &models, &|provider| {
+        let mut probe = probe(provider, |variable| {
+            keys.iter()
+                .find(|key| key.report.variable == variable)
+                .map(|key| key.value.clone())
+                .ok_or_else(|| missing_key(variable))
+        })?;
+        probe.proxy = configuration.config.proxy.clone();
+        fetch(&probe)
+    })?;
+    fields.insert("warnings".into(), json!(warnings));
+    Ok(Value::Object(fields))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn model_probe_sends_the_models_request_and_decodes_ids() -> Result<(), Error> {
+        use sc_agent_types::{Method, Reply, Target};
+
+        let probe = Probe {
+            wire: Wire::Jev,
+            target: Target::new("https://example.test".into(), Some("key".into()))?,
+            timeout: Duration::from_secs(3),
+            proxy: None,
+        };
+        let send = |request: &sc_agent_types::Request, target: &Target, timeout| {
+            assert_eq!(request.method, Method::Get);
+            assert_eq!(request.path, "/models");
+            assert!(request.body.is_null());
+            let auth = request.auth.as_ref().expect("bearer authentication");
+            assert_eq!(
+                (&*auth.header_name, &*auth.value_prefix),
+                ("Authorization", "Bearer ")
+            );
+            target
+                .with_send_parts(|endpoint, key| {
+                    assert_eq!((endpoint, key), ("https://example.test", Some("key")));
+                    Ok::<(), Error>(())
+                })
+                .map_err(Failure::Other)?;
+            assert_eq!(timeout, Duration::from_secs(3));
+            Ok(Reply {
+                status: 200,
+                headers: vec![],
+                body: r#"{"data":[{"id":"model-a"}]}"#.into(),
+            })
+        };
+        assert_eq!(model_ids_with(&probe, &send)?, vec!["model-a"]);
+        Ok(())
+    }
+}

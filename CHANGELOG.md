@@ -1,5 +1,36 @@
 # Changelog
 
+## Unreleased
+
+### Breaking
+
+- The `models` configuration setting is now a list of rows instead of a map
+  keyed by model name. Each row names a provider and model, requires its
+  `released` date, and every provider row requires `base_url`. Rows from the
+  global, local and environment layers are combined; a more specific layer
+  replaces a row with the same short name and provider. Rewrite `models`
+  tables in existing configuration files.
+- The top-level `timeout_secs` setting (and `<TOOL>_TIMEOUT_SECS`) is removed;
+  it was never applied. Set `timeout_secs` on a provider or model row, or pass
+  a Run's `timeout_secs`. Configuration files that still set it are rejected.
+- The seed `decider_4b` and `decider_2b` model rows are removed; configure a
+  local decider provider and model rows instead.
+- `sc-treesitter` public functions now return its own `Error` type instead of `sc_agent::Error`.
+
+- `RunArgs`, `Runner`, `ModelEntry`, `KeyringError`, `key`, `workers`,
+  `PROVIDERS`, `Provider`, `Wire`, and `TYPESAFE` moved from `sc_agent` to
+  `sc_agent_config` without re-exports. Add a direct `sc-agent-config`
+  dependency to use these items, including `RunArgs` with `Run::new`.
+- Decision calls use one Rust/Python `Run` per command. Python exports native
+  `Run` and `Logger` classes, `TYPESAFE`, `provider_keys()` and `models()`.
+- Removed Python module-level `send`, `send_batch`, `Cancel`, the `provider=`
+  argument, and CLI `--provider`. Set timeout/workers on the Run and select
+  providers in model configuration. Invalid Python calls return
+  `sc_agent.invalid_option`.
+- The decision API now imports from `sc_agent.decidr`. Python error IDs change
+  from `sc_agent_py.*` to `sc_agent.*` with the same suffix. Update callers
+  that match the old strings.
+
 ## 0.4.1
 
 - Add the `models` configuration setting mapping a model name to a built-in `provider` and wire `id`; a configured name wins over the built-in table, and the built-in `jev` now resolves to `jev-latest`.
@@ -8,8 +39,8 @@
 
 - Fixed: restore the sc-decidr wheel's MIT license metadata, bundled license file and package summary.
 
-- Replace the former seventeen-crate workspace with five crates: sc-agent, decidr, sc-agent-py, sc-treesitter and sitr.
-- Ship one `sc-decidr` wheel with the decision and sitr APIs under `sc_agent`; sitr is no longer a separate wheel.
+- Replace the former seventeen-crate workspace with five crates: sc-agent, sc-decidr, sc-agent-py, sc-treesitter and sc-sitr.
+- Ship one `sc-agent` wheel with decision and syntax-query APIs under `sc_agent.decidr` and `sc_agent.sitr`; sitr is no longer a separate wheel.
 - Return tagged success or error values from the generated client instead of raising exceptions.
 - Share one native sc-observability Logger between each consumer and its wheel calls.
 - Preserve session records up to 1 MiB and support `--version` on both decidr and sitr.
@@ -19,9 +50,9 @@
 ### Consumer migration
 
 - For an existing separate `sitr` wheel installation, follow the [sitr migration instructions](README.md#migrating-from-the-separate-sitr-wheel).
-- For plan-anchor and judge-jev, render the shared `consumer.py.j2` template from the installed, pinned sc-decidr wheel with the consumer's `client_name` and `sitr` settings. Handle returned errors instead of catching client exceptions.
-- Obtain the logger handle from `sc_agent.logger`'s success value and pass that same handle as `general_log` to decision, batch and sitr calls; use the wheel's logging API for consumer events.
-- Replace `CancelToken` with `sc_agent.Cancel` and call its `cancel()` method to stop work.
+- For plan-anchor and judge-jev, render the shared `consumer.py.j2` template from the installed, pinned sc-agent wheel with the consumer's `client_name` and `sitr` settings. Handle returned errors instead of catching client exceptions.
+- Obtain the logger handle from `sc_agent.decidr.logger`'s success value and pass that same handle as `general_log` to decision, batch and sitr calls; use the wheel's logging API for consumer events.
+- Replace `CancelToken` with `sc_agent.decidr.Cancel` and call its `cancel()` method to stop work.
 - `jev` is the Jev name the client accepts; the client sends the row's model id to TypeSafe (`jev-latest` since 0.4.1), never `jev` itself.
 
 ## 0.2.9
@@ -43,7 +74,7 @@
 
 ### Consumer migration
 
-- Python 3.11 or newer is required. Install `sc-decidr` and `sitr` at the same version when using the optional tree-sitter section of the generated consumer.
+- Python 3.11 or newer is required. Install `sc-agent` at the same version when using the optional tree-sitter section of the generated consumer.
 - `send_batch` returns results in input order; `on_result` receives them as they finish. Use the structured error category and `retryable` fields instead of interpreting error messages.
 
 ## 0.2.7 (prerelease)

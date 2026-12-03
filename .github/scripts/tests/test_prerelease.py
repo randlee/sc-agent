@@ -111,6 +111,7 @@ class PrereleaseTests(unittest.TestCase):
                 text=True,
                 capture_output=True,
                 check=False,
+                timeout=30,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("would create tag: prerelease/v1.5.11", result.stdout)
@@ -132,6 +133,7 @@ class PrereleaseTests(unittest.TestCase):
                 text=True,
                 capture_output=True,
                 check=False,
+                timeout=30,
             )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("authorization", result.stderr)
@@ -153,6 +155,7 @@ class PrereleaseTests(unittest.TestCase):
                 text=True,
                 capture_output=True,
                 check=False,
+                timeout=30,
             )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("would create tag: prerelease/v1.5.11", result.stdout)
@@ -214,6 +217,7 @@ class PrereleaseTests(unittest.TestCase):
                 text=True,
                 capture_output=True,
                 check=False,
+                timeout=30,
             )
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("unrecognized arguments: 1.5.11", result.stderr)
@@ -465,6 +469,7 @@ class PrereleaseTests(unittest.TestCase):
             text=True,
             capture_output=True,
             check=False,
+            timeout=30,
         )
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn("--publish", result.stdout)
@@ -788,6 +793,7 @@ class PrereleaseWheelTests(unittest.TestCase):
                 text=True,
                 capture_output=True,
                 check=False,
+                timeout=30,
             )
             self.assertEqual(dry_run.returncode, 0, dry_run.stderr)
             self.assertIn(

@@ -44,37 +44,149 @@ os = "windows-latest"
 archive = "zip"
 
 [[crates]]
-artifact = "sc-agent"
-package = "sc-agent"
-cargo_toml = "crates/sc-agent/Cargo.toml"
+artifact = "sc-agent-schema"
+package = "sc-agent-schema"
+cargo_toml = "crates/sc-agent-schema/Cargo.toml"
 publish = true
 publish_order = 1
 wait_after_publish_seconds = 0
 verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-agent-types"
+package = "sc-agent-types"
+cargo_toml = "crates/sc-agent-types/Cargo.toml"
+publish = true
+publish_order = 2
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-agent-config"
+package = "sc-agent-config"
+cargo_toml = "crates/sc-agent-config/Cargo.toml"
+publish = true
+publish_order = 3
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-agent-sqlite"
+package = "sc-agent-sqlite"
+cargo_toml = "crates/sc-agent-sqlite/Cargo.toml"
+publish = true
+publish_order = 4
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-agent-log"
+package = "sc-agent-log"
+cargo_toml = "crates/sc-agent-log/Cargo.toml"
+publish = true
+publish_order = 5
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-agent-http"
+package = "sc-agent-http"
+cargo_toml = "crates/sc-agent-http/Cargo.toml"
+publish = true
+publish_order = 6
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-anthropic"
+package = "sc-anthropic"
+cargo_toml = "crates/sc-anthropic/Cargo.toml"
+publish = true
+publish_order = 7
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-openai"
+package = "sc-openai"
+cargo_toml = "crates/sc-openai/Cargo.toml"
+publish = true
+publish_order = 8
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-decision-systemone"
+package = "sc-decision-systemone"
+cargo_toml = "crates/sc-decision-systemone/Cargo.toml"
+publish = true
+publish_order = 9
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-agent-root"
+package = "sc-agent-root"
+cargo_toml = "crates/sc-agent-root/Cargo.toml"
+publish = true
+publish_order = 11
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-decision-runner"
+package = "sc-decision-runner"
+cargo_toml = "crates/sc-decision-runner/Cargo.toml"
+publish = true
+publish_order = 10
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-llm"
+package = "sc-llm"
+cargo_toml = "crates/sc-llm/Cargo.toml"
+publish = true
+publish_order = 12
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
 [[crates]]
 artifact = "sc-treesitter"
 package = "sc-treesitter"
 cargo_toml = "crates/sc-treesitter/Cargo.toml"
 publish = true
-publish_order = 2
+publish_order = 13
 wait_after_publish_seconds = 0
 verify_registry_visibility = true
+
+[[crates]]
+artifact = "sc-agent"
+package = "sc-agent"
+cargo_toml = "crates/sc-agent/Cargo.toml"
+publish = true
+publish_order = 14
+wait_after_publish_seconds = 0
+verify_registry_visibility = true
+
 [[crates]]
 artifact = "sitr"
 package = "sitr"
 cargo_toml = "crates/sitr/Cargo.toml"
 publish = true
-publish_order = 3
+publish_order = 15
 wait_after_publish_seconds = 0
 verify_registry_visibility = true
+
 [[crates]]
 artifact = "decidr"
 package = "decidr"
 cargo_toml = "crates/decidr/Cargo.toml"
 publish = true
-publish_order = 4
+publish_order = 16
 wait_after_publish_seconds = 0
 verify_registry_visibility = true
+
 [[crates]]
 artifact = "sc-agent-py"
 package = "sc-agent-py"
@@ -86,25 +198,58 @@ verify_registry_visibility = false
 
 [[release_binaries]]
 name = "decidr"
-bundled_paths = [{ source = "site/cli/decidr", destination = "docs/decidr", homebrew_destination_components = ["pkgshare", "docs", "decidr"] }]
+bundled_paths = [
+  { source = "site/cli/decidr", destination = "docs/decidr", homebrew_destination_components = ["pkgshare", "docs", "decidr"] },
+  { source = "crates/sc-agent-py/python/sc_agent/docs", destination = "share/doc/sc-agent", homebrew_destination_components = ["share", "doc", "sc-agent"] },
+]
 [[release_binaries]]
 name = "sitr"
 bundled_paths = [{ source = "site/cli/sitr", destination = "docs/sitr", homebrew_destination_components = ["pkgshare", "docs", "sitr"] }]
 
 [[python_packages]]
-artifact = "sc-agent-py-wheel"
-package = "sc-decidr"
+artifact = "sc-agent-wheel"
+package = "sc-agent"
 manifest = "crates/sc-agent-py/pyproject.toml"
 module = "sc_agent"
 publish = "pypi"
 
+[[python_packages]]
+artifact = "sitr-wheel"
+package = "sitr"
+manifest = "crates/sitr/pyproject.toml"
+module = "sitr"
+publish = "pypi"
+
+[[python_packages]]
+artifact = "sc-decidr-moved"
+package = "sc-decidr"
+manifest = "release/pypi/sc-decidr/pyproject.toml"
+module = "sc_decidr_moved"
+publish = "pypi"
+
 [[python_distributions]]
-name = "sc-decidr"
+name = "sc-agent"
 source = "crates/sc-agent-py"
 cargo_manifest = "crates/sc-agent-py/Cargo.toml"
 module_path = "crates/sc-agent-py"
 sdist = true
 wheels = [{ id = "linux-x86_64", os = "ubuntu-latest", target = "x86_64-unknown-linux-gnu", platform = "manylinux_2_28_x86_64", manylinux = "2_28" }, { id = "linux-arm64", os = "ubuntu-latest", target = "aarch64-unknown-linux-gnu", platform = "manylinux_2_28_aarch64", manylinux = "2_28" }, { id = "macos-arm64", os = "macos-latest", target = "aarch64-apple-darwin", platform = "macosx_11_0_arm64", deployment_target = "11.0" }, { id = "macos-x86_64", os = "macos-latest", target = "x86_64-apple-darwin", platform = "macosx_11_0_x86_64", deployment_target = "11.0" }, { id = "windows-x86_64", os = "windows-latest", target = "x86_64-pc-windows-msvc", platform = "win_amd64" }, { id = "windows-arm64", os = "windows-11-arm", target = "aarch64-pc-windows-msvc", platform = "win_arm64" }]
+
+[[python_distributions]]
+name = "sitr"
+source = "crates/sitr"
+cargo_manifest = "crates/sitr/Cargo.toml"
+module_path = "crates/sitr"
+sdist = true
+wheels = [{ id = "linux-x86_64", os = "ubuntu-latest", target = "x86_64-unknown-linux-gnu", platform = "manylinux_2_28_x86_64", manylinux = "2_28" }, { id = "linux-arm64", os = "ubuntu-latest", target = "aarch64-unknown-linux-gnu", platform = "manylinux_2_28_aarch64", manylinux = "2_28" }, { id = "macos-arm64", os = "macos-latest", target = "aarch64-apple-darwin", platform = "macosx_11_0_arm64", deployment_target = "11.0" }, { id = "macos-x86_64", os = "macos-latest", target = "x86_64-apple-darwin", platform = "macosx_11_0_x86_64", deployment_target = "11.0" }, { id = "windows-x86_64", os = "windows-latest", target = "x86_64-pc-windows-msvc", platform = "win_amd64" }, { id = "windows-arm64", os = "windows-11-arm", target = "aarch64-pc-windows-msvc", platform = "win_arm64" }]
+
+[[python_distributions]]
+name = "sc-decidr"
+source = "release/pypi/sc-decidr"
+build_system = "setuptools"
+module_path = "release/pypi/sc-decidr"
+sdist = true
+wheels = ["ubuntu-latest"]
 
 [channels.pypi]
 workflow = "pypi-publish.yml"

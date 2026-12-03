@@ -1,31 +1,13 @@
-"""One native wheel for decisions, syntax queries and the entry point's logger."""
+"""Python bindings for sc-agent."""
 
-from ._native import logger, log, flush, send, send_batch, digest, _new_cancel, _cancel
-
+from importlib import import_module as _import_module
 from importlib.metadata import version as _version
-from typing import Self, overload
 
-__version__ = _version("sc-decidr")
-__all__ = ["Cancel", "digest", "flush", "log", "logger", "send", "send_batch", "sitr"]
-
-
-class Cancel:
-    _flag: object
-
-    @overload
-    def __new__(cls) -> Self: ...
-    @overload
-    def __new__(cls, *args: object, **kwargs: object) -> Self | dict[str, object]: ...
-    def __new__(cls, *args: object, **kwargs: object) -> Self | dict[str, object]:
-        result = _new_cancel(*args, **kwargs)
-        if not result["ok"]:
-            return result
-        instance = super().__new__(cls)
-        instance._flag = result["value"]
-        return instance
-
-    def cancel(self, *args: object, **kwargs: object) -> dict[str, object]:
-        return _cancel(self._flag, *args, **kwargs)
+__version__ = _version("sc-agent")
+__all__ = ["decidr", "sitr"]
 
 
-from . import sitr
+def __getattr__(name: str):
+    if name in __all__:
+        return _import_module(f".{name}", __name__)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
