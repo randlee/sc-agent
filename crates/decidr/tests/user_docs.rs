@@ -114,7 +114,6 @@ fn every_json_example_loads_and_resolves_through_the_real_config_loader() -> Tes
     fs::create_dir(root.0.join(".git"))?;
     fs::create_dir_all(root.0.join(".sc/sc-agent"))?;
     fs::create_dir(root.0.join("home"))?;
-    let config_path = root.0.join(".sc/sc-agent/decidr.json");
 
     for (path, example) in examples {
         assert!(
@@ -122,6 +121,11 @@ fn every_json_example_loads_and_resolves_through_the_real_config_loader() -> Tes
             "top-level timeout_secs is not a configuration setting ({})",
             path.display()
         );
+        let config_path = if example.get("providers").is_some() {
+            root.0.join("home/decidr.json")
+        } else {
+            root.0.join(".sc/sc-agent/decidr.json")
+        };
         fs::write(&config_path, serde_json::to_vec(&example)?)?;
         let loaded = load_doc_config(&root.0, &[])?;
         let resolved = serde_json::to_value(&loaded.config)?;
@@ -153,6 +157,25 @@ fn every_json_example_loads_and_resolves_through_the_real_config_loader() -> Tes
                 .find(|provider| provider.name == "example_local")
                 .ok_or("documented provider was not resolved")?;
             assert_eq!(provider.timeout_secs, 55.0);
+        }
+        fs::remove_file(config_path)?;
+        if example.get("providers").is_some() {
+            let local_path = root.0.join(".sc/sc-agent/decidr.json");
+            fs::write(&local_path, serde_json::to_vec(&example)?)?;
+            let failure = load_doc_config(&root.0, &[])
+                .err()
+                .ok_or("provider example accepted as local config")?;
+            let sc_agent_types::Error::Failure { id, message, .. } = failure;
+            assert_eq!(id, "config.invalid");
+            assert!(
+                message.contains(&local_path.display().to_string()),
+                "{message}"
+            );
+            assert!(
+                message.contains(".base_url is allowed only in global configuration"),
+                "{message}"
+            );
+            fs::remove_file(local_path)?;
         }
     }
     Ok(())
