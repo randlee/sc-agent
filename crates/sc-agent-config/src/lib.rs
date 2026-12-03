@@ -15,7 +15,6 @@ use std::{
     ffi::OsString,
     num::{NonZeroU32, NonZeroUsize},
     path::{Path, PathBuf},
-    time::Duration,
 };
 
 fn seed_providers() -> Vec<ProviderEntry> {
@@ -139,7 +138,6 @@ pub struct Settings {
     project: Option<String>,
     pub workers: NonZeroUsize,
     pub model: String,
-    pub timeout_secs: f64,
     pub cache: bool,
     pub max_sends: NonZeroU32,
     pub models: Models,
@@ -260,7 +258,6 @@ fn config_with_flags(
         Setting::new::<NonZeroU32>("max_sends", Some(json!(DEFAULT_MAX_SENDS))),
         Setting::new::<Prompts>("decidr", Some(json!({}))),
         Setting::new::<String>("model", Some(json!("jev"))),
-        Setting::new::<f64>("timeout_secs", Some(json!(120))),
         Setting::new::<bool>("cache", Some(json!(true))),
     ];
     let env_prefix = prefix(tool);
@@ -350,8 +347,6 @@ fn config_with_flags(
     let mut config = Settings::deserialize(&resolved.value)
         .map_err(|failure| error("config.invalid", failure))?;
     config.tool = tool.into();
-    Duration::try_from_secs_f64(config.timeout_secs)
-        .map_err(|e| invalid_setting(&resolved, "timeout_secs", e))?;
     config.providers = provider_table(&config.configured_providers)?;
     for provider in &config.providers {
         validate_retry(&provider.retry).map_err(|e| {
@@ -615,7 +610,7 @@ mod config_tests {
         let retry = RetrySettings {
             max_sends: None,
             backoff: Some(BackoffSettings {
-                initial: Duration::from_secs(1),
+                initial: std::time::Duration::from_secs(1),
                 factor: f64::NAN,
                 jitter: false,
             }),

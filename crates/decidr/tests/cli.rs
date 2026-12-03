@@ -215,21 +215,12 @@ fn local_timeout_default_is_120_seconds() -> Result<(), Box<dyn std::error::Erro
             assert_eq!(agent_role, "test");
             let resolved = load_decidr_config(&config_dir, &[])?;
             assert_eq!(resolved.config.model, "jev");
-            assert_eq!(resolved.config.timeout_secs, 120.0);
-            fs::write(
-                config_dir.join("decidr.json"),
-                r#"{"model":"haiku","timeout_secs":37.0}"#,
-            )?;
+            fs::write(config_dir.join("decidr.json"), r#"{"model":"haiku"}"#)?;
             let configured = load_decidr_config(&config_dir, &[])?;
             assert_eq!(configured.config.model, "haiku");
-            assert_eq!(configured.config.timeout_secs, 37.0);
-            let overrides = [
-                ("DECIDR_MODEL".into(), "jev".into()),
-                ("DECIDR_TIMEOUT_SECS".into(), "19".into()),
-            ];
+            let overrides = [("DECIDR_MODEL".into(), "jev".into())];
             let overridden = load_decidr_config(&config_dir, &overrides)?;
             assert_eq!(overridden.config.model, "jev");
-            assert_eq!(overridden.config.timeout_secs, 19.0);
             let override_cli = cli::Cli::try_parse_from([
                 "decidr",
                 "--project",

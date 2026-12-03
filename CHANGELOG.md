@@ -10,6 +10,11 @@
   global, local and environment layers are combined; a more specific layer
   replaces a row with the same short name and provider. Rewrite `models`
   tables in existing configuration files.
+- The top-level `timeout_secs` setting (and `<TOOL>_TIMEOUT_SECS`) is removed;
+  it was never applied. Set `timeout_secs` on a provider or model row, or pass
+  a Run's `timeout_secs`. Configuration files that still set it are rejected.
+- The seed `decider_4b` and `decider_2b` model rows are removed; configure a
+  local decider provider and model rows instead.
 - `sc-treesitter` public functions now return its own `Error` type instead of `sc_agent::Error`.
 
 - `RunArgs`, `Runner`, `ModelEntry`, `KeyringError`, `key`, `workers`,

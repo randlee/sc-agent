@@ -118,6 +118,4 @@ pub(crate) const SEED_MODELS: &[(&str, &str, &str, &str)] = &[
     ("nous", "haiku", "anthropic/claude-haiku-5.5", "2026-10-07"),
     ("nous", "luna", "openai/gpt-6-luna", "2026-09-22"),
     ("laya", "laya", "laya:en", "2026-09-23"),
-    ("decider_4b", "decider", "decider-4b-v2.1", "2026-09-24"),
-    ("decider_2b", "decider", "decider-2b-v11", "2026-09-24"),
 ];
