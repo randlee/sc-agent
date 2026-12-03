@@ -1,9 +1,9 @@
 {
-  "version": "0.20.0",
-  "commit": "d65311de77b81525fdb865aa67a52991f8ae125c",
+  "version": "0.21.0",
+  "commit": "2915271ee8fcee4ca20a4c40d9ba0de71b7e6954",
   "source": {
     "ref": "bundled",
-    "manifest_aggregate": "09bd2b5989cb53f303fd3b67147e410ab5a8f9c342c9d5a549d4224f591debd4"
+    "manifest_aggregate": "50233af7a43006850449395babae88ff8fee9aebea1801a5a3e0b6e63ab96e34"
   },
   "files": [
     {
@@ -11,80 +11,8 @@
       "sc_sha": "a9327b6b886fb04d486c5600ce05947a91db0696cb1b4ac8ed8927804c94e842"
     },
     {
-      "path": ".cursor/skills/atm-bd-lite/SKILL.md",
-      "sc_sha": "7abbb1697315c06b1925912f47bc2204b42a4b1d12f8de8e7deb5b695832dd2d"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/hooks/task-assign.md",
-      "sc_sha": "7f5a9bdfbf057f7890857d57ae305b278a0ff0360efda88cd2b2686f3ebf89f4"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/hooks/task-close.md",
-      "sc_sha": "57316e7aa15e837a4f14753b9b519e1fb274977bbe82df025142cc57c748bcb5"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/hooks/task-start.md",
-      "sc_sha": "13d6e014c86866ade01b4dd5b3aec8549f79cdbc99d9362af43876374e9321a1"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/policy.toml",
-      "sc_sha": "1e52bcff5a1ace760e20fd93d7e74aff0a78dee0d8b5e212c815a0d4e658a5aa"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/profile.toml",
-      "sc_sha": "d671c4962ed854ba037f592fb761e6082b981a192d4d88db0bb7b31d91656357"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/scripts/atm-bd-cron.py",
-      "sc_sha": "80fd56b07c5ca8f70e5fa84d317a69862968e471e3375d1d844828fb71601434"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/scripts/atm-bd-task-assign-hook.py",
-      "sc_sha": "3a23d21fc3ddec38b5319281fa89f0a0e2b6f8490abd52e8e83f7d294263d2d9"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/scripts/atm-bd-task-hook.py",
-      "sc_sha": "617d3b9dd3a9f099156d52448b9d1fee5ac2eb3575e88b45a544dc1a3be4959f"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/scripts/atm-bd-task-start-hook.py",
-      "sc_sha": "f373500130f6af1b3cbe6ead088577d59ec3ab25b982102d347317077e48793d"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/templates/dev-close.md.j2",
-      "sc_sha": "85bbe011b319624036290f4ecdbece391ba5b5fe55dfe0e3e91bfbc322f46718"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/templates/dev.xml.j2",
-      "sc_sha": "b69f7becfe56fe6f229b12886455dfa5f5770034d30d749e95413a2684c3da7b"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/templates/land-close.md.j2",
-      "sc_sha": "03add45821088e1fb85bc419d3c24088b7430c66d998f060b7da20f8ea0ee5f7"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/templates/land.xml.j2",
-      "sc_sha": "26be2c2dde7881913d506e0b3d6c1da793faf5473073288af84a33ac76e6ded8"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/templates/qa-findings.md.j2",
-      "sc_sha": "0795219bde64dafc8dd8ce7536750234a136d607a099e36c529b896a452883ba"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/templates/qa-pass.md.j2",
-      "sc_sha": "ad15de3b7a115009bf58213e1a603e7e4277cfa11cf72b991710cf90d6530d79"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/templates/qa.xml.j2",
-      "sc_sha": "f2fd0a2b62495af201169c59be55b8bd27347eafef86fb21d4190f1b15165d5f"
-    },
-    {
-      "path": ".cursor/skills/atm-bd-lite/templates/refuse.md.j2",
-      "sc_sha": "839d37ed36ed415a87135e007f2dfff7d8417a757032962478bd63223da7e68e"
-    },
-    {
       "path": ".cursor/skills/atm-bd-orchestration/SKILL.md",
-      "sc_sha": "d7ff6835fafaaa2e2618478a8c120df5ef6972567805858bfdc6599384cb0dc5"
+      "sc_sha": "d6b5504d4231563300637fa518b03761aadcd75d89727f44c33bc66ffd5e57ef"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/blocking-findings-guidelines.md",
@@ -300,23 +228,23 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/assignment-gates.py",
-      "sc_sha": "106de80ada35a7a98bce59a607766ecc1c62630e889ecaf8e0a3d72c3b65d2bd"
+      "sc_sha": "481434bc9684bceacab088373ad1466d4261887df15ec7c9cd5979563ac980e3"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/atm-hook-doctor.py",
-      "sc_sha": "55f377444e22548a2a6ec2de8a8ad77c29264a9a1b06bd63c5efcb45c240039a"
+      "sc_sha": "e3725f0482c1e202479d996e9989fd77c385a31f22d2db8cee5595613e5cff9f"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/atm-task-close.py",
-      "sc_sha": "3472f418c4f7a1226f86653feffdcbc7f151e2669cae9bedbe4cb1818de9938a"
+      "sc_sha": "c699bd78eda79bbc315f673153f5b7e6f26f39baa217cbb8b430eb3f845f0442"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/bd_cache.py",
-      "sc_sha": "3d84d81fc26aa8a25173a137802eca3947f30a403851870bc0b5c0ec418e9de8"
+      "sc_sha": "daecccf84854bdfbd20b61ce60e2505795c1bf261bce73db7120c7bc19042e32"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/bd_cache_cron.py",
-      "sc_sha": "7ab96b067bc50ed3b1a457250d9687a542c14520d88d5701a1df64b00c9c5284"
+      "sc_sha": "ae2bc60a8098bb7c058cfc796f3bdc9e1e5c8a30948ca323669cd52915117efe"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/bd_models.py",
@@ -324,7 +252,7 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/bead-groups",
-      "sc_sha": "04703c7b0de118b45bb2a9577e154a4062bcd469bc267bbb22d183007a6e0d8e"
+      "sc_sha": "577b7345ad0bcefa50aa8be77af3d94f7e8d7916d959a0cf8598d7c445750bbb"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/bead-queues",
@@ -336,19 +264,19 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/bv-analyze",
-      "sc_sha": "dac35e209c7bc1edd68834a7785d7b4e6c259570e7c073154283254d097b96a6"
+      "sc_sha": "14f168c7b6a8f5fb4271b1ea5b34456807b8403c7edbc54aa7af63d91ee23598"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/check-review-completion.py",
-      "sc_sha": "7d4f98b833344a570a3c29694572d9785bc4a989fb823fe2680b3401bd70a69b"
+      "sc_sha": "02b84dd4ba55aa238a3124aacd6dc53ad7c16cd5ab947481bce328f8b9104e29"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/close-vars.py",
-      "sc_sha": "13ea982325d0bb5f7746d22bf066ec50a5be8c4badf2521215261a453515ddc2"
+      "sc_sha": "3420ed779e47343998e5c8018c0564f5e6e2f64338fda8baee0c9cc0480c426f"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/close_fields_backfill.py",
-      "sc_sha": "17f0d4ffd7addd9fb024ee7abcbe8beccfe75b7022d28685be384e7ffc2b4532"
+      "sc_sha": "1e88e62e512f5dec9de7344840597675d03ca371608aff905a90ffcd959e8515"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/command_timeout.py",
@@ -356,23 +284,23 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/fix-round-scope",
-      "sc_sha": "60c831db72ac2252ccf1d9cdc5efaca09140f1522ce1bb3b73278cf236b6007d"
+      "sc_sha": "4c5d92717ec223111bcd00aa4d73e2985686b737e069c29b0c3397a205527592"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/jev_client.py",
-      "sc_sha": "9099d1928b8c06529d61ecdab18e2f7d4966d3246efa2002fc1862be4282899b"
+      "sc_sha": "d00ae3867f52de99474fcd82e8d7f76d909beb1021f30c22bb5bb692720763aa"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/phase_settings.py",
-      "sc_sha": "666b26f806b394a24895dc0c8b6cb194974e8e84234a6594333a886c26c705ec"
+      "sc_sha": "ddfc7e77bcecbd4191fab310ffabb112d98e2cfb5f7f2ddb2b80727e4fe06c9d"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/post_mortem_context.py",
-      "sc_sha": "95eda6cbddbb61056d2e224f4a704011b3aada8bf4330ad4ee6e32795f11fd5f"
+      "sc_sha": "eab9587dd2fa1f243c24aa45d72ac8e02f471e17b286b02aa660810266294974"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/post_mortem_jev.py",
-      "sc_sha": "e011c888c4ce6a8fc5ac2b81c116f71b624607a5814f237c22497f66e4ffac20"
+      "sc_sha": "22ba7ef07cc8f40a543ac11fd535caaca4ec9f26cc8e6220a29a37b03568c2c7"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/qa_reviewers.py",
@@ -380,27 +308,27 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/sanity-close-vars",
-      "sc_sha": "53213de1261d3a3e4cac1ae9962c809d7b66f299898a445d0583da48fc815f45"
+      "sc_sha": "6fb61fa135d42c2ba54d222954da76a74a272a14e77d80b2cab72be69139a55c"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/sanity-merge",
-      "sc_sha": "c9806786fd6db6ef0241faeee2510ff92e96d24519406ecb35d9709926473ebd"
+      "sc_sha": "981a8e8ece140368340b89d52ce6746c4f2f3d2d08809881e0547ae9dac04d8c"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/sanity-run-history",
-      "sc_sha": "45c705ba446ad2a60da8e409da26f87ceb860152435764dc70800c34dc5d78c0"
+      "sc_sha": "08e4ec1258a13560ea0628b6a3d4c9319415bbc299b9ea1eff56baa92ab93f0a"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/sanity-split",
-      "sc_sha": "09b4ee0458439038a4886fb9abc435044523d3e8fc6ea9b7e0f71c6cf3d14e85"
+      "sc_sha": "c548d982655e2da5b2b78bc66c432f1024250ea448039018e5917a3114faa527"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/sanity-stack-link",
-      "sc_sha": "76656bc075e705dbcfe32e75c8d203aad802b7082552fc7a8fcb98d624582ac9"
+      "sc_sha": "6169d84857fad168cafa289160a33fa712c3241d01a72bd85ab702474563c006"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/sanity_task_close_hook.py",
-      "sc_sha": "0d0e07d53ef4c4aed020518f9666c67cc4c63be0f8df936ea1a38d11e4903b37"
+      "sc_sha": "cd785105295fba00be30bc103133bb711b3c18ca4d824b226c92928f8594a710"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/stack_top.py",
@@ -544,15 +472,15 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_bd_cache_cron.py",
-      "sc_sha": "f386e43b7305b2d663c9f84479b1fc53425dbec6b22162c8e1f8c6df5db741eb"
+      "sc_sha": "566a11a1b3e93f45d0b87bd8689b952f44583b77d55fc9ea1ff28fb8d72bf952"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_bead_groups.py",
-      "sc_sha": "5cbe60217bd374610303f706392844f057abe1e30d7e30d47082d7be0517a5f2"
+      "sc_sha": "3a512295984fb358fa44bf45181ef5c6be5ad45f9c868a0ca360cdea9425aa92"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_bead_pour_plan.py",
-      "sc_sha": "aba89cde6819ffaa201b50d8732a8b66bae088e94f0abc915d9df550b354c3bb"
+      "sc_sha": "5a57e9565ebd78279578c4838d45d4ee39bf5c3839257aff89d2f8bf8f498b3f"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_bead_queues.py",
@@ -564,7 +492,7 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_close_vars.py",
-      "sc_sha": "eb7c0d87fd7211c0cb0c1411360a7c820a7dae716d02b5f3c4ed58657e44e161"
+      "sc_sha": "65355664b4bf7607c8fa02e8e7e88907a249a7ca693bd911ca68395ca70fd8a9"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_fix_round_scope.py",
@@ -576,7 +504,7 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_jev_client.py",
-      "sc_sha": "6e15a1141bbb4c643b39d8d70a10c1c246462bae5628b3fbd934424f56c9ed5f"
+      "sc_sha": "652f992f0c563a5188bfc66a8fbd976ca0d18cf04ee6093bb562730402739bb7"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_phase_settings.py",
@@ -616,11 +544,11 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_sanity_stack.py",
-      "sc_sha": "db07a16891beef4b1f088f0298b5d2cdd4b7861642c4130a5cc35ff2c3b4a729"
+      "sc_sha": "2ed0a9b2543afcdb00363a9cd86f5b70a8c37575fcc3ed7036b10559d939c8d7"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_sanity_task_close_hook.py",
-      "sc_sha": "0ce4b011d532b7ea41b649ece6dad80794aeb983d8180e71e22e34291472250d"
+      "sc_sha": "718f2593948e76535d385fb084aff8280d4032f1d155e01c4ca4e519ed05c865"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_scripts_help.py",
@@ -640,7 +568,7 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_strict_type_defects_tools.py",
-      "sc_sha": "fa29bbdee5bac57faecfbd0c01451d85f1b9d4fcebec320b9447b07ec0661783"
+      "sc_sha": "9bd74699d524b792e8ce606d44a6cec5625fe22dab3ac4f5f4ea6435aefe9fde"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_subprocess_helpers.py",
@@ -648,7 +576,7 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_task_close.py",
-      "sc_sha": "c34d8c0fde5bf2f20d1bb544bcd7d7f4b90d1683ce56111e62999b1e985c9962"
+      "sc_sha": "14e20dca5fc63a3520451a380e10ec1c4ef52da3d80519a813b151bb55d34cf8"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/tests/test_task_close_validation.py",
@@ -672,7 +600,7 @@
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/scripts/wrap_jev_receipt.py",
-      "sc_sha": "a58366159281d185b55a8b9e68f49d82ad8496a44c8fd4a5d554f8933126d405"
+      "sc_sha": "9c62468a81325e9ff60d4aab612ddea00c974ee6f698c7df6e1383a533514d0f"
     },
     {
       "path": ".cursor/skills/atm-bd-orchestration/templates/arch-qa-assignment.json.j2",
@@ -804,7 +732,7 @@
     },
     {
       "path": ".cursor/skills/atm-beads/SKILL.md",
-      "sc_sha": "483ede60fdb36bf53fc3ef530518746eb88449c22dbb932204cffad60c7ea058"
+      "sc_sha": "bc484ead8b604493b3de11691dcf88052c2287fb9b1b0c5dbb85e95f5e6b3059"
     },
     {
       "path": ".cursor/skills/atm-beads/examples/dev-sanity-bead-vars-d-4.json",
@@ -828,7 +756,7 @@
     },
     {
       "path": ".cursor/skills/atm-beads/references/installation-and-troubleshooting.md",
-      "sc_sha": "cabeb940ca8c81ec22d1a3a89c337af63df4d856bddbd135e3e6a66130e7f29e"
+      "sc_sha": "446e7fb844512da396bd9bbe8e83501a9e59ac970a925f8674396d1fab847834"
     },
     {
       "path": ".cursor/skills/atm-beads/resources/atm-beads-plan-guidelines.md",
@@ -892,27 +820,27 @@
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/bead_schema.py",
-      "sc_sha": "f31d95d7662abecbfe881ae8b2439348a1627ad7a9b485978957a54e9f4db7d6"
+      "sc_sha": "3367637da9f79f6032a9b4cba670506e4253bb7e30d0e7d7cd0083e86f020bf7"
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/check-phase-artifact",
-      "sc_sha": "ab10096a669278517a02f74a021004507633acc02c06878787bec82f122de507"
+      "sc_sha": "0466ccdf07db9cfd2dc4eb36e80e9173df81a1140268f81df2f75cbedb9ace83"
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/close_fields.py",
-      "sc_sha": "5c171a78fd6dab08665f8ac5aee4f03b06c3ff10cddc73fedcf954ea3173e79b"
+      "sc_sha": "be9118131595854d6a69f9d0f327a7f8dfc155d3271fda0230de94359aad04b2"
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/operation_models.py",
-      "sc_sha": "38981a13c760ba8ec2884e574aa251473c0fef85104181b0b26a1eab9c3b82be"
+      "sc_sha": "5970516ec318d9b57db69bb45e6715ed05aa9fe5d18e6d4f4f8a3e15fe8a4757"
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/phase-config",
-      "sc_sha": "cdf22d17375f52f8f9bbca23f62c9b2f2bb2d81f254af18fad855c12f9036bc2"
+      "sc_sha": "fe889ecf825a9718d5b2602b1c55b01ae586a2531e2e319f8511f365040e9f9f"
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/phase-index-path",
-      "sc_sha": "16bb276690b1766fb09529d74554d2859f108883d6408723ac19fbbc7c5a30dc"
+      "sc_sha": "c4964e15f5d9204087417edf978ed08f4e0bac5b132114ab6653c83c96aabeef"
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/plan_contract.py",
@@ -920,11 +848,11 @@
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/repo_config.py",
-      "sc_sha": "91a696e7ea612d5b47e7b260f3db301335e86a6e1842f0ad420db31a616d6a4f"
+      "sc_sha": "6ed54d97ebb784356ff6a860b67e6a7d71143fc31f91a92efe1960ec0c81583f"
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/resolve-role",
-      "sc_sha": "ecf4fd3f04ef51bdaa8f1a83afdad449b7a0f172ae04e818bf699c54c34718f0"
+      "sc_sha": "1545384b2abf9b62324b59282562395ad426ce1d0281aa407e0514e0521d37d3"
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/sanity_shared.py",
@@ -932,7 +860,7 @@
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/sc_render.py",
-      "sc_sha": "afedbb13208ba8af3a2611b2f896c8f22401fce57f0552a6c4ccb11fd4c3a166"
+      "sc_sha": "ad54fb87d2b30117ce6c5af700bc3d3a92cf887a0ab37b73e1d850412d309f54"
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/sprint_index_common.py",
@@ -940,7 +868,7 @@
     },
     {
       "path": ".cursor/skills/atm-beads/scripts/validate-plan",
-      "sc_sha": "6b7bf395f1d59daeaa268745a8945e5339c6d88832e3eb47518fc3e6ece02e9b"
+      "sc_sha": "fbeffb17a33f70ae476d3d8dfac431d3eaac1536e5eb4fb282f5ca0d41b5aa66"
     },
     {
       "path": ".cursor/skills/atm-beads/templates/dev-sanity-bead.json.j2",
@@ -996,19 +924,19 @@
     },
     {
       "path": ".cursor/skills/plan-hardening/01-plan-scope-review.xml.j2",
-      "sc_sha": "db9cc43f879fb7d3c6332e7d9494461950cde34813f74cdce56f56f27868c53f"
+      "sc_sha": "f7fb552c1eb7e1b2263d2a0935ccb5dc7d74a56a82db659273bc113c8c6b9b0a"
     },
     {
       "path": ".cursor/skills/plan-hardening/02-sprint-scope-hardening.xml.j2",
-      "sc_sha": "fe0a30c7d658a4238a99223ef04d80dd5885144d45c7ef740f0560f75805503a"
+      "sc_sha": "9fc2a95ab00887f0a758edeb88869559506f5a74358baac6e4504951d884bcb2"
     },
     {
       "path": ".cursor/skills/plan-hardening/03-consistency-hardening.xml.j2",
-      "sc_sha": "efcdf5f6f3c5ff6f3a09f35f9ef21b99fc2b5ade60496763a93ad9d45ff02873"
+      "sc_sha": "8ee28b70b4d3fc1e366d530b57761f5e79baa7e711f02859c33b038048f3be35"
     },
     {
       "path": ".cursor/skills/plan-hardening/SKILL.md",
-      "sc_sha": "fcfae00ba7d5290f30a8e0d8126e0e34f22177daa1808c22e6d1264f2be37cc4"
+      "sc_sha": "540685860a797244cee3444c7247bf5312d2221d190b03dd4820f4befbb1a891"
     },
     {
       "path": ".cursor/skills/plan-hardening/examples/plan-hardening-finding-bead-vars.example.json",
@@ -1036,7 +964,7 @@
     },
     {
       "path": ".cursor/skills/plan-hardening/plan-critical-review.xml.j2",
-      "sc_sha": "06efad15e4d0ef6b13eb5a2509e2335af22a0f1a73b00e5125a44a0179ddc625"
+      "sc_sha": "d0d11417c177442709a792fdc53e07a99f47c1d39198b79f1d752806c3f46de8"
     },
     {
       "path": ".cursor/skills/plan-hardening/plan-hardening-finding-bead.json.j2",
@@ -1104,7 +1032,7 @@
     },
     {
       "path": ".cursor/skills/prompt-rewrite-judge/scripts/judge.py",
-      "sc_sha": "a1d88de4ddfa459e0b11c928dcd21ba47b9570a6d9bb3c23b8e6ce31570d40a9"
+      "sc_sha": "5245aa9862725f109194d7729ed344a38cee691e6ce428bb5744d7aed7dc5708"
     },
     {
       "path": ".cursor/skills/prompt-rewrite-judge/scripts/tests/test_judge.py",
@@ -1148,7 +1076,7 @@
     },
     {
       "path": ".cursor/skills/sprint-report/scripts/sprint-report",
-      "sc_sha": "4068bbed963e46aea10105a7279fc899c67ee370fc245c5492b87d35b47e7421"
+      "sc_sha": "69bcfed434fd8c316bbe932ecc5ed593e18f2a6716b7681373f737aebf415961"
     },
     {
       "path": ".cursor/skills/sprint-report/scripts/sprint_dag.py",
@@ -1184,7 +1112,7 @@
     },
     {
       "path": ".cursor/skills/sprint-review/scripts/sprint-review",
-      "sc_sha": "2be14635daf00c90d58c8b3957b9a9e2360679baea61d368303416b1db9f9b71"
+      "sc_sha": "1acb8310c72a05c8a4a92e0aaa4a560c2f1e87ce1a43e4fc3b03ef81f5710967"
     }
   ]
 }
