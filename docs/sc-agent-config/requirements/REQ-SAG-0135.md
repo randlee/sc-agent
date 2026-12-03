@@ -1,6 +1,6 @@
 # Requirement: Repository-local configuration cannot redirect provider keys
 
-**Status:** Proposed  
+**Status:** Approved  
 **Version:** 0.1.0  
 **Created:** 2026-12-03  
 **Last Updated:** 2026-12-03  
@@ -10,7 +10,7 @@
 
 ## REQ-SAG-0135: Repository-local configuration cannot redirect provider keys
 
-**Status:** Proposed  
+**Status:** Approved  
 
 ### Requirement Statement
 
@@ -21,7 +21,7 @@
 
 ### Rationale
 
-Owner rule: no key leakage allowed. Phase-end review r2 finding #2 found that repository-local configuration, read whenever `.git` exists, can declare a provider with any credential-variable name and any https endpoint; key lookup then reads that variable from the environment, `.env` or the keyring and sends it to the declared host, so a cloned repository could exfiltrate any environment secret. Only global or user configuration and the tool's environment overrides may set these values. Status is proposed pending the owner's decision (Q26).
+Owner rule: no key leakage allowed. Phase-end review r2 finding #2 found that repository-local configuration, read whenever `.git` exists, can declare a provider with any credential-variable name and any https endpoint; key lookup then reads that variable from the environment, `.env` or the keyring and sends it to the declared host, so a cloned repository could exfiltrate any environment secret. Owner ruling, Rand 2 Dec 2026 (Q26): "global only. Repo-local config may NOT set a provider base_url or key variable; only global config can."
 
 ### Success Criteria
 
