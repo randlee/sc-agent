@@ -32,4 +32,25 @@ with Run(tool="my-tool", model="haiku", project="phase", agent_role="my-tool",
 
 `sc_agent.sitr` exposes `languages()`, `queries(language)`, `query(language, source, query)`, and `run(language, name, source)`. These functions return result envelopes and can share the decision API's logger.
 
+## Building blocks
+
+Each product binding exposes one `register(parent, name)` function: the wheel
+calls `decidr::register` (in this crate) and the standalone `sitr::python::register`.
+
+## Consumer template
+
+The shared client template is `sc_agent/templates/consumer.py.j2`. Render it from the installed wheel with sc-compose:
+
+```bash
+template_root="$(python3 -c 'import importlib.resources; print(importlib.resources.files("sc_agent") / "templates")')"
+sc-compose render --root "$template_root" --file consumer.py.j2 --strict \
+  --var client_name='"my-tool"' --var sitr=true \
+  --var sc_decidr_version="\"$(python3 -c 'import importlib.metadata; print(importlib.metadata.version("sc-agent"))')\"" \
+  --output decidr_client.py
+```
+
+`client_name` sets the logger and session role and the default consent-settings module prefix. `sitr` includes the optional `extract` helper. The named `consent` block is the extension point for a consumer-specific remote-send policy; decision transport, returned errors and batch processing stay shared. Model selectors pass unchanged to the wheel. The generated module imports without loading the optional wheel until a call needs it.
+
+The wheel ships the public package stub at `sc_agent/__init__.pyi`, the native-extension stub at `sc_agent/_native.pyi`, and `py.typed`. Because `sc_agent` is a package, its public package stub is `__init__.pyi`; a sibling `sc_agent.pyi` would describe a module instead of the package. CI renders both current consumer configurations and checks them with strict Pyright before their own suites verify adoption.
+
 See the [sc-agent user guide](https://github.com/randlee/sc-agent/tree/main/crates/sc-agent-py/python/sc_agent/docs).

@@ -246,9 +246,7 @@ pub fn session_reader(path: &Path) -> Result<Arc<dyn SessionLogReader>, Error> {
 fn open_reader(path: &Path) -> Result<Reader, Error> {
     let mut conn = Connection::open_with_flags(
         path,
-        OpenFlags::SQLITE_OPEN_READ_ONLY
-            | OpenFlags::SQLITE_OPEN_URI
-            | OpenFlags::SQLITE_OPEN_NO_MUTEX,
+        OpenFlags::SQLITE_OPEN_READ_ONLY | OpenFlags::SQLITE_OPEN_NO_MUTEX,
     )
     .map_err(|e| error("log.sqlite_open", e))?;
     conn.busy_timeout(Duration::ZERO)
