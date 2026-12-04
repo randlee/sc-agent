@@ -1,9 +1,9 @@
 # Decision: Configuration has a shared scope and one scope per CLI, each global and per worktree
 
 **Status:** Approved  
-**Version:** 0.6.0  
+**Version:** 0.7.0  
 **Created:** 2026-11-18  
-**Last Updated:** 2026-11-24  
+**Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-18  
 
@@ -31,6 +31,8 @@
 sc-agent ships two CLIs today, `decidr` and `sitr`. CLI launchers for other agent harnesses, such as Claude Code, Codex CLI, Hermes and pi-agent, will be added as their peers. Apps such as plan-anchor and judge-jev wrap a CLI the way a named agent (`.claude/agents/<agent>.md`) wraps a harness. Agent-level settings, for agents such as `lai`, `sai`, `sanity`, `plan-anchor` and `judge-jev`, will later be provided by the CLI launchers.
 
 Before this decision, every CLI read one shared file pair, `~/.sc-agent/default.json` and `~/.sc-agent/local.json`, with `SC_AGENT__<KEY>` environment overrides. That layout has no per-CLI settings and no per-repository layer: two worktrees of one repository cannot hold different settings, and a setting meant for one CLI applies to all of them.
+
+Users write configuration in JSON, TOML or YAML, and sc-config 0.4.0 reads all three. Accepting several formats creates a new force: one folder can hold the same file in two formats.
 
 **Problem Statement:**
 
@@ -70,7 +72,7 @@ Model entries, the objects of the `models` array, are set only in configuration 
 
 Environment variables are named after the CLI: `DECIDR_<SETTING>`, with the parts of a nested key joined by a double underscore (`DECIDR_LAYA__PORT`). A setting with a wider audience than sc-agent may have its own name; the project/phase is `SC_PROJECT` (ADR-SAG-0021).
 
-Configuration files are JSON.
+Configuration files may be JSON, TOML or YAML, following sc-config 0.4.0 `StandardLayers` stem probing (owner ruling, Rand 3 Dec 2026). Each file name above, such as `decidr.json`, stands for its stem, `decidr`, with any of the extensions `.json`, `.yaml`, `.yml` and `.toml`. If none exists, the layer is absent. If exactly one exists, it is parsed by its extension. If more than one exists, loading fails with an error naming every path found; no file is silently picked.
 
 **Key Principles:**
 
@@ -90,10 +92,12 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
 - A CLI added later gets its own global and local file without a schema change to any other file.
 - A worktree can override any setting without editing the user's global files.
+- Users may write configuration in the format they already use.
 
 **Negative:**
 
 - A setting can now come from nine places; `decidr doctor` reports a `path | value | source` table.
+- A folder holding one file in two formats fails to load until the user removes one; a test must cover each of the four extensions.
 
 ### Alternatives Considered
 
@@ -134,20 +138,38 @@ Mirror the global folder name at the worktree root.
 
 sc ecosystem files are consolidated under `.sc/`.
 
-#### Alternative 3: Accept JSON, TOML and YAML
+#### Alternative 3: JSON only
 
 **Description:**
 
-Read whichever of the three formats is present.
+Read only `.json` files.
 
 **Pros:**
 
-- Users choose the format.
+- No rule is needed for two formats of one file.
 
 **Cons:**
 
-- sc-config reads JSON only, and three formats need a rule for files that conflict.
+- Users who keep configuration in TOML or YAML must convert it.
 
 **Why Rejected:**
 
-One format now; TOML when sc-config supports it.
+sc-config 0.4.0 reads all three formats and its stem probing already refuses conflicting files, so restricting to JSON costs users and saves nothing.
+
+#### Alternative 4: Pick one file by format precedence when several exist
+
+**Description:**
+
+When two formats of one file exist, read the first in a fixed order such as JSON, YAML, TOML.
+
+**Pros:**
+
+- A folder with two formats still loads.
+
+**Cons:**
+
+- A setting in the file not picked is silently ignored.
+
+**Why Rejected:**
+
+A silent choice hides a user's setting; sc-config fails with an error naming both paths instead.

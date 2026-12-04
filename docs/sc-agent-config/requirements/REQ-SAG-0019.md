@@ -1,9 +1,9 @@
 # Requirement: Configuration file locations and lookup order
 
 **Status:** Approved  
-**Version:** 0.9.0  
+**Version:** 0.10.0  
 **Created:** 2026-11-18  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-03  
 **Owner:** Rand Lee  
 
 ---
@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: A CLI is an sc-agent command-line program that reads configuration, such as `decidr`; `<cli>` is its program name. `sitr` reads no configuration. The shared file is `sc-agent.json`. A CLI file is `<cli>.json` or its optional override file `<cli>.local.json`. The global folder is `~/.sc-agent/`, the user's home directory joined with `.sc-agent` on every platform, relocated to the folder named by `SC_AGENT_HOME` when that variable is nonempty. An explicit `--config-dir` (or wheel `config_dir`) takes precedence over that variable. `<worktree>` is the root of the git work tree containing the folder the CLI runs in. The local folder is `<worktree>/.sc/sc-agent/`. A layer is one source of a setting's value. The local-folder layers are layers 3, 4 and 5. A typed error is an error value (REQ-SAG-0016). The key path is the dotted path of a configuration key within its file, such as `laya.port`. The shared settings are the defaults for configuration-reading CLIs that `sc-agent.json` holds. A model request is a request that asks a model for a reply, as `decidr send` does. The settings table has one row per setting and the columns `path`, `value` and `source`. The source of a value is the layer it comes from, shown as the flag, the environment variable name, the file path or `default`. A missing-setting error is a typed error that names the setting and every layer that can set it. A local endpoint is a keyless provider that runs a local model, such as laya and decider; its address is its host and port. The failure location of a load error is the file path and the key path. The `models` setting is an array of model entries. A model entry is one object in that array; its `short` field is the row's short name and its `provider` field is the row's provider. The `released` field is the model release date.
+Definitions: A CLI is an sc-agent command-line program that reads configuration, such as `decidr`; `<cli>` is its program name. `sitr` reads no configuration. A file stem is a configuration file name without its extension. The candidate files for a file stem are `<stem>.json`, `<stem>.yaml`, `<stem>.yml` and `<stem>.toml` in one folder. The shared file is the candidate file that exists for the file stem `sc-agent`, such as `sc-agent.json`. A CLI file is the candidate file that exists for the file stem `<cli>`, such as `<cli>.json`, or for its optional override file stem `<cli>.local`, such as `<cli>.local.json`. A layer's file is the candidate file that exists for its file stem; when none exists, the layer is absent and its file is the `.json` candidate file. The global folder is `~/.sc-agent/`, the user's home directory joined with `.sc-agent` on every platform, relocated to the folder named by `SC_AGENT_HOME` when that variable is nonempty. An explicit `--config-dir` (or wheel `config_dir`) takes precedence over that variable. `<worktree>` is the root of the git work tree containing the folder the CLI runs in. The local folder is `<worktree>/.sc/sc-agent/`. A layer is one source of a setting's value. The local-folder layers are layers 3, 4 and 5. A typed error is an error value (REQ-SAG-0016). The key path is the dotted path of a configuration key within its file, such as `laya.port`. The shared settings are the defaults for configuration-reading CLIs that the shared file, such as `sc-agent.json`, holds. A model request is a request that asks a model for a reply, as `decidr send` does. The settings table has one row per setting and the columns `path`, `value` and `source`. The source of a value is the layer it comes from, shown as the flag, the environment variable name, the file path or `default`. A missing-setting error is a typed error that names the setting and every layer that can set it. A local endpoint is a keyless provider that runs a local model, such as laya and decider; its address is its host and port. The failure location of a load error is the file path and the key path. The `models` setting is an array of model entries. A model entry is one object in that array; its `short` field is the row's short name and its `provider` field is the row's provider. The `released` field is the model release date.
 
 **MUST statements:**
 
@@ -22,6 +22,9 @@ Definitions: A CLI is an sc-agent command-line program that reads configuration,
 - Each configuration file MUST accept the shared settings.
 - A CLI file MUST accept that CLI's settings.
 - An unknown key in a configuration file MUST cause a typed load error.
+- When exactly one candidate file for a file stem exists in a folder, the CLI MUST parse it with the parser for its extension.
+- When more than one candidate file for a file stem exists in a folder, the CLI MUST fail the load.
+- When a load fails because a file stem has more than one candidate file, its error MUST name the path of each existing candidate file.
 - The `cache` setting MUST default to `true`.
 - A model entry MUST add one row to the model table.
 - When a model entry supplies `released`, its value MUST be a date in `YYYY-MM-DD` format.
@@ -36,14 +39,14 @@ Definitions: A CLI is an sc-agent command-line program that reads configuration,
 **MUST NOT statements:**
 
 - A model entry MUST NOT set `released` to JSON null.
-- A CLI MUST NOT read another CLI's `<cli>.json`.
+- A CLI MUST NOT read another CLI's CLI file, such as its `<cli>.json`.
 - While it loads configuration, a CLI MUST NOT write to any configuration file.
 - `<cli> doctor` MUST NOT send a model request.
 - `<cli> doctor` MUST NOT write a file.
 
 ### Rationale
 
-One file per CLI lets a CLI be added without changing another CLI's file. The shared file holds shared defaults that a CLI file may override. The local folder lets worktrees of one repository hold different settings, such as different phases, and keeps sc files under `.sc/`. A settable local endpoint host lets a local model run on another computer. Configuration may add model rows because built-in rows go stale. Model entries form one array of rows, one per short name and provider, because model selection compares every row for a short name by release date and by whether its provider needs a key (REQ-SAG-0102, REQ-SAG-0103).
+One file per CLI lets a CLI be added without changing another CLI's file. The shared file holds shared defaults that a CLI file may override. The local folder lets worktrees of one repository hold different settings, such as different phases, and keeps sc files under `.sc/`. A settable local endpoint host lets a local model run on another computer. Configuration files may be JSON, TOML or YAML, and a file stem with two candidate files fails rather than picking one, following sc-config 0.4.0 `StandardLayers` stem probing (owner ruling, Rand 3 Dec 2026). Configuration may add model rows because built-in rows go stale. Model entries form one array of rows, one per short name and provider, because model selection compares every row for a short name by release date and by whether its provider needs a key (REQ-SAG-0102, REQ-SAG-0103).
 
 Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
@@ -56,6 +59,9 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 - [ ] Unit test (shared settings): with `project` set only in the global `sc-agent.json`, decidr uses it.
 - [ ] Unit test (missing setting): with a required setting set in no layer, the load fails with a missing-setting error.
 - [ ] Unit test (CLI file): a `decidr` setting in `decidr.local.json` is accepted.
+- [ ] Unit test (formats): a `workers` setting in a local CLI file named `decidr.toml`, then `decidr.yaml`, then `decidr.yml`, each sets `workers`.
+- [ ] Unit test (ambiguous file): with both `decidr.json` and `decidr.yaml` in the local folder, the load fails with a typed error naming both paths.
+- [ ] CLI run (`decidr doctor`): with no candidate file for the stem `decidr` in the local folder, doctor reports `<worktree>/.sc/sc-agent/decidr.json` as not existing.
 - [ ] Unit test (unknown key): an unknown key in the local `decidr.json` fails the load with a typed error naming that file and key path.
 - [ ] Unit test (work tree): outside a git work tree, a `.sc/sc-agent/decidr.json` in the current folder is not read.
 - [ ] CLI run (`decidr doctor`): with `"project": "phase-a"` in `<worktree>/.sc/sc-agent/decidr.json`, `decidr doctor` reports the row `project | phase-a | <worktree>/.sc/sc-agent/decidr.json`.
