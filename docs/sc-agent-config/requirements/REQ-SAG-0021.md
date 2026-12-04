@@ -1,9 +1,9 @@
 # Requirement: The project/phase setting is required and shared
 
 **Status:** Approved  
-**Version:** 0.3.0  
+**Version:** 0.3.1  
 **Created:** 2026-11-18  
-**Last Updated:** 2026-11-22  
+**Last Updated:** 2026-12-04  
 **Owner:** Rand Lee  
 
 ---
@@ -39,8 +39,8 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
 **Acceptance Criteria:**
 
-- [ ] With `"project": "phase-c"` in the global `sc-agent.json` and nothing else, decidr sessions are filed under project `phase-c`.
-- [ ] With `SC_PROJECT=phase-d` and `"project": "phase-c"` in the local `sc-agent.json`, sessions are filed under `phase-d`.
+- [ ] With `"project": "phase-c"` in the user-folder `sc-agent.json` and nothing else, decidr sessions are filed under project `phase-c`.
+- [ ] With `SC_PROJECT=phase-d` and `"project": "phase-c"` in the project-folder `sc-agent.json`, sessions are filed under `phase-d`.
 - [ ] With `--project phase-e`, sessions are filed under `phase-e` whatever the environment and files set.
 - [ ] With no layer setting it, a decidr request fails with the typed error, nothing is sent, and no session row is written.
 

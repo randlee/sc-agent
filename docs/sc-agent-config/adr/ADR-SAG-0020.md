@@ -1,7 +1,7 @@
 # Decision: Configuration has a shared scope and one scope per CLI, each global and per worktree
 
 **Status:** Approved  
-**Version:** 0.8.0  
+**Version:** 0.9.0  
 **Created:** 2026-11-18  
 **Last Updated:** 2026-12-04  
 **Owner:** Rand Lee  
@@ -47,7 +47,7 @@ sc-agent adopts sc-config 0.4.0 `StandardLayers` as-is, with the family `sc-agen
 
 - The shared scope is the file `sc-agent.json`, with its override `sc-agent.local.json`. It holds shared defaults for configuration-reading CLIs: the project/phase (ADR-SAG-0021), worker count, and optional local-runner settings. A CLI file may override those defaults.
 - Each CLI that reads configuration has its own scope, the file `<cli>.json` named after the CLI, with its override `<cli>.local.json`: `decidr.json`, and the same pattern for every CLI added later. `sitr` reads no configuration.
-- The user location is sc-config's user folder: the folder named by `SC_AGENT_HOME`, else `~/.sc-agent/`. An explicit configuration directory takes precedence.
+- The user location is sc-config's user folder: the folder named by `SC_AGENT_HOME` when it is set and non-empty, else `~/.sc-agent/`. An explicit configuration directory takes precedence.
 - The project location is sc-config's project folder, `<worktree>/.sc-agent/`, where `<worktree>` is the root of the git work tree the CLI runs in. It holds the same file names with the same keys. Outside a git work tree there is no project location.
 
 The CLIs and the files each one reads are these:
@@ -75,9 +75,9 @@ A setting is looked up in the `StandardLayers` order, eleven layers, and the fir
 
 sc-config merges objects key by key, so a higher layer's value for the same key wins and other keys pass through.
 
-The `models` setting is a map keyed by model id, set only in configuration files, layers 3 to 10: each value is a structured row (REQ-SAG-0103) that a flag or flat environment variable cannot express. Its `short` field is the row's short name. Because it is a map, sc-config's merge lets a higher layer override one model's fields or add a model without restating the others.
+The `models` setting is a map keyed by model id: each value is a structured row (REQ-SAG-0103). Its `short` field is the row's short name. Because it is a map, sc-config's merge lets a higher layer override one model's fields or add a model without restating the others.
 
-What sc-config owns, sc-agent does not rebuild: file locations, stem probing, the merge, ambiguous-file and load errors, and ignoring a global-only setting (`proxy`, `providers.<name>.key`, `providers.<name>.base_url`) in a project file (REQ-SAG-0135). Secrets never come from configuration files. `<cli> doctor` prints what sc-config returns.
+What sc-config owns, sc-agent does not rebuild: file locations, stem probing, the merge, ambiguous-file and load errors, and ignoring a global-only setting (`proxy`, `providers.<name>.key`, `providers.<name>.base_url`) in a project file (REQ-SAG-0135). Secrets never come from configuration files. `<cli> doctor` prints what sc-config returns, redacted as REQ-SAG-0019 requires.
 
 Environment variables are named after the CLI: `DECIDR_<SETTING>`, with the parts of a nested key joined by a double underscore (`DECIDR_LAYA__PORT`). A setting with a wider audience than sc-agent may have its own name; the project/phase is `SC_PROJECT` (ADR-SAG-0021).
 

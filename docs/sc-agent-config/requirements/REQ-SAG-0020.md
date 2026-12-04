@@ -1,9 +1,9 @@
 # Requirement: Configuration environment variable names
 
 **Status:** Approved  
-**Version:** 0.7.0  
+**Version:** 0.7.1  
 **Created:** 2026-11-18  
-**Last Updated:** 2026-11-25  
+**Last Updated:** 2026-12-04  
 **Owner:** Rand Lee  
 
 ---
@@ -38,7 +38,7 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 **Acceptance Criteria:**
 
 - [ ] With `DECIDR_LOG_ROOT=/tmp/x` set, `decidr doctor` reports the fixed log root as the value `log_root: "/tmp/x"`, separately from configuration settings (ADR-SAG-0021).
-- [ ] With `DECIDR_WORKERS=0` set, decidr exits with an error naming `DECIDR_WORKERS`, and with `"workers": 0` in the local `decidr.json` it exits with the same check's error naming that file and `workers`.
+- [ ] With `DECIDR_WORKERS=0` set, decidr exits with an error naming `DECIDR_WORKERS`, and with `"workers": 0` in the project-folder `decidr.json` it exits with the same check's error naming that file and `workers`.
 - [ ] A unit test sets `DECIDR_LAYA__HOST=1` and checks the load fails the string host validation, and sets `DECIDR_LAYA__HOST="h"` and checks the host is `h`.
 - [ ] A unit test sets `workers` under another CLI's prefix and checks decidr's loaded `workers` keeps its default.
 
