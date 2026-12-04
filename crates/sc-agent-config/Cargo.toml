@@ -15,7 +15,7 @@ readme = "README.md"
 serde.workspace = true
 serde_json.workspace = true
 sc-observability.workspace = true
-sc-config = "0.3.0"
+sc-config = { git = "https://github.com/randlee/sc-runtime", tag = "sc-config-v0.4.0-rc.1" }
 sc-agent-types = { path = "../sc-agent-types", version = "0.5.0" }
 
 [lints]
