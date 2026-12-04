@@ -139,6 +139,11 @@ a:gap-0817-4 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0817>
 d:credential-variable-name a jj:Definition ; jj:term "credential-variable name" ; jj:text "The name of the environment variable that holds a provider's credential, the API key for that provider." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0401.md" ; jj:attachedTo a:credential-variable-name-REQ-SAG-0135 .
 a:credential-variable-name-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
 
-d:repository-local-configuration a jj:Definition ; jj:term "repository-local configuration" ; jj:text "Configuration that sc-agent reads from the `.sc/sc-agent/` directory of the repository it runs in." ; jj:source "crates/sc-agent-config/src/lib.rs" ; jj:attachedTo a:repository-local-configuration-REQ-SAG-0135, a:repository-local-configuration-REQ-SAG-0621 .
+d:repository-local-configuration a jj:Definition ; jj:term "repository-local configuration" ; jj:text "Configuration that sc-agent reads from the `.sc-agent/` folder at the root of the git work tree it runs in." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0019.md" ; jj:attachedTo a:repository-local-configuration-REQ-SAG-0135, a:repository-local-configuration-REQ-SAG-0621 .
 a:repository-local-configuration-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
 a:repository-local-configuration-REQ-SAG-0621 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0621> .
+d:global-only-setting a jj:Definition ; jj:term "global-only setting" ; jj:text "One of the settings `proxy`, `providers.<name>.key` and `providers.<name>.base_url`, which only configuration in the user's home folder may set." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0135.md" ; jj:attachedTo a:global-only-setting-REQ-SAG-0135, a:global-only-setting-REQ-SAG-0621 .
+a:global-only-setting-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
+a:global-only-setting-REQ-SAG-0621 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0621> .
+d:load-error a jj:Definition ; jj:term "load error" ; jj:text "An error that sc-agent returns when it cannot load its configuration." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0019.md" ; jj:attachedTo a:load-error-REQ-SAG-0135 .
+a:load-error-REQ-SAG-0135 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0135> .
