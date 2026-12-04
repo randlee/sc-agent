@@ -72,7 +72,7 @@ Model entries, the objects of the `models` array, are set only in configuration 
 
 Environment variables are named after the CLI: `DECIDR_<SETTING>`, with the parts of a nested key joined by a double underscore (`DECIDR_LAYA__PORT`). A setting with a wider audience than sc-agent may have its own name; the project/phase is `SC_PROJECT` (ADR-SAG-0021).
 
-Configuration files may be JSON, TOML or YAML, following sc-config 0.4.0 `StandardLayers` stem probing (owner ruling, Rand 3 Dec 2026). Each file name above, such as `decidr.json`, stands for its stem, `decidr`, with any of the extensions `.json`, `.yaml`, `.yml` and `.toml`. If none exists, the layer is absent. If exactly one exists, it is parsed by its extension. If more than one exists, loading fails with an error naming every path found; no file is silently picked.
+Configuration files may be JSON, TOML or YAML, following sc-config 0.4.0 `StandardLayers` stem probing (owner ruling, Rand 3 Dec 2026). sc-config's `yaml` and `toml` features must be enabled: both are off by default, and without them the probe ignores YAML and TOML files. Each file name above, such as `decidr.json`, stands for its stem, `decidr`, with any of the extensions `.json`, `.yaml`, `.yml` and `.toml`. If none exists, the layer is absent. If exactly one exists, it is parsed by its extension. If more than one exists, loading fails with an error naming every path found; no file is silently picked.
 
 **Key Principles:**
 
