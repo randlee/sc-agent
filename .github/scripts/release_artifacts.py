@@ -732,7 +732,9 @@ def _python_distribution_name_from_sdist(path: Path, expected: set[str]) -> str 
         metadata = [
             member
             for member in archive.getmembers()
-            if member.name.endswith("/PKG-INFO")
+            # The sdist spec puts metadata at <name>-<version>/PKG-INFO; setuptools
+            # also ships a copy under <name>.egg-info/, which is not counted.
+            if member.name.count("/") == 1 and member.name.endswith("/PKG-INFO")
         ]
         if not metadata:
             return None
