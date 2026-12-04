@@ -1319,7 +1319,8 @@ dependencies = [
 [[package]]
 name = "sc-config"
 version = "0.4.0"
-source = "git+https://github.com/randlee/sc-runtime?tag=sc-config-v0.4.0-rc.2#7320cdd146cd844953e34cc91231e859c20bd47c"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "debb64fbb51105dcfdf1dc7869b132cbde4e465758acce7bfdb5342ccf9e2b20"
 dependencies = [
  "serde",
  "serde_json",
