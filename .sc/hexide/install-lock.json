@@ -1,0 +1,144 @@
+{
+ "note": "Copy install until the hexide-bd installer exists; delete this lock when that installer replaces the copy. Only record of provenance.",
+ "installed": "2026-12-04",
+ "files": [
+  {
+   "path": ".claude/agents/hexide-bd-architect.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-architect.md",
+   "sha256": "d70a2e54e2b43f30a755781938506caa3f6f04a857c4a1a0df3369ff7f670b8d"
+  },
+  {
+   "path": ".claude/agents/hexide-bd-dev.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-dev.md",
+   "sha256": "1be6c3e6fae669092d3300f70e268983a78072035922f8178d34d0d09cd4a9b8"
+  },
+  {
+   "path": ".claude/agents/hexide-bd-planner.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-planner.md",
+   "sha256": "0fb1ee172aa71eec8a2689f31db08d241aebf11c19a58699062d36cc22c7e98d"
+  },
+  {
+   "path": ".claude/agents/hexide-bd-reviewer.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-reviewer.md",
+   "sha256": "a235358fd1caa1bbc13a2b91f3b74ab81d8284cab6d46c643af0ac3156be7480"
+  },
+  {
+   "path": ".claude/agents/hexide-bd-simplify.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-simplify.md",
+   "sha256": "022be15221fb6d4081b9bbd041310f2296f139e2ff5541663b491e5a8ba2e4d2"
+  },
+  {
+   "path": ".claude/skills/hexide-bd-planning/SKILL.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/SKILL.md",
+   "sha256": "d9c5c0f8ace46b415245529e41cec0add78786166ff650cdf6648197f9c9e066"
+  },
+  {
+   "path": ".claude/skills/hexide-bd-planning/references/naming.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/references/naming.md",
+   "sha256": "91edd829f2f719a8be53427f31d70c974ef613d2786f15f4298593b7f7ee9f74"
+  },
+  {
+   "path": ".claude/skills/hexide-bd-planning/references/plan-checks.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/references/plan-checks.md",
+   "sha256": "3368a57ab51373fb9ff88d21edbaf432bd3c98323173f1f6d09b57c3ec6748c8"
+  },
+  {
+   "path": ".claude/skills/hexide-bd-planning/references/records.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/references/records.md",
+   "sha256": "3c2a1fb053804482750a7e57340c971334fbd99359fccb8086423c7b17b94ce7"
+  },
+  {
+   "path": ".claude/skills/hexide-bd-planning/references/start-and-transition.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/references/start-and-transition.md",
+   "sha256": "8e15a56dd7e9f462e8deb04a0c8f9536ad0f35c113a8c74f1e3f678a66edf0ff"
+  },
+  {
+   "path": ".claude/skills/hexide-bd/SKILL.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd/SKILL.md",
+   "sha256": "4809bd76db243cd7dfc549a099208aaa4053c9454bb982ac66317d0961c83da6"
+  },
+  {
+   "path": ".claude/skills/hexide-bd/scripts/hexide-close.py",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd/scripts/hexide-close.py",
+   "sha256": "d6e1b4a554e36583b86e648940e8a0d4cae16e418fc8994335c3e5a860aa158a"
+  },
+  {
+   "path": ".claude/skills/hexide-bd/scripts/hexide_task_close_hook.py",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd/scripts/hexide_task_close_hook.py",
+   "sha256": "8431705808275696d92a483a50d6d4fa098694b4a072ba55e943aa9965e36dd9"
+  },
+  {
+   "path": ".claude/skills/hexide-bd/scripts/profile.toml",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd/scripts/profile.toml",
+   "sha256": "1b7b1eb282eb8dc1e1ff6931a2383460e3cc8beb4fe4e07cbc1e6bec6d9e7e72"
+  },
+  {
+   "path": ".codex/skills/hexide-bd-planning/SKILL.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/SKILL.md",
+   "sha256": "d9c5c0f8ace46b415245529e41cec0add78786166ff650cdf6648197f9c9e066"
+  },
+  {
+   "path": ".codex/skills/hexide-bd-planning/references/naming.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/references/naming.md",
+   "sha256": "91edd829f2f719a8be53427f31d70c974ef613d2786f15f4298593b7f7ee9f74"
+  },
+  {
+   "path": ".codex/skills/hexide-bd-planning/references/plan-checks.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/references/plan-checks.md",
+   "sha256": "3368a57ab51373fb9ff88d21edbaf432bd3c98323173f1f6d09b57c3ec6748c8"
+  },
+  {
+   "path": ".codex/skills/hexide-bd-planning/references/records.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/references/records.md",
+   "sha256": "3c2a1fb053804482750a7e57340c971334fbd99359fccb8086423c7b17b94ce7"
+  },
+  {
+   "path": ".codex/skills/hexide-bd-planning/references/start-and-transition.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/references/start-and-transition.md",
+   "sha256": "8e15a56dd7e9f462e8deb04a0c8f9536ad0f35c113a8c74f1e3f678a66edf0ff"
+  },
+  {
+   "path": ".codex/skills/hexide-bd/SKILL.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd/SKILL.md",
+   "sha256": "4809bd76db243cd7dfc549a099208aaa4053c9454bb982ac66317d0961c83da6"
+  },
+  {
+   "path": ".codex/skills/hexide-bd/scripts/hexide-close.py",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd/scripts/hexide-close.py",
+   "sha256": "d6e1b4a554e36583b86e648940e8a0d4cae16e418fc8994335c3e5a860aa158a"
+  },
+  {
+   "path": ".codex/skills/hexide-bd/scripts/hexide_task_close_hook.py",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd/scripts/hexide_task_close_hook.py",
+   "sha256": "8431705808275696d92a483a50d6d4fa098694b4a072ba55e943aa9965e36dd9"
+  },
+  {
+   "path": ".codex/skills/hexide-bd/scripts/profile.toml",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd/scripts/profile.toml",
+   "sha256": "1b7b1eb282eb8dc1e1ff6931a2383460e3cc8beb4fe4e07cbc1e6bec6d9e7e72"
+  }
+ ]
+}
