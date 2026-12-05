@@ -87,6 +87,36 @@
    "sha256": "1b7b1eb282eb8dc1e1ff6931a2383460e3cc8beb4fe4e07cbc1e6bec6d9e7e72"
   },
   {
+   "path": ".codex/agents/hexide-bd-architect.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-architect.md",
+   "sha256": "d70a2e54e2b43f30a755781938506caa3f6f04a857c4a1a0df3369ff7f670b8d"
+  },
+  {
+   "path": ".codex/agents/hexide-bd-dev.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-dev.md",
+   "sha256": "1be6c3e6fae669092d3300f70e268983a78072035922f8178d34d0d09cd4a9b8"
+  },
+  {
+   "path": ".codex/agents/hexide-bd-planner.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-planner.md",
+   "sha256": "0fb1ee172aa71eec8a2689f31db08d241aebf11c19a58699062d36cc22c7e98d"
+  },
+  {
+   "path": ".codex/agents/hexide-bd-reviewer.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-reviewer.md",
+   "sha256": "a235358fd1caa1bbc13a2b91f3b74ab81d8284cab6d46c643af0ac3156be7480"
+  },
+  {
+   "path": ".codex/agents/hexide-bd-simplify.md",
+   "source_repo": "randlee/hexide-bd",
+   "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/agents/hexide-bd-simplify.md",
+   "sha256": "022be15221fb6d4081b9bbd041310f2296f139e2ff5541663b491e5a8ba2e4d2"
+  },
+  {
    "path": ".codex/skills/hexide-bd-planning/SKILL.md",
    "source_repo": "randlee/hexide-bd",
    "source": "17836eba4d94901398a70dffd4f168962333b57e:plugins/hexide-bd/skills/hexide-bd-planning/SKILL.md",
