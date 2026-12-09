@@ -1,14 +1,18 @@
 ---
 name: fix-strategy
-version: 0.11.7
+version: 0.12.9
 description: How to fix a REQ, NFR or ADR record that fails Jev or passes below the confidence gate - ask Jev why with the diagnostic tree, pick strategies from the table, run one proposer per strategy in parallel, measure, accept and freeze. Rules, stop conditions, commit and report format.
 ---
 
 # Fix strategy
 
+Keep each record to the requester’s one named concern. Target one or two statements (statement_limit defaults to 2); at the default target of two, three or four require checking each statement against that concern. Honour a caller limit of one and every other explicit ceiling up to four. Move unrelated statements to their own records with owner-supplied IDs. More than four is blocked with a proposed division by concern, without an override. Before acceptance, complete the [cross-record review](crosscheck.md#review-before-acceptance) and resolve every finding.
+
+This is the manual fallback. First delegate to [req-author](../../../agents/req-author.md) as SKILL.md describes. Use this page only when it returns `blocked`, and only on the blocking question.
+
 Jev's answers say what is wrong. Ask Jev why before any edit; never reason about why. A low-confidence answer is unclear wording, not noise.
 
-- **Gate.** Judge the record three times on identical text and take the middle (median) confidence of each gate answer. A record passes when its verdict is `yes` in at least two runs and every gate answer's median is at or above `T`. `T` is 0.6 unless the repository states another value. One run is not a pass: a score near `T` moves a few points between identical runs.
+- **Gate.** Judge the record three times on identical text and take the middle (median) confidence of each gate answer. A record passes when its verdict is `yes` in at least two runs and no gate answer's median is below `T` - 0.05. A median from `T` - 0.05 up to `T` + 0.05 passes but is flagged `borderline` for a human look. `T` is 0.6 unless the repository states another value. One run is not a pass: a score near `T` moves a few points between identical runs.
 - **Unit of work.** One record. Jev judges each statement with the whole record as context, so an edit to one statement changes the input for all the others. Never give two agents the same record. Records are independent: run as many in parallel as you like.
 - **State.** `$W/state.jsonl` is your memory. Read its last line before every step and append one line after it. Do not track rounds, candidates or results in your head.
 
@@ -52,7 +56,7 @@ jq -r 'if .success | not then "ERROR \(.error.code): \(.error.message)" else .da
 
 `verify base`. If it prints `pass=true`, go to step 5. Otherwise `diagnose base`. If a statement answers `obligations` `2` or more with `joined_by` `and-list`, `alternatives` or `obligation+rationale`, or three or more statements are weak, do not edit: have the record written from its tenets (`references/write-records.md`). Otherwise read the per-run reasons and append `{"round": n, "step": "diagnose", "low": [...]}` to `$W/state.jsonl`.
 
-If a cause is still unclear, copy `$D`, add up to 10 choice questions of your own under `.nodes["wave-1"].questions` (same shape as the `d_*` ones), and run the `diagnose` command with `--questions <copy>`. Ask them all in one call. A question costs a fraction of a cent; a minute of your reasoning costs more than a thousand of them.
+If a cause is still unclear, copy `$D`, add up to 10 choice questions of your own under `.nodes["wave-1"].questions` (same shape as the `d_*` ones), and run the `diagnose` command with `--questions <copy>`. Offer plausible alternatives, including `none` or `other`; a question whose choices supply the answer you suspect confirms your hypothesis but is not independent evidence. Ask them all in one call. A question costs a fraction of a cent; a minute of your reasoning costs more than a thousand of them.
 
 ## 2. Pick strategies
 
