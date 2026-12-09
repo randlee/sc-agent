@@ -1,6 +1,6 @@
 ---
 name: definitions
-version: 0.11.7
+version: 0.12.9
 description: The one place that says how definitions work in judge-jev - where a term is defined, how to look one up, add one and test one, and what a request carries.
 ---
 
@@ -112,7 +112,7 @@ uv run -q --script "$J" compare-definition --req REQ-ABC-0001 --index index.json
 
 - `doctor` checks every tree and definitions file and calls nothing (no Jev, no key). Errors, exit 2: an unloadable or invalid file, a definition or attachment IRI in two files, or an unresolved `jj:definition`. Warnings, exit 0: `DEFINITION.REPOSITORY_UNKNOWN`, `DEFINITION.UNATTACHED`, `DEFINITION.RECORD_UNKNOWN` (with `--index`), `DEFINITION.LOCATION_MISSING`, `DEFINITION.SOURCE_MISSING`.
 - `compare-definition (--req|--adr|--nfr <id>) --index <file> --definition <iri>... [--location <loc>] [--threshold <p>]` judges the record without and with the candidates (the record's other definitions are in both arms) and reports each answer on both sides. `data.threshold` and the `compare` log event record the threshold applied. Arms are logged as `<run>.without` and `<run>.with`; `--dry-run` shows both requests. `--answers-file` keys `with/<record>/<node>`, `without/<record>/<node>` (or `with/*`, `without/*`) belong to one arm and win over the shared `<record>/<node>`, `<node>` and `*`.
-- Keep a definition only when `data.material` is `true`: an answer's choice flips, or its confidence crosses the threshold (default 0.6, at or above decides). Moving between failing choices, or from 0.90 to 0.95, is not material. Jev is noisy below 0.5: confirm a material result with a second comparison. Remove a definition that changes nothing.
+- Keep a definition only when `data.material` is `true`: an answer's choice flips, or its confidence crosses the threshold (default 0.6, at or above decides; this is the definitions comparison, not the gate, which passes from 0.05 below the threshold with a borderline flag). Moving between failing choices, or from 0.90 to 0.95, is not material. Jev is noisy below 0.5: confirm a material result with a second comparison. Remove a definition that changes nothing.
 - A candidate no request reaches is `DEFINITIONS.NOT_ATTACHED`; an unknown IRI is `DEFINITIONS.NOT_FOUND`.
 
 Judging the record (`quality`, three runs, `references/fix-strategy.md`) is the final test of every term.
