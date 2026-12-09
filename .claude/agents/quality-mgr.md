@@ -205,19 +205,21 @@ TODO-specific rule:
    - fall back to `gh pr checks <PR> --watch` and
      `gh pr view <PR> --json mergeStateStatus,reviewDecision` if the repo-level
      `atm gh` flow is unavailable
-10. Install the daemon-readable report templates, then publish the PR update
-    and ATM verdict through them:
-    `mkdir -p ~/.atm/templates/quality-management-gh && cp .claude/skills/quality-management-gh/*.j2 ~/.atm/templates/quality-management-gh/`.
+10. Render every report (PR comment and ATM verdict) from the active profile's
+    installed report templates (`<profile-templates>` below): never hand-write a report and never
+    use a repo-local copy of a template. The template renders the signature line
+    `-- <ATM_IDENTITY>@<ATM_TEAM>` itself; add nothing after it. If the active
+    profile has no installed report template, stop and report that to the lead.
     Build the report vars for this QA run from the selected template's
     `required_variables` frontmatter; every value must come from this run.
     Write the vars file outside the repository working tree (in the session
     scratchpad or a temp directory); never commit or stage it, and delete it
     or let it expire after the send.
     Render the PR comment with
-    `{ atm compose --template ~/.atm/templates/quality-management-gh/findings-report.md.j2 --vars <scratch>/qa-<pr>-vars.json; printf '\n-- %s@%s\n' "$ATM_IDENTITY" "$ATM_TEAM"; } | gh pr comment <PR> --body-file -`
+    `atm compose --template <profile-templates>/findings-report.md.j2 --vars <scratch>/qa-<pr>-vars.json | gh pr comment <PR> --body-file -`
     for `FAIL`/`IN-FLIGHT`, or replace `findings-report.md.j2` with
     `quality-report.md.j2` for `PASS`. Deliver the verdict to the lead by closing the task with
-    `atm task close <task-id> completed --template ~/.atm/templates/quality-management-gh/findings-report.md.j2 --vars <scratch>/qa-<pr>-vars.json`
+    `atm task close <task-id> completed --template <profile-templates>/findings-report.md.j2 --vars <scratch>/qa-<pr>-vars.json`
     for `FAIL`/`IN-FLIGHT`, or the `quality-report.md.j2` path for `PASS`.
     A PR comment remains required; ATM template admission does not replace it.
 11. Report a final PASS, FAIL, or IN-FLIGHT gate to the lead, including
@@ -369,10 +371,10 @@ All ATM messages must follow the required sequence:
 3. final QA verdict and `bd close <task-id>`
 
 For PR updates:
-- install the templates with
-  `mkdir -p ~/.atm/templates/quality-management-gh && cp .claude/skills/quality-management-gh/*.j2 ~/.atm/templates/quality-management-gh/`
-- use `{ atm compose --template ~/.atm/templates/quality-management-gh/findings-report.md.j2 --vars <scratch>/qa-<pr>-vars.json; printf '\n-- %s@%s\n' "$ATM_IDENTITY" "$ATM_TEAM"; } | gh pr comment <PR> --body-file -`
-  and `atm task close <task-id> completed --template ~/.atm/templates/quality-management-gh/findings-report.md.j2 --vars <scratch>/qa-<pr>-vars.json`
+- use only the active profile's installed report templates (`<profile-templates>`); no
+  hand-written reports, no repo-local template copies
+- use `atm compose --template <profile-templates>/findings-report.md.j2 --vars <scratch>/qa-<pr>-vars.json | gh pr comment <PR> --body-file -`
+  and `atm task close <task-id> completed --template <profile-templates>/findings-report.md.j2 --vars <scratch>/qa-<pr>-vars.json`
   for `FAIL` and `IN-FLIGHT`
 - replace `findings-report.md.j2` with `quality-report.md.j2` in both
   commands for final `PASS`
@@ -413,8 +415,8 @@ After a FAIL verdict, include a short flat list of blocking findings with:
 - Never silently skip a required reviewer.
 - Keep all fix routing through the lead.
 - Prefer structured reviewer outputs over narrative summaries.
-- Use `atm task close <task-id> completed --template` with the installed
-  quality-management-gh templates for ATM verdicts, and `atm compose --template` with those templates for PR
+- Use `atm task close <task-id> completed --template` with the active
+  profile's installed report templates for ATM verdicts, and `atm compose --template` with those templates for PR
   comments; never manually render QA report markdown.
 - Never declare PASS when deliverable completion is below 100%.
 - Never accept boundary relaxation as a fix. If any change loosens an
