@@ -88,3 +88,5 @@ Goal: working, deployable capability. Process serves it and never becomes the pr
 - **Metrics** predeclare their denominator and countermetric. Agreement between agents can raise confidence but is never independent evidence. Never silence stderr in commands that produce evidence.
 - **Sign GitHub posts.** Every GitHub comment, review, PR description and issue comment an agent posts ends with a signature line `-- <ATM_IDENTITY>@<ATM_TEAM>` (e.g. `-- arch-ai@sc-ai`), because all agents post as randlee.
 - **Name pathologies when they occur:** gate self-weakening, proof-class inflation, golden regeneration, tolerance widening, suppression-pragma laundering, refusal farming, follow-up laundering. The full catalog and countermeasures are in the `just-say-no-to-process-porn-and-ceremony` skill. Ask the operator for it if you can't find it.
+
+Standing rule (Rand, 2026-12-08): every non-compliant REQ, NFR or ADR record you touch must become Raptor-compatible and judge-jev approved, using judge-jev's req-author to write or repair it.
