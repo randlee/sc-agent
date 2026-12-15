@@ -2,7 +2,7 @@
 @prefix d: <urn:judge-jev:definition:> .
 @prefix a: <urn:judge-jev:attachment:> .
 
-d:file-stem a jj:Definition ; jj:term "file stem" ; jj:text "A file stem is `sc-agent`, `<cli>` or `<cli>.local`, the name without its extension of a configuration file that `<cli>` loads." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0019.md" ; jj:attachedTo a:file-stem-REQ-SAG-0019 .
+d:file-stem a jj:Definition ; jj:term "file stem" ; jj:text "A file stem is `sc-agent`, `sc-agent.local`, `<cli>` or `<cli>.local`, the name without its extension of a configuration file that `<cli>` loads." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0019.md" ; jj:attachedTo a:file-stem-REQ-SAG-0019 .
 a:file-stem-REQ-SAG-0019 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0019> .
 d:candidate-file a jj:Definition ; jj:term "candidate file" ; jj:text "For a file stem in one folder, one of the files `<stem>.json`, `<stem>.yaml`, `<stem>.yml` and `<stem>.toml`." ; jj:source "docs/sc-agent-config/requirements/REQ-SAG-0019.md" ; jj:attachedTo a:candidate-file-REQ-SAG-0019 .
 a:candidate-file-REQ-SAG-0019 a jj:Attachment ; jj:record <urn:raptor:repo:sc-agent#REQ-SAG-0019> .
