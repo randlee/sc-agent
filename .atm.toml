@@ -113,15 +113,15 @@ all = ["Your role is lead under atm-bd-orchestration: read .claude/skills/atm-bd
          "Use native atm send or atm ack for messages to tai, lai, sai, ai-qa, ai-sanity, ai-publisher, arch-at",
          "Use native atm read to read messages from team-members"]
 [startup.tai]
-all = ["Your role is dev under atm-bd-orchestration: read .claude/agents/rust-developer.md now (again after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
+all = ["Your role is dev: read .claude/agents/rust-developer.md now (again after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
          "Use native atm send or atm ack for messages to ai-lead or ai-qa",
          "Use native atm read to read messages from team-members"]
 [startup.lai]
-all = ["Your role is dev under atm-bd-orchestration: read .claude/agents/rust-developer.md now (again after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
+all = ["Your role is dev: read .claude/agents/rust-developer.md now (again after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
          "Use native atm send or atm ack for messages to ai-lead or ai-qa",
          "Use native atm read to read messages from team-members"]
 [startup.sai]
-all = ["Your role is dev under atm-bd-orchestration: read .claude/agents/rust-developer.md now (again after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
+all = ["Your role is dev: read .claude/agents/rust-developer.md now (again after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
          "Use native atm send or atm ack for messages to ai-lead or ai-qa",
          "Use native atm read to read messages from team-members"]
 [startup.arch-at]
