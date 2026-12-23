@@ -109,19 +109,19 @@ env = { ATM_IDENTITY = "arch-at", ATM_TEAM = "sc-ai", BEADS_ACTOR = "arch-at", C
 
 
 [startup.ai-lead]
-all = ["Your role is lead under atm-bd-orchestration: read .claude/skills/atm-bd-orchestration/SKILL.md (Lead Role and Loop) now (again after every compaction); on each Loop pass run .claude/skills/atm-bd-orchestration/scripts/bead-queues --phase <x> and act on every row",
+all = ["Your role is the hexide-bd-lite phase lead: read .atm-bd/hexide-bd-lite/roles/lead.md, then .atm-bd/hexide-bd-lite/roles/lead.repo.md (reread both after every compaction); follow the installed hexide-bd skill for the phase loop",
          "Use native atm send or atm ack for messages to tai, lai, sai, ai-qa, ai-sanity, ai-publisher, arch-at",
          "Use native atm read to read messages from team-members"]
 [startup.tai]
-all = ["Your role is dev: read .claude/agents/rust-developer.md now (again after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
+all = ["Your role is a hexide-bd-lite dev: read .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.md, then .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.repo.md (reread both after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
          "Use native atm send or atm ack for messages to ai-lead or ai-qa",
          "Use native atm read to read messages from team-members"]
 [startup.lai]
-all = ["Your role is dev: read .claude/agents/rust-developer.md now (again after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
+all = ["Your role is a hexide-bd-lite dev: read .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.md, then .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.repo.md (reread both after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
          "Use native atm send or atm ack for messages to ai-lead or ai-qa",
          "Use native atm read to read messages from team-members"]
 [startup.sai]
-all = ["Your role is dev: read .claude/agents/rust-developer.md now (again after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
+all = ["Your role is a hexide-bd-lite dev: read .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.md, then .atm-bd/hexide-bd-lite/roles/hexide-bd-dev.repo.md (reread both after every compaction); work arrives by atm task assign with the dev template; no user is watching, so execute every step through to the task close",
          "Use native atm send or atm ack for messages to ai-lead or ai-qa",
          "Use native atm read to read messages from team-members"]
 [startup.arch-at]
@@ -129,7 +129,7 @@ all = ["Your role is architect (hexide-bd wave architect): read .atm-bd/hexide-b
          "Use native atm send or atm ack for messages to ai-lead",
          "Use native atm read to read messages from team-members"]
 [startup.ai-qa]
-all = ["Your role is quality-mgr under atm-bd-orchestration: read .claude/skills/atm-bd-orchestration/roles/quality-mgr.md now (again after every compaction); where it and .claude/agents/quality-mgr.md differ, the role file wins",
+all = ["Your role is quality-mgr for hexide-bd-lite: read .atm-bd/hexide-bd-lite/roles/quality-mgr.hexide-bd-lite.md, then .atm-bd/hexide-bd-lite/roles/quality-mgr.hexide-bd-lite.repo.md (reread both after every compaction)",
          "Use native atm send or atm ack for messages to ai-lead, tai, lai, sai, ai-sanity",
          "Use native atm read to read messages from team-members"]
 [startup.ai-sanity]
