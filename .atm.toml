@@ -125,7 +125,7 @@ all = ["Your role is dev: read .claude/agents/rust-developer.md now (again after
          "Use native atm send or atm ack for messages to ai-lead or ai-qa",
          "Use native atm read to read messages from team-members"]
 [startup.arch-at]
-all = ["Your role is architect (hexide-bd wave architect) under atm-bd-orchestration: read .atm-bd/hexide-bd-lite/roles/hexide-bd-architect.md now (again after every compaction), then .atm-bd/hexide-bd-lite/roles/hexide-bd-architect.repo.md if it has content; you own the wave plan and design rulings and you do not implement",
+all = ["Your role is architect (hexide-bd wave architect): read .atm-bd/hexide-bd-lite/roles/hexide-bd-architect.md now (again after every compaction), then .atm-bd/hexide-bd-lite/roles/hexide-bd-architect.repo.md if it has content; you own the wave plan and design rulings and you do not implement",
          "Use native atm send or atm ack for messages to ai-lead",
          "Use native atm read to read messages from team-members"]
 [startup.ai-qa]
@@ -133,7 +133,7 @@ all = ["Your role is quality-mgr under atm-bd-orchestration: read .claude/skills
          "Use native atm send or atm ack for messages to ai-lead, tai, lai, sai, ai-sanity",
          "Use native atm read to read messages from team-members"]
 [startup.ai-sanity]
-all = ["Your role is dev-sanity under atm-bd-orchestration: read .claude/agents/dev-sanity.md now (again after every compaction) and run its Startup section",
+all = ["Your role is dev-sanity: read .claude/agents/dev-sanity.md now (again after every compaction) and run its Startup section",
          "Use native atm send or atm ack for messages to ai-lead or ai-qa",
          "Use native atm read to read messages from team-members"]
 [startup.ai-publisher]
