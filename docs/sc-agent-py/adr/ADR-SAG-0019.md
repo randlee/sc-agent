@@ -1,4 +1,4 @@
-# Decision: The sc-decidr wheel is the one Python decision harness: error values with a stored category, per-call limits and a generated consumer module
+# Decision: The sc-decidr wheel is the one Python decision harness: error values with a stored category, per-run limits and a generated consumer module
 
 **Status:** Approved  
 **Version:** 2.2.0  
@@ -56,7 +56,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
    - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.
    - model selectors are Run arguments.
-   - A result line holds only the generic result fields; session data stays in the session row. The module reads session rows only through the reader of `sc_agent.decidr`.
+   - A result line holds only the generic result fields, among them the `run_id` and `session_id` that lead to the stored rows; the request and the answers stay in the session row. The module reads session rows only through the reader of `sc_agent.decidr`.
    - Python results are typed values, not dicts.
    - sc-compose is an external render tool, not a wheel dependency; the template's front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.
 
