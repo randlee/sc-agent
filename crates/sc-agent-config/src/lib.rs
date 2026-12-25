@@ -941,4 +941,49 @@ mod config_tests {
         assert_eq!(matches[0].id, "local-id");
         Ok(())
     }
+
+    #[test]
+    fn layers_apply_in_order_and_an_invalid_value_names_its_source() -> Test {
+        let global = TempRoot::new()?;
+        let local = TempRoot::new()?;
+        let load = |environment: &[(&str, &str)], flags: Value| {
+            config_with_flags(
+                "sc-test",
+                Some(&local.0),
+                Some(&global.0),
+                &env(environment),
+                flags.as_object().cloned().unwrap_or_default(),
+            )
+        };
+        assert_eq!(load(&[], json!({}))?.config.workers.get(), 8);
+        let names = ["sc-agent.json", "sc-test.json", "sc-test.local.json"];
+        let files = [&global.0, &local.0]
+            .into_iter()
+            .flat_map(|folder| names.map(|name| folder.join(name)));
+        for (workers, path) in (1..).zip(files) {
+            fs::write(&path, json!({"workers": 0}).to_string())?;
+            let failure = load(&[], json!({})).err().ok_or("workers = 0 accepted")?;
+            let message = failure.to_string();
+            assert!(
+                message.contains(&format!("workers from {}", path.display())),
+                "{message}"
+            );
+            fs::write(&path, json!({"workers": workers}).to_string())?;
+            assert_eq!(load(&[], json!({}))?.config.workers.get(), workers);
+        }
+
+        let other = load(&[("OTHER_WORKERS", "20")], json!({}))?;
+        assert_eq!(other.config.workers.get(), 6);
+        let variables = [("SC_TEST_WORKERS", "20"), ("SC_TEST_MODEL", "plain")];
+        let from_environment = load(&variables, json!({}))?;
+        assert_eq!(from_environment.config.workers.get(), 20);
+        assert_eq!(from_environment.config.model, "plain");
+        let failure = load(&[("SC_TEST_WORKERS", "0")], json!({}))
+            .err()
+            .ok_or("SC_TEST_WORKERS=0 accepted")?;
+        assert!(failure.to_string().contains("SC_TEST_WORKERS"), "{failure}");
+        let flagged = load(&variables, json!({"workers": 30}))?;
+        assert_eq!(flagged.config.workers.get(), 30);
+        Ok(())
+    }
 }

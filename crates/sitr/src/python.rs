@@ -35,7 +35,7 @@ fn queries(
     tool: &str,
 ) -> Py<PyAny> {
     call(py, general_log, tool, "sitr.queries", || {
-        sc_treesitter::queries(&language)
+        sc_treesitter::queries(Some(&language))
     })
 }
 

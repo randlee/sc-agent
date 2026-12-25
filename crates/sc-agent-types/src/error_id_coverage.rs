@@ -155,6 +155,10 @@ const SOURCE_FILES: &[(&str, &str)] = &[
         include_str!("../../sc-openai/src/lib.rs"),
     ),
     (
+        "sc-treesitter/src/constants.rs",
+        include_str!("../../sc-treesitter/src/constants.rs"),
+    ),
+    (
         "sc-treesitter/src/lib.rs",
         include_str!("../../sc-treesitter/src/lib.rs"),
     ),
@@ -164,6 +168,10 @@ const SOURCE_FILES: &[(&str, &str)] = &[
     (
         "sitr/src/python.rs",
         include_str!("../../sitr/src/python.rs"),
+    ),
+    (
+        "sitr/src/search.rs",
+        include_str!("../../sitr/src/search.rs"),
     ),
 ];
 

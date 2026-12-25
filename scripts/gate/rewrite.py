@@ -19,7 +19,7 @@ WHEEL = SOURCE / "crates/sc-agent-py"
 # The wheel owns decidr's bindings; sitr also builds a standalone wheel.
 BINDINGS = [WHEEL, SOURCE / "crates/sitr/src/python.rs", SOURCE / "crates/sc-agent/src"]
 ALLOWED = set(
-    "ureq serde serde_json crossbeam-channel keyring dotenvy ulid sc-sha sc-config ctrlc sc-observability clap pyo3 thiserror tree-sitter tree-sitter-python tree-sitter-rust rusqlite".split()
+    "ureq serde serde_json crossbeam-channel keyring dotenvy ulid sc-sha sc-config ctrlc sc-observability clap pyo3 thiserror tree-sitter tree-sitter-python tree-sitter-rust rusqlite ignore tree-sitter-c tree-sitter-c-sharp tree-sitter-go tree-sitter-language".split()
 )
 PACKAGES = {
     "sc-agent",

@@ -16,7 +16,7 @@ pip install sc-agent
 
 Import decision APIs from `sc_agent.decidr` and syntax-query APIs from `sc_agent.sitr`. Building from the source distribution requires Rust; dependencies are fetched from crates.io.
 
-Install the `decidr` and `sitr` binaries from a matching platform archive on [GitHub Releases](https://github.com/randlee/sc-agent/releases), or use a package manager:
+Install the `decidr` and `sitr` binaries from a matching platform archive on [GitHub Releases](https://github.com/randlee/sc-agent/releases), or use a package manager. Release archives need no Rust toolchain. `cargo install` requires the workspace `rust-version`.
 
 | Channel | Install command |
 |---|---|
@@ -45,8 +45,11 @@ decidr send --batch --model haiku --project my-project --agent-role judge --inpu
 decidr models
 decidr doctor
 sitr languages
+sitr queries
 sitr queries --language rust
-sitr query rust match-arms input.rs
+sitr query structs crates/sc-treesitter
+sitr query --query '(struct_item) @item' input.rs
+sitr query --query-file search.scm --language rust src/
 ```
 
 - `decidr send` reads JSON from `--input` or stdin; `--batch` reads JSONL and returns one JSON array of indexed results. Single sends return one tagged JSON result.

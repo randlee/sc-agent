@@ -1,6 +1,6 @@
 # sc-agent architecture and consumers
 
-sc-agent is a Rust workspace for provider-backed decision requests, typed answers, and session storage. It ships the `decidr` CLI and Python APIs for running decisions. The `sitr` CLI and Python bindings expose tree-sitter syntax queries for Python and Rust.
+sc-agent is a Rust workspace for provider-backed decision requests, typed answers, and session storage. It ships the `decidr` CLI and Python APIs for running decisions. The `sitr` CLI and Python bindings expose tree-sitter syntax queries for C, C#, Go, Python and Rust.
 
 [ADR-SAG-0004](../../docs/adr/ADR-SAG-0004.md) defines the dependency order. The schema crate defines persistent data. Shared types define requests, errors and service contracts. Core services implement configuration, SQLite, logging and HTTP. Provider adapters implement individual wire formats. The decision runner and LLM crates implement shared request behavior. `sc-agent-root` sits above those adapters and assembles them for callers, including provider selection, credential resolution, run planning and doctor. The CLI and Python bindings are the public entry points. `sc-treesitter` has no dependency on sc-agent crates. Its `sitr` entry point uses the shared result envelope and logging services.
 

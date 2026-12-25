@@ -4,6 +4,7 @@ use serde_json::{Value, json};
 use sitr::parser_error;
 use std::io::Write;
 mod cli;
+mod search;
 fn main() {
     let parsed = Cli::try_parse();
     if let Err(error) = &parsed
@@ -26,23 +27,11 @@ fn main() {
             let value = match cli.command {
                 Command::Languages => sc_treesitter::languages(),
                 Command::Queries { language } => {
-                    sc_treesitter::queries(&language).map_err(parser_error)?
+                    sc_treesitter::queries(language.as_deref()).map_err(parser_error)?
                 }
-                Command::Query {
-                    language,
-                    query,
-                    file,
-                } => {
-                    let source = std::fs::read_to_string(&file).map_err(|e| {
-                        sc_agent_types::error(
-                            "treesitter.file_read",
-                            format!("{}: {e}", file.display()),
-                        )
-                    })?;
-                    sc_treesitter::predefined(&language, &query, &source).map_err(parser_error)?
-                }
+                Command::Query(arguments) => search::search(arguments)?,
             };
-            sc_agent_log::log(logger, "sitr.result", json!({"result":value}))?;
+            sc_agent_log::log(logger, "sitr.result", json!({}))?;
             Ok(value)
         },
     );
@@ -97,7 +86,7 @@ mod tests {
         let language = sc_treesitter::language("python")?;
         let cases = [
             (
-                sc_treesitter::queries("absent"),
+                sc_treesitter::queries(Some("absent")),
                 "treesitter.unknown_language",
                 "unknown language \"absent\"; use sitr languages",
                 "Choose a language listed by sitr languages.",

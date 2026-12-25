@@ -2,7 +2,15 @@
 
 ## Unreleased
 
+- Use sc-config 0.5.2 from crates.io for configuration loading.
+
 ### Breaking
+
+- `sitr query` now takes a built-in name, `--query` or `--query-file` followed
+  by files or directories. It infers the grammar from each extension and
+  returns per-match paths, line ranges, text and captures.
+- `queries()` entries now include the language and description alongside the
+  name and query text.
 
 - The `models` configuration setting is now a list of rows instead of a map
   keyed by model name. Each row names a provider and model, requires its

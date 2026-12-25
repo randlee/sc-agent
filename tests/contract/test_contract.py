@@ -2135,7 +2135,7 @@ class Cli(Isolated):
                 "SITR_LOG_ROOT": folder,
             }
             got = subprocess.run(
-                [str(binary), "query", "rust", "match-arms", str(source)],
+                [str(binary), "query", "match-arms", str(source)],
                 env=env,
                 cwd=folder,
                 text=True,
@@ -2144,7 +2144,8 @@ class Cli(Isolated):
             )
             self.assertEqual(got.returncode, 0, got.stderr)
             self.assertEqual(
-                [item["text"] for item in json.loads(got.stdout)["value"]], ["1", "_"]
+                [item["text"] for item in json.loads(got.stdout)["value"]],
+                [["1"], ["_"]],
             )
             self.assertTrue((Path(folder) / "logs/sitr.log.jsonl").is_file())
             self.assertFalse(
@@ -2386,22 +2387,28 @@ class Cli(Isolated):
             self.assertEqual(actual, expected)
             self.assertFalse(home.exists())
 
-    def test_sitr_returns_logger_admission_failure(self):
+    def test_sitr_returns_large_matches_without_logging_source(self):
         root = Path(self.directory.name)
         file = root / "large.rs"
-        file.write_text('fn f(){match "" { "' + "x" * (1024 * 1024) + '" => () }}')
+        pattern = '"' + "x" * (1024 * 1024) + '"'
+        file.write_text(f'fn f() {{ match "" {{ {pattern} => () }} }}')
         binary = Path(__file__).resolve().parents[2] / "target/debug/sitr"
         got = subprocess.run(
-            [str(binary), "query", "rust", "match-arms", str(file)],
+            [str(binary), "query", "match-arms", str(file)],
             cwd=root,
-            env=dict(os.environ),
+            env={**os.environ, "SITR_LOG_ROOT": str(root)},
             text=True,
             capture_output=True,
             timeout=20,
         )
-        self.assertNotEqual(got.returncode, 0)
-        self.assertEqual(json.loads(got.stdout)["error"]["id"], "log.write")
-        self.assertIn("1048576", json.loads(got.stdout)["error"]["message"])
+        self.assertEqual(got.returncode, 0, got.stderr)
+        self.assertEqual(json.loads(got.stdout)["value"][0]["text"], [pattern])
+        log = (root / "logs/sitr.log.jsonl").read_text()
+        rows = [json.loads(line) for line in log.splitlines()]
+        self.assertEqual(
+            [row["fields"] for row in rows if row["action"] == "sitr.result"], [{}]
+        )
+        self.assertNotIn(pattern, log)
 
     def test_send_and_doctor(self):
         binary = Path(__file__).resolve().parents[2] / "target/debug/decidr"

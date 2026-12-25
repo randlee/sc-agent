@@ -30,7 +30,7 @@ with Run(tool="my-tool", model="haiku", project="phase", agent_role="my-tool",
 
 ## Syntax queries
 
-`sc_agent.sitr` exposes `languages()`, `queries(language)`, `query(language, source, query)`, and `run(language, name, source)`. These functions return result envelopes and can share the decision API's logger.
+`sc_agent.sitr` supports C, C#, Go, Python and Rust and exposes `languages()`, `queries(language)`, `query(language, source, query)`, and `run(language, name, source)`. `queries(language)` returns entries with `language`, `name`, `description` and `query`. These functions return result envelopes and can share the decision API's logger.
 
 ## Building blocks
 
