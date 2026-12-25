@@ -15,7 +15,7 @@ Rand asked for it on 2026-12-25: "I want a plan put together to get this restore
 
 ## Preliminary plan
 
-Wave 1, restore: publish `sc-decidr` again with 0.4.1's module-level `send`, `send_batch`, `Cancel` and logging calls (native, never cached), 0.4.1's consumer template, type stubs, wheel tests and release metadata. Failures while closing a call, closing a `Run` or writing the log are returned. The `decidr` command that judge-jev's walking-decidr-trees skill uses is checked against a local server. The session database moves from the checkout to `~/.sc-agent/sessions.sqlite3`. A first prerelease unblocks both consumers.
+Wave 1, restore: publish `sc-decidr` again with 0.4.1's module-level `send`, `send_batch`, `Cancel` and logging calls (native, and not cached unless the caller passes `cache`), 0.4.1's consumer template, type stubs, wheel tests and release metadata. Failures while closing a call, closing a `Run` or writing the log are returned. The `decidr` command that judge-jev's walking-decidr-trees skill uses is checked against a local server. The session database moves from the checkout to `~/.sc-agent/sessions.sqlite3`. A first prerelease unblocks both consumers.
 
 Wave 2, thin the client, following the consumers' approved records (ADR-JEV-0001, ADR-JEV-0007, ADR-PA-0017, REQ-PA-0013, REQ-PA-0076):
 
@@ -23,7 +23,7 @@ Wave 2, thin the client, following the consumers' approved records (ADR-JEV-0001
 - Deliberate repeats never use the reply cache: judge-jev's `implements`, `quality --no-cache` and `batch --repeat`; plan-anchor's confirmation, rubric, repeat and tournament requests.
 - The session database holds requests and answers. Each consumer's own versioned tables hold what it derived: the verdict, tree or question-set version, path, threshold and errors, with the repo and phase on every row. One verdict can link to several requests, or to none.
 - Result lines carry the real `run_id` and `session_id`.
-- Both consumers stop writing run and result files; their tables are the only record. Every command that reads those files today (reports, coverage, diffs, rescoring, judge-jev's gate and fix workflow) reads the tables instead. One exception, asked for by jj-lead: judge-jev can still read a run from its old log when the caller passes the log file. Nothing is imported. Command output on stdout is not a result file and stays. This changes the consumers' records that require run files, such as REQ-PA-0013.
+- Both consumers stop writing run and result files; their tables are the only record. Every command that reads those files today (reports, coverage, diffs, rescoring, judge-jev's gate and fix workflow) reads the tables instead. Old logs and run files are not imported, and no reader for them is kept (phase-m ANC-002, Rand: "We need to read what we are writing, no back compat until SQLite 1.0"); they stay on disk for the release that wrote them. Command output on stdout is not a result file and stays. This changes the consumers' records that require run files, such as REQ-PA-0013.
 - `Run` and the consumer tables use the same database.
 - Consumer tables are ready for a later sync: rows are append-only and keyed by `run_id` and `session_id` (ULIDs), never by a number that is only unique in one file.
 - Logic the crates or wheel already have is deleted from the client template. Verdict and tree logic stays in the consumers; it does not move into the crates. Consumers render the client at install and stop committing a copy.

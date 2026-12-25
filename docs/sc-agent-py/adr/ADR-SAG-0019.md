@@ -78,7 +78,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 14. **A run is a context object.** `sc_agent.decidr.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.decidr.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
-    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing; it reports a failure, with its id and message, through Python's unraisable hook. Code that must act on the failure calls `close()`. A `Run` built with an invalid argument value keeps the error, and every call on it returns that error (REQ-SAG-0002).
+    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing; it reports a failure, with its id and message, through Python's unraisable hook. Code that must act on the failure calls `close()`. A `Run` built with an invalid argument value keeps the error, and every call on it returns that error (REQ-SAG-0002). An argument that the Python signature rejects, because it is unknown, missing or of the wrong type, raises `TypeError` before the call runs, so REQ-SAG-0016 does not cover it.
 
     `send` and `send_batch` accept `cache`, which replaces the Run's cache setting for that call. A consumer that repeats a request on purpose, to confirm an answer, sends it with `cache=False`.
 

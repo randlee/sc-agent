@@ -49,7 +49,7 @@ work = [
   "Not in this phase: sc_agent.agent (REQ-SAG-0817 and 0818, both Draft). Those parts stay unmet.",
   "Missing: Run.close() returning an envelope, so a failed close or log write reaches the caller.",
   "Exists: pyproject.toml name sc-agent, and version lookups by that name. Missing: sc-decidr.",
-  "Exists: scripts/check_consumer_template.py:26 and tests/contract/test_template.py:33 look up the version of sc-agent; tests/contract/test_version_sync.py:63 does too; tests/contract/test_contract.py expects the old database path (45, 82, 2152, 2496) and the TypeErrors this track removes (385, 420, 1138-1139, 1203-1204). CI runs them. Missing: the new name and path, with SC_AGENT_HOME set to a temporary folder per test.",
+  "Exists: scripts/check_consumer_template.py:26 and tests/contract/test_template.py:33 look up the version of sc-agent; tests/contract/test_version_sync.py:63 does too; tests/contract/test_contract.py expects the old database path (45, 82, 2152, 2496) and the TypeErrors this track removes (385, 420, 1138-1139, 1203-1204). Arguments that the Python signature rejects still raise TypeError before any call runs (386, 1010-1011, 1140-1142), as ADR-SAG-0019 decision 14 says; those tests stay. CI runs them. Missing: the new name and path, with SC_AGENT_HOME set to a temporary folder per test.",
   "Exists: store_path (src/decidr.rs:518-523) joins the repository root. Missing: the global folder.",
 ]
 
@@ -162,7 +162,7 @@ work = [
   "New homes of the /1 fields that /2 drops, accepted by jj-lead: item_id, anchor_id, candidate_id, repeat, questions_sha256 and attempts are columns of the results table; the request, answers, model_answered and raw_response are read from the session row by session_id. request_id joins a line to its request.",
   "Missing: jev-api.md for /2 in the same change. The site's crosscheck example rebuilds byte-identical, or is refreshed with a diff of intended changes only.",
   "Table changes run only as numbered upgrade steps. Every test uses its own temporary SC_AGENT_HOME.",
-  "Kept: the log reader, /1 lines included, for old runs only, when the caller passes the log file. No import. jj-lead's condition, 2026-12-25.",
+  "Removed: the log reader and everything that reads /1 lines (phase-m ANC-002). Old logs stay on disk; the judge-jev release that wrote them can still read them.",
   "Missing: the installer pins the wheel version range, fails clearly when the wheel is missing, and a test compares the rendered client with the installed wheel's template.",
 ]
 
