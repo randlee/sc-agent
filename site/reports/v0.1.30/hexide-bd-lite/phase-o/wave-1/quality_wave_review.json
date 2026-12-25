@@ -1,0 +1,61 @@
+{
+  "reviewer": "quality-mgr ai-qa",
+  "mode": "quality",
+  "status": "FAIL",
+  "reviewed_commit": "48df0a2cefc6743a5d6a32084f9cce8aae514b18",
+  "scope": [
+    "crates/sc-treesitter",
+    "crates/sitr",
+    "crates/sc-agent-config",
+    "scripts/gate/rewrite.py",
+    "crates/sc-agent-types/src/error_id_coverage.rs"
+  ],
+  "frozen_head": "48df0a2cefc6743a5d6a32084f9cce8aae514b18",
+  "crates": [
+    {
+      "crate": "sitr",
+      "lines": 281,
+      "limit": 300
+    },
+    {
+      "crate": "sc-treesitter",
+      "lines": 165,
+      "limit": 180
+    }
+  ],
+  "findings": [
+    {
+      "id": "agt-phase-o.37",
+      "severity": "important",
+      "location": "crates/sitr/tests/test_wheel.py:21",
+      "summary": "The pinned ruff check fails on two Python test files",
+      "net_line_delta": 12,
+      "outcome": "fixed 7ecb9f8202020f088919e0580ba44b65ac06ea0a"
+    },
+    {
+      "id": "agt-phase-o.38",
+      "severity": "blocking",
+      "location": "crates/sitr/tests/search.rs:102",
+      "summary": "Two search tests expect / but sitr prints the platform's separator, so Windows CI fails",
+      "net_line_delta": 3,
+      "outcome": "open: fix agt-phase-o.41 pushed at 366c4917649612aa3f8219fce88c9b10fe07ba7e, CI not yet confirmed"
+    },
+    {
+      "id": "agt-phase-o.39",
+      "severity": "minor",
+      "location": "crates/sc-treesitter/tests/query.rs:31",
+      "summary": "A queries() test checks the count of Python queries, not their names",
+      "net_line_delta": 0,
+      "outcome": "declined"
+    },
+    {
+      "id": "agt-phase-o.40",
+      "severity": "minor",
+      "location": "crates/sitr/src/search.rs:17",
+      "summary": "language_of is a small adapter; the walk error may not name the failing entry",
+      "net_line_delta": 0,
+      "outcome": "declined"
+    }
+  ],
+  "net_line_delta": 15
+}

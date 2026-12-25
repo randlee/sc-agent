@@ -1,0 +1,10 @@
+{
+  "reviewer": "hexide-bd-reviewer 0.5.0 (ai-lead)",
+  "mode": "conservative",
+  "scope": ["crates/sc-treesitter", "crates/sitr", "crates/sc-agent-config", "crates/sc-agent-types/src/error_id_coverage.rs"],
+  "frozen_head": "48df0a2cefc6743a5d6a32084f9cce8aae514b18",
+  "crates": [{"crate": "sitr", "lines": 281, "limit": 300}, {"crate": "sc-treesitter", "lines": 165, "limit": 180}],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "PASS, 0 findings. Read-only; no build or tests run. Query match counts are covered by crates/sc-treesitter/tests/matches.rs, which this reviewer did not execute."
+}
