@@ -1,7 +1,7 @@
 {
   "reviewer": "quality-mgr ai-qa",
   "mode": "quality",
-  "status": "FAIL",
+  "status": "PASS after fix",
   "reviewed_commit": "48df0a2cefc6743a5d6a32084f9cce8aae514b18",
   "scope": [
     "crates/sc-treesitter",
@@ -38,7 +38,7 @@
       "location": "crates/sitr/tests/search.rs:102",
       "summary": "Two search tests expect / but sitr prints the platform's separator, so Windows CI fails",
       "net_line_delta": 3,
-      "outcome": "open: fix agt-phase-o.41 pushed at 366c4917649612aa3f8219fce88c9b10fe07ba7e, CI not yet confirmed"
+      "outcome": "fixed 366c4917649612aa3f8219fce88c9b10fe07ba7e"
     },
     {
       "id": "agt-phase-o.39",
@@ -57,5 +57,6 @@
       "outcome": "declined"
     }
   ],
-  "net_line_delta": 15
+  "net_line_delta": 15,
+  "fix_head": "366c4917649612aa3f8219fce88c9b10fe07ba7e"
 }
