@@ -62,7 +62,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
    **The lower-level API stays the contract.** The public names are those of `sc_agent.decidr` (among them `Run` with `send`, `send_batch` and `close`, `provider_keys`, `TYPESAFE`, the answer types, and the `database` and `reader` surface of ADR-SAG-0023), those of `sc_agent.sitr`, and the names on `sc_agent` that REQ-SAG-0818 lists, and the generated code uses only them and the standard library.
 
-   **The 0.4.1 calls stay.** `sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close, with the reply cache off. They are kept because code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818). A public name changes or goes only after its consumers have cleared it.
+   **The 0.4.1 calls stay.** `sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close. They take the arguments of that Run; the reply cache is off unless the caller passes `cache`. They are kept because code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818). A public name changes or goes only after its consumers have cleared it.
 
 2. **Typed error fields.** REQ-SAG-0016 defines the error value fields.
 

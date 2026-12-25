@@ -33,7 +33,7 @@ work = [
 id = "p1-wheel"
 wave = 1
 modules = ["sc-agent-py"]
-owned_paths = ["crates/sc-agent-py/", "tests/contract/", "scripts/check_consumer_template.py"]
+owned_paths = ["crates/sc-agent-py/", "tests/contract/", "scripts/check_consumer_template.py", "scripts/test_registry_names.py"]
 record_folders = ["docs/sc-agent-py/requirements", "docs/sc-agent-py/adr", "docs/requirements"]
 anchors = ["ANC-001", "ANC-002", "ANC-003", "ANC-005", "ANC-006"]
 needs = [
@@ -44,6 +44,8 @@ work = [
   "Removed since v0.4.1: the 0.4.1 consumer template's calls and the template tests (deleted in f2d0a53a). Missing: both back.",
   "Exists: Run.send (src/decidr.rs:442) and Run.send_batch (455-460) raise when a request does not convert. Missing: an error value, as REQ-SAG-0016 requires, there and in the module-level calls. A batch with an item that is not a request returns one error for the whole call and sends nothing, as 0.4.1 did; REQ-SAG-0701 covers requests that fail when sent. The Run constructor raises TypeError for an empty tool or a non-callable callback (327-332). Missing: those checks inside the block whose error the Run keeps and returns from every call.",
   "Missing: Run(cancel=), so a caller's Cancel stops the run (ADR-SAG-0019 decision 14).",
+  "Missing: the module-level calls pass every Run option through to Run. tool defaults to decidr and cache to False; a value the caller gives is never replaced. An unknown keyword returns an error value.",
+  "Exists: a comment in scripts/test_registry_names.py about the PyPI names. Missing: that the wheel publishes as sc-decidr. The names list itself does not change.",
   "Not in this phase: sc_agent.agent (REQ-SAG-0817 and 0818, both Draft). Those parts stay unmet.",
   "Missing: Run.close() returning an envelope, so a failed close or log write reaches the caller.",
   "Exists: pyproject.toml name sc-agent, and version lookups by that name. Missing: sc-decidr.",
@@ -61,7 +63,8 @@ anchors = ["ANC-001"]
 work = [
   "Exists: python_packages and python_distributions sc-agent, built from crates/sc-agent-py (release/publish-artifacts.toml:210-242). Missing: the name sc-decidr on both.",
   "Exists: the sc-decidr-moved placeholder package (release/pypi/sc-decidr, publish-artifacts.toml:224-252). Removed: it holds the name the real wheel needs.",
-  "Kit-owned files change through release/sc-publish-consumer-input.json and the pinned installer only (ADR-SAG-0018).",
+  "Kit-owned files change through release/sc-publish-consumer-input.json and the pinned installer only (ADR-SAG-0018). Only release/publish-artifacts.toml is taken from its output: 39 other kit files already differ from the pinned revision on develop, which is a separate issue.",
+  "Missing: release notes in CHANGELOG.md for every remaining difference from 0.4.1 (a to k). They include the fix for a checkout whose origin is a local folder, and that a test which opens a Run must set SC_AGENT_HOME to a temporary folder, because the cache key does not include the server address.",
   "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 965, approved by Rand on 2026-12-25.",
 ]
 
@@ -90,7 +93,7 @@ needs = [
   { track = "p1-decidr-cli", item = "the passing CLI output test" },
 ]
 work = [
-  "Publish the GitHub prerelease after both written clearances. judge-jev cleared all nine differences (ATM 01MAQRG2NM9R6RCT2EYF0SV067); plan-anchor's is open (agt-phase-p.1).",
+  "Publish the GitHub prerelease after both written clearances. judge-jev cleared differences a to k, except j (the cache key), which waits for Rand (agt-phase-p.4) (ATM 01MAQRG2NM9R6RCT2EYF0SV067, 01MAQSFX34GRZECK6Q2TCTXNKE, 01MAQSHR8SXBSN8KQ750AD3RX1); plan-anchor's is open (agt-phase-p.1).",
   "Open one version-pin PR in each consumer; its own CI must pass with no other change.",
 ]
 
@@ -105,22 +108,25 @@ record_folders = ["docs/sc-decision-runner/requirements"]
 anchors = ["ANC-005", "ANC-006"]
 work = [
   "Exists: the cache switch is per run (parts.cache, crates/sc-decision-runner/src/lib.rs:275). Missing: a per-call value, because plan-anchor's confirmation re-asks inside one command.",
+  "Exists: the answer rules for provider replies (crates/sc-decision-runner/src/validation.rs). Missing: public check_answers, which applies the same rules to a fixture's answers and types them, so the client template no longer has its own copy.",
 ]
 
 [[tracks]]
 id = "p2-wheel"
 wave = 2
 modules = ["sc-agent-py"]
-owned_paths = ["crates/sc-agent-py/", "tests/contract/", "scripts/check_consumer_template.py", "CHANGELOG.md", "sc-lint.toml"]
+owned_paths = ["crates/sc-agent-py/", "tests/contract/", "scripts/check_consumer_template.py", "CHANGELOG.md", "sc-lint.toml", ".github/workflows/ci.yml"]
 record_folders = ["docs/sc-agent-py/requirements", "docs/sc-agent-py/adr"]
 anchors = ["ANC-005", "ANC-006", "ANC-007"]
 needs = [
-  { track = "p2-runner", item = "the per-call cache argument of send and send_batch" },
+  { track = "p2-runner", item = "the per-call cache argument of send and send_batch, and check_answers" },
 ]
 work = [
   "Exists: Run.send and Run.send_batch without a cache argument (src/decidr.rs:442-449). Missing: cache=None on both.",
   "Exists: a template that sends through module-level calls. Missing: open_run, close_run, open_store and sends through a Run, with real run_id and session_id on result lines.",
-  "Removed: template code the wheel or crates already provide.",
+  "Removed: template code the wheel or crates already provide: the answer classes, typed_answer and the fixture answer checks.",
+  "Missing: jev-batch-result/2 lines with exactly the 14 fields of ADR-JEV-0007, their schema as package data (sc_agent/templates/jev-batch-result.schema.json), and answers_for(session_ids) over the reader.",
+  "Missing: a tool_version render variable, supplied by scripts/check_consumer_template.py too; and CI running crates/sc-agent-py/tests/test_client_run.py.",
   "Kept rule: every decision call sits in the rendered client (REQ-SAG-0018). p2-jj-send and p2-pa-send each add the scan test for their own repository.",
 ]
 
@@ -136,7 +142,8 @@ needs = [
   { track = "p2-jj-store", item = "the insert functions of the judge-jev tables" },
 ]
 work = [
-  "Exists: six commands that open a log and send without a run (open_run_log calls in S/jev_judge.py.j2). Missing: one Run per command, uncached repeats, rows written to the tables.",
+  "Exists: six commands that open a log and send without a run (open_run_log calls in S/jev_judge.py.j2). Missing: one Run per command, uncached repeats, rows written to the tables. A cancelled batch is reported as cancelled and prints no partial verdict.",
+  "Missing: judge-jev's fixtures that the reply rules refuse, corrected in judge-jev; the rules are not loosened. The list goes to jj-lead before this track is assigned.",
   "Removed: the committed copy of the client. It is rendered at install.",
 ]
 
@@ -152,7 +159,10 @@ needs = [
 ]
 work = [
   "Exists: results are log events, read back from ~/.sc-agent/logs/judge-jev.log.jsonl (S/jev_runs.py.j2:265-283). Missing: versioned tables and a reader over them.",
-  "Kept: the log reader, for old runs only, when the caller passes the log file. No import. jj-lead's condition, 2026-12-25.",
+  "New homes of the /1 fields that /2 drops, accepted by jj-lead: item_id, anchor_id, candidate_id, repeat, questions_sha256 and attempts are columns of the results table; the request, answers, model_answered and raw_response are read from the session row by session_id. request_id joins a line to its request.",
+  "Missing: jev-api.md for /2 in the same change. The site's crosscheck example rebuilds byte-identical, or is refreshed with a diff of intended changes only.",
+  "Table changes run only as numbered upgrade steps. Every test uses its own temporary SC_AGENT_HOME.",
+  "Kept: the log reader, /1 lines included, for old runs only, when the caller passes the log file. No import. jj-lead's condition, 2026-12-25.",
   "Missing: the installer pins the wheel version range, fails clearly when the wheel is missing, and a test compares the rendered client with the installed wheel's template.",
 ]
 
