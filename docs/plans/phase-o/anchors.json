@@ -486,7 +486,7 @@
       "kind": "directive",
       "stated_by": "Rand Lee",
       "stated_at": "2026-12-24",
-      "context": "Said to ai-lead, who had reported that sc-agent-config pins sc-config to git tag sc-config-v0.4.0-rc.2 while the latest release is 0.7.2; ai-lead relayed the exact words. Awaiting Rand's approval of this wording.",
+      "context": "Said to ai-lead, who had reported that sc-agent-config pins sc-config to git tag sc-config-v0.4.0-rc.2 while the latest release is 0.7.2; ai-lead relayed the exact words. Rand approved this wording on 2026-12-24: 'anchor wording is approved'.",
       "summary": "sc-config upgraded to 0.7.2",
       "scope": "changes the sc-config dependency in crates/sc-agent-config/Cargo.toml",
       "deterministic_check": "read the sc-config source and version in Cargo.lock; grep finds no sc-runtime git URL in any Cargo.toml",
@@ -495,8 +495,8 @@
         "fail": []
       },
       "question_overrides": {},
-      "version": 1,
-      "status": "proposed",
+      "version": 2,
+      "status": "locked",
       "promoted_to": null,
       "beads": {
         "anchor": null,
@@ -508,6 +508,12 @@
           "at": "2026-12-25T00:31:56+00:00",
           "event": "created",
           "status": "proposed"
+        },
+        {
+          "at": "2026-12-25T05:12:59+00:00",
+          "event": "locked",
+          "status": "locked",
+          "reason": "Rand Lee, 2026-12-24: anchor wording is approved"
         }
       ]
     }

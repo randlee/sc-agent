@@ -28,4 +28,4 @@ Approved by Rand Lee, 2026-12-23: 'Yes'
 
 ## Anchors
 
-Anchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-014. ANC-008 is retired. Rand approved ANC-011 to ANC-013 and the limit in ANC-003 on 2026-12-24: 'ok, finalize the plan'. ANC-014 is proposed until Rand approves its wording.
+Anchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-014. ANC-008 is retired. Rand approved ANC-011 to ANC-013 and the limit in ANC-003 on 2026-12-24: 'ok, finalize the plan'. Rand approved ANC-014 the same day: 'anchor wording is approved'.

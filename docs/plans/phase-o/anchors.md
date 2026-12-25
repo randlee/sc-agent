@@ -19,7 +19,7 @@ Intent: `docs/plans/phase-o/intent.md`
 | ANC-011 | locked | Built-ins return whole definitions | 2026-12-24 |
 | ANC-012 | locked | C# grammar added | 2026-12-24 |
 | ANC-013 | locked | Go grammar added | 2026-12-24 |
-| ANC-014 | proposed | sc-config upgraded to 0.7.2 | 2026-12-24 |
+| ANC-014 | locked | sc-config upgraded to 0.7.2 | 2026-12-24 |
 
 ## ANC-001
 
@@ -209,7 +209,7 @@ Anchor: `sc-agent-config` must depend on `sc-config` version 0.7.2 from crates.i
 
 > can you add upgrade of sc-config to the phase we are planning?
 
-Said by Rand Lee, Said to ai-lead, who had reported that sc-agent-config pins sc-config to git tag sc-config-v0.4.0-rc.2 while the latest release is 0.7.2; ai-lead relayed the exact words. Awaiting Rand's approval of this wording., 2026-12-24. Status: proposed. Version 1.
+Said by Rand Lee, Said to ai-lead, who had reported that sc-agent-config pins sc-config to git tag sc-config-v0.4.0-rc.2 while the latest release is 0.7.2; ai-lead relayed the exact words. Rand approved this wording on 2026-12-24: 'anchor wording is approved'., 2026-12-24. Status: locked. Version 2.
 
 Summary: sc-config upgraded to 0.7.2
 
