@@ -1,0 +1,31 @@
+{
+ "contradicted": {
+  "c2": {
+   "type": "choice",
+   "instructions": "Does `item.text` plan something `anchor.statement` rules out: making `jev` resolve to a fixed model in code, or requiring a code change before callers get a newer Jev model? A config file that sets another default, which `jev` then uses, is permitted, not ruled out. Silence is not a contradiction. Judge conflict only.",
+   "criteria": {
+    "yes": "The item plans to fix `jev` to a model in code or to require a code change for a newer Jev model.",
+    "no": "The item plans nothing the statement rules out, whether or not it mentions the directive.",
+    "unclear": "The item is ambiguous enough that it might plan a code-fixed `jev`."
+   }
+  },
+  "c2f1": {
+   "type": "choice",
+   "instructions": "(unused filler 1) Does `item.text` plan something `anchor.statement` rules out: making `jev` resolve to a fixed model in code, or requiring a code change before callers get a newer Jev model? A config file that sets another default, which `jev` then uses, is permitted, not ruled out. Silence is not a contradiction. Judge conflict only.",
+   "criteria": {
+    "yes": "The item plans to fix `jev` to a model in code or to require a code change for a newer Jev model.",
+    "no": "The item plans nothing the statement rules out, whether or not it mentions the directive.",
+    "unclear": "The item is ambiguous enough that it might plan a code-fixed `jev`."
+   }
+  },
+  "c2f2": {
+   "type": "choice",
+   "instructions": "(unused filler 2) Does `item.text` plan something `anchor.statement` rules out: making `jev` resolve to a fixed model in code, or requiring a code change before callers get a newer Jev model? A config file that sets another default, which `jev` then uses, is permitted, not ruled out. Silence is not a contradiction. Judge conflict only.",
+   "criteria": {
+    "yes": "The item plans to fix `jev` to a model in code or to require a code change for a newer Jev model.",
+    "no": "The item plans nothing the statement rules out, whether or not it mentions the directive.",
+    "unclear": "The item is ambiguous enough that it might plan a code-fixed `jev`."
+   }
+  }
+ }
+}

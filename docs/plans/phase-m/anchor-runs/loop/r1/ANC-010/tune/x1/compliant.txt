@@ -1,0 +1,1 @@
+Move the batch-line parser that judge-jev and plan-anchor each carry into the client template and delete both copies.

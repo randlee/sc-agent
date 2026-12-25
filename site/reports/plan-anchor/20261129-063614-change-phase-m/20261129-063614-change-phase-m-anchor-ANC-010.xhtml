@@ -1,0 +1,99 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-anchor" id="anchor-ANC-010">
+  <div class="section-head">
+    <h2>ANC-010 <span class="status status-locked">locked</span> <span class="small">bead agt-43sg</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy anchor data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;bead&quot;: &quot;agt-43sg&quot;,
+  &quot;bead_url&quot;: &quot;&quot;,
+  &quot;changes&quot;: [],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-8&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-10&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-16&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-18&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-19&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations.&quot;
+    }
+  ],
+  &quot;fixtures_after&quot;: &quot;-&quot;,
+  &quot;fixtures_before&quot;: &quot;-&quot;,
+  &quot;history&quot;: [],
+  &quot;id&quot;: &quot;ANC-010&quot;,
+  &quot;questions_default&quot;: &quot;-&quot;,
+  &quot;questions_tuned&quot;: &quot;-&quot;,
+  &quot;quote&quot;: &quot;For years any copy/paste was a big red flag that I was growing the code base unnecessarily.&quot;,
+  &quot;removed_exclusions&quot;: [],
+  &quot;statement&quot;: &quot;sc-agent, judge-jev and plan-anchor code must not copy and paste logic between files or tools, so the code base does not grow unnecessarily.&quot;,
+  &quot;status&quot;: &quot;locked&quot;,
+  &quot;status_before&quot;: &quot;locked&quot;,
+  &quot;tuning&quot;: [],
+  &quot;version_before&quot;: &quot;5&quot;,
+  &quot;version_now&quot;: &quot;5&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Anchor ANC-010 (locked v5 -&gt; locked v5)
+Statement: sc-agent, judge-jev and plan-anchor code must not copy and paste logic between files or tools, so the code base does not grow unnecessarily.
+Quote: For years any copy/paste was a big red flag that I was growing the code base unnecessarily.
+Fixture checks: - -&gt; -.
+Questions: default - -&gt; tuned - oracle cases.
+Excluded for agt-m-8: This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.
+Excluded for agt-m-10: This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.
+Excluded for agt-m-16: m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.
+Excluded for agt-m-18: m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.
+Excluded for agt-m-19: m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations.">&#x2398;</button>
+    </div>
+  </div>
+  <p class="statement">sc-agent, judge-jev and plan-anchor code must not copy and paste logic between files or tools, so the code base does not grow unnecessarily.</p>
+  <p class="quote">&#x201C;For years any copy/paste was a big red flag that I was growing the code base unnecessarily.&#x201D;</p>
+
+  <table class="scores">
+    <thead><tr><th scope="col"></th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Status</th><td>locked</td><td>locked</td></tr>
+      <tr><th scope="row">Version</th><td>5</td><td>5</td></tr>
+      <tr><th scope="row">Fixture checks (expected verdicts)</th><td>-</td><td>-</td></tr>
+      <tr><th scope="row">Questions: oracle cases matched (default, tuned)</th><td>-</td><td>-</td></tr>
+    </tbody>
+  </table>
+
+
+  <h3>Record changes</h3>
+  <p class="small">Text unchanged.</p>
+
+
+  <details open="open">
+    <summary>Exclusions (5)</summary>
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Reason</th><th scope="col">Change</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">agt-m-8</th><td>This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-10</th><td>This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-16</th><td>m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-18</th><td>m-18 defines the first generic single-send boundary using the existing ureq library; it copies or ports no legacy Route helper, parser, key policy or retry loop, and m-25 owns the separate production Route handoff and deletion of its network block.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-19</th><td>m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations.</td><td>kept</td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>

@@ -1,0 +1,126 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200323Z-bundled",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:03:23+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-015/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "bundled",
+    "title": "",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/bundled-item.md",
+    "chars": 83
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-015/bundled/bundled.jsonl",
+      "sha256": "2bc7ef814afc639037fd0e38e98fc01bd8a352f261182f64f765ac0a96477eb2",
+      "ids": [
+        "bundled"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-015",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A rule that applies to every decidr-based tool (logging, model resolution and the like) must be specified only in sc-agent's records; a derivative tool's records (judge-jev, plan-anchor and others) must not restate it and give only the tool name and the tool's own behaviour, so each rule has one source.",
+      "quote": "judge-jev and plan-anchor simply supply tool name and follow the rules established for all decidr based tools",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26; also: 'same thing for REQ-JEV-0009 (this is sc-agent requirement) and applies to all tools'",
+      "anchor_version": 3,
+      "deterministic_check": "no derivative-tool record states log placement, model resolution, consent, retries or result-line fields; each points to the sc-agent record",
+      "kind": "prohibition",
+      "leaning": "underspecified",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "5d08b910a6d8e29f04053abe50b87d781c162648af085d31f64be22d4bc82bd5",
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "bundled": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.06,
+            "unclear": 0.01,
+            "yes": 0.93
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "unclear",
+          "confidence": 0.48,
+          "probabilities": {
+            "no": 0.33,
+            "unclear": 0.65,
+            "yes": 0.02
+          }
+        }
+      },
+      "min_confidence": 0.48,
+      "explanation": "Jev was not confident (min confidence 0.48); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1357,
+        "output_tokens": 156
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "unclear",
+          "confidence": 0.48
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 83
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-015"
+    ],
+    "leaning_counts": {
+      "underspecified": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

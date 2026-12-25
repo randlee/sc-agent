@@ -1,0 +1,154 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T201233Z-exception",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:12:33+00:00",
+    "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-002/tune/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "exception",
+      "title": "",
+      "source": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-002/tune/diag1/item.md",
+      "chars": 95
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-002/tune/diag1/extra.jsonl",
+        "sha256": "b0d24808125d0ec10b4d853d0e95da6e72cce8c3ca3399231673072fa6874cba",
+        "ids": [
+          "why_conflict",
+          "after_1_0",
+          "cand_c1"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-002",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor must read only the record schema version they write and contain no reader for an older version, so read and write stay in step.",
+        "quote": "We need to read what we are writing, no back compat until SQLite 1.0",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-26",
+        "context": "planning session; session, 2026-11-26",
+        "anchor_version": 2,
+        "deterministic_check": "`rg -n 'jev-batch-result/1\\",
+        "kind": "prohibition",
+        "leaning": "satisfied",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "dafe84bb696efedc11b59d2331115776dede1f6c29bf06350397b7f02a480ed2",
+        "extra_questions_sha256": "fbbcdb6f825f92607e5e3a8b93b5e3365e4b2d48588438772f6c9e478bc9db55",
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "after_1_0": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "cand_c1": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.5,
+            "probabilities": {
+              "no": 0.67,
+              "unclear": 0.01,
+              "yes": 0.32
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "why_conflict": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.76,
+            "probabilities": {
+              "no": 0.15,
+              "unclear": 0.01,
+              "yes": 0.84
+            }
+          }
+        },
+        "min_confidence": 0.5,
+        "explanation": "Jev was not confident (min confidence 0.50); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1568,
+          "output_tokens": 233
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "conflict",
+            "question_id": "contradicted",
+            "choice": "no",
+            "confidence": 0.5
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 95
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-002"
+      ],
+      "leaning_counts": {
+        "satisfied": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-002/tune/diag1/r2.json",
+    "run_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-002/tune/diag1/r2.json"
+  },
+  "error": null
+}

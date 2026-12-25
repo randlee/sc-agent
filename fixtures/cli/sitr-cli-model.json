@@ -1,9 +1,9 @@
 {
   "name": "sitr",
-  "version": "0.4.1",
-  "description": "",
+  "version": "0.5.1",
+  "description": "Find code by syntax with tree-sitter queries; prints JSON",
   "long_description": "",
-  "epilogue": "",
+  "epilogue": "Example: sitr query structs src/",
   "usage": "Usage: sitr <COMMAND>",
   "options": [],
   "arguments": [],
@@ -11,7 +11,7 @@
     {
       "name": "languages",
       "version": null,
-      "description": "",
+      "description": "List the supported languages",
       "long_description": "",
       "epilogue": "",
       "usage": "Usage: sitr languages",
@@ -22,19 +22,19 @@
     {
       "name": "queries",
       "version": null,
-      "description": "",
+      "description": "List the built-in queries with their descriptions and text",
       "long_description": "",
       "epilogue": "",
-      "usage": "Usage: sitr queries --language <LANGUAGE>",
+      "usage": "Usage: sitr queries [OPTIONS]",
       "options": [
         {
           "name": "language",
           "long": "--language",
           "short": null,
-          "help": "",
+          "help": "Only this language",
           "long_help": "",
           "value_name": "LANGUAGE",
-          "required": true,
+          "required": false,
           "default_value": null,
           "choices": [],
           "min_values": null,
@@ -47,29 +47,55 @@
     {
       "name": "query",
       "version": null,
-      "description": "",
+      "description": "Run a query over files and directories",
       "long_description": "",
       "epilogue": "",
-      "usage": "Usage: sitr query <LANGUAGE> <QUERY> <FILE>",
-      "options": [],
-      "arguments": [
-        {
-          "name": "file",
-          "help": "",
-          "required": true,
-          "default_value": null,
-          "choices": []
-        },
+      "usage": "Usage: sitr query <NAME> <PATH>...\n       sitr query --query <TEXT> <PATH>...\n       sitr query --query-file <FILE> <PATH>...",
+      "options": [
         {
           "name": "language",
-          "help": "",
-          "required": true,
+          "long": "--language",
+          "short": null,
+          "help": "Read only files of this language, by extension",
+          "long_help": "",
+          "value_name": "LANGUAGE",
+          "required": false,
           "default_value": null,
-          "choices": []
+          "choices": [],
+          "min_values": null,
+          "max_values": null
         },
         {
           "name": "query",
-          "help": "",
+          "long": "--query",
+          "short": null,
+          "help": "Tree-sitter query text",
+          "long_help": "",
+          "value_name": "QUERY",
+          "required": false,
+          "default_value": null,
+          "choices": [],
+          "min_values": null,
+          "max_values": null
+        },
+        {
+          "name": "query_file",
+          "long": "--query-file",
+          "short": null,
+          "help": "File holding the query text",
+          "long_help": "",
+          "value_name": "QUERY_FILE",
+          "required": false,
+          "default_value": null,
+          "choices": [],
+          "min_values": null,
+          "max_values": null
+        }
+      ],
+      "arguments": [
+        {
+          "name": "arguments",
+          "help": "Built-in query name, unless a query is given; then files or directories",
           "required": true,
           "default_value": null,
           "choices": []

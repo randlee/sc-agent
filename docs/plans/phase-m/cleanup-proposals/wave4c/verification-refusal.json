@@ -1,0 +1,17 @@
+{
+  "data": {
+    "check_by_hand": [],
+    "not_applied": [
+      "proposal 1: REQ-SAG-0011 has no statement “one for each request sent to a model” before the repair"
+    ],
+    "pass": false,
+    "unapproved": []
+  },
+  "error": {
+    "code": "REPAIR.UNAPPROVED",
+    "message": "the repair does not match the approvals: 0 unapproved, 1 not applied",
+    "recoverable": false,
+    "suggested_action": "Revert every unapproved edit (or make it a proposal for the next wave) and apply every approved change."
+  },
+  "success": false
+}

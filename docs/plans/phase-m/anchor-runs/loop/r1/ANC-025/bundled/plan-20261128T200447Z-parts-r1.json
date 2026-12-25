@@ -1,0 +1,126 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200447Z-parts-r1",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:04:47+00:00",
+  "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-025/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "parts-r1",
+    "title": "",
+    "source": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-025/bundled/item.txt",
+    "chars": 39
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-025/bundled/parts.jsonl",
+      "sha256": "da23a3988e55e9b2a1f3f37fe4efa0f0462111a89eb8c96e378ef2ce9acff8b6",
+      "ids": [
+        "bundled_parts"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-025",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "`sc-agent-schema` contains only struct definitions, literal SQL text and convenience methods on those structs; it has no SQLite dependency and no upgrade code.",
+      "quote": "I consider schema to hold schema (structs and literal sql text) only. Exceptions would be extension convenience methods/transforms and schema versioning/upgrade code.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27; Rand, 2026-11-27 23:44, on this candidate: \"6. Remove upgrade\"",
+      "anchor_version": 2,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "d0e2c5a5e04fe97d9118a6a95eac2b946f5df459d3240e7f8d9ee577f32171d5",
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.9,
+            "unclear": 0.05,
+            "yes": 0.05
+          }
+        },
+        "bundled_parts": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.66,
+            "unclear": 0.33,
+            "yes": 0.01
+          }
+        }
+      },
+      "min_confidence": 0.49,
+      "explanation": "Jev was not confident (min confidence 0.49); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1192,
+        "output_tokens": 156
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "no",
+          "confidence": 0.49
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 39
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-025"
+    ],
+    "leaning_counts": {
+      "not_applicable": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

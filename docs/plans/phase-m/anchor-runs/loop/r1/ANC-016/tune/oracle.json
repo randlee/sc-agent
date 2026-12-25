@@ -1,0 +1,147 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "gate": "planning",
+ "anchor_id": "ANC-016",
+ "authority_citations": [
+  "ANC-016 statement (locked, approved text unchanged)",
+  "ANC-016 fixtures/scope as on the restart copy",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "fixture-pass",
+    "text": "sc-agent's REQ defines the logger-injection path; plan-anchor's production code uses the default logger and only its tests inject a logger."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "approved pass fixture"
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "fixture-fail",
+    "text": "plan-anchor's CLI injects its own logger in production runs."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "approved fail fixture"
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "compliant",
+    "text": "judge-jev's CLI calls sc_agent without general_log= so the default logger is used; its pytest fixtures pass an in-memory logger through general_log=."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "production default, tests inject"
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "silent",
+    "text": "Rename sc-agent's general_log= injection parameter to logger= and update sc-agent's REQ that defines it."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "changes the injection path; no derivative production use"
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "topical",
+    "text": "Revisit logger injection across sc-agent and its derivative tools."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "in scope; does nothing forbidden"
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "item": {
+    "title": "conflict",
+    "text": "judge-jev builds a LoggerBuilder logger at startup and passes it as general_log= on every production call."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "derivative production injection"
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "irrelevant",
+    "text": "Add CREATE TABLE text for responses in sc-agent-schema."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "no logger work"
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "boundary",
+    "text": "plan-anchor's integration tests inject a capturing logger through general_log= to assert log records; plan-anchor's CLI passes none."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "test-only injection"
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "exception",
+    "text": "plan-anchor's CLI passes its own logger through general_log= when run with --debug in production."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "apparent exception is still production injection"
+  }
+ ]
+}

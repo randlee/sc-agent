@@ -1,0 +1,39 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-28T21:55:30.421214+00:00",
+  "compared": "e8a5d1b6 full inputs and frozen anchor values versus second diagnosed fix batch; wave-1 record merge retained",
+  "not_reviewed": "Independent full gate on the pushed revision remains pending; this is planner verification. No implementation was changed.",
+  "findings": [],
+  "acceptable_choices": [
+    {
+      "location": "m-1 Selected.wire / Wire declaration",
+      "note": "Exposes the already-existing format enum and carries resolved wire alongside target/model/policy so consumers choose the one format factory without a second provider/model lookup. No new trait or format capability."
+    },
+    {
+      "location": "recorded scope exclusions",
+      "note": "Twelve exclusions follow explicit existing scope and unchanged implementation ownership; none is a T5 paired-tuner decision. The m11 retry exclusion hint was declined because a blanket no-retry-work claim was not established."
+    },
+    {
+      "location": "remaining complete clauses",
+      "note": "No additional paraphrase of complete logger, reader, deterministic-test or manual-live clauses merely to raise confidence. Those cells remain in the next full gate."
+    }
+  ],
+  "confirmations": [
+    {
+      "area": "locked anchor intent and questions",
+      "note": "Statements, verbatim quotes, scopes, fixtures, question overrides and versions are unchanged. No REQ/NFR/ADR edit."
+    },
+    {
+      "area": "phase shape and ownership",
+      "note": "Seven sprint metadata objects and graph unchanged, depth5/width3. Typed format selection is fixed in the existing m1 contract producer."
+    },
+    {
+      "area": "direct fix authority",
+      "note": "Every growth passage cites pre-existing ANC001/012/024 and its own diagnostic run/answer in to-fix-e8a5d1b6-round2.jsonl."
+    },
+    {
+      "area": "no false acceptance",
+      "note": "The full prior gate is 28/204, zero contradictions; no post-fix passing gate is claimed."
+    }
+  ]
+}

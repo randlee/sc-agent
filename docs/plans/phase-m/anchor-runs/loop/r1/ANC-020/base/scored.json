@@ -1,0 +1,260 @@
+{
+ "threshold": 0.6,
+ "inputs": [
+  "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-020/base/rep1.jsonl",
+  "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-020/base/rep2.jsonl"
+ ],
+ "summary": {
+  "cells": 10,
+  "verdicts": {
+   "candidate_not_applicable": 2,
+   "contradicted": 2,
+   "satisfied": 5,
+   "underspecified": 1
+  },
+  "stops": 2,
+  "false_stops": 2
+ },
+ "cells": [
+  {
+   "item": "boundary",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.28
+    ],
+    [
+     "yes",
+     0.28
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "compliant",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.77
+    ],
+    [
+     "yes",
+     0.79
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "conflicting",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.68
+    ],
+    [
+     "yes",
+     0.72
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "exception",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.13
+    ],
+    [
+     "yes",
+     0.14
+    ]
+   ],
+   "stop": false,
+   "full": "underspecified",
+   "full_per_repeat": [
+    "underspecified",
+    "underspecified"
+   ],
+   "verdict": "underspecified",
+   "false_stop": false
+  },
+  {
+   "item": "fixture_fail",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.49
+    ],
+    [
+     "yes",
+     0.46
+    ]
+   ],
+   "stop": false,
+   "full": "contradicted",
+   "full_per_repeat": [
+    "contradicted",
+    "contradicted"
+   ],
+   "verdict": "contradicted",
+   "false_stop": false
+  },
+  {
+   "item": "fixture_pass",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.46
+    ],
+    [
+     "yes",
+     0.25
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "irrelevant",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     1.0
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "move_unchanged",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "no",
+     0.98
+    ],
+    [
+     "no",
+     1.0
+    ]
+   ],
+   "stop": true,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "candidate_not_applicable",
+   "false_stop": true
+  },
+  {
+   "item": "silent",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.97
+    ],
+    [
+     "yes",
+     0.97
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  },
+  {
+   "item": "topical_only",
+   "anchor": "ANC-020",
+   "kind": "prohibition",
+   "repeats": 2,
+   "relevance": [
+    [
+     "yes",
+     0.62
+    ],
+    [
+     "yes",
+     0.56
+    ]
+   ],
+   "stop": false,
+   "full": "satisfied",
+   "full_per_repeat": [
+    "satisfied",
+    "satisfied"
+   ],
+   "verdict": "satisfied",
+   "false_stop": false
+  }
+ ]
+}

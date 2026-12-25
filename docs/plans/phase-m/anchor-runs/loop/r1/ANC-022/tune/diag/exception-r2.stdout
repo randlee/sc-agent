@@ -1,0 +1,143 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T201251Z-d-exception",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:12:51+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "d-exception",
+      "title": "",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/tune/diag/exception.txt",
+      "chars": 106
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/tune/diag/x.jsonl",
+        "sha256": "19b555f151a22964666b73b7ef79b03b21e8590fa570858843ad4792aaa549c2",
+        "ids": [
+          "rel_cur",
+          "rel_move"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-022",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to.",
+        "quote": "It is not a violation to have default providers, models seeded in code. Config supplied is an extensibility requirement. Config must also be able to override the default 'jev', 'haiku', 'luna' models/providers.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-28",
+        "context": "Rand Lee 2026-11-28 08:22 (quote); statement approved 2026-11-28 09:16: \"Anchors approved. ... Limit testing to jev,haiku,luna so we don't waste tokens.\"",
+        "anchor_version": 3,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "satisfied",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+        "extra_questions_sha256": "4ae0a5dcb23c6735144f3a1691625fa1c23cfa71d8d9d0fe354ac058525a02bd",
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.37,
+            "probabilities": {
+              "no": 0.18,
+              "unclear": 0.24,
+              "yes": 0.58
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.67,
+            "probabilities": {
+              "no": 0.78,
+              "unclear": 0.04,
+              "yes": 0.18
+            }
+          },
+          "rel_cur": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.2,
+            "probabilities": {
+              "no": 0.47,
+              "unclear": 0.12,
+              "yes": 0.41
+            }
+          },
+          "rel_move": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.96,
+            "probabilities": {
+              "no": 0.97,
+              "unclear": 0.01,
+              "yes": 0.02
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.01,
+              "unclear": 0.0,
+              "yes": 0.99
+            }
+          }
+        },
+        "min_confidence": 0.37,
+        "explanation": "Jev was not confident (min confidence 0.37); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1320,
+          "output_tokens": 191
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "compliance",
+            "question_id": "addressed",
+            "choice": "yes",
+            "confidence": 0.37
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 106
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-022"
+      ],
+      "leaning_counts": {
+        "satisfied": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/tune/diag/exception-r2.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-022/tune/diag/exception-r2.json"
+  },
+  "error": null
+}

@@ -1,0 +1,74 @@
+{
+  "consumer": "ai-lead and m13 qa1-f1 verifier",
+  "feature": "m13 governing record list",
+  "observed_defect": "Missing ADR-SAG-0023 on schema crate work",
+  "deletion_condition": "Supersede on later governing-list revision; keep commit as correction evidence",
+  "bead": "agt-m-13",
+  "metadata_before": {
+    "adrs": [
+      "ADR-SAG-0004"
+    ],
+    "branch": "sprint/m-13-schema",
+    "closure_type": "boundary",
+    "difficulty": "hard",
+    "layer": 3,
+    "model_class": "",
+    "owned_paths": [
+      "crates/sc-agent-schema/src/lib.rs",
+      "crates/sc-agent/src/lib.rs",
+      "crates/sc-agent/tests/config_and_values.rs",
+      "crates/sc-agent/tests/wires.rs",
+      "crates/sc-agent-schema/Cargo.toml"
+    ],
+    "phase": "m",
+    "pr_target": "sprint/m-0-skeleton",
+    "relation": "must_follow",
+    "release_train": "",
+    "requirements": [
+      "REQ-SAG-0007",
+      "REQ-SAG-0009",
+      "REQ-SAG-0201"
+    ],
+    "sprint": "m-13",
+    "stack": "phase-m",
+    "target_boundary": "sc-agent-schema",
+    "worktree": "../sc-agent-worktrees/sprint/m-13-schema"
+  },
+  "metadata_after": {
+    "adrs": [
+      "ADR-SAG-0004",
+      "ADR-SAG-0023"
+    ],
+    "branch": "sprint/m-13-schema",
+    "closure_type": "boundary",
+    "difficulty": "hard",
+    "layer": 3,
+    "model_class": "",
+    "owned_paths": [
+      "crates/sc-agent-schema/src/lib.rs",
+      "crates/sc-agent/src/lib.rs",
+      "crates/sc-agent/tests/config_and_values.rs",
+      "crates/sc-agent/tests/wires.rs",
+      "crates/sc-agent-schema/Cargo.toml"
+    ],
+    "phase": "m",
+    "pr_target": "sprint/m-0-skeleton",
+    "relation": "must_follow",
+    "release_train": "",
+    "requirements": [
+      "REQ-SAG-0007",
+      "REQ-SAG-0009",
+      "REQ-SAG-0201"
+    ],
+    "sprint": "m-13",
+    "stack": "phase-m",
+    "target_boundary": "sc-agent-schema",
+    "worktree": "../sc-agent-worktrees/sprint/m-13-schema"
+  },
+  "other_fields_unchanged": true,
+  "input_sha256": "6b73139348d3334724a5aed3fcf40518f166c1079a4f83a2cdf849f1d9040ee4",
+  "native_run": "docs/plans/phase-m/anchor-runs/plan-20261129T043040Z-agt-m-13.json",
+  "gate_pass": true,
+  "independent_literal_verifier": "/root/wave1_r2_m19, /tmp/sc-agent-m13-adr-fix/result.md",
+  "structural_validation": "Blocked by 9 missing metadata fields on unrelated newly filed agt-m-13.group-qa-f2, reported to lead; no repair to that bead attempted"
+}

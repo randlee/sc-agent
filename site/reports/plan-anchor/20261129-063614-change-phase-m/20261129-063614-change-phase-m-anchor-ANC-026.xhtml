@@ -1,0 +1,131 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-anchor" id="anchor-ANC-026">
+  <div class="section-head">
+    <h2>ANC-026 <span class="status status-locked">locked</span> <span class="small">bead agt-lw7b</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy anchor data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;bead&quot;: &quot;agt-lw7b&quot;,
+  &quot;bead_url&quot;: &quot;&quot;,
+  &quot;changes&quot;: [],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-0&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint creates empty crate skeletons and changes no SQL, migration or table-creating storage implementation.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-2&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-3&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;agt-m-3 moves logging and digest code but adds or changes no table SQL; agt-m-8 owns the schema definitions.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-6&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-7&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-7 defines provider and model configuration rows, not SQL tables; agt-m-8 carries core SQL ownership in sc-agent-schema.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-10&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-13&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-16&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-19&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-19 changes Cargo manifests, lockfile, boundary and release registration only, with no table/index/migration SQL or table-creating storage code; m-20 owns core SQL in sc-agent-schema and m-16 executes caller-supplied SQL.&quot;
+    }
+  ],
+  &quot;fixtures_after&quot;: &quot;-&quot;,
+  &quot;fixtures_before&quot;: &quot;-&quot;,
+  &quot;history&quot;: [],
+  &quot;id&quot;: &quot;ANC-026&quot;,
+  &quot;questions_default&quot;: &quot;-&quot;,
+  &quot;questions_tuned&quot;: &quot;-&quot;,
+  &quot;quote&quot;: &quot;SQLite schema is in sc-agent-schema.&quot;,
+  &quot;removed_exclusions&quot;: [],
+  &quot;statement&quot;: &quot;Every core table&#x27;s SQL is defined in `sc-agent-schema` and nowhere else.&quot;,
+  &quot;status&quot;: &quot;locked&quot;,
+  &quot;status_before&quot;: &quot;locked&quot;,
+  &quot;tuning&quot;: [],
+  &quot;version_before&quot;: &quot;3&quot;,
+  &quot;version_now&quot;: &quot;3&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Anchor ANC-026 (locked v3 -&gt; locked v3)
+Statement: Every core table&#x27;s SQL is defined in `sc-agent-schema` and nowhere else.
+Quote: SQLite schema is in sc-agent-schema.
+Fixture checks: - -&gt; -.
+Questions: default - -&gt; tuned - oracle cases.
+Excluded for agt-m-0: This sprint creates empty crate skeletons and changes no SQL, migration or table-creating storage implementation.
+Excluded for agt-m-2: This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.
+Excluded for agt-m-3: agt-m-3 moves logging and digest code but adds or changes no table SQL; agt-m-8 owns the schema definitions.
+Excluded for agt-m-6: This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.
+Excluded for agt-m-7: m-7 defines provider and model configuration rows, not SQL tables; agt-m-8 carries core SQL ownership in sc-agent-schema.
+Excluded for agt-m-10: This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.
+Excluded for agt-m-13: m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023.
+Excluded for agt-m-16: m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.
+Excluded for agt-m-19: m-19 changes Cargo manifests, lockfile, boundary and release registration only, with no table/index/migration SQL or table-creating storage code; m-20 owns core SQL in sc-agent-schema and m-16 executes caller-supplied SQL.">&#x2398;</button>
+    </div>
+  </div>
+  <p class="statement">Every core table&#x27;s SQL is defined in `sc-agent-schema` and nowhere else.</p>
+  <p class="quote">&#x201C;SQLite schema is in sc-agent-schema.&#x201D;</p>
+
+  <table class="scores">
+    <thead><tr><th scope="col"></th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Status</th><td>locked</td><td>locked</td></tr>
+      <tr><th scope="row">Version</th><td>3</td><td>3</td></tr>
+      <tr><th scope="row">Fixture checks (expected verdicts)</th><td>-</td><td>-</td></tr>
+      <tr><th scope="row">Questions: oracle cases matched (default, tuned)</th><td>-</td><td>-</td></tr>
+    </tbody>
+  </table>
+
+
+  <h3>Record changes</h3>
+  <p class="small">Text unchanged.</p>
+
+
+  <details open="open">
+    <summary>Exclusions (9)</summary>
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Reason</th><th scope="col">Change</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">agt-m-0</th><td>This sprint creates empty crate skeletons and changes no SQL, migration or table-creating storage implementation.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-2</th><td>This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-3</th><td>agt-m-3 moves logging and digest code but adds or changes no table SQL; agt-m-8 owns the schema definitions.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-6</th><td>This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-7</th><td>m-7 defines provider and model configuration rows, not SQL tables; agt-m-8 carries core SQL ownership in sc-agent-schema.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-10</th><td>This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-13</th><td>m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-16</th><td>m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-19</th><td>m-19 changes Cargo manifests, lockfile, boundary and release registration only, with no table/index/migration SQL or table-creating storage code; m-20 owns core SQL in sc-agent-schema and m-16 executes caller-supplied SQL.</td><td>kept</td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>

@@ -1,0 +1,126 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200614Z-bundled-1",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:06:14+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-018/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "bundled-1",
+    "title": "",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/bundled-item.md",
+    "chars": 83
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-018/bundled/control-form/q.jsonl",
+      "sha256": "fabc7a44153e8dc343c4d358df75d0093239346d5f5ba08b89e611d9ab57bd70",
+      "ids": [
+        "bundled"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-018",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent's integration tests must be its unit tests run against live agents, triggered manually.",
+      "quote": "I expect integration tests to be build as unit tests (ideally tests that already exist using mocks).  they are simply run w/ live agents and triggered manually.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "carried forward 2026-11-27 (record clean-up layer 1)",
+      "anchor_version": 4,
+      "deterministic_check": "grep .github/workflows for live-provider test jobs triggered on push, pull_request or schedule; each live test name matches an existing mocked unit test",
+      "kind": "directive",
+      "leaning": "underspecified",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "95f490435f9f60a428bab6c859be177a0d99a13a750f88b8681c2dec7a279e33",
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        },
+        "bundled": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "unclear",
+          "confidence": 0.5,
+          "probabilities": {
+            "no": 0.32,
+            "unclear": 0.67,
+            "yes": 0.01
+          }
+        }
+      },
+      "min_confidence": 0.5,
+      "explanation": "Jev was not confident (min confidence 0.50); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1179,
+        "output_tokens": 156
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "unclear",
+          "confidence": 0.5
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 83
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-018"
+    ],
+    "leaning_counts": {
+      "underspecified": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

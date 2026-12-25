@@ -12,6 +12,10 @@ sc-agent replaces about 300 lines of per-tool Python (judge-jev `jev_judge.py.j2
 
 **No exceptions thrown:** every wheel function returns a result value (`{ok, value}` or `{ok: false, error: {id, message, action}}`) and never raises; the generated client never raises. Rust non-test code has no `unwrap`, `expect`, `panic!` or indexing that can panic (clippy `unwrap_used`, `expect_used`, `panic`, `indexing_slicing` denied).
 
+## Owner-directed tool scope (2026-11-27)
+
+Owner: "docli is a tool, not production code. Docli code should match docli recommendations." The product size counter excludes tool code under `scripts/`; it still checks that code for forbidden architecture and logger builders. The cap in `scripts/gate/rewrite.py` is unchanged. The CLI-model examples call sc-docli's recommended `docli::clap_model::from_clap` directly through a pinned development dependency; sc-docli is allowed only as a development dependency of `decidr` and `sitr`, never as a product dependency.
+
 ## Method: rewrite to a spec, do not trim
 
 Trimming the old code in place keeps its structure (17 crates, traits, wrappers) and moves a few hundred lines per pass. The new code is written fresh on one branch from the spec below, then the old crates are deleted in one commit.
@@ -39,7 +43,7 @@ Nothing not in these three is built.
   | nous | `https://inference-api.nousresearch.com/v1` | `NOUS_API_KEY` | chat/completions | none named; ids passed through |
   | local | host:port from config | none | SystemOne | laya |
 
-  Each provider table lists its models as (short name, model id, release date). `send(model, provider=None)`: with a provider, look in that table; without, the first table in list order that has the name. When several rows share a short name, the one with the most recent date is used by default; a full model id selects that row exactly. With a reseller provider (openrouter, together, nous) and a name in no table, the text is sent as the model id unchanged. No provider ranking and no config catalog: the tables are static code. All six providers the current code supports are kept; the reseller model ids are taken from the current code's tables.
+  Each provider table lists its models as (short name, model id, release date). `send(model, provider=None)`: with a provider, look in that table; without, the first table in list order that has the name. When several rows share a short name, the one with the most recent date is used by default; a full model id selects that row exactly. With a reseller provider (openrouter, together, nous) and a name in no table, the text is sent as the model id unchanged. No provider ranking. Provider tables are static code; configuration can add model rows (owner ruling 2026-11-24; REQ-SAG-0019, REQ-SAG-0102). All six providers the current code supports are kept; the reseller model ids are taken from the current code's tables.
 - **Retry.** Busy (429/502/529) and network errors are resent up to a fixed count, waiting `Retry-After` when given, else a fixed delay; quota-exhausted bodies are not resent. The wait goes through an injected sleep function so tests never sleep.
 - **Keys.** Environment variable, then repo-root `.env` (via `dotenvy`, never written to the process environment), then the OS keyring (via `keyring`, read on a thread with a 15 s `recv_timeout` because keyring has no timeout). The key is a plain `String` that is never put into an error, a log record or a Debug output (a contract test checks the key text appears nowhere).
 - **Config.** sc-config's `layers` module (sc-runtime PR #153), used as a git dependency on `feature/sc-config-layers` until it is released, then the crates.io version; no local copy. sc-agent supplies its files (local then global `decidr.json`, `sc-agent.json`), the `DECIDR` env prefix, `--project`, and its keys. Settings: `project`, `workers`, Laya `host`/`port`/`model`. `decidr doctor` prints setting, value and source from `layers::resolved`.

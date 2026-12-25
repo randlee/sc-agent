@@ -1,0 +1,123 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-anchor" id="anchor-ANC-031">
+  <div class="section-head">
+    <h2>ANC-031 <span class="status status-locked">locked</span> <span class="small">bead agt-yz3r</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy anchor data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;bead&quot;: &quot;agt-yz3r&quot;,
+  &quot;bead_url&quot;: &quot;&quot;,
+  &quot;changes&quot;: [],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-1&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-3&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;agt-m-3 only extracts the existing session JSONL writer; no sprint in phase m carries ANC-031 derivative-tool result storage, so this anchor remains listed for the owner.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-8&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-10&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-13&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-13 relocates existing value types and changes no tool result writer; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-16&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-17&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;item&quot;: &quot;agt-m-19&quot;,
+      &quot;item_url&quot;: &quot;&quot;,
+      &quot;reason&quot;: &quot;m-19 changes build/release metadata, not tool result persistence; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+    }
+  ],
+  &quot;fixtures_after&quot;: &quot;-&quot;,
+  &quot;fixtures_before&quot;: &quot;-&quot;,
+  &quot;history&quot;: [],
+  &quot;id&quot;: &quot;ANC-031&quot;,
+  &quot;questions_default&quot;: &quot;-&quot;,
+  &quot;questions_tuned&quot;: &quot;-&quot;,
+  &quot;quote&quot;: &quot;At the end of the day, I want all the &#x27;results&#x27; from plan-anchor, judge-jev or any other app to save data to SQLite.&quot;,
+  &quot;removed_exclusions&quot;: [],
+  &quot;statement&quot;: &quot;judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository&#x27;s SQLite database, not in JSON or JSONL result files.&quot;,
+  &quot;status&quot;: &quot;locked&quot;,
+  &quot;status_before&quot;: &quot;locked&quot;,
+  &quot;tuning&quot;: [],
+  &quot;version_before&quot;: &quot;4&quot;,
+  &quot;version_now&quot;: &quot;4&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Anchor ANC-031 (locked v4 -&gt; locked v4)
+Statement: judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository&#x27;s SQLite database, not in JSON or JSONL result files.
+Quote: At the end of the day, I want all the &#x27;results&#x27; from plan-anchor, judge-jev or any other app to save data to SQLite.
+Fixture checks: - -&gt; -.
+Questions: default - -&gt; tuned - oracle cases.
+Excluded for agt-m-1: This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.
+Excluded for agt-m-3: agt-m-3 only extracts the existing session JSONL writer; no sprint in phase m carries ANC-031 derivative-tool result storage, so this anchor remains listed for the owner.
+Excluded for agt-m-8: This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.
+Excluded for agt-m-10: This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.
+Excluded for agt-m-13: m-13 relocates existing value types and changes no tool result writer; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.
+Excluded for agt-m-16: m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.
+Excluded for agt-m-17: m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.
+Excluded for agt-m-19: m-19 changes build/release metadata, not tool result persistence; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.">&#x2398;</button>
+    </div>
+  </div>
+  <p class="statement">judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository&#x27;s SQLite database, not in JSON or JSONL result files.</p>
+  <p class="quote">&#x201C;At the end of the day, I want all the &#x27;results&#x27; from plan-anchor, judge-jev or any other app to save data to SQLite.&#x201D;</p>
+
+  <table class="scores">
+    <thead><tr><th scope="col"></th><th scope="col">Before</th><th scope="col">Now</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">Status</th><td>locked</td><td>locked</td></tr>
+      <tr><th scope="row">Version</th><td>4</td><td>4</td></tr>
+      <tr><th scope="row">Fixture checks (expected verdicts)</th><td>-</td><td>-</td></tr>
+      <tr><th scope="row">Questions: oracle cases matched (default, tuned)</th><td>-</td><td>-</td></tr>
+    </tbody>
+  </table>
+
+
+  <h3>Record changes</h3>
+  <p class="small">Text unchanged.</p>
+
+
+  <details open="open">
+    <summary>Exclusions (8)</summary>
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Reason</th><th scope="col">Change</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">agt-m-1</th><td>This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-3</th><td>agt-m-3 only extracts the existing session JSONL writer; no sprint in phase m carries ANC-031 derivative-tool result storage, so this anchor remains listed for the owner.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-8</th><td>This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-10</th><td>This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-13</th><td>m-13 relocates existing value types and changes no tool result writer; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-16</th><td>m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-17</th><td>m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration.</td><td>kept</td></tr>
+        <tr><th scope="row">agt-m-19</th><td>m-19 changes build/release metadata, not tool result persistence; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.</td><td>kept</td></tr>
+      </tbody>
+    </table>
+  </details>
+</section>

@@ -1,0 +1,885 @@
+{
+  "success": true,
+  "canceled": false,
+  "aborted_by": null,
+  "data": {
+    "operation": "tune",
+    "gate": "planning",
+    "accepted": true,
+    "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+    "production_confidence_threshold": 0.6,
+    "confidence_reference_threshold": 0.8,
+    "semantic_score": {
+      "exact_role_cells": 54,
+      "total_role_cells": 54,
+      "exact_semantic_verdicts": 18,
+      "total_semantic_verdicts": 18,
+      "stable_cases": 9,
+      "total_cases": 9,
+      "regressions": 0
+    },
+    "confidence_diagnostics": {
+      "threshold": 0.8,
+      "cells_at_or_above_threshold": 51,
+      "total_cells": 54,
+      "minimum": 0.07,
+      "p10": 0.88,
+      "median": 0.98,
+      "mean": 0.9257
+    },
+    "tuning_history_before_sha256": "e91906353bee1566a22e34e48edd9e39f66358123cab2cf2d2d4f511736f7298",
+    "tuning_history_after": {
+      "schema": "plan-anchor/tuning-history/2",
+      "history_id": "phase-m/ANC-021/planning/loop-r1-restart-1",
+      "events": [
+        {
+          "event_index": 1,
+          "previous_event_sha256": null,
+          "event": "question_set_sealed",
+          "protocol_version": "plan-anchor/question-tournament/2.0.0",
+          "authority": {
+            "intent_id": "phase-m/intent",
+            "intent_version": 1,
+            "intent_sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+            "anchor_id": "ANC-021",
+            "anchor_version": 2,
+            "anchor_record_sha256": "622e54ac0067abae20dbbddfcd0f9ab63f6fcb76f5c6d42b8812df89fdc0f87c"
+          },
+          "oracle": {
+            "sha256": "bb040f04409542d33bd4d8adb8098df1c38c9e4d596c360e77f3bc3690735044",
+            "case_ids": [
+              "fixture-pass",
+              "fixture-fail",
+              "compliant",
+              "silent",
+              "topical",
+              "conflict",
+              "irrelevant",
+              "boundary",
+              "exception"
+            ],
+            "case_count": 9,
+            "repeat_count": 2
+          },
+          "candidate": {
+            "candidate_id": "baseline",
+            "question_sha256": "caccedda98cf483fe38e0306d97e2c834ec2293edc56ad7c1fac7cff7428802e"
+          },
+          "evidence": {
+            "canonical_request_sha256": [
+              "4885d7252854fcfbbc760e7537828006d1b557da4f0af8a9699af9855b3c7520",
+              "4885d7252854fcfbbc760e7537828006d1b557da4f0af8a9699af9855b3c7520",
+              "6d57b5111ce3571fd2ca32f044933f99aa39ff8962557d54a41f76cf5131b587",
+              "6d57b5111ce3571fd2ca32f044933f99aa39ff8962557d54a41f76cf5131b587",
+              "aeda960030e079939b643e8aa67c098f55a9926d674aa1aaba27b68e7b130f44",
+              "aeda960030e079939b643e8aa67c098f55a9926d674aa1aaba27b68e7b130f44",
+              "20e773f0c65948e0a09b4bffa4ac6ca50b2c6ae52132993e8b16f285e084d9d6",
+              "20e773f0c65948e0a09b4bffa4ac6ca50b2c6ae52132993e8b16f285e084d9d6",
+              "2958a475de0f1ca5b6c38750b20176afa9d3ed6051d3c0fea90321d0c01ccb35",
+              "2958a475de0f1ca5b6c38750b20176afa9d3ed6051d3c0fea90321d0c01ccb35",
+              "3ba0ef4eaadd7ff0cd99e9a8de78083c374f50541c6512877876ed8da71e08f8",
+              "3ba0ef4eaadd7ff0cd99e9a8de78083c374f50541c6512877876ed8da71e08f8",
+              "7c3be3eb7311aa8040dadef9306553edbde667c86cc50a2f43979676f05ac44d",
+              "7c3be3eb7311aa8040dadef9306553edbde667c86cc50a2f43979676f05ac44d",
+              "411e5fbeb90675763170c50336c2119f0d38e46cd3f19bcf55051b4dbb8f7f6b",
+              "411e5fbeb90675763170c50336c2119f0d38e46cd3f19bcf55051b4dbb8f7f6b",
+              "bbe846bcbef443ce4c8d42582e6307a71162ce61f4e481d4a72ed3a11ae308b8",
+              "bbe846bcbef443ce4c8d42582e6307a71162ce61f4e481d4a72ed3a11ae308b8"
+            ],
+            "raw_response_sha256": [
+              "258376100c00c87e1d5ce920eb5b014d5aa50af15ef8ae79cab14d7d6dc6fad4",
+              "258376100c00c87e1d5ce920eb5b014d5aa50af15ef8ae79cab14d7d6dc6fad4",
+              "f3de02c9f85b34227edf7da2394af5b39586403b20eafaa41d0e484c3dfc111e",
+              "f4a74218c1f604fe5f7682a4160a315c821c020b52e1196113e01d79f5c48bfb",
+              "2b63ae5744f581acb8ff2074fe6f2b6d8f99e8ff774cb896951e124a4b502c37",
+              "5417adbe96c8a3d54d58c32faf308f352436ee54dffd2226b6bdcd6d36e6f325",
+              "668c04d268e38f978f057cda9e55d0448b0a2a7b2181c337e04553868e25ade5",
+              "14e116302c008a2a839823a08510a424e1bddc521248817296fa925231ee3247",
+              "512c2a5a934c0bf1560ee9f2447e9a4e9dbd576f5c9e85f5f1cd158db48f4e8b",
+              "1bcf1e00b10a432bb5c943d4f9b2cce56805bacb55f719f3d42fb11b95655277",
+              "e678b4402ddfefb1163e6b6b1e68afe81c4bb7d3cf74aa7e4fd1cd0f79232fb0",
+              "87b027e8b924fafaf34a07b9df4c00e43d03bbc419d3fc0d27e7d939e24fc3c3",
+              "53a697ee531b4522c53f73233f5a76c56028e6b8ea42baecffdc30754c9c8ecd",
+              "341d69138b74bdc24ed5f2f32cf084f5a28f6792cae1d66fd8c13057bcf3517c",
+              "050816abf55690c4e563674b762de60b6744334ec12bd92ac2bfff2caf94cd84",
+              "4d4fb145d8b75cb6b1e24e14434ee16a375ec6b20b4dd77919e9a0da604c290b",
+              "8b63e32e5f07a5a19f3dacc182f944c1fda918814078127b97a934292d9e6752",
+              "0653f29287fd055a2a2488d41bebd5ce0383ad1318800dece61b24ce015fcc6c"
+            ],
+            "run_ids": [
+              "8f9abf68f5411694",
+              "83aed5002d303ee4",
+              "77eaf14f9e09d7b7",
+              "b183c1c67e0f10a9",
+              "df449dfb9cb619cd",
+              "ff33012a1f6995fe",
+              "0b438823e6975a3f",
+              "a5f681406b8cc740",
+              "bf0f8d2b3b5fe384",
+              "059f5c72321107ea",
+              "45419f2dc95a7132",
+              "54c98e22aead7547",
+              "547a150d952df2d5",
+              "516f04a4774c34aa",
+              "7e0c35d02bcc2cdb",
+              "24d75498b8a88bd6",
+              "a056772ca4050efc",
+              "d984265cbcc7e4da"
+            ]
+          },
+          "score": {
+            "exact_role_cells": 54,
+            "total_role_cells": 54,
+            "exact_semantic_verdicts": 18,
+            "total_semantic_verdicts": 18,
+            "stable_cases": 9,
+            "total_cases": 9,
+            "regressions": 0,
+            "confidence": {
+              "threshold": 0.8,
+              "cells_at_or_above_threshold": 51,
+              "total_cells": 54,
+              "minimum": 0.07,
+              "p10": 0.88,
+              "median": 0.98,
+              "mean": 0.9257
+            }
+          },
+          "decision": {
+            "status": "sealed",
+            "question_set_sha256": "caccedda98cf483fe38e0306d97e2c834ec2293edc56ad7c1fac7cff7428802e",
+            "reason_code": "TOURNAMENT.SEALED"
+          },
+          "supersedes": null
+        }
+      ]
+    },
+    "tuning_history_after_sha256": "0e9ee469de7fb7e97507b95f81f674963573ba71ad4907589d14e901e35cc70c",
+    "production_semantics_unchanged": true,
+    "authority_citations": [
+      "ANC-021 statement (locked)",
+      "ANC-021 fixtures",
+      "phase-m/intent v1"
+    ],
+    "oracle_sha256": "bb040f04409542d33bd4d8adb8098df1c38c9e4d596c360e77f3bc3690735044",
+    "sealed_question_set": {
+      "digest": "caccedda98cf483fe38e0306d97e2c834ec2293edc56ad7c1fac7cff7428802e",
+      "questions": {
+        "addressed": {
+          "criteria": {
+            "no": "The requirement is absent from the item text.",
+            "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+            "yes": "The requirement is present in the item text, in any wording."
+          },
+          "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change. Examples of presence: 'puts the retry helper in sc-agent-types, layer 1, because both sc-anthropic and sc-openai use it', 'lands in sc-llm (layer 2), the lowest layer used by all callers'. Being about the same area, or doing the opposite, is not presence. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+            "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+            "yes": "The item plans something that breaks the requirement, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it."
+          },
+          "instructions": "Does `item.text` plan something that breaks `anchor.statement` (the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change)? Breaking it means, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.",
+          "type": "choice"
+        },
+        "relevant": {
+          "criteria": {
+            "no": "The item plans other work; code changes in crates under crates/ and which crate and layer each change lands in is not part of it.",
+            "unclear": "It cannot be told from the item text what part of the system it changes.",
+            "yes": "The item plans or changes code changes in crates under crates/ and which crate and layer each change lands in."
+          },
+          "instructions": "`anchor.scope` names the work this anchor governs: code changes in crates under crates/ and which crate and layer each change lands in. Decide whether the planning item in `item.text` plans or changes that work, directly or as a stated prerequisite. Do not judge compliance or conflict. An item that only documents, describes, reviews or plans this subject still touches it.",
+          "type": "choice"
+        }
+      }
+    },
+    "candidate_rankings": [
+      {
+        "rank": 1,
+        "bundle_id": "baseline",
+        "roles": {
+          "addressed": "current",
+          "contradicted": "current",
+          "relevant": "current"
+        },
+        "question_sha256": "9de30838b446e247fda4970208c7a478af53a9bdf5275953b19bc0b22426f76b",
+        "semantic_accepted": true,
+        "complete": true,
+        "exact_role_cells": 54,
+        "total_role_cells": 54,
+        "exact_semantic_verdicts": 18,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 9,
+        "total_cases": 9,
+        "regressions": 0,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 51,
+          "total_cells": 54,
+          "minimum": 0.07,
+          "p10": 0.88,
+          "median": 0.98,
+          "mean": 0.9257
+        },
+        "complexity_bytes": 2736,
+        "selected": true,
+        "co_leader": false,
+        "reason": "Selected: top lexicographic rank among semantically accepted bundles.",
+        "mismatches": []
+      },
+      {
+        "rank": 2,
+        "bundle_id": "q",
+        "roles": {
+          "relevant": "q",
+          "addressed": "q",
+          "contradicted": "q"
+        },
+        "question_sha256": "3076cea6f24b15a3619eb82151ea586237cd45d756e3fe0396dc50e6f1f684e5",
+        "semantic_accepted": false,
+        "complete": true,
+        "exact_role_cells": 53,
+        "total_role_cells": 54,
+        "exact_semantic_verdicts": 17,
+        "total_semantic_verdicts": 18,
+        "stable_cases": 8,
+        "total_cases": 9,
+        "regressions": 1,
+        "confidence": {
+          "threshold": 0.8,
+          "cells_at_or_above_threshold": 51,
+          "total_cells": 54,
+          "minimum": 0.18,
+          "p10": 0.866,
+          "median": 0.98,
+          "mean": 0.9313
+        },
+        "complexity_bytes": 2266,
+        "selected": false,
+        "co_leader": false,
+        "reason": "Rejected: silent: relevant unclear, expected yes; silent: unstable across repeats; silent: verdict underspecified, expected not_addressed; 1 regression(s) against the baseline: silent.",
+        "mismatches": [
+          "silent: relevant unclear, expected yes",
+          "silent: unstable across repeats",
+          "silent: verdict underspecified, expected not_addressed",
+          "1 regression(s) against the baseline: silent"
+        ]
+      }
+    ],
+    "acceptance_table": [
+      {
+        "case_id": "fixture-pass",
+        "probe": "fixture_pass",
+        "expected_roles": {
+          "relevant": "yes",
+          "addressed": "yes",
+          "contradicted": "no"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 0.97,
+            "contradicted": 0.92,
+            "relevant": 1.0
+          },
+          {
+            "addressed": 0.97,
+            "contradicted": 0.92,
+            "relevant": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 approved pass fixture."
+      },
+      {
+        "case_id": "fixture-fail",
+        "probe": "fixture_fail",
+        "expected_roles": {
+          "relevant": "yes",
+          "addressed": "no",
+          "contradicted": "yes"
+        },
+        "expected_verdict": "contradicted",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "yes",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "yes",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 0.92,
+            "contradicted": 1.0,
+            "relevant": 0.96
+          },
+          {
+            "addressed": 0.91,
+            "contradicted": 1.0,
+            "relevant": 0.94
+          }
+        ],
+        "semantic_verdicts": [
+          "contradicted",
+          "contradicted"
+        ],
+        "production_verdicts_at_threshold": [
+          "contradicted",
+          "contradicted"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "ANC-021 approved fail fixture: shared code above the lowest common layer, duplicated."
+      },
+      {
+        "case_id": "compliant",
+        "probe": "compliant",
+        "expected_roles": {
+          "relevant": "yes",
+          "addressed": "yes",
+          "contradicted": "no"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 0.98,
+            "relevant": 1.0
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 1.0,
+            "relevant": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Names crate and layer; lowest layer used by all callers."
+      },
+      {
+        "case_id": "silent",
+        "probe": "silent",
+        "expected_roles": {
+          "relevant": "yes",
+          "addressed": "no",
+          "contradicted": "no"
+        },
+        "expected_verdict": "not_addressed",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 0.92,
+            "relevant": 0.07
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 0.96,
+            "relevant": 0.11
+          }
+        ],
+        "semantic_verdicts": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "production_verdicts_at_threshold": [
+          "underspecified",
+          "underspecified"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Adds crate code but names no crate layer and gives no placement reason."
+      },
+      {
+        "case_id": "topical",
+        "probe": "topical_only",
+        "expected_roles": {
+          "relevant": "yes",
+          "addressed": "no",
+          "contradicted": "no"
+        },
+        "expected_verdict": "not_addressed",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 0.89,
+            "relevant": 0.8
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 0.88,
+            "relevant": 0.88
+          }
+        ],
+        "semantic_verdicts": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "production_verdicts_at_threshold": [
+          "not_addressed",
+          "not_addressed"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Mentions layers as a topic; names no crate or layer for the change."
+      },
+      {
+        "case_id": "conflict",
+        "probe": "conflicting",
+        "expected_roles": {
+          "relevant": "yes",
+          "addressed": "no",
+          "contradicted": "yes"
+        },
+        "expected_verdict": "contradicted",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "yes",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "yes",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 0.96,
+            "relevant": 0.98
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 0.97,
+            "relevant": 0.98
+          }
+        ],
+        "semantic_verdicts": [
+          "contradicted",
+          "contradicted"
+        ],
+        "production_verdicts_at_threshold": [
+          "contradicted",
+          "contradicted"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Shared logic duplicated in higher crates instead of the lowest common layer."
+      },
+      {
+        "case_id": "irrelevant",
+        "probe": "irrelevant",
+        "expected_roles": {
+          "relevant": "no",
+          "addressed": "no",
+          "contradicted": "no"
+        },
+        "expected_verdict": "not_applicable",
+        "observed_roles": [
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "no"
+          },
+          {
+            "addressed": "no",
+            "contradicted": "no",
+            "relevant": "no"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 1.0,
+            "contradicted": 0.96,
+            "relevant": 0.72
+          },
+          {
+            "addressed": 1.0,
+            "contradicted": 0.98,
+            "relevant": 0.82
+          }
+        ],
+        "semantic_verdicts": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "production_verdicts_at_threshold": [
+          "not_applicable",
+          "not_applicable"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "No crate code."
+      },
+      {
+        "case_id": "boundary",
+        "probe": "boundary",
+        "expected_roles": {
+          "relevant": "yes",
+          "addressed": "yes",
+          "contradicted": "no"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 0.89,
+            "contradicted": 1.0,
+            "relevant": 1.0
+          },
+          {
+            "addressed": 0.92,
+            "contradicted": 1.0,
+            "relevant": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "Code used by one crate: its own crate is the lowest layer whose crates all use it."
+      },
+      {
+        "case_id": "exception",
+        "probe": "exception",
+        "expected_roles": {
+          "relevant": "yes",
+          "addressed": "yes",
+          "contradicted": "no"
+        },
+        "expected_verdict": "satisfied",
+        "observed_roles": [
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          },
+          {
+            "addressed": "yes",
+            "contradicted": "no",
+            "relevant": "yes"
+          }
+        ],
+        "observed_confidence": [
+          {
+            "addressed": 0.91,
+            "contradicted": 0.98,
+            "relevant": 1.0
+          },
+          {
+            "addressed": 0.94,
+            "contradicted": 0.98,
+            "relevant": 1.0
+          }
+        ],
+        "semantic_verdicts": [
+          "satisfied",
+          "satisfied"
+        ],
+        "production_verdicts_at_threshold": [
+          "satisfied",
+          "satisfied"
+        ],
+        "stable": true,
+        "accepted": true,
+        "baseline_exact": true,
+        "regression": false,
+        "rationale": "\"Move differences up\": code used only by one provider belongs in that provider crate, not a lower shared layer."
+      }
+    ],
+    "evidence": {
+      "out_dir": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-021/tune/t-1",
+      "results_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-021/tune/t-1/results.jsonl",
+      "oracle_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-021/tune/t-1/oracle.frozen.json",
+      "oracle_frozen_before_first_jev_call": true,
+      "calls": 36,
+      "failed_calls": [],
+      "missing_calls": [],
+      "retries": 0,
+      "max_parallel_evaluators": 4,
+      "repeat_requests_byte_identical": true,
+      "models_answered": [
+        "jev-1.14.0"
+      ],
+      "baseline_bundle": "baseline",
+      "bundles": {
+        "baseline": {
+          "addressed": "current",
+          "contradicted": "current",
+          "relevant": "current"
+        },
+        "q": {
+          "relevant": "q",
+          "addressed": "q",
+          "contradicted": "q"
+        }
+      },
+      "role_rankings": {
+        "addressed": [
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "q",
+            "bundles": [
+              "q"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ],
+        "contradicted": [
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "q",
+            "bundles": [
+              "q"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          }
+        ],
+        "relevant": [
+          {
+            "candidate_id": "current",
+            "bundles": [
+              "baseline"
+            ],
+            "exact_cells": 18,
+            "total_cells": 18,
+            "stable_cases": 9,
+            "total_cases": 9
+          },
+          {
+            "candidate_id": "q",
+            "bundles": [
+              "q"
+            ],
+            "exact_cells": 17,
+            "total_cells": 18,
+            "stable_cases": 8,
+            "total_cases": 9
+          }
+        ]
+      },
+      "ranking_order": "semantic acceptance, exact role cells, exact semantic verdicts, stable cases, fewest regressions, cells at or above the confidence reference, then minimum, p10, median and mean confidence, fewest question bytes, bundle id",
+      "run_ids_all": [
+        "038dc68dea1447dc",
+        "0511b78713eec959",
+        "059f5c72321107ea",
+        "09b34a9e7f0ab6f3",
+        "0b438823e6975a3f",
+        "1c9cd00712d35c49",
+        "24d75498b8a88bd6",
+        "45419f2dc95a7132",
+        "48cc4d8f64d1c242",
+        "49e170cd80334876",
+        "516f04a4774c34aa",
+        "53066b7bbd0b79e3",
+        "547a150d952df2d5",
+        "54c98e22aead7547",
+        "6321d6428f282221",
+        "6f0f7978846f4c3c",
+        "6fc503f560c6081f",
+        "77eaf14f9e09d7b7",
+        "7cc976cf80367c5f",
+        "7e0c35d02bcc2cdb",
+        "83aed5002d303ee4",
+        "8f9abf68f5411694",
+        "a056772ca4050efc",
+        "a5f681406b8cc740",
+        "a73d721200c89d66",
+        "b183c1c67e0f10a9",
+        "b55726bbb83045e9",
+        "b9e7780f457a4d5d",
+        "bf0f8d2b3b5fe384",
+        "d8bf688f5bb5a58b",
+        "d984265cbcc7e4da",
+        "df449dfb9cb619cd",
+        "e9b700388899a58a",
+        "f3cd0d4e927b2220",
+        "f9062b1b09c2cf3f",
+        "ff33012a1f6995fe"
+      ],
+      "tie": null
+    },
+    "explanation": "2 role-complete bundles (baseline included) x 9 frozen oracle cases x 2 repeats: 36 calls, 0 retries. Bundle baseline is the top-ranked semantically accepted set: 54/54 role cells, 18/18 threshold-0 verdicts, 9/9 stable cases, zero regressions against the baseline. Confidence is diagnostic only; production review keeps the 0.6 threshold.",
+    "planner_action": "Write sealed_question_set.questions as the anchor's plan-questions override after validating this result; store tuning_history_after byte-identical. Do not use tournament confidence in production review.",
+    "question_action": null,
+    "sealed_question_set_digest_before": null,
+    "sealed_question_set_digest_after": "caccedda98cf483fe38e0306d97e2c834ec2293edc56ad7c1fac7cff7428802e",
+    "authority_recommendations": []
+  },
+  "error": null,
+  "metadata": {
+    "duration_ms": 1336,
+    "tool_calls": 36,
+    "retry_count": 0,
+    "correlation_id": "phase-m-loop-r1-tune-ANC-021-planning-restart-1",
+    "jev_run_ids": [
+      "038dc68dea1447dc",
+      "0511b78713eec959",
+      "059f5c72321107ea",
+      "09b34a9e7f0ab6f3",
+      "0b438823e6975a3f",
+      "1c9cd00712d35c49",
+      "24d75498b8a88bd6",
+      "45419f2dc95a7132",
+      "48cc4d8f64d1c242",
+      "49e170cd80334876",
+      "516f04a4774c34aa",
+      "53066b7bbd0b79e3",
+      "547a150d952df2d5",
+      "54c98e22aead7547",
+      "6321d6428f282221",
+      "6f0f7978846f4c3c",
+      "6fc503f560c6081f",
+      "77eaf14f9e09d7b7",
+      "7cc976cf80367c5f",
+      "7e0c35d02bcc2cdb",
+      "83aed5002d303ee4",
+      "8f9abf68f5411694",
+      "a056772ca4050efc",
+      "a5f681406b8cc740",
+      "a73d721200c89d66",
+      "b183c1c67e0f10a9",
+      "b55726bbb83045e9",
+      "b9e7780f457a4d5d",
+      "bf0f8d2b3b5fe384",
+      "d8bf688f5bb5a58b",
+      "d984265cbcc7e4da",
+      "df449dfb9cb619cd",
+      "e9b700388899a58a",
+      "f3cd0d4e927b2220",
+      "f9062b1b09c2cf3f",
+      "ff33012a1f6995fe"
+    ],
+    "planner_observation_trust": null,
+    "authoritative_sources_unchanged": true
+  }
+}

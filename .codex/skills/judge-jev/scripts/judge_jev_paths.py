@@ -38,7 +38,7 @@ from __future__ import annotations
 
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 from typing import Iterator, List, Optional, Tuple
 
 SKILL_NAME = "judge-jev"
@@ -47,6 +47,7 @@ HARNESS_DIRS = (".claude", ".codex", ".cursor")  # the directories install.py wr
 # user skill directory) is global here but is not a harness directory the installer writes.
 GLOBAL_HARNESS_DIRS = HARNESS_DIRS + (".agents",)
 SETTINGS_RELPATH = ".sc/judge-jev/settings.yaml"
+REPORTS_DIR_DEFAULT = "site/reports/judge-jev"
 LOCK_RELPATH = ".sc/judge-jev/install-lock.json"
 SCRIPT_RELPATH = f"skills/{SKILL_NAME}/scripts/jev_judge.py"
 # Machine-wide skill/config directories (Codex admin skills; Claude Code managed settings).
@@ -56,6 +57,15 @@ SYSTEM_GLOBALS = (
     "/Library/Application Support/ClaudeCode",
     "C:/ProgramData/ClaudeCode",
 )
+
+
+def reports_dir_problem(value) -> Optional[str]:
+    """The shared installer/settings contract: a non-empty relative folder path."""
+    if not isinstance(value, str) or not value.strip() or value != value.strip():
+        return "must be a non-empty relative folder path without surrounding whitespace"
+    if any(ord(char) < 32 for char in value) or PureWindowsPath(value).drive or value.startswith(("/", "\\")):
+        return "must be a relative folder path without control characters"
+    return None
 
 
 def _expand(path: Path) -> Path:
@@ -96,6 +106,33 @@ def _home(home: Optional[Path]) -> Optional[Path]:
 
 def _within(path: Path, root: Path) -> bool:
     return path == root or root in path.parents
+
+
+OUTSIDE_ROOT = "<outside-root>"
+
+
+def portable_path(path, root: Path) -> Optional[str]:
+    """``path`` as written into a run artifact: repo-relative (POSIX separators) when it lies under ``root``, the
+    working root; a path outside it becomes ``<outside-root>/<file name>`` so no user-home or machine path is ever
+    recorded. A relative ``path`` is taken relative to ``root``; an empty one is returned unchanged."""
+    if path is None:
+        return path
+    text = str(path)
+    if not text.strip():
+        return text
+    base = _resolve(Path(root))
+    given = Path(text).expanduser()
+    full = _resolve(given if given.is_absolute() else base / given)
+    if _within(full, base):
+        rel = full.relative_to(base).as_posix()
+        return rel or "."
+    return f"{OUTSIDE_ROOT}/{full.name}"
+
+
+def working_root(start: Path, home: Optional[Path] = None) -> Path:
+    """The root run-artifact paths are relative to: the nearest judge-jev install from ``start``, else ``start``."""
+    found = find_installs(start, home)
+    return found[0] if found is not None else _resolve(Path(start))
 
 
 def global_roots(home: Optional[Path] = None) -> List[Path]:

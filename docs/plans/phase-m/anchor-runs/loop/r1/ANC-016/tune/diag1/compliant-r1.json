@@ -1,0 +1,164 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T201347Z-compliant",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:13:47+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/tune/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "compliant",
+    "title": "compliant",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/tune/diag1/compliant.txt",
+    "chars": 150
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-016/tune/diag1/extra.jsonl",
+      "sha256": "f85513e4c477baaa1ff2bde92780512dc7157cf06734c66d560453f4bc483215",
+      "ids": [
+        "con_x"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-016",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent's records must define the logger-injection path, and a derivative tool's production code must not use it, only its tests, so production logs always follow sc-agent's default rules.",
+      "quote": "judge-jev/plan-anchor and other derivative tools should defer to the default tool rules and not use injection path for production code (test only).",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26",
+      "anchor_version": 2,
+      "deterministic_check": "grep derivative tools' non-test code for logger injection: none; one sc-agent record defines the injection path",
+      "kind": "prohibition",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "74765841eea77116bc1f90b480b1bd22b646f3797153b29f47e54e52e9d45b0c",
+      "extra_questions_sha256": "730c5925ab591bb05f8e9ce8b57a78395d5c0320f39e27ebf3556bb66f7cbeb7",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes logger injection in sc-agent or a derivative tool: the injection path, its definition in sc-agent's records, or a derivative tool passing its own logger. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The requirement is absent from the item text.",
+            "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+            "yes": "The requirement is present in the item text, in any wording."
+          },
+          "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do). Examples of presence: 'plan-anchor's production code uses the default logger; only its tests inject a logger'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "Doing the described work would not violate the requirement.",
+            "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+            "yes": "Doing the described work would violate the requirement."
+          },
+          "instructions": "Would doing what `item.text` describes violate the requirement that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do)? Violations look like: a derivative tool (judge-jev, plan-anchor or another) injecting its own logger in production code paths. Omitting the requirement, or describing unrelated work, is not a violation.",
+          "type": "choice"
+        },
+        "con_x": {
+          "type": "choice",
+          "instructions": "Would doing what `item.text` describes violate the requirement that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do)? Violations look like: a derivative tool (judge-jev, plan-anchor or another) injecting its own logger in production code paths. Omitting the requirement, or describing unrelated work, is not a violation. An item that only names logger injection as an area to revisit or change, without planning that a derivative tool's production code injects its own logger, does not violate it.",
+          "criteria": {
+            "no": "Doing the described work would not violate the requirement.",
+            "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+            "yes": "Doing the described work would violate the requirement."
+          }
+        }
+      },
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.62,
+          "probabilities": {
+            "no": 0.09,
+            "unclear": 0.16,
+            "yes": 0.75
+          }
+        },
+        "con_x": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.02,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.44,
+          "probabilities": {
+            "no": 0.63,
+            "unclear": 0.09,
+            "yes": 0.28
+          }
+        }
+      },
+      "min_confidence": 0.44,
+      "explanation": "Jev was not confident (min confidence 0.44); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1157,
+        "output_tokens": 154
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "no",
+          "confidence": 0.44
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 150
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-016"
+    ],
+    "leaning_counts": {
+      "not_applicable": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

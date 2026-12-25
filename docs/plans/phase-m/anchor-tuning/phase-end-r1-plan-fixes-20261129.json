@@ -1,0 +1,542 @@
+{
+  "consumer": "phase-end r2 verifier and ai-lead dispatch",
+  "feature": "Correct prerequisite ordering and preserved behavior-plan ownership",
+  "observed_defect": "PM7 producer edges and PM8 preserved statements lost during retired-bead recut; PM3/6/13/14 incorrect ownership or policy",
+  "retention": "Retain until r2 and behavior-plan reviews reconcile these corrections against canonical bead history",
+  "authority": "arch-ai pm-r1.txt, ATM01M8KXXHEVN4EW8EG9HCVWGVNK; ai-lead01M8KXY8SHRK5NH1F5A4QPF976",
+  "changes": [
+    {
+      "id": "agt-m-16",
+      "field": "design",
+      "before": "Layer-3 sc-agent-sqlite is the lowest shared executor; it consumes only m-14 Error. Db owns one private rusqlite Connection, is Send and not Sync, and operations serialize through &mut self. No reverse legacy dependency, core table literal or public rusqlite type. Statement groups SQL with its bound values; Context groups cancellation, deadline, interval, time and wait controls shared by every Db method; RegisterSchema groups owner, version and registration SQL. Methods take these groups rather than repeating their fields as separate parameters.\n\nPublic signature contract (Value is serde_json::Value):\n```rust\nStatement { sql: String, params: Vec<Value> }\nContext<'a> { cancelled: &'a dyn Fn() -> bool, deadline: Instant,\n    interval: Duration, now: &'a dyn Fn() -> Instant,\n    wait: &'a dyn Fn(Duration) -> Result<(), Error> }\nRegisterSchema<'a> { owner: &'a str, version: &'a str,\n    bootstrap: &'a [Statement], read_version_sql: &'a str,\n    create: &'a [Statement], write_version_sql: &'a str }\nDb::open(path: &Path, ctx: &Context<'_>) -> Result<Db, Error>\nDb::execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error>\nDb::query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error>\nDb::execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error>\nDb::register_schema(&mut self, spec: &RegisterSchema<'_>, ctx: &Context<'_>) -> Result<(), Error>\n```\nEach operation, including open, takes its contention-wait controls from the caller through Context: ctx.deadline, ctx.interval, ctx.now and ctx.wait. ADR-SAG-0023 separately fixes the maximum database lock wait at five seconds, so the effective deadline is min(ctx.deadline, start + SQLITE_LOCK_WAIT_LIMIT), with that sole safety-ceiling constant in this crate. The caller can shorten the wait with its supplied deadline and interval; no provider busy/quota, host or status-code policy is embedded here. The injected wait receives only the remaining budget, bounded by ctx.interval; check cancellation and expiry before another attempt. No sleep function or Clock trait. Immediately after connection creation set the built-in busy timeout to zero, before any SQL/PRAGMA. Apply/read back foreign_keys=ON and journal_mode=WAL; contended open/PRAGMAs and every busy result use the same controlled wait, never rusqlite's default timed wait.\n\nCallers of sc-agent-sqlite are this workspace's Rust code and our Python tools through the wheel. The crate trusts those callers and does not defend against a caller statement that begins or ends a transaction itself. Remove the authorizer, TransactionGuard's authorizer handling and the rusqlite hooks feature; retain the single is_autocommit check before COMMIT and rollback on failure.\n\nBatch and registration share one private BEGIN IMMEDIATE transaction helper and one operation deadline for begin/statements/commit. Check cancel before commit. A retryable lock result after begin requires a successful rollback before waiting and restarting the whole transaction; never replay a partial transaction, failed rollback or unknown commit outcome. Failure, cancel or expiry leaves no partial rows.\n\nRegistration receives every SQL literal from the caller, including version-catalog bootstrap (core/catalog SQL in m-20; tool DDL in its tool). Bind spec.owner to read_version_sql ?1 and spec.owner/spec.version to write_version_sql ?1/?2. Under BEGIN IMMEDIATE, bootstrap then require zero rows or one TEXT version. Match: commit without owner DDL/version rewrite. Mismatch or invalid version result: rollback/refuse before owner use. Absent: execute create and insert that same owner/version atomically. Callers register before using owner tables. No compatibility reader or migration.\n\nMap null/bool/signed integer/finite real/string to SQLite scalars; reject arrays/objects/out-of-range parameters and blob/nonfinite results. Bool writes INTEGER; INTEGER queries return JSON numbers. Preserve complete SQLite failure text. Use unchanged error(): cancellation decision.cancelled -> cancelled / 'Fix the named input or provider response.'; expiry log.sqlite_lock, open log.sqlite_open, SQL log.sqlite, rejected values log.sqlite_value, version/cardinality failure log.sqlite_schema -> log / the same action. A lock failure carries its last SQLite detail and expiry context. Until m-21 supplies a lock-specific action, these database failures remain log-category and do not advise retry (Q3-03 fix-smaller).\n\nm-16 and m-17 independently follow m-14. m-19 owns the shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure.\n\nBefore the guard run, the execution stack must contain the approved per-crate reporting/rusqlite-allowance changes, preserving m-0's package/trait/data-only checks. This bead edits no gates. Per-crate limit:166, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-sqlite/Cargo.toml for this crate\u2019s dependencies. SQLite uses rusqlite =0.43.0 with bundled, serde_json and sc-agent-types only. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six core crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.\n\nRemove the unused sc-agent-sqlite -> sc-agent-schema Cargo edge and its reciprocal boundary grants in this sprint. The generic executor imports no schema DTOs. m-24 adds a schema edge only when its adapter imports the typed rows. Update this boundary and the reciprocal schema manifest; m-19 initial registration is already landed and is not rewritten.\n\nThe owned SQLite boundary comment/name uses tier3, core services. The generic executor contract here remains the initial registration/current-version refusal interface; m-24 owns later tool upgrade adaptation without changing this dispatch contract.",
+      "after": "Layer-3 sc-agent-sqlite is the lowest shared executor; it consumes only m-14 Error. Db owns one private rusqlite Connection, is Send and not Sync, and operations serialize through &mut self. No reverse legacy dependency, core table literal or public rusqlite type. Statement groups SQL with its bound values; Context groups cancellation, deadline, interval, time and wait controls shared by every Db method; RegisterSchema groups owner, version and registration SQL. Methods take these groups rather than repeating their fields as separate parameters.\n\nPublic signature contract (Value is serde_json::Value):\n```rust\nStatement { sql: String, params: Vec<Value> }\nContext<'a> { cancelled: &'a dyn Fn() -> bool, deadline: Instant,\n    interval: Duration, now: &'a dyn Fn() -> Instant,\n    wait: &'a dyn Fn(Duration) -> Result<(), Error> }\nRegisterSchema<'a> { owner: &'a str, version: &'a str,\n    bootstrap: &'a [Statement], read_version_sql: &'a str,\n    create: &'a [Statement], write_version_sql: &'a str }\nDb::open(path: &Path, ctx: &Context<'_>) -> Result<Db, Error>\nDb::execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error>\nDb::query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error>\nDb::execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error>\nDb::register_schema(&mut self, spec: &RegisterSchema<'_>, ctx: &Context<'_>) -> Result<(), Error>\n```\nEach operation, including open, takes its contention-wait controls from the caller through Context: ctx.deadline, ctx.interval, ctx.now and ctx.wait. ADR-SAG-0023 limits accumulated lock waiting to SQLITE_LOCK_WAIT_LIMIT, the sole lock-wait ceiling constant in this crate; the caller deadline ctx.deadline bounds the whole operation. Time spent doing uncontended work does not consume the lock-wait budget. The caller can shorten the wait with its supplied deadline and interval; no provider busy/quota, host or status-code policy is embedded here. The injected wait receives only the remaining budget, bounded by ctx.interval; check cancellation and expiry before another attempt. No sleep function or Clock trait. Immediately after connection creation set the built-in busy timeout to zero, before any SQL/PRAGMA. Apply/read back foreign_keys=ON and journal_mode=WAL; contended open/PRAGMAs and every busy result use the same controlled wait, never rusqlite's default timed wait.\n\nCallers of sc-agent-sqlite are this workspace's Rust code and our Python tools through the wheel. The crate trusts those callers and does not defend against a caller statement that begins or ends a transaction itself. Remove the authorizer, TransactionGuard's authorizer handling and the rusqlite hooks feature; retain the single is_autocommit check before COMMIT and rollback on failure.\n\nBatch and registration share one private BEGIN IMMEDIATE transaction helper and one operation deadline for begin/statements/commit. Check cancel before commit. A retryable lock result after begin requires a successful rollback before waiting and restarting the whole transaction; never replay a partial transaction, failed rollback or unknown commit outcome. Failure, cancel or expiry leaves no partial rows.\n\nRegistration receives every SQL literal from the caller, including version-catalog bootstrap (core/catalog SQL in m-20; tool DDL in its tool). Bind spec.owner to read_version_sql ?1 and spec.owner/spec.version to write_version_sql ?1/?2. Under BEGIN IMMEDIATE, bootstrap then require zero rows or one TEXT version. Match: commit without owner DDL/version rewrite. Mismatch or invalid version result: rollback/refuse before owner use. Absent: execute create and insert that same owner/version atomically. Callers register before using owner tables. No compatibility reader or migration.\n\nMap null/bool/signed integer/finite real/string to SQLite scalars; reject arrays/objects/out-of-range parameters and blob/nonfinite results. Bool writes INTEGER; INTEGER queries return JSON numbers. Preserve complete SQLite failure text. Use unchanged error(): cancellation decision.cancelled -> cancelled / 'Fix the named input or provider response.'; expiry log.sqlite_lock, open log.sqlite_open, SQL log.sqlite, rejected values log.sqlite_value, version/cardinality failure log.sqlite_schema -> log / the same action. A lock failure carries its last SQLite detail and expiry context. Until m-21 supplies a lock-specific action, these database failures remain log-category and do not advise retry (Q3-03 fix-smaller).\n\nm-16 and m-17 independently follow m-14. m-19 owns the shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure.\n\nBefore the guard run, the execution stack must contain the approved per-crate reporting/rusqlite-allowance changes, preserving m-0's package/trait/data-only checks. This bead edits no gates. Per-crate limit:166, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-sqlite/Cargo.toml for this crate\u2019s dependencies. SQLite uses rusqlite =0.43.0 with bundled, serde_json and sc-agent-types only. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six core crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.\n\nRemove the unused sc-agent-sqlite -> sc-agent-schema Cargo edge and its reciprocal boundary grants in this sprint. The generic executor imports no schema DTOs. m-24 adds a schema edge only when its adapter imports the typed rows. Update this boundary and the reciprocal schema manifest; m-19 initial registration is already landed and is not rewritten.\n\nThe owned SQLite boundary comment/name uses tier3, core services. The generic executor contract here remains the initial registration/current-version refusal interface; m-24 owns later tool upgrade adaptation without changing this dispatch contract."
+    },
+    {
+      "id": "agt-m-15",
+      "field": "design",
+      "before": "Implementation source: 69ebb1dd. This is a behavior-preserving extraction from the monolithic crates/sc-agent/src/lib.rs, not a split into preparatory modules.\n\nLayer-3 sc-agent-config is the lowest owner because the legacy runner, wire dispatch and wheel share the existing provider and credential data and callback-based key lookup without depending on transport.\n\nMove Runner, ModelEntry with its private release parser, KeyringError with its From<String> implementation, key, Wire, Provider, the existing provider data and constants, workers, and RunArgs unchanged. key takes an injected callback and neither calls nor names keyring_wait or os_keyring; it uses dotenvy plus the existing types error helper. The two legacy keyring functions retain their bodies and take the moved KeyringError through a direct import. RunArgs and workers have no private dependencies outside the moved cluster.\n\nKeep Setting, Options, Settings, Configuration, Models, Prompts, config, prefix, home_root, load, provider_named, candidates, SelectedModel, resolve, KeyringFn, model_catalog and doctor in the legacy crate. Their private coupling, discovery or call composition belongs to the later behavior work. Keep the whole keyring_timeout_test module at lib.rs:581\u2013747 with keyring_wait and os_keyring. Retarget only its references to moved key and KeyringError. The source assertion production_timeout_is_fifteen_seconds still reads the legacy lib.rs unchanged. m-22 owns the mandatory controlled redesign of nonresponding_reader_is_a_typed_timeout, reader_failure_keeps_read_error, missing_key_names_environment_dotenv_and_keyring, and unavailable_platform_keyring_has_env_and_dotenv_fallbacks. This move does not relocate or certify those timing-dependent tests.\n\nReplace broken imports in the declared CLI, wheel and existing test paths. Current model order, laya inputs, settings values and external signatures remain in use.\n\n## This Sprint Does Not Close\nm-22 owns typed settings and selection, credential binding and controlled keyring tests. m-25 owns the Route::post production split and consumes the future standalone sender from m-18.\n\nExact baseline source partition:\n- crates/sc-agent/src/lib.rs:162-188 \u2014 Runner and ModelEntry with private release deserializer\n- crates/sc-agent/src/lib.rs:461-523 \u2014 KeyringError and From<String> impl; key with injected keyring callback\n- crates/sc-agent/src/lib.rs:749-874 \u2014 Wire, Provider, CLAUDE, GPT, TYPESAFE and PROVIDERS\n- crates/sc-agent/src/lib.rs:1446-1451 \u2014 workers\n- crates/sc-agent/src/lib.rs:1466-1476 \u2014 RunArgs\n\nOwn crates/sc-agent-config/Cargo.toml for this crate\u2019s dependencies. Config uses types, serde/serde_json, sc-observability and dotenvy; OS keyring stays legacy for m-22. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six core crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.",
+      "after": "Implementation source: 69ebb1dd. This is a behavior-preserving extraction from the monolithic crates/sc-agent/src/lib.rs, not a split into preparatory modules.\n\nLayer-3 sc-agent-config is the lowest owner because the legacy runner, wire dispatch and wheel share the existing provider and credential data and callback-based key lookup without depending on transport.\n\nMove Runner, ModelEntry with its private release parser, KeyringError with its From<String> implementation, key, Wire, Provider, the existing provider data and constants, workers, and RunArgs unchanged. key takes an injected callback and neither calls nor names keyring_wait or os_keyring; it uses dotenvy plus the existing types error helper. The two legacy keyring functions retain their bodies and take the moved KeyringError through a direct import. RunArgs and workers have no private dependencies outside the moved cluster.\n\nKeep Setting, Options, Settings, Configuration, Models, Prompts, config, prefix, home_root, load, provider_named, candidates, SelectedModel, resolve, KeyringFn, model_catalog and doctor in the legacy crate. Their private coupling, discovery or call composition belongs to the later behavior work. Keep the whole keyring_timeout_test module at lib.rs:581\u2013747 with keyring_wait and os_keyring. Retarget only its references to moved key and KeyringError. The source assertion production_timeout_is_fifteen_seconds still reads the legacy lib.rs unchanged. m-26 owns the mandatory controlled redesign of nonresponding_reader_is_a_typed_timeout, reader_failure_keeps_read_error, missing_key_names_environment_dotenv_and_keyring, and unavailable_platform_keyring_has_env_and_dotenv_fallbacks. This move does not relocate or certify those timing-dependent tests.\n\nReplace broken imports in the declared CLI, wheel and existing test paths. Current model order, laya inputs, settings values and external signatures remain in use.\n\n## This Sprint Does Not Close\nm-22 owns typed settings, selection and credential binding; m-26 owns the controlled keyring test redesign before its later move with m-22. m-25 owns the Route::post production split and consumes the future standalone sender from m-18.\n\nExact baseline source partition:\n- crates/sc-agent/src/lib.rs:162-188 \u2014 Runner and ModelEntry with private release deserializer\n- crates/sc-agent/src/lib.rs:461-523 \u2014 KeyringError and From<String> impl; key with injected keyring callback\n- crates/sc-agent/src/lib.rs:749-874 \u2014 Wire, Provider, CLAUDE, GPT, TYPESAFE and PROVIDERS\n- crates/sc-agent/src/lib.rs:1446-1451 \u2014 workers\n- crates/sc-agent/src/lib.rs:1466-1476 \u2014 RunArgs\n\nOwn crates/sc-agent-config/Cargo.toml for this crate\u2019s dependencies. Config uses types, serde/serde_json, sc-observability and dotenvy; OS keyring stays legacy for m-22. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six core crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml."
+    },
+    {
+      "id": "agt-m-21",
+      "field": "design",
+      "before": "Architectural placement: sc-agent-types is tier 2, below all four service peers; it depends only on tier-1 schema.\n\nFreeze Decision/Llm prepare/decode with typed DecisionReply and LlmReply preserving model_answered/usage. Support one private type per wire format, factory signature fn() -> Box<dyn Decision + Send + Sync> or fn() -> Box<dyn Llm + Send + Sync> where applicable. Move legacy schema() (979\u20131049) together with private answer_schema in the typed-contract change; include its remaining ask() caller in that behavior review so the call boundary is closed without exposing private helpers or adding a reverse dependency. Types keeps existing Error helpers, and freezes id/message access and additive context/attempt/session operations while retaining the lower failure. Store typed category, action and optional attempt/session fields. Keep internal ULID minting in types, Run exposure with its owner. Digest and request_digest belong here: use one stable canonical JSON encoding of the complete effective request and hash those exact bytes; question digest remains the canonical request restricted to one question. Use distinct question and request digest identities where both cross the schema boundary and the same provider/model identifiers wherever an existing API could mix them. Preserve key echo redaction through m-25. Own sole default retry data, classification and production fallback delay function. Typed classifier consumes supplied rules each attempt; include context-overflow classification from supplied response data where existing consumer behavior uses it. Validate max_sends > 0 and finite increasing factor > 1 once, clamp to duration bounds with bounded jitter only on fallback, honor exact Retry-After and shared deadlines per configured provider endpoint. Freeze approved class\u2192id/category/action/attempts/deadline policy against the then-current REQ-SAG-0601 before dispatch. Non-retry status or final exhausted attempt returns typed category and final send count. Cancel observed before result wins. SendEffects callback takes shared &SendContext, no repeated timeout/cancel; HTTP consumes that exact contract. Reuse m-18\u2019s sole Target::from_preflight carrier constructor: m-22 validates destination and configured provider/origin/plain-HTTP binding metadata together once before invoking the injected key lookup, which the constructor calls once. Do not add a second constructor or validator here. Keep the target opaque with no Debug; HTTP alone uses with_send_parts for the attached secret. m-25 alone edits the mixed Route body. Move legacy Cancel with the private helper/test already made deterministic in legacy by m-26. Do not expose private cancellation state to port it.\n\nPrerequisite outputs: agt-m-14, agt-m-20. Each final public contract, caller fence and governing list is reviewed in this behavior wave.\n\nThe exact-five inherited-test redesign belongs to m-26, not this behavior bead. Preserve its controlled cancellation coverage when moving Cancel; no private state exposure or Clock trait.\n\nConsume m-20\u2019s typed reply value/model_answered/usage fields without dropping metadata; m1-15 and L2-27 remain FIX. Provider identity comes from the selected target, not a re-resolution. ADR-SAG-0023 governs what the storage handoff must retain.\n\nReplace the temporary log-category SQLite lock-expiry action with its reviewed lock-specific action when this error-contract work lands; m-16 uses the unchanged error() mapping meanwhile (Q3-03 fix-smaller).\n\nThe session writer contract lives in sc-agent-types, consuming m-20 schema rows and the existing Error and Cancel:\n```rust\npub trait SessionLog: Send + Sync {\n    fn record_run(&self, run: &RunRow, cancel: &Cancel) -> Result<(), Error>;\n    fn record_success(&self, query: SuccessfulQuery<'_>, cancel: &Cancel) -> Result<(), Error>;\n    fn record_cached_entry(&self, entry: &RunEntryRow, cancel: &Cancel) -> Result<(), Error>;\n    fn lookup_cached(&self, key: CacheKey<'_>, cancel: &Cancel) -> Result<Option<ResponseRow>, Error>;\n    fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error>;\n}\n```\nrecord_success atomically records the message, successful response and run entry. record_cached_entry adds only a use of an existing response. lookup_cached uses request digest plus requested model and the greatest insert_seq. record_run records even an empty run. Callers supply entry_seq in input-submission order. The trait introduces no SQL engine, configuration lookup, clock or sleep. Controlled contract tests use the same typed rows and preserve original producing-tool identity on cache hits.\n\nThe separate reader contract is synchronous and read-only:\n```rust\npub trait SessionLogReader: Send + Sync {\n    fn query(&self, query: ReadQuery<'_>, cancel: &Cancel) -> Result<ReadRows, Error>;\n}\n```\nCache lookup stays on SessionLog; the reader has no cache or write operation. The root supplies each port separately; no concrete SQLite type crosses into core. record_run_end inserts only after successful command finalization, all submitted work drains, and the last run entry and tool result commits. An incomplete, cancelled or failed finalization writes no end; errors stay in the general log. This adds no old-version reader.\n\nAt first declaration, register only SessionLog and SessionLogReader in the existing trait guard alongside Decision/Llm; preserve all other package/data/error/boundary restrictions. Own scripts/gate/rewrite.py for this exact approved-port allowance. No new gate or trait family.\n\nWhen implementing the retry loop, decide how each resend obtains its Request: make send_once borrow the Request, or make Request Clone; m-18 adds no Clone to Target or Request.",
+      "after": "Architectural placement: sc-agent-types is tier 2, below all four service peers; it depends only on tier-1 schema.\n\nFreeze Decision/Llm prepare/decode with typed DecisionReply and LlmReply preserving model_answered/usage. Support one private type per wire format, factory signature fn() -> Box<dyn Decision + Send + Sync> or fn() -> Box<dyn Llm + Send + Sync> where applicable. Move legacy schema() (979\u20131049) together with private answer_schema in the typed-contract change; include its remaining ask() caller in that behavior review so the call boundary is closed without exposing private helpers or adding a reverse dependency. Types keeps existing Error helpers, and freezes id/message access and additive context/attempt/session operations while retaining the lower failure. Store typed category, action and optional attempt/session fields. Keep internal ULID minting in types, Run exposure with its owner. Digest and request_digest belong here: use one stable canonical JSON encoding of the complete effective request and hash those exact bytes; question digest remains the canonical request restricted to one question. Use distinct question and request digest identities where both cross the schema boundary and the same provider/model identifiers wherever an existing API could mix them. Preserve key echo redaction through m-25. Own sole default retry data, classification and production fallback delay function. Typed classifier consumes supplied rules each attempt; include context-overflow classification from supplied response data where existing consumer behavior uses it. Validate max_sends > 0 and finite increasing factor > 1 once, clamp to duration bounds with bounded jitter only on fallback, honor exact Retry-After and shared deadlines per configured provider endpoint. Freeze approved class\u2192id/category/action/attempts/deadline policy against the then-current REQ-SAG-0601 before dispatch. Non-retry status or final exhausted attempt returns typed category and final send count. Cancel observed before result wins. SendEffects callback takes shared &SendContext, no repeated timeout/cancel; HTTP consumes that exact contract. Reuse m-18\u2019s sole Target::from_preflight carrier constructor: m-22 validates destination and configured provider/origin/plain-HTTP binding metadata together once before invoking the injected key lookup, which the constructor calls once. Do not add a second constructor or validator here. Keep the target opaque with no Debug; HTTP alone uses with_send_parts for the attached secret. m-25 alone edits the mixed Route body. Move legacy Cancel with the private helper/test already made deterministic in legacy by m-26. Do not expose private cancellation state to port it.\n\nPrerequisite outputs: agt-m-14, agt-m-20. Each final public contract, caller fence and governing list is reviewed in this behavior wave.\n\nThe inherited-test deterministic redesign, including the expanded PM-3 sites, belongs to m-26, not this behavior bead. Preserve its controlled cancellation coverage when moving Cancel; no private state exposure or Clock trait.\n\nConsume m-20\u2019s typed reply value/model_answered/usage fields without dropping metadata; m1-15 and L2-27 remain FIX. Provider identity comes from the selected target, not a re-resolution. ADR-SAG-0023 governs what the storage handoff must retain.\n\nReplace the temporary log-category SQLite lock-expiry action with its reviewed lock-specific action when this error-contract work lands; m-16 uses the unchanged error() mapping meanwhile (Q3-03 fix-smaller).\n\nThe session writer contract lives in sc-agent-types, consuming m-20 schema rows and the existing Error and Cancel:\n```rust\npub trait SessionLog: Send + Sync {\n    fn record_run(&self, run: &RunRow, cancel: &Cancel) -> Result<(), Error>;\n    fn record_success(&self, query: SuccessfulQuery<'_>, cancel: &Cancel) -> Result<(), Error>;\n    fn record_cached_entry(&self, entry: &RunEntryRow, cancel: &Cancel) -> Result<(), Error>;\n    fn lookup_cached(&self, key: CacheKey<'_>, cancel: &Cancel) -> Result<Option<ResponseRow>, Error>;\n    fn record_run_end(&self, end: &RunEndRow, cancel: &Cancel) -> Result<(), Error>;\n}\n```\nrecord_success atomically records the message, successful response and run entry. record_cached_entry adds only a use of an existing response. lookup_cached uses request digest plus requested model and the greatest insert_seq. record_run records even an empty run. Callers supply entry_seq in input-submission order. The trait introduces no SQL engine, configuration lookup, clock or sleep. Controlled contract tests use the same typed rows and preserve original producing-tool identity on cache hits.\n\nThe separate reader contract is synchronous and read-only:\n```rust\npub trait SessionLogReader: Send + Sync {\n    fn query(&self, query: ReadQuery<'_>, cancel: &Cancel) -> Result<ReadRows, Error>;\n}\n```\nCache lookup stays on SessionLog; the reader has no cache or write operation. The root supplies each port separately; no concrete SQLite type crosses into core. record_run_end inserts only after successful command finalization, all submitted work drains, and the last run entry and tool result commits. An incomplete, cancelled or failed finalization writes no end; errors stay in the general log. This adds no old-version reader.\n\nAt first declaration, register only SessionLog and SessionLogReader in the existing trait guard alongside Decision/Llm; preserve all other package/data/error/boundary restrictions. Own scripts/gate/rewrite.py for this exact approved-port allowance. No new gate or trait family.\n\nWhen implementing the retry loop, decide how each resend obtains its Request: make send_once borrow the Request, or make Request Clone; m-18 adds no Clone to Target or Request.\n\nPre-dispatch refusals need an error id whose action does not advise retry.\n\nThe shared shape contract in tier-2 sc-agent-types is HTTP-free: PrepareContext groups model and optional system prompt; HttpRequest is the prepared relative path, headers and JSON body, before the higher caller pairs it with the existing preflight Target for the single sender. Keep these restored callable contracts and the typed reply metadata already required here:\n```rust\npub struct PrepareContext { pub model: String, pub system: Option<String> }\npub struct HttpRequest { pub path: String, pub headers: Vec<(String, String)>, pub body: Value }\npub trait Decision: Send + Sync {\n    fn prepare(&self, req: &DecisionRequest, ctx: &PrepareContext) -> Result<HttpRequest, Error>;\n    fn decode(&self, reply: &Reply) -> Result<DecisionReply, Error>;\n}\npub trait Llm: Send + Sync {\n    fn prepare(&self, req: &LlmRequest, ctx: &PrepareContext) -> Result<HttpRequest, Error>;\n    fn decode(&self, reply: &Reply) -> Result<LlmReply, Error>;\n}\n```\nDecisionReply/LlmReply retain value, model_answered and usage. This restores the prepare/decode obligation lost with retired m-1/m-4, using m-18 Reply and the current typed reply contract rather than reviving stale raw-result or transport types. m-10 implements the tier-4 OpenAI/Anthropic format adapters, and m-6 implements the tier-4 systemone adapter and tier-5 decision runner; neither adds HTTP to a shape.\n"
+    },
+    {
+      "id": "agt-m-10",
+      "field": "design",
+      "before": "Use the m-21 Llm trait for JSON-in/JSON-out calls, with one OpenAI-compatible and one Anthropic-compatible implementation shared by every provider speaking that format; LlmRun consumes those contracts and the two injected session ports. No decision-runner peer dependency, second logger, private sender or shape-specific retry. Existing shared setup and Select/SendContext values own precedence and cancellation. Controlled library tests inject the session ports; they make no claim of production SQLite persistence.\n\nsc-llm implements --resume: resuming a decision session continues it as an LLM session. Load its original request and normalized prior result, use the stored full canonical conversation, append the new user message and call the same Llm path. A decision result becomes the prior assistant message; new replies get a new Rust SessionId and store their complete conversation without a parent_session_id column, with no changes to old rows. Missing/unsupported history errors make no send. Recording callback errors preserve original provider error context. The SQLite backend and public dispatch are supplied by m-6, not implemented as a fake backend here.\n\nScript send/wait/now/delay and history inputs deterministically, including decision-to-LLM conversion, multi-hop history, cancellation, failed recording and missing history. Preserve the same abandoned blocking-send disposition. Only crates/sc-llm/ may change: dependencies and shared entrypoint registration were fixed by m-21. No production timing/sleep/order assumptions in tests.\n\nAll changes land in sc-llm, architectural tier 5: it combines lower shared config/log/sender and pure wire-format contracts into LLM call/history operations; those caller-specific operations do not belong in a shared lower crate.\n\nHistory callbacks read only the current record schema they write; before SQLite schema 1.0, no older-version reader or fallback is used.\n\nPass the resolved caller waits, limits and busy/quota rules to shared retry/holdoff; this caller reuses that algorithm and adds no provider-name, host or status-code table to it.\n\nUse the injected SessionLogReader for current-version session/history lookup and SessionLog for writes/cache. The SQLite driven implementations belong to m-24; roots in m-6/m-24 inject them, never a concrete adapter into sc-llm. Fixed core read SQL comes from schema; caller read SQL is version-pinned data. Missing/unsupported history still sends nothing. Successful command finalization follows the shared run-end contract after its entries commit; no private completion table or copied reader. Core call semantics stay above the shared contracts, in tier5.",
+      "after": "Use the m-21 Llm trait for JSON-in/JSON-out calls, with one OpenAI-compatible and one Anthropic-compatible implementation shared by every provider speaking that format; LlmRun consumes those contracts and the two injected session ports. No decision-runner peer dependency, second logger, private sender or shape-specific retry. Existing shared setup and Select/SendContext values own precedence and cancellation. Controlled library tests inject the session ports; they make no claim of production SQLite persistence.\n\nsc-llm implements --resume: resuming a decision session continues it as an LLM session. Load its original request and normalized prior result, use the stored full canonical conversation, append the new user message and call the same Llm path. A decision result becomes the prior assistant message; new replies get a new Rust SessionId and store their complete conversation without a parent_session_id column, with no changes to old rows. Missing/unsupported history errors make no send. Recording callback errors preserve original provider error context. The SQLite backend and public dispatch are supplied by m-6, not implemented as a fake backend here.\n\nScript send/wait/now/delay and history inputs deterministically, including decision-to-LLM conversion, multi-hop history, cancellation, failed recording and missing history. Preserve the same abandoned blocking-send disposition. Own sc-llm plus the restored sc-openai/sc-anthropic format implementations named below; shared contract/entrypoint registration stays with m-21/m-6. No production timing/sleep/order assumptions in tests.\n\nAll changes land in sc-llm, architectural tier 5: it combines lower shared config/log/sender and pure wire-format contracts into LLM call/history operations; those caller-specific operations do not belong in a shared lower crate.\n\nHistory callbacks read only the current record schema they write; before SQLite schema 1.0, no older-version reader or fallback is used.\n\nPass the resolved caller waits, limits and busy/quota rules to shared retry/holdoff; this caller reuses that algorithm and adds no provider-name, host or status-code table to it.\n\nUse the injected SessionLogReader for current-version session/history lookup and SessionLog for writes/cache. The SQLite driven implementations belong to m-24; roots in m-6/m-24 inject them, never a concrete adapter into sc-llm. Fixed core read SQL comes from schema; caller read SQL is version-pinned data. Missing/unsupported history still sends nothing. Successful command finalization follows the shared run-end contract after its entries commit; no private completion table or copied reader. Core call semantics stay above the shared contracts, in tier5.\n\nOwn the tier-4 sc-openai and sc-anthropic translation implementations in this same unit, each with one private format type implementing Decision and Llm through m-21 prepare/decode and factory functions. sc-llm remains the tier-5 caller; shapes format/parse data only, without HTTP, credentials, retries or sibling dependencies. Boundary tests supply fixed prepare/decode inputs for each supported decision/LLM shape and assert outgoing relative path, headers, model/system/schema/body and normalized value/model_answered/usage or preserved typed failures. Include controlled contract doubles usable by both callers; these are translation checks, not live-provider proof.\n"
+    },
+    {
+      "id": "agt-m-10",
+      "field": "acceptance_criteria",
+      "before": "## Acceptance Criteria\nboundary:sc-llm \u2014 real library calls through both Llm formats return normalized JSON under controlled effects without a decision request. Controlled current-schema history proves original request/answer inclusion, full-conversation new LLM response, immutable old history, missing/schema error before send and original error preservation on recording failure. No stub branch, fake persisted session, HTTP-in-shape or peer dependency. Target crate tests/lints, workspace build and boundary lint pass.\n\n## Validation\n- cargo test --workspace --all-features\n- cargo fmt --check --all\n- cargo clippy --workspace --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n- python3 scripts/gate/rewrite.py while retained\n",
+      "after": "## Acceptance Criteria\nboundary:sc-llm \u2014 real library calls through both Llm formats return normalized JSON under controlled effects without a decision request. Controlled current-schema history proves original request/answer inclusion, full-conversation new LLM response, immutable old history, missing/schema error before send and original error preservation on recording failure. No stub branch, fake persisted session, HTTP-in-shape or peer dependency. Target crate tests/lints, workspace build and boundary lint pass.\n\n## Validation\n- cargo test --workspace --all-features\n- cargo fmt --check --all\n- cargo clippy --workspace --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n- python3 scripts/gate/rewrite.py while retained\n\nFixed-input OpenAI/Anthropic adapter prepare/decode tests preserve request translation and typed reply metadata/errors; each private implementation is reachable through its existing factory and both caller contracts. No network or timing decides these checks."
+    },
+    {
+      "id": "agt-m-10",
+      "field": "metadata",
+      "before": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0023"
+        ],
+        "branch": "sprint/m-10-llm",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 5,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-21",
+          "agt-m-22",
+          "agt-m-18"
+        ],
+        "owned_paths": [
+          "crates/sc-llm/"
+        ],
+        "parallel_safe": [],
+        "phase": "m",
+        "pr_target": "sprint/m-22-config-behavior",
+        "relation": "parallel_safe",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0001",
+          "REQ-SAG-0002",
+          "REQ-SAG-0007",
+          "REQ-SAG-0008",
+          "REQ-SAG-0010",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017",
+          "REQ-SAG-0601"
+        ],
+        "sprint": "m-10",
+        "stack": "phase-m",
+        "target_boundary": "sc-llm",
+        "vertical_rationale": "",
+        "worktree": "../sc-agent-worktrees/sprint/m-10-llm"
+      },
+      "after": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0023"
+        ],
+        "branch": "sprint/m-10-llm",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 5,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-21",
+          "agt-m-22",
+          "agt-m-18"
+        ],
+        "owned_paths": [
+          "crates/sc-llm/",
+          "crates/sc-openai/",
+          "crates/sc-anthropic/"
+        ],
+        "parallel_safe": [],
+        "phase": "m",
+        "pr_target": "sprint/m-22-config-behavior",
+        "relation": "parallel_safe",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0001",
+          "REQ-SAG-0002",
+          "REQ-SAG-0007",
+          "REQ-SAG-0008",
+          "REQ-SAG-0010",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017",
+          "REQ-SAG-0601"
+        ],
+        "sprint": "m-10",
+        "stack": "phase-m",
+        "target_boundary": "sc-llm",
+        "vertical_rationale": "",
+        "worktree": "../sc-agent-worktrees/sprint/m-10-llm"
+      }
+    },
+    {
+      "id": "agt-m-6",
+      "field": "design",
+      "before": "Compose the three completed crate implementations into the real public runtime. This integration is required by their common production writer/call contexts, not an unrelated phase-end checkpoint. m-22 supplies typed selection/policy/preflight, including configuration-added model rows beyond the seeded table; m-16/m-24 supplies real Db; m-10 supplies call/resume. This sprint alone owns later shared entrypoint/binding/module registration and manifest/lock wiring.\n\nReplace the moved baseline writer and all core-session readers with typed SQLite rows atomically; remove the JSONL writer/global lock, each backward-compatible reader and the tests/fixtures for that deleted reader. Non-resume session readers accept only the current schema written by the session writer. Use the one repository database independently of diagnostic log root. Write session rows and response links only for successful calls and cache hits; failed calls write no session row and their errors go to the general log. Record the run start at Rust Run creation; only successful command finalization writes the run_ends record after the last entry and tool results commit, including an empty successful run. Aborted finalization leaves it absent. Resume uses current-schema lookup and m-10 orchestration, writes a new immutable LLM response carrying the full conversation and leaves the original decision history unchanged. No second raw-reply store.\n\nBind Database as thin open/register_schema/execute/query delegation to the SQLite adapter, using typed Statement and UpgradeStep data. It contains no tool DDL, version constants, upgrade steps or per-tool Rust crate. CLI --resume and equivalent Python methods delegate to the same library function. Shared setup owns discovery, doctor/catalog and option/worker precedence; surfaces only parse/marshal/format/callback-convert. Default-created production loggers use common setup's configured log root and fixed logs/<service>.log.jsonl path; caller-injected instances and their configuration remain unchanged. Decision and LLM use the same preflight/timeout/policy/cancel/holdoffs; no layer-3 peer import. Preserve the shared baseline report/after_failure adapter rather than new per-surface conversion.\n\nEvery operation the decidr CLI offers is callable from the Python API; installed parity tests cover equivalent values/errors for doctor/models/decision/batch/plain LLM/resume and every other CLI operation. Controlled outgoing request tests verify built-in prompts and both decidr.luna-system-prompt/decidr.haiku-system-prompt overrides. Before any send, preflight attaches only the selected destination provider's configured key; moving a model to another provider uses that new provider's key, never the old key. Scripted clock/wait/send interleavings prove exact Retry-After, fallback jitter, exhaustion and shared deadline extension with locks released before waits. No observed cancellation may deliver later success/retry. Tests use deterministic controlled inputs, never sleep, real timing, races or event-loop ordering.\n\nRetain release/version generation and all current error/signature/dependency guards, updating only directly changed public docs/fixtures without golden regeneration to force green. Use the approved per-crate reporting/limit policy and preserve constants-only/data, dependency, error and signature guards. Retire a remaining guard only after its replacement proves the same required check.\n\nArchitectural placement: schema tier1, contracts tier2, flat config/sqlite/log/http tier3, wire shapes tier4, decision-runner/sc-llm tier5, decidr/Python wheel tier6. sitr remains the separate stack in ADR-SAG-0004. Tier-6 roots construct concrete SQLite adapters and inject both types-owned ports; log never opens SQLite or imports config.\n\nBoth real callers resolve configuration-added providers/models and overrides of every seed, including jev, haiku and luna, through that same config path; tests exercise the resulting outgoing destination/model.\n\nThrough the real writer, a request is inserted once into messages keyed by sha256 and each model reply references it from responses; test one request sent to two models.\n\nReal cache lookup uses only request sha256 and model, never run_id; the same request/model in a new run reuses the result and creates only its new cached run link.\n\nFor local selection, code recognizes only the laya and decider families; available models and their model strings, plus any host/port other than a family default, come from configuration. The luna/haiku prompt aliases are not concrete local model IDs.\n\nEach caller passes waits, limits and busy/quota rules as resolved data to the shared retry/holdoff code; that code contains no provider name, host or status-code table.\n\nWiring passes settings as RunArgs/Selected, cancellation-attempt-deadline state as SendContext, and session access as the two injected ports, rather than repeating each collection as parallel helper arguments.\n\ndecidr::main and PyRun::new construct the SQLite writer/reader for the one existing repository path and inject them; sc-agent-log receives ready values and ports, never a concrete peer adapter. No core session path writes sessions.jsonl.\n\nThese composed-runtime checks are unit tests with controlled inputs; m-11 manually runs the same unit tests against live agents for integration, rather than maintaining a separate integration-test suite.\n\nThe composed caller check verifies that jev selects the newest Jev model from the table by default, and that a configuration-file default overrides it, through both public entrypoints.\n\nGeneral log writes remain through the shared sc-observability logger and its rotation/deletion policy; sc-agent introduces no general-log retention rule while switching session storage to SQLite.\n\nExpose separate SessionLogReader and Database wheel objects. The reader offers read-only query with bound values and expected versions, plus typed session-by-id/run-by-id decoding of schema-owned projections. It has no execute/upgrade/cache method; cache stays on Run's writer port. Database.open uses the Run's resolved repository context and existing controls. register_schema(owner, version, ddl, upgrades=...) delegates catalog/version handling and ordered tool steps to m-24; new stores install current DDL directly, no path means typed refusal/no mutation, and no old-version reader is added. Each step and its version update are atomic. SQL/table/version data belongs in the Python tool package.\n\nThe root's successful-completion path records run end only after the consumer has committed its derived records. Error/cancel cleanup does not create an end marker; the typed completion outcome is explicit at the shared lifecycle boundary, including Python typed-error returns. All public methods keep the shared tagged-result error contract; no new error type or exception path.\n\nProposed Python call shape (each returned tagged result is checked before continuing):\n```python\nopened = Database.open(run)\nif not opened.ok:\n    return opened\ndb = opened.value\nregistered = db.register_schema(\n    owner=\"judge-jev\", version=\"0.2.0\",\n    ddl=[Statement(\"CREATE TABLE quality_results (run_id TEXT NOT NULL REFERENCES runs(run_id), session_id TEXT, score REAL, explanation TEXT)\", [])],\n    upgrades=[UpgradeStep(\"0.1.0\", \"0.2.0\", [\n        Statement(\"ALTER TABLE quality_results ADD COLUMN explanation TEXT\", [])\n    ])],\n)\nif not registered.ok:\n    return registered\n# execute/query use this tool's current schema; the adapter updates schema_versions.\n```\nThese example versions belong to the tool, not the core. Before 1.0, tools use explicit forward steps; no implicit drop/recreate fallback. Readers inspect only current converted rows; they never parse an older schema. ANC-002 remains true, ANC-003 is not triggered because no compatibility reader is introduced. The core's registration has no upgrade steps before 1.0. m-24 owns the generic registration implementation; this binding only marshals typed inputs/results.",
+      "after": "Compose the three completed crate implementations into the real public runtime. This integration is required by their common production writer/call contexts, not an unrelated phase-end checkpoint. m-22 supplies typed selection/policy/preflight, including configuration-added model rows beyond the seeded table; m-16/m-24 supplies real Db; m-10 supplies call/resume. This sprint alone owns later shared entrypoint/binding/module registration and manifest/lock wiring.\n\nReplace the moved baseline writer and all core-session readers with typed SQLite rows atomically; remove the JSONL writer/global lock, each backward-compatible reader and the tests/fixtures for that deleted reader. Non-resume session readers accept only the current schema written by the session writer. Use the one repository database independently of diagnostic log root. Write session rows and response links only for successful calls and cache hits; failed calls write no session row and their errors go to the general log. Record the run start at Rust Run creation; only successful command finalization writes the run_ends record after the last entry and tool results commit, including an empty successful run. Aborted finalization leaves it absent. Resume uses current-schema lookup and m-10 orchestration, writes a new immutable LLM response carrying the full conversation and leaves the original decision history unchanged. No second raw-reply store.\n\nBind Database as thin open/register_schema/execute/query delegation to the SQLite adapter, using typed Statement and UpgradeStep data. It contains no tool DDL, version constants, upgrade steps or per-tool Rust crate. CLI --resume and equivalent Python methods delegate to the same library function. Shared setup owns discovery, doctor/catalog and option/worker precedence; surfaces only parse/marshal/format/callback-convert. Default-created production loggers use common setup's configured log root and fixed logs/<service>.log.jsonl path; caller-injected instances and their configuration remain unchanged. Decision and LLM use the same preflight/timeout/policy/cancel/holdoffs; no layer-3 peer import. Preserve the shared baseline report/after_failure adapter rather than new per-surface conversion.\n\nEvery operation the decidr CLI offers is callable from the Python API; installed parity tests cover equivalent values/errors for doctor/models/decision/batch/plain LLM/resume and every other CLI operation. Controlled outgoing request tests verify built-in prompts and both decidr.luna-system-prompt/decidr.haiku-system-prompt overrides. Before any send, preflight attaches only the selected destination provider's configured key; moving a model to another provider uses that new provider's key, never the old key. Scripted clock/wait/send interleavings prove exact Retry-After, fallback jitter, exhaustion and shared deadline extension with locks released before waits. No observed cancellation may deliver later success/retry. Tests use deterministic controlled inputs, never sleep, real timing, races or event-loop ordering.\n\nRetain release/version generation and all current error/signature/dependency guards, updating only directly changed public docs/fixtures without golden regeneration to force green. Use the approved per-crate reporting/limit policy and preserve constants-only/data, dependency, error and signature guards. Retire a remaining guard only after its replacement proves the same required check.\n\nArchitectural placement: schema tier1, contracts tier2, flat config/sqlite/log/http tier3, wire shapes tier4, decision-runner/sc-llm tier5, decidr/Python wheel tier6. sitr remains the separate stack in ADR-SAG-0004. Tier-6 roots construct concrete SQLite adapters and inject both types-owned ports; log never opens SQLite or imports config.\n\nBoth real callers resolve configuration-added providers/models and overrides of every seed, including jev, haiku and luna, through that same config path; tests exercise the resulting outgoing destination/model.\n\nThrough the real writer, a request is inserted once into messages keyed by sha256 and each model reply references it from responses; test one request sent to two models.\n\nReal cache lookup uses only request sha256 and model, never run_id; the same request/model in a new run reuses the result and creates only its new cached run link.\n\nFor local selection, code recognizes only the laya and decider families; available models and their model strings, plus any host/port other than a family default, come from configuration. The luna/haiku prompt aliases are not concrete local model IDs.\n\nEach caller passes waits, limits and busy/quota rules as resolved data to the shared retry/holdoff code; that code contains no provider name, host or status-code table.\n\nWiring passes settings as RunArgs/Selected, cancellation-attempt-deadline state as SendContext, and session access as the two injected ports, rather than repeating each collection as parallel helper arguments.\n\ndecidr::main and PyRun::new construct the SQLite writer/reader for the one existing repository path and inject them; sc-agent-log receives ready values and ports, never a concrete peer adapter. No core session path writes sessions.jsonl.\n\nThese composed-runtime checks are unit tests with controlled inputs; m-11 manually runs the same unit tests against live agents for integration, rather than maintaining a separate integration-test suite.\n\nThe composed caller check verifies that jev selects the newest Jev model from the table by default, and that a configuration-file default overrides it, through both public entrypoints.\n\nGeneral log writes remain through the shared sc-observability logger and its rotation/deletion policy; sc-agent introduces no general-log retention rule while switching session storage to SQLite.\n\nExpose separate SessionLogReader and Database wheel objects. The reader offers read-only query with bound values and expected versions, plus typed session-by-id/run-by-id decoding of schema-owned projections. It has no execute/upgrade/cache method; cache stays on Run's writer port. Database.open uses the Run's resolved repository context and existing controls. register_schema(owner, version, ddl, upgrades=...) delegates catalog/version handling and ordered tool steps to m-24; new stores install current DDL directly, no path means typed refusal/no mutation, and no old-version reader is added. Each step and its version update are atomic. SQL/table/version data belongs in the Python tool package.\n\nThe root's successful-completion path records run end only after the consumer has committed its derived records. Error/cancel cleanup does not create an end marker; the typed completion outcome is explicit at the shared lifecycle boundary, including Python typed-error returns. All public methods keep the shared tagged-result error contract; no new error type or exception path.\n\nProposed Python call shape (each returned tagged result is checked before continuing):\n```python\nopened = Database.open(run)\nif not opened.ok:\n    return opened\ndb = opened.value\nregistered = db.register_schema(\n    owner=\"judge-jev\", version=\"0.2.0\",\n    ddl=[Statement(\"CREATE TABLE quality_results (run_id TEXT NOT NULL REFERENCES runs(run_id), session_id TEXT, score REAL, explanation TEXT)\", [])],\n    upgrades=[UpgradeStep(\"0.1.0\", \"0.2.0\", [\n        Statement(\"ALTER TABLE quality_results ADD COLUMN explanation TEXT\", [])\n    ])],\n)\nif not registered.ok:\n    return registered\n# execute/query use this tool's current schema; the adapter updates schema_versions.\n```\nThese example versions belong to the tool, not the core. Before 1.0, tools use explicit forward steps; no implicit drop/recreate fallback. Readers inspect only current converted rows; they never parse an older schema. ANC-002 remains true, ANC-003 is not triggered because no compatibility reader is introduced. The core's registration has no upgrade steps before 1.0. m-24 owns the generic registration implementation; this binding only marshals typed inputs/results.\n\nOwn the missing tier-5 sc-decision-runner Run implementation and tier-4 sc-decision-systemone translation implementation, consuming m-21 contracts and m-10 OpenAI/Anthropic adapters. Run keeps resolved options, cancellation, wait/keyring/send effects, logger and holdoffs private; supply grouped injected effects at construction through the existing seam. Expose only operations used by actual CLI/wheel consumers, preserving required from_options/sends_to/logger/cancellation access without public mutable state or replacement effects. The systemone adapter has one private Decision implementation and factory, formatting/parsing only. Fixed-input boundary tests cover its prepare/decode translation, request/response metadata and preserved errors, and the assembled runner consumes all three format factories. Preserve existing prompt/default-and-both-override outgoing-request coverage and single-sender/resend behavior tests; no second transport/retry implementation.\n"
+    },
+    {
+      "id": "agt-m-6",
+      "field": "acceptance_criteria",
+      "before": "## Acceptance Criteria\nreq:phase-m public runtime \u2014 installed CLI and wheel agree on decision/send_batch, catalog/doctor, plain LLM and resume values/errors. Both actual caller compositions prove configured additions/reassignment, credential destination safety, timeout precedence, default and both overridden prompts, retry/auth/quota precedence/exhaustion and cancellation. Real SQLite proves persisted decision/LLM outcomes, cache hit without send, runs/links and a public decision-to-LLM continuation with unchanged original conversation and a new stored LLM continuation. Missing/unsupported history sends nothing. Thin Database exposes actual open/register_schema/execute/query without tool SQL in the binding. Shared default/injected logger remains one instance with original error retained when recording fails. Full workspace validation and installed public procedures pass.\n\n## Validation\n- cargo test --workspace --all-features\n- cargo fmt --check --all\n- cargo clippy --workspace --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n- python3 scripts/gate/rewrite.py while retained\n\nreq:REQ-SAG-0005 \u2014 a controlled authentication failure (401) writes no session row or response link and reports its error through the general log.\n Installed wheel tests prove separate read-only and writer objects, typed session/run views, current-version tool registration and the supplied forward-step example, including no-path/rollback refusal. Successful finalization has an end only after derived-record commits; aborted finalization has none.",
+      "after": "## Acceptance Criteria\nreq:phase-m public runtime \u2014 installed CLI and wheel agree on decision/send_batch, catalog/doctor, plain LLM and resume values/errors. Both actual caller compositions prove configured additions/reassignment, credential destination safety, timeout precedence, default and both overridden prompts, retry/auth/quota precedence/exhaustion and cancellation. Real SQLite proves persisted decision/LLM outcomes, cache hit without send, runs/links and a public decision-to-LLM continuation with unchanged original conversation and a new stored LLM continuation. Missing/unsupported history sends nothing. Thin Database exposes actual open/register_schema/execute/query without tool SQL in the binding. Shared default/injected logger remains one instance with original error retained when recording fails. Full workspace validation and installed public procedures pass.\n\n## Validation\n- cargo test --workspace --all-features\n- cargo fmt --check --all\n- cargo clippy --workspace --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n- python3 scripts/gate/rewrite.py while retained\n\nreq:REQ-SAG-0005 \u2014 a controlled authentication failure (401) writes no session row or response link and reports its error through the general log.\n Installed wheel tests prove separate read-only and writer objects, typed session/run views, current-version tool registration and the supplied forward-step example, including no-path/rollback refusal. Successful finalization has an end only after derived-record commits; aborted finalization has none.\nRun state/effects remain private and construction-injected; controlled constructor/call tests exercise actual consumer operations. Fixed systemone/OpenAI/Anthropic translation inputs flow through the assembled prepare/send/decode contracts, preserving typed metadata/errors and the single sender."
+    },
+    {
+      "id": "agt-m-6",
+      "field": "metadata",
+      "before": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0019",
+          "ADR-SAG-0021",
+          "ADR-SAG-0023"
+        ],
+        "branch": "sprint/m-6-remove-core",
+        "closure_type": "integration",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 6,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-22",
+          "agt-m-24",
+          "agt-m-25",
+          "agt-m-10"
+        ],
+        "owned_paths": [
+          "Cargo.toml",
+          "Cargo.lock",
+          "crates/sc-agent-log/",
+          "crates/sc-decision-runner/",
+          "crates/sc-llm/",
+          "crates/decidr/",
+          "crates/sitr/",
+          "crates/sc-agent-py/",
+          "tests/contract/",
+          "release/publish-artifacts.toml",
+          "release/sc-publish-consumer-input.json",
+          "scripts/gate/rewrite.py",
+          "boundaries/"
+        ],
+        "parallel_safe": [],
+        "phase": "m",
+        "pr_target": "sprint/m-10-llm",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0001",
+          "REQ-SAG-0002",
+          "REQ-SAG-0003",
+          "REQ-SAG-0004",
+          "REQ-SAG-0005",
+          "REQ-SAG-0007",
+          "REQ-SAG-0008",
+          "REQ-SAG-0010",
+          "REQ-SAG-0011",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017",
+          "REQ-SAG-0018",
+          "REQ-SAG-0019",
+          "REQ-SAG-0020",
+          "REQ-SAG-0021",
+          "REQ-SAG-0102",
+          "REQ-SAG-0103",
+          "REQ-SAG-0401",
+          "REQ-SAG-0501",
+          "REQ-SAG-0503",
+          "REQ-SAG-0601",
+          "REQ-SAG-0701",
+          "REQ-SAG-0702",
+          "REQ-SAG-0801",
+          "REQ-SAG-0901"
+        ],
+        "sprint": "m-6",
+        "stack": "phase-m",
+        "target_boundary": "production decision/LLM/storage composition and thin surfaces",
+        "vertical_rationale": "Real config, Db and LLM implementations meet only in the production composition root; one integration owns their shared writer and public surface cutover, after boundary contracts/tests have already closed.",
+        "worktree": "../sc-agent-worktrees/sprint/m-6-remove-core"
+      },
+      "after": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0019",
+          "ADR-SAG-0021",
+          "ADR-SAG-0023"
+        ],
+        "branch": "sprint/m-6-remove-core",
+        "closure_type": "integration",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 6,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-22",
+          "agt-m-24",
+          "agt-m-25",
+          "agt-m-10"
+        ],
+        "owned_paths": [
+          "Cargo.toml",
+          "Cargo.lock",
+          "crates/sc-agent-log/",
+          "crates/sc-decision-runner/",
+          "crates/sc-llm/",
+          "crates/decidr/",
+          "crates/sitr/",
+          "crates/sc-agent-py/",
+          "tests/contract/",
+          "release/publish-artifacts.toml",
+          "release/sc-publish-consumer-input.json",
+          "scripts/gate/rewrite.py",
+          "boundaries/",
+          "crates/sc-decision-systemone/"
+        ],
+        "parallel_safe": [],
+        "phase": "m",
+        "pr_target": "sprint/m-10-llm",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0001",
+          "REQ-SAG-0002",
+          "REQ-SAG-0003",
+          "REQ-SAG-0004",
+          "REQ-SAG-0005",
+          "REQ-SAG-0007",
+          "REQ-SAG-0008",
+          "REQ-SAG-0010",
+          "REQ-SAG-0011",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017",
+          "REQ-SAG-0018",
+          "REQ-SAG-0019",
+          "REQ-SAG-0020",
+          "REQ-SAG-0021",
+          "REQ-SAG-0102",
+          "REQ-SAG-0103",
+          "REQ-SAG-0401",
+          "REQ-SAG-0501",
+          "REQ-SAG-0503",
+          "REQ-SAG-0601",
+          "REQ-SAG-0701",
+          "REQ-SAG-0702",
+          "REQ-SAG-0801",
+          "REQ-SAG-0901"
+        ],
+        "sprint": "m-6",
+        "stack": "phase-m",
+        "target_boundary": "production decision/LLM/storage composition and thin surfaces",
+        "vertical_rationale": "Real config, Db and LLM implementations meet only in the production composition root; one integration owns their shared writer and public surface cutover, after boundary contracts/tests have already closed.",
+        "worktree": "../sc-agent-worktrees/sprint/m-6-remove-core"
+      }
+    },
+    {
+      "id": "agt-m-26",
+      "field": "description",
+      "before": "Redesign exactly five identified timing-dependent tests in legacy sc-agent by driving the existing production logic with controlled inputs (ANC-017, REQ-SAG-0010); no behavior or public API change.\n\n## Deliverables\n1. Redesign route_tests::cancel_signals_a_waiter_on_the_condition and exactly these four keyring_timeout_test cases: nonresponding_reader_is_a_typed_timeout; reader_failure_keeps_read_error; missing_key_names_environment_dotenv_and_keyring; unavailable_platform_keyring_has_env_and_dotenv_fallbacks.\n2. Keep the same production state/notification and receive-result classification paths under private controlled seams, preserving all original assertions, error identities/messages/actions, fallback guidance and production timeout.\n\n## Does Not Close\nNo crate move, configuration/credential policy change, retry redesign, new Cancel behavior or m-21/m-22 behavior work. No dev dispatch until Rand explicitly authorizes this bead.",
+      "after": "Redesign the identified legacy timing-dependent tests with controlled inputs, preserving their production behavior and assertions (ANC-017, REQ-SAG-0010). This includes the original five tests and the PM-3 sites from phase-end review r1.\n\n## Deliverables\n1. Redesign route_tests::cancel_signals_a_waiter_on_the_condition and the four named keyring_timeout_test cases already owned here; also cover reviewed retry/holdoff/cancel/classification and deadline-sensitive loopback cases in sc-agent test support, holdoff.rs (including final_busy_reply_holds_off_the_next_send), sending.rs and in-crate tests, sc-agent-py/tests/loopback.py, decidr/tests/cli.rs and tests/contract/test_contract.py.\n2. Drive the same production logic with controlled send, wait, clock, notification and receive-result inputs; release waits through controlled completion/channel closure. Preserve original error identities, messages, actions, fallback guidance and production timeout values. Increasing a timeout, ignoring a test or weakening assertions is not a fix.\n\n## Does Not Close\nNo new runtime capability, public injection API, configuration/credential policy change or replacement retry algorithm. The phase-added socket route_tests module is fixed now with PM-2/PM-5 in the current repair layer, not deferred here. No dev dispatch until Rand explicitly authorizes m-26."
+    },
+    {
+      "id": "agt-m-26",
+      "field": "design",
+      "before": "Baseline69ebb1dd; the actual tests and private Cancel/keyring_wait logic remain in crates/sc-agent/src/lib.rs. No dependency on a new crate or on m-21/m-22 is needed. This is a behavior-preserving test-control refactor within the existing legacy boundary, not a new runtime capability.\n\nCancel: factor only the existing state-update/notification decision into one private helper used by Cancel::cancel with its real Condvar notifier and by the named test with a controlled notifier. The test drives the uncancelled/cancelled state and asserts state publication before notification and one notifier invocation; use nonblocking state observation, not a thread/condition timeout. Preserve current lock/poison behavior and public signatures. No cfg(test)-only implementation or replica of the production decision.\n\nKeyring: factor the existing receive-result translation into one private function called by real keyring_wait after its real receive and by the four tests with supplied outcomes. Drive timeout, platform/read failure, NoEntry and unavailable-platform outcomes directly; preserve Timeout versus Read, lower refusal detail, secrets.keyring_timeout/auth/approval-and-.env guidance, secrets.keyring_read detail and secrets.key_missing/environment/.env/keyring assertions. No thread must win a race against a deadline. Keep real production reader/receive wiring and os_keyring's15-second default unchanged; production_timeout_is_fifteen_seconds is outside these five and remains unchanged.\n\nTests exercise these same production helpers with controlled data, not test-only success paths, mocks presented as live keychain proof, scheduling, sleeps, elapsed time, recv_timeout or wait_timeout outcomes. No new trait, Clock, public injection API or dependency. Keep the helpers/tests private and in legacy; m-21 later moves Cancel and m-22 later moves its config/keyring worker behavior with the already-fixed tests. Other defects found are reported by test name, not silently folded into this exact-five scope.\n\nThe stage:plan bead is not a new runnable wave or a parallel-file claim; its implementation will be cut from the current pushed stack top when authorized, preserving frozen layers and the current legacy edits.\n\nThis is the temporary legacy sc-agent boundary, outside the six-tier target. Its later production owners are tier-2 types (m-21) and tier-3 config (m-22); it introduces no session reader/writer, SQL schema or service peer edge.",
+      "after": "Baseline69ebb1dd; the actual tests and private Cancel/keyring_wait logic remain in crates/sc-agent/src/lib.rs. No dependency on a new crate or on m-21/m-22 is needed. This is a behavior-preserving test-control refactor within the existing legacy boundary, not a new runtime capability.\n\nCancel: factor only the existing state-update/notification decision into one private helper used by Cancel::cancel with its real Condvar notifier and by the named test with a controlled notifier. The test drives the uncancelled/cancelled state and asserts state publication before notification and one notifier invocation; use nonblocking state observation, not a thread/condition timeout. Preserve current lock/poison behavior and public signatures. No cfg(test)-only implementation or replica of the production decision.\n\nKeyring: factor the existing receive-result translation into one private function called by real keyring_wait after its real receive and by the four tests with supplied outcomes. Drive timeout, platform/read failure, NoEntry and unavailable-platform outcomes directly; preserve Timeout versus Read, lower refusal detail, secrets.keyring_timeout/auth/approval-and-.env guidance, secrets.keyring_read detail and secrets.key_missing/environment/.env/keyring assertions. No thread must win a race against a deadline. Keep real production reader/receive wiring and os_keyring's15-second default unchanged; production_timeout_is_fifteen_seconds is outside these five and remains unchanged.\n\nTests exercise these same production helpers with controlled data, not test-only success paths, mocks presented as live keychain proof, scheduling, sleeps, elapsed time, recv_timeout or wait_timeout outcomes. No new trait, Clock, public injection API or dependency. Keep the helpers/tests private and in legacy; m-21 later moves Cancel and m-22 later moves its config/keyring worker behavior with the already-fixed tests. The expanded PM-3 scope also owns the reviewed deadline/socket-sensitive test sites listed below; unrelated defects are reported by test name.\n\nThe stage:plan bead is not a new runnable wave or a parallel-file claim; its implementation will be cut from the current pushed stack top when authorized, preserving frozen layers and the current legacy edits.\n\nThis is the temporary legacy sc-agent boundary, outside the six-tier target. Its later production owners are tier-2 types (m-21) and tier-3 config (m-22); it introduces no session reader/writer, SQL schema or service peer edge.\n\nPM-3 expanded sites are crates/sc-agent/tests/support/mod.rs, crates/sc-agent/tests/holdoff.rs, crates/sc-agent/tests/sending.rs, crates/sc-agent/src/lib.rs, crates/sc-agent-py/tests/loopback.py, crates/decidr/tests/cli.rs and tests/contract/test_contract.py. Drive retry, holdoff, cancellation and classification through private injected send/wait/clock inputs shared with the production logic, with no socket or wall deadline deciding the expected result. Retain loopback only when no deadline or scheduling race can change the outcome; no real waits may hang. Reuse existing controlled boundaries instead of adding a trait, Clock abstraction, public testing API or duplicate algorithm. Keep production timeout/default behavior unchanged.\n\nArch-ai pm-r1.txt authorizes deferral of inherited PM-3 sites to this existing phase-m bead: it does not block landing the current repair stack or review r2, but m-26 remains open and blocks phase-root completion. Rand can reverse the deferral and must still give dispatch go. The socket route_tests module introduced in this phase is excluded from this deferral and fixed immediately with PM-2/PM-5.\n"
+    },
+    {
+      "id": "agt-m-26",
+      "field": "acceptance_criteria",
+      "before": "boundary:legacy sc-agent \u2014 All five existing test names remain and call the same private logic used by production. Controlled notification proves the cancellation state/notify contract; controlled receive outcomes preserve every timeout/read/NoEntry/unavailable-platform assertion and guidance text. The five tests use no real thread/channel timer or scheduling-dependent expected result, no sleeps, no weakened assertions, no ignored tests, no golden regeneration and no public/private visibility widening. The unchanged production_timeout_is_fifteen_seconds guard still passes; public API/defaults/error behavior are unchanged. Run the five named tests, crate tests, cargo fmt/clippy and existing workspace/boundary guards. Report any other identified timing-dependent test by name; do not certify it. Record per-crate size/overage at sprint end under the existing nonblocking policy.",
+      "after": "boundary:legacy sc-agent \u2014 The original five named tests and every reviewed PM-3 site exercise the same private logic as production with controlled send/wait/clock/notification/receive inputs. Preserve all assertions, identities, messages/actions and fallback guidance; no race, wall-clock deadline, sleep, scheduling or load determines pass/fail. Any retained loopback has deterministic outcomes independent of a deadline; release waits by controlled completion/channel closure. No ignored test, widened timeout, weakened assertion, golden regeneration, visibility widening or new public seam. The unchanged production_timeout_is_fifteen_seconds guard and public API/defaults/error behavior remain. Run affected crate/wheel/CLI/contract tests, cargo fmt/clippy and existing workspace/boundary guards. Report per-crate size/overage under the existing nonblocking policy. This deferral is not a claim the tests are fixed; phase root stays open until m-26 completes, and Rand dispatch authorization is still required."
+    },
+    {
+      "id": "agt-m-26",
+      "field": "metadata",
+      "before": {
+        "adrs": [
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-26-legacy-tests",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 26,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent/src/lib.rs"
+        ],
+        "phase": "m",
+        "pr_target": "integrate/phase-m",
+        "relation": "root",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0010"
+        ],
+        "sprint": "m-26",
+        "stack": "phase-m",
+        "target_boundary": "legacy cancellation/keyring test-control seams",
+        "worktree": "../sc-agent-worktrees/sprint/m-26-legacy-tests"
+      },
+      "after": {
+        "adrs": [
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-26-legacy-tests",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 26,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent/src/lib.rs",
+          "crates/sc-agent/tests/support/mod.rs",
+          "crates/sc-agent/tests/holdoff.rs",
+          "crates/sc-agent/tests/sending.rs",
+          "crates/sc-agent-py/tests/loopback.py",
+          "crates/decidr/tests/cli.rs",
+          "tests/contract/test_contract.py"
+        ],
+        "phase": "m",
+        "pr_target": "integrate/phase-m",
+        "relation": "root",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0010"
+        ],
+        "sprint": "m-26",
+        "stack": "phase-m",
+        "target_boundary": "legacy deterministic cancellation/keyring/send/holdoff test controls",
+        "worktree": "../sc-agent-worktrees/sprint/m-26-legacy-tests"
+      }
+    },
+    {
+      "id": "agt-m-22",
+      "field": "acceptance_criteria",
+      "before": "Retain controlled config and lookup tests: exact precedence, unknown keys, environment parsing, missing project, extra settings, base_url credential refusal, same-date tie behavior, source reporting, Laya inputs and generic model prompt overrides.\n\nThe four named keyring tests above are rewritten deterministically. Controlled cases supply reader success/missing/read-failure, deadline expiry and cancellation explicitly; no sleep, real scheduling race or recv_timeout decides results. Verify returned error identity/action/message and environment/.env fallback assertions, not merely completion. Run cargo test --locked -p sc-agent-config --all-features, affected legacy tests, cargo fmt --check --all, cargo clippy -p sc-agent-config --all-targets --all-features -- -D warnings, and the existing boundary analyzer. Current-shape changes and call-site fences remain subject to this behavior wave\u2019s separate plan review.",
+      "after": "Retain controlled config and lookup tests: exact precedence, unknown keys, environment parsing, missing project, extra settings, base_url credential refusal, same-date tie behavior, source reporting, Laya inputs and generic model prompt overrides.\n\nPreserve the four named keyring tests already redesigned deterministically by m-26. Controlled cases supply reader success/missing/read-failure, deadline expiry and cancellation explicitly; no sleep, real scheduling race or recv_timeout decides results. Verify returned error identity/action/message and environment/.env fallback assertions, not merely completion. Run cargo test --locked -p sc-agent-config --all-features, affected legacy tests, cargo fmt --check --all, cargo clippy -p sc-agent-config --all-targets --all-features -- -D warnings, and the existing boundary analyzer. Current-shape changes and call-site fences remain subject to this behavior wave\u2019s separate plan review."
+    },
+    {
+      "id": "agt-phase-m",
+      "field": "design",
+      "before": "Implementation baseline: 69ebb1dd (parent9ff35a76). ADR-SAG-0004's current layer/dependency tables are the boundary map; crate placement follows ANC-021. The skeleton registers initial permitted boundary edges. m-19 owns the initial shared workspace Cargo.toml/Cargo.lock, boundary registration, publish closure, release/workflows, old-crate manifests and sc-agent-py/build.rs; each crate sprint owns its own crate Cargo.toml. m-17 owns its later sc-agent-log Cargo.lock entry update and the listed reciprocal boundary removals. Shared-file changes land by the one stack writer with stack-top rebases; initial registry ownership is not exclusive ownership of all later edits.\n\nGoverning lists contain only records whose statements constrain code created, changed or moved under the frozen contract. The source is monolithic lib.rs; there is no preparatory module split, pub use facade, visibility widening, new trait or temporary size allowance. Definitions are deleted from their old owner and direct imports change in the same extraction. Existing signatures, representations and behavior remain intact.\n\n| Order/wave | Sprint | Exact closure |\n| --- | --- | --- |\n| 1 | m-0 | eleven empty crates and approved boundaries |\n| 2, parallel | m-19 | shared workspace/lock/boundary/pinned-kit registry transaction |\n| 2, parallel | m-13 | existing answer/request value types to schema |\n| 3 | m-14 | existing errors, slug/question-digest helpers and traits to types; schema()/answer_schema stay legacy for m-21 |\n| 4, parallel | m-15 | independent config data and injected key resolver move |\n| 4, parallel | m-16 | new generic SQLite executor and deterministic tests |\n| 4, parallel | m-18 | new single HTTP sender and deterministic tests |\n| 4, parallel | m-17 | existing general log/report/discovery move, after m-14 |\n\nWave-one counts: eight sprints, critical depth4 nodes (3 edges), graph width5. m-19 and m-13 depend on m-0; m-14 depends on m-13; m-15/m-16/m-17/m-18 depend only on m-14; m-17 uses no SQLite API. Later behavior/higher-layer beads remain stage:plan for their own cuts and reviews.\n\nRand16:15 replaced the workspace-total rule with per-crate reporting; his17:04 limits and the physical-estimate/sc-lint count distinction are recorded once in docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt (SQLite166, HTTP200). Report count/overage at sprint end and address it after the wave/phase; it never blocks a sprint. The execution stack carries the approved per-crate-reporting/rusqlite-allowance changes before its first guard run, preserving m-0\u2019s package/trait/data-only checks. ANC-007 retirement is owned by tai; no replacement is locked.\n\nThe standalone crates consume m-14 Error and injected cancellation, not Cancel/m-21: m-16 executes supplied SQL and m-18 sends once; m-24 switches the real session sink, m-25 performs the one Route split and caller handoff. No m-23 duplicate exists. The approved added dependency is rusqlite0.43.0/bundled; HTTP reuses existing ureq/json.\n\nApproved ADR-SAG-0023 governs schema SQL, per-owner versions, WAL, success-only responses, restored provider/model_answered/usage, run identity and ordered entries. m-20 owns its literal SQL/typed rows; m-16 owns execution; m-24 owns the live sink. Tool results stay tool-owned: every record carries run_id and single-reply records also carry session_id. m-21 preserves typed reply value/model_answered/usage for the storage handoff. Future m-20/m-21/m-22/m-24/m-25 still require their behavior review; approving the storage schema is not delivery of those changes.\n\nm-26 owns deterministic redesign of exactly route_tests::cancel_signals_a_waiter_on_the_condition and the four named keyring_timeout_test cases, in legacy with no behavior change. m-21 keeps Cancel behavior/move ownership; m-22 keeps configuration/keyring worker behavior and later moves. Coupled workers/private-field tests stay legacy during unchanged source moves. They are not moved-and-certified, suppressed or claimed complete. A wave-one sprint that encounters a timing-dependent legacy test reports it by test name; it leaves that test to its named deterministic-redesign owner rather than treating it as a new defect in the move.\n\n\nThe remainder is preserved by actual source item, with a future owner:\n\n| Baseline items left in legacy | Future owner |\n| --- | --- |\n| Legacy imports, test crate alias and test-support module wiring that still serve residual code | Each actual extraction removes its now-unused imports; future m-6 removes the legacy crate and remaining shared test wiring. |\n| Cancel and cancel_signals_a_waiter_on_the_condition, which accesses its private state and is on the existing timing audit | m-26 redesigns this test in legacy; m-21 later moves Cancel with its controlled helper/test, without exposing state. m-14 moves neither. |\n| schema() (979\u20131049) with private answer_schema, plus contextual, Holdoffs/default and after_cancel | m-21 owns the consolidated error/schema/cancellation/retry contract; m-25 retires residual Route callers of the old holdoff logic. |\n| Models, Prompts, Setting, Settings, Configuration, prefix, layers, missing_setting, at, config_error, invalid_setting, config, home_root, resolve_test, provider_named, candidates, SelectedModel, resolve, Options, KeyringFn, Loaded, load and model_catalog | m-22 owns typed/configurable registry and selection, common config roots and catalog data; m-24 owns the tier-6 composition-root calls into config and log separately; log receives ready values and never imports config. Production doctor/catalog dispatch remains in later m-6 composition. |\n| keyring_wait and os_keyring plus all five keyring_timeout_test tests | m-26 owns the four-case deterministic redesign in legacy; m-22 owns configuration/keyring worker behavior and later moves. production_timeout_is_fifteen_seconds remains an unchanged plain source assertion. m-15 moves only the directly callable injected key resolver and error type. |\n| log_root, default_logger, SESSION_APPEND, Run::send session JSONL closure, successful general log event and flush/error handling | m-24 replaces the legacy writer/setup after m-16 and m-25. m-16 owns only the generic Db operations and m-20 owns all new SQL; neither claims old JSONL code. |\n| Auth alias/templates and Route data, defer, holdoff, agent, text and post, including key lookup, authority checks, retry, worker and echoed-secret redaction | m-25 owns the single Route split and production send handoff, consuming m-21 retry and m-22 preflight. It preserves format-only text/auth/request details until the corresponding higher-layer shape owners take them. m-18 supplies the standalone sender without rewriting this legacy code. |\n| Jev, OpenAiCompat, AnthropicCompat, ask and their Decision/Llm implementations; Anthropic max tokens at 1151 is shape-owned | Future dedicated sc-decision-systemone/sc-openai/sc-anthropic behavior sprints own the format implementations and data; m-6 composes them with actual callers. m-21 owns shared contracts/helpers, and m-10 owns LLM call/history, not its adapters. |\n| Run, constructors, resolved decision lifecycle, sends_to, send, send_batch, close and existing doctor output | m-22, m-24 and m-25 replace only their behavior seams. Future decision-runner owner moves remaining Run orchestration, m-10 finishes LlmRun/history, m-6 wires public dispatch and removes legacy crate, m-11 owns downstream consumer result migration. |\n| Existing mixed route tests: candidate/error resolution, new Run, borrowed logger lifecycle, timeout/workers, invalid settings, sends_to, host deadlines, cancelled lock/wait, timeout transport, cancel/error ordering and shutdown failure preservation | m-22 owns config-selection assertions, m-21 retry/cancel/error cases, m-25 transport and integrated Route cases, m-24 logger/storage cases and the future runner owner retains integration-level Run behavior. Existing external tests stay in place with only real imports changed in wave 1. The hostname test moves with hostname (2234\u20132247). |\n\nDev dispatch requires Rand\u2019s go and the applicable plan gate. Feature closure remains with the production-composition and consumer-integration owners; a boundary move or structural validator closes neither. Follow the single stack writer and append-only frozen-layer policy.\n\n\nCurrent storage ownership: tier1 schema owns six physical tables including run_ends and all shipped core SQL; tier2 types owns the writer/reader ports; tier3 SQLite implements both and tool forward registration, while general log/config/HTTP remain flat peers; tier5 runner/LLM uses injected contracts; tier6 surfaces compose. Successful command finalization inserts only run_id into run_ends after the last entry/tool result commits; absence means incomplete, errors stay in general log. ULID time is sufficient. The sole new index is run_entries(session_id, request_sha256); other filter indexes wait for a named query. m-24 alone states connection lifetime/scale. Core readers remain current-version-only and core gets no upgrade chain before 1.0; tool steps convert stores forward, never add old-version readers or implicit drop/recreate fallback.\n\nThe closed wave-one beads retain their completed statuses; their tier names are aligned to the current target, not retroactive certification of new behavior. Retired folded slices point to their live owners and keep original text in Beads history. Future behavior beads still need their own plan reviews and dispatch authority. No new execution edge or dispatch wave is added by this alignment.",
+      "after": "Implementation baseline: 69ebb1dd (parent9ff35a76). ADR-SAG-0004's current layer/dependency tables are the boundary map; crate placement follows ANC-021. The skeleton registers initial permitted boundary edges. m-19 owns the initial shared workspace Cargo.toml/Cargo.lock, boundary registration, publish closure, release/workflows, old-crate manifests and sc-agent-py/build.rs; each crate sprint owns its own crate Cargo.toml. m-17 owns its later sc-agent-log Cargo.lock entry update and the listed reciprocal boundary removals. Shared-file changes land by the one stack writer with stack-top rebases; initial registry ownership is not exclusive ownership of all later edits.\n\nGoverning lists contain only records whose statements constrain code created, changed or moved under the frozen contract. The source is monolithic lib.rs; there is no preparatory module split, pub use facade, visibility widening, new trait or temporary size allowance. Definitions are deleted from their old owner and direct imports change in the same extraction. Existing signatures, representations and behavior remain intact.\n\n| Order/wave | Sprint | Exact closure |\n| --- | --- | --- |\n| 1 | m-0 | eleven empty crates and approved boundaries |\n| 2, parallel | m-19 | shared workspace/lock/boundary/pinned-kit registry transaction |\n| 2, parallel | m-13 | existing answer/request value types to schema |\n| 3 | m-14 | existing errors, slug/question-digest helpers and traits to types; schema()/answer_schema stay legacy for m-21 |\n| 4, parallel | m-15 | independent config data and injected key resolver move |\n| 4, parallel | m-16 | new generic SQLite executor and deterministic tests |\n| 4, parallel | m-18 | new single HTTP sender and deterministic tests |\n| 4, parallel | m-17 | existing general log/report/discovery move, after m-14 |\n\nWave-one counts: eight sprints, critical depth4 nodes (3 edges), graph width5. m-19 and m-13 depend on m-0; m-14 depends on m-13; m-15/m-16/m-17/m-18 depend only on m-14; m-17 uses no SQLite API. Later behavior/higher-layer beads remain stage:plan for their own cuts and reviews.\n\nRand16:15 replaced the workspace-total rule with per-crate reporting; his17:04 limits and the physical-estimate/sc-lint count distinction are recorded once in docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt (SQLite166, HTTP200). Report count/overage at sprint end and address it after the wave/phase; it never blocks a sprint. The execution stack carries the approved per-crate-reporting/rusqlite-allowance changes before its first guard run, preserving m-0\u2019s package/trait/data-only checks. ANC-007 retirement is owned by tai; no replacement is locked.\n\nThe standalone crates consume m-14 Error and injected cancellation, not Cancel/m-21: m-16 executes supplied SQL and m-18 sends once; m-24 switches the real session sink, m-25 performs the one Route split and caller handoff. No m-23 duplicate exists. The approved added dependency is rusqlite0.43.0/bundled; HTTP reuses existing ureq/json.\n\nApproved ADR-SAG-0023 governs schema SQL, per-owner versions, WAL, success-only responses, restored provider/model_answered/usage, run identity and ordered entries. m-20 owns its literal SQL/typed rows; m-16 owns execution; m-24 owns the live sink. Tool results stay tool-owned: every record carries run_id and single-reply records also carry session_id. m-21 preserves typed reply value/model_answered/usage for the storage handoff. Future m-20/m-21/m-22/m-24/m-25 still require their behavior review; approving the storage schema is not delivery of those changes.\n\nm-26 owns deterministic redesign of the original Cancel/four keyring cases plus the inherited PM-3 retry/holdoff/cancel/classification and deadline-sensitive socket sites named in its expanded scope, with no behavior change. Arch-ai authorizes deferral from the current repair stack/review r2, but not phase-root closure; m-26 still needs Rand dispatch go. The socket route_tests module introduced by this phase is fixed now with PM-2/PM-5. m-21 keeps Cancel behavior/move ownership; m-22 keeps configuration/keyring worker behavior and later moves. Coupled workers/private-field tests stay legacy during unchanged source moves. They are not moved-and-certified, suppressed or claimed complete. A wave-one sprint that encounters a timing-dependent legacy test reports it by test name; it leaves that test to its named deterministic-redesign owner rather than treating it as a new defect in the move.\n\n\nThe remainder is preserved by actual source item, with a future owner:\n\n| Baseline items left in legacy | Future owner |\n| --- | --- |\n| Legacy imports, test crate alias and test-support module wiring that still serve residual code | Each actual extraction removes its now-unused imports; future m-6 removes the legacy crate and remaining shared test wiring. |\n| Cancel and cancel_signals_a_waiter_on_the_condition, which accesses its private state and is on the existing timing audit | m-26 redesigns this test in legacy; m-21 later moves Cancel with its controlled helper/test, without exposing state. m-14 moves neither. |\n| schema() (979\u20131049) with private answer_schema, plus contextual, Holdoffs/default and after_cancel | m-21 owns the consolidated error/schema/cancellation/retry contract; m-25 retires residual Route callers of the old holdoff logic. |\n| Models, Prompts, Setting, Settings, Configuration, prefix, layers, missing_setting, at, config_error, invalid_setting, config, home_root, resolve_test, provider_named, candidates, SelectedModel, resolve, Options, KeyringFn, Loaded, load and model_catalog | m-22 owns typed/configurable registry and selection, common config roots and catalog data; m-24 owns the tier-6 composition-root calls into config and log separately; log receives ready values and never imports config. Production doctor/catalog dispatch remains in later m-6 composition. |\n| keyring_wait and os_keyring plus all five keyring_timeout_test tests | m-26 owns the four-case deterministic redesign in legacy; m-22 owns configuration/keyring worker behavior and later moves. production_timeout_is_fifteen_seconds remains an unchanged plain source assertion. m-15 moves only the directly callable injected key resolver and error type. |\n| log_root, default_logger, SESSION_APPEND, Run::send session JSONL closure, successful general log event and flush/error handling | m-24 replaces the legacy writer/setup after m-16 and m-25. m-16 owns only the generic Db operations and m-20 owns all new SQL; neither claims old JSONL code. |\n| Auth alias/templates and Route data, defer, holdoff, agent, text and post, including key lookup, authority checks, retry, worker and echoed-secret redaction | m-25 owns the single Route split and production send handoff, consuming m-21 retry and m-22 preflight. It preserves format-only text/auth/request details until the corresponding higher-layer shape owners take them. m-18 supplies the standalone sender without rewriting this legacy code. |\n| Jev, OpenAiCompat, AnthropicCompat, ask and their Decision/Llm implementations; Anthropic max tokens at 1151 is shape-owned | m-10 owns sc-openai/sc-anthropic format implementations and boundary coverage; m-6 owns sc-decision-systemone and composes all formats with actual callers. m-21 owns shared contracts/helpers, and m-10 owns LLM call/history, not its adapters. |\n| Run, constructors, resolved decision lifecycle, sends_to, send, send_batch, close and existing doctor output | m-22, m-24 and m-25 replace only their behavior seams. m-6 owns remaining sc-decision-runner Run orchestration, m-10 finishes LlmRun/history, m-6 wires public dispatch and removes legacy crate, m-11 owns downstream consumer result migration. |\n| Existing mixed route tests: candidate/error resolution, new Run, borrowed logger lifecycle, timeout/workers, invalid settings, sends_to, host deadlines, cancelled lock/wait, timeout transport, cancel/error ordering and shutdown failure preservation | m-22 owns config-selection assertions, m-21 retry/cancel/error cases, m-25 transport and integrated Route cases, m-24 logger/storage cases and m-6 retains integration-level Run behavior. Existing external tests stay in place with only real imports changed in wave 1. The hostname test moves with hostname (2234\u20132247). |\n\nDev dispatch requires Rand\u2019s go and the applicable plan gate. Feature closure remains with the production-composition and consumer-integration owners; a boundary move or structural validator closes neither. Follow the single stack writer and append-only frozen-layer policy.\n\n\nCurrent storage ownership: tier1 schema owns six physical tables including run_ends and all shipped core SQL; tier2 types owns the writer/reader ports; tier3 SQLite implements both and tool forward registration, while general log/config/HTTP remain flat peers; tier5 runner/LLM uses injected contracts; tier6 surfaces compose. Successful command finalization inserts only run_id into run_ends after the last entry/tool result commits; absence means incomplete, errors stay in general log. ULID time is sufficient. The sole new index is run_entries(session_id, request_sha256); other filter indexes wait for a named query. m-24 alone states connection lifetime/scale. Core readers remain current-version-only and core gets no upgrade chain before 1.0; tool steps convert stores forward, never add old-version readers or implicit drop/recreate fallback.\n\nThe closed wave-one beads retain their completed statuses; their tier names are aligned to the current target, not retroactive certification of new behavior. Retired folded slices point to their live owners and keep original text in Beads history. Future behavior beads still need their own plan reviews and dispatch authority. No new execution edge or dispatch wave is added by this alignment."
+    },
+    {
+      "id": "agt-phase-m",
+      "field": "acceptance_criteria",
+      "before": "m-6 closes real configured decision/LLM public calls, prompts, safe credentials, shared cancellation/retry, SQLite cache/run links, Database binding and stored decision-to-LLM resume through installed CLI/wheel. m-11 closes real tool-owned SQLite result migration and both consumer suites on that wheel, manual live unit tests using jev/haiku/luna only, approved per-crate reporting and retained guard parity and landing. Structural plan validation is not feature acceptance. Public storage acceptance includes success-only run end, separate read-only version-pinned joins, tool run/session references and atomic tool-owned forward upgrades through the wheel. No schema upgrade implementation enters the data-only crate.",
+      "after": "m-6 closes real configured decision/LLM public calls, prompts, safe credentials, shared cancellation/retry, SQLite cache/run links, Database binding and stored decision-to-LLM resume through installed CLI/wheel. m-11 closes real tool-owned SQLite result migration and both consumer suites on that wheel, manual live unit tests using jev/haiku/luna only, approved per-crate reporting and retained guard parity and landing. Structural plan validation is not feature acceptance. Public storage acceptance includes success-only run end, separate read-only version-pinned joins, tool run/session references and atomic tool-owned forward upgrades through the wheel. No schema upgrade implementation enters the data-only crate. Phase-root completion also requires the open m-26 inherited-test redesign; its authorized PM-3 deferral permits current repair landing/review r2 only, not closing the phase."
+    }
+  ],
+  "required_producer_edges": {
+    "agt-m-20": [
+      "agt-m-13"
+    ],
+    "agt-m-21": [
+      "agt-m-14",
+      "agt-m-20",
+      "agt-m-26"
+    ],
+    "agt-m-22": [
+      "agt-m-15",
+      "agt-m-21"
+    ],
+    "agt-m-25": [
+      "agt-m-18",
+      "agt-m-21",
+      "agt-m-22"
+    ],
+    "agt-m-24": [
+      "agt-m-16",
+      "agt-m-17",
+      "agt-m-20",
+      "agt-m-21",
+      "agt-m-22",
+      "agt-m-25"
+    ],
+    "agt-m-10": [
+      "agt-m-21",
+      "agt-m-22",
+      "agt-m-18"
+    ],
+    "agt-m-6": [
+      "agt-m-22",
+      "agt-m-24",
+      "agt-m-25",
+      "agt-m-10"
+    ]
+  },
+  "added_edges": [
+    {
+      "from": "agt-m-20",
+      "to": "agt-m-13",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-21",
+      "to": "agt-m-14",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-21",
+      "to": "agt-m-20",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-21",
+      "to": "agt-m-26",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-22",
+      "to": "agt-m-15",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-22",
+      "to": "agt-m-21",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-25",
+      "to": "agt-m-18",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-25",
+      "to": "agt-m-21",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-25",
+      "to": "agt-m-22",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-24",
+      "to": "agt-m-16",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-24",
+      "to": "agt-m-17",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-24",
+      "to": "agt-m-20",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-24",
+      "to": "agt-m-21",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-24",
+      "to": "agt-m-22",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-24",
+      "to": "agt-m-25",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-10",
+      "to": "agt-m-21",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-10",
+      "to": "agt-m-22",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-10",
+      "to": "agt-m-18",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-6",
+      "to": "agt-m-22",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-6",
+      "to": "agt-m-24",
+      "type": "blocks"
+    },
+    {
+      "from": "agt-m-6",
+      "to": "agt-m-25",
+      "type": "blocks"
+    }
+  ],
+  "edge_note": "Existing stage:plan container producer edges prevent premature readiness now; when these sprints are poured for execution, normal skill dev->predecessor-sanity dependencies apply. No phase root->child dependency is added.",
+  "post_mortem_coverage": {
+    "agt-phase-m-ph-s4-c1-arch-007": "PM8: m6 private Run construction-effects",
+    "agt-phase-m-ph-s4-c1-plan-crit-002": "PM7: actual producer blocks",
+    "agt-phase-m-ph-s4-c1-plan-crit-006": "PM8: m21 prepare/decode/PrepareContext",
+    "agt-phase-m-ph-s4-c1-plan-crit-007": "PM8: m10/m6 adapter translation tests",
+    "agt-m-16.qa1-f9-r2-qa-f3": "PM12: code/doc fix by ai-lead lane"
+  },
+  "validation": {
+    "exact_fields_and_edges": "pass",
+    "consumers_not_ready": "pass",
+    "m26_open_no_dispatch": "pass",
+    "structural": "FAIL: agt-phase-m-review.pm2-sanity: missing blocks edge to its sprint agt-phase-m-review.pm2; initial seven missing metadata objects have been repaired concurrently",
+    "not_claimed": "No code/test completion, full anchor gate pass, QA verdict or finding closure"
+  },
+  "record_changes": "none",
+  "anchor_changes": "none"
+}

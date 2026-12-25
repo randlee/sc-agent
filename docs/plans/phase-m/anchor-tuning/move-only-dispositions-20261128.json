@@ -1,0 +1,283 @@
+{
+  "L2-01": {
+    "disposition": "wave1_move_only",
+    "fix": "In m-13/14/15/17, move only existing items with viable unchanged imports. Keep private coupled Cancel and OS keyring implementations and identified timing tests in legacy for m-21 and m-22.",
+    "owner": "m-13 through m-18"
+  },
+  "L2-02": {
+    "disposition": "wave1_move_only",
+    "fix": "One-time registry and publish closure only; no split, facade or allowance.",
+    "owner": "m-19"
+  },
+  "L2-03": {
+    "disposition": "wave1_move_only",
+    "fix": "Actual partition in move-only plans; Route::post remains intact until m-25.",
+    "owner": "m-13 through m-18; m-25"
+  },
+  "L2-04": {
+    "disposition": "wave1_move_only",
+    "fix": "Present dependencies and locked versions/features only. Future dependencies belong to behavior owners.",
+    "owner": "m-19"
+  },
+  "L2-05": {
+    "disposition": "wave1_move_only",
+    "fix": "Publish the actual Cargo closure using the pinned release installer.",
+    "owner": "m-19"
+  },
+  "L2-06": {
+    "disposition": "wave1_move_only",
+    "fix": "ADR-SAG-0017 and ADR-SAG-0018 included.",
+    "owner": "m-19"
+  },
+  "L2-07": {
+    "disposition": "wave1_move_only",
+    "owner": "agt-m-15; agt-m-22 later",
+    "fix": "keyring_wait, os_keyring and the whole test module stay in legacy lib.rs. include_str still targets that file; only moved-symbol imports change. m-22 owns the four controlled-input test redesigns."
+  },
+  "L2-08": {
+    "disposition": "wave1_move_only",
+    "fix": "Vertical rationale identifies shared registry, lock and publish artifacts.",
+    "owner": "m-19"
+  },
+  "L2-09": {
+    "disposition": "wave1_move_only",
+    "fix": "Must follow m-0’s skeleton and boundary inventory.",
+    "owner": "m-19"
+  },
+  "L2-10": {
+    "disposition": "wave1_move_only",
+    "fix": "Remove obsolete split numbers and probe paths under the superseding ruling.",
+    "owner": "m-19"
+  },
+  "L2-11": {
+    "disposition": "wave1_move_only",
+    "fix": "Add REQ-SAG-0009 to each affected metadata set; add to M0-1.",
+    "owner": "m-0 and every layer-1 bead"
+  },
+  "L2-12": {
+    "disposition": "wave1_move_only",
+    "fix": "Initial edges only; later owners add permitted downward edges as used.",
+    "owner": "m-0/m-19 and future caller owners"
+  },
+  "L2-13": {
+    "disposition": "wave1_move_only",
+    "fix": "M0-4 PACKAGES adds exactly the M0-1 crates.",
+    "owner": "m-0"
+  },
+  "L2-14": {
+    "disposition": "wave1_move_only",
+    "fix": "Claim only the boundary inventory and coverage actually encoded.",
+    "owner": "m-0"
+  },
+  "L2-15": {
+    "disposition": "wave1_move_only",
+    "fix": "Title m-0: skeleton, branch unchanged.",
+    "owner": "m-0"
+  },
+  "L2-16": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-20"
+  },
+  "L2-17": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-20"
+  },
+  "L2-18": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-20"
+  },
+  "L2-19": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-20"
+  },
+  "L2-20": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-21": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-22": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-23": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-24": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-25": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-26": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-27": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-28": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-29": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-30": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-31": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-32": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-22"
+  },
+  "L2-33": {
+    "disposition": "record_then_behavior",
+    "fix": "Restore both provider preference statements exactly from develop 43b9d786, then retain the tie rule and test it.",
+    "owner": "tai wave 4d; agt-m-22"
+  },
+  "L2-34": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-22"
+  },
+  "L2-35": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-22"
+  },
+  "L2-36": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-22"
+  },
+  "L2-37": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-22"
+  },
+  "L2-38": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-22"
+  },
+  "L2-39": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-22"
+  },
+  "L2-40": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-22"
+  },
+  "L2-41": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-22"
+  },
+  "L2-42": {
+    "disposition": "wave1_move_only",
+    "fix": "Name layer 1 and why this crate is the lowest owner.",
+    "owner": "m-15"
+  },
+  "L2-43": {
+    "disposition": "future_stage_plan",
+    "owner": "agt-m-16",
+    "fix": "One generic SQLite executor; standalone scope and budget pending. Preserve this previously accepted behavior finding in its own review."
+  },
+  "L2-44": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-45": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-21"
+  },
+  "L2-46": {
+    "disposition": "future_stage_plan",
+    "owner": "agt-m-16",
+    "fix": "One generic SQLite executor; standalone scope and budget pending. Preserve this previously accepted behavior finding in its own review."
+  },
+  "L2-47": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-20 and agt-m-24",
+    "fix": "The session composition supplies the schema-owned current core layout to the generic m-16 executor. The generic executor defines no core schema and does not implicitly apply one."
+  },
+  "L2-48": {
+    "disposition": "reject_minor",
+    "fix": "No added query column-name list; the existing planned positional result and named tool queries suffice unless a consumer requirement later needs metadata.",
+    "owner": "agt-m-16"
+  },
+  "L2-49": {
+    "disposition": "wave1_move_only",
+    "fix": "Redaction implementation remains untouched in wave 1. Preserve the existing echo assertions and add the full controlled sender redaction case in m-25.",
+    "owner": "m-25"
+  },
+  "L2-50": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-25"
+  },
+  "L2-51": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-25"
+  },
+  "L2-52": {
+    "disposition": "behavior_fix",
+    "fix": "Name error id/category/action at each changed boundary; preserve public existing IDs and distinguish timeout in the typed classifier.",
+    "owner": "agt-m-16, agt-m-18, agt-m-22, agt-m-24, agt-m-25"
+  },
+  "L2-53": {
+    "disposition": "wave1_move_only",
+    "fix": "Describe sc-agent-http as the layer-1 lowest common sender in the behavior bead; no wave-1 HTTP extraction remains.",
+    "owner": "agt-m-25"
+  },
+  "L2-54": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-24"
+  },
+  "L2-55": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-24"
+  },
+  "L2-56": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-24"
+  },
+  "L2-57": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-24"
+  },
+  "L2-58": {
+    "disposition": "owner_pending_only_behavior",
+    "fix": "Decide and record the repository session path before that behavior dispatch; no wave-1 dependency.",
+    "owner": "arch-ai / Rand and agt-m-24"
+  },
+  "L2-59": {
+    "disposition": "behavior_fix",
+    "owner": "agt-m-24"
+  },
+  "L2-60": {
+    "disposition": "wave1_move_only",
+    "fix": "Keep current wave order and reason, reference ADR-SAG-0004. Remove stale review history.",
+    "owner": "phase plan"
+  },
+  "L2-61": {
+    "disposition": "wave1_move_only",
+    "fix": "No option A/B prose remains; each move describes its own callers.",
+    "owner": "m-19 and six moves"
+  },
+  "L2-62": {
+    "disposition": "wave1_move_only",
+    "fix": "There is no parallel-safe pair in the physical move chain; m-16 and m-18 are future standalone proposals, and legacy integrations serialize on actual artifacts (m-25 redacted result handoff feeds m-24).",
+    "owner": "phase plan"
+  },
+  "L2-63": {
+    "disposition": "wave1_move_only",
+    "fix": "Name future owners for every deferred item: m-16 generic SQLite, m-18 standalone HTTP, m-20 schema, m-21 types, m-22 config, m-24 log/storage and m-25 HTTP production cutover.",
+    "owner": "four active move rows"
+  }
+}

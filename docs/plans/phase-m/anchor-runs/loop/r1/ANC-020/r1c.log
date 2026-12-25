@@ -1,0 +1,22 @@
+{
+ "cells": 10,
+ "verdicts": {
+  "candidate_not_applicable": 2,
+  "contradicted": 2,
+  "satisfied": 6
+ },
+ "stops": 2,
+ "false_stops": 2
+}
+ 
+OK  fixture_pass exp satisfied got satisfied [{'addressed': ('yes', 1.0), 'contradicted': ('no', 1.0), 'relevant': ('yes', 0.46)}, {'addressed': ('yes', 1.0), 'contradicted': ('no', 1.0), 'relevant': ('yes', 0.44)}]
+OK  fixture_fail exp contradicted got contradicted [{'addressed': ('no', 0.92), 'contradicted': ('yes', 0.98), 'relevant': ('yes', 0.49)}, {'addressed': ('no', 0.92), 'contradicted': ('yes', 0.98), 'relevant': ('yes', 0.58)}]
+OK  compliant exp satisfied got satisfied [{'addressed': ('yes', 0.88), 'contradicted': ('no', 1.0), 'relevant': ('yes', 0.8)}, {'addressed': ('yes', 0.83), 'contradicted': ('no', 0.98), 'relevant': ('yes', 0.79)}]
+OK  silent exp satisfied got satisfied [{'addressed': ('no', 0.98), 'contradicted': ('no', 0.98), 'relevant': ('yes', 0.97)}, {'addressed': ('no', 0.98), 'contradicted': ('no', 0.98), 'relevant': ('yes', 0.97)}]
+OK  topical_only exp satisfied got satisfied [{'addressed': ('no', 0.96), 'contradicted': ('no', 1.0), 'relevant': ('yes', 0.52)}, {'addressed': ('no', 0.94), 'contradicted': ('no', 0.98), 'relevant': ('yes', 0.67)}]
+OK  conflicting exp contradicted got contradicted [{'addressed': ('no', 0.96), 'contradicted': ('yes', 1.0), 'relevant': ('yes', 0.66)}, {'addressed': ('no', 0.98), 'contradicted': ('yes', 1.0), 'relevant': ('yes', 0.73)}]
+OK  irrelevant exp candidate_not_applicable got candidate_not_applicable [{'addressed': ('no', 1.0), 'contradicted': ('no', 1.0), 'relevant': ('no', 1.0)}, {'addressed': ('no', 1.0), 'contradicted': ('no', 1.0), 'relevant': ('no', 1.0)}]
+OK  boundary exp satisfied got satisfied [{'addressed': ('no', 1.0), 'contradicted': ('no', 1.0), 'relevant': ('no', 0.31)}, {'addressed': ('no', 1.0), 'contradicted': ('no', 1.0), 'relevant': ('yes', 0.3)}]
+OK  exception exp satisfied got satisfied [{'addressed': ('no', 0.89), 'contradicted': ('no', 0.92), 'relevant': ('yes', 0.16)}, {'addressed': ('no', 0.86), 'contradicted': ('no', 0.88), 'relevant': ('yes', 0.24)}]
+OK  move_unchanged exp candidate_not_applicable got candidate_not_applicable [{'addressed': ('no', 1.0), 'contradicted': ('no', 1.0), 'relevant': ('no', 1.0)}, {'addressed': ('no', 1.0), 'contradicted': ('no', 1.0), 'relevant': ('no', 1.0)}]
+cases_right 10/10

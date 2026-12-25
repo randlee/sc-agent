@@ -1,0 +1,13 @@
+# Formatting only (`ruff format`); lint rules are a separate decision.
+# Python sources only (ruff would otherwise also rewrite code blocks in Markdown).
+include = ["*.py", "*.pyi"]
+# Excludes, vendored only; each is formatted in its upstream repo:
+# - atm-bd skills: installed byte-for-byte and hash-pinned in
+#   .{claude,codex,cursor}/atm-bd-install.json; reformatting breaks the pin.
+# - judge-jev, plan-anchoring: installed by the judge-jev install.py at the
+#   version in each skill's registry.yaml; local edits are overwritten on upgrade.
+extend-exclude = [
+  ".claude/skills/atm-bd-lite", ".claude/skills/atm-bd-orchestration", ".claude/skills/atm-beads", ".claude/skills/prompt-rewrite-judge", ".claude/skills/sprint-report", ".claude/skills/judge-jev", ".claude/skills/plan-anchoring",
+  ".codex/skills/atm-bd-lite", ".codex/skills/atm-bd-orchestration", ".codex/skills/atm-beads", ".codex/skills/prompt-rewrite-judge", ".codex/skills/sprint-report", ".codex/skills/judge-jev", ".codex/skills/plan-anchoring",
+  ".cursor/skills/atm-bd-lite", ".cursor/skills/atm-bd-orchestration", ".cursor/skills/atm-beads", ".cursor/skills/prompt-rewrite-judge", ".cursor/skills/sprint-report", ".cursor/skills/judge-jev", ".cursor/skills/plan-anchoring",
+]

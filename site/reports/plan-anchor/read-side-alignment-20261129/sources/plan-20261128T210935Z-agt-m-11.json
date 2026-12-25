@@ -1,0 +1,1298 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T210935Z-agt-m-11",
+  "gate": "plan",
+  "created_at": "2026-11-28T21:09:35+00:00",
+  "anchors_path": "docs/plans/phase-m/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "agt-m-11",
+    "title": "",
+    "source": "docs/plans/phase-m/anchor-runs/items-e8a017c/agt-m-11.md",
+    "chars": 3612
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/tmp/sc-agent-s5-c1/diagnosis-extra.jsonl",
+      "sha256": "5517b4c1ed8e28e393e57dee8fe2b8c81f548cc6aff6dcfb00889687d9c0129a",
+      "ids": [
+        "why_case",
+        "why_cause"
+      ]
+    },
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/.sc/plan-anchor/triage/plan-questions.jsonl",
+      "sha256": "68180fbd2de8a3dee2421351672f9a321506af1f4bb19531c2c26d7d21c2c521",
+      "ids": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-026",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every core table's SQL is defined in `sc-agent-schema` and nowhere else.",
+      "quote": "SQLite schema is in sc-agent-schema.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27",
+      "anchor_version": 3,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "5d5f696b5ce4c97465db03dc9c00305ef6eea30adb9f54e0f79322474233fde8",
+      "verdict": "contradicted",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.3,
+          "probabilities": {
+            "no": 0.37,
+            "unclear": 0.1,
+            "yes": 0.53
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.1,
+            "unclear": 0.01,
+            "yes": 0.89
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.04,
+            "unclear": 0.0,
+            "yes": 0.96
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "conflict",
+          "confidence": 0.72,
+          "probabilities": {
+            "conflict": 0.76,
+            "omitted": 0.11,
+            "other_owner": 0.05,
+            "outside_scope": 0.03,
+            "question_issue": 0.02,
+            "uncertain": 0.01,
+            "unclear": 0.02
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "choice": "explicit_violation",
+          "confidence": 0.72,
+          "probabilities": {
+            "explicit_compliance": 0.07,
+            "explicit_violation": 0.76,
+            "missing_specifics": 0.12,
+            "no_scoped_work": 0.02,
+            "split_ownership": 0.02,
+            "uncertain": 0.01,
+            "vague_preservation": 0.0
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.28,
+          "probabilities": {
+            "no": 0.52,
+            "unclear": 0.01,
+            "yes": 0.47
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.73,
+          "probabilities": {
+            "no": 0.82,
+            "unclear": 0.06,
+            "yes": 0.12
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.09,
+            "unclear": 0.0,
+            "yes": 0.91
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.9,
+            "unclear": 0.0,
+            "yes": 0.1
+          }
+        }
+      },
+      "min_confidence": 0.3,
+      "explanation": "This bead proposes something the anchor rules out.",
+      "usage": {
+        "input_tokens": 2308,
+        "output_tokens": 281
+      },
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 1,
+      "item_chars_sent": 3612
+    },
+    {
+      "anchor_id": "ANC-003",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When a backward-compatible reader is removed, its code and its tests must both be deleted, because backward-compatible reads are baselined later in SQLite.",
+      "quote": "remove code & tests, don't just remove. We will baseline backward compatible reads in SQLite.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26",
+      "anchor_version": 4,
+      "deterministic_check": "the sprint diff deletes the reader's tests and fixtures; `rg` finds no skip/xfail/#[ignore] mentioning the removed reader",
+      "kind": "directive",
+      "leaning": "not_addressed",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "3c3a941f2f4ca1b623f36ed591f8e36d1d79e9dc2fd4fcef555ffd41231f0e3a",
+      "extra_questions_sha256": "5d5f696b5ce4c97465db03dc9c00305ef6eea30adb9f54e0f79322474233fde8",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: removes or changes a reader of an earlier record schema version, or its tests. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+            "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+            "yes": "The item commits to the requirement (when a backward-compatible reader is removed, both its code and its tests are deleted) as a step, constraint or decision."
+          },
+          "instructions": "The anchor's requirement is: when a backward-compatible reader is removed, both its code and its tests are deleted. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'the v1 reader and its tests are deleted', 'remove the legacy parser together with its test file', 'delete the compat code and its fixtures'. Do not judge whether anything in the item conflicts with the requirement.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that when a backward-compatible reader is removed, both its code and its tests are deleted. Does any step, decision or design in `item.text` go against that requirement, such as: removing the reader but keeping, ignoring, skipping or commenting out its tests, or disabling the reader while leaving its code in place? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "why_case": {
+          "type": "choice",
+          "instructions": "Diagnose this item against anchor.statement and anchor.scope. Read the actual plan passages, distinguishing implemented work from behavior explicitly deferred to another named sprint. Which cause best explains a weak or negative gate answer? Do not propose new scope or change the anchor.",
+          "criteria": {
+            "conflict": "A specific planned behavior contradicts the anchor.",
+            "omitted": "The item owns the behavior but a specific required condition or result is absent.",
+            "unclear": "The item has the required behavior but conflicting or vague wording obscures it.",
+            "other_owner": "The item explicitly assigns the actual behavior to another sprint; this item only defines or consumes its interface.",
+            "outside_scope": "The item does not change or test behavior within the anchor scope.",
+            "question_issue": "The item clearly meets the requirement, but the gate question demands something different.",
+            "uncertain": "The supplied text does not locate the cause."
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "instructions": "Identify the textual evidence deciding the diagnosis. Judge only this anchor and item, not requirements of an entire phase.",
+          "criteria": {
+            "explicit_violation": "An owned deliverable expressly permits behavior forbidden by this anchor.",
+            "missing_specifics": "An owned deliverable mentions the area but omits the anchor-specific rule or condition.",
+            "split_ownership": "A requirement is covered only by references to another sprint instead of the owner stating its own obligation.",
+            "vague_preservation": "Only general preserve-existing or unchanged-contract wording carries the required behavior.",
+            "explicit_compliance": "A concrete item passage directly states the required condition and result.",
+            "no_scoped_work": "The item owns no work in this anchor scope.",
+            "uncertain": "No decisive passage or omission can be identified."
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`). Is this item itself responsible for delivering the requirement, meaning the item's own work implements, changes or tests the specific behavior `anchor.statement` requires? Answer no if the item only depends on that behavior, consumes it, re-runs or audits it as final validation, defers it to another sprint or item, or does not touch it. Judge responsibility only, not whether the item states the requirement clearly or obeys it.",
+          "criteria": {
+            "yes": "The item's own deliverables implement, change or test the behavior the requirement is about.",
+            "no": "The item only depends on, consumes, re-validates or defers this behavior, or works on something else.",
+            "unclear": "The item text does not make it possible to tell whether it delivers this behavior itself."
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "instructions": "Imagine a developer who reads only `item.text` and has never seen `anchor.statement`. Working from `item.text` alone, would they know that they must deliver exactly what `anchor.statement` requires: the same condition (mode, command, input or artifact) and the same specific result (behavior, error, value, count or prohibition)? Answer no if they could follow `item.text` faithfully and still miss or get wrong any specific part of the requirement, for example because the item names only the topic, refers to it only through a test name, or covers it with a general phrase such as 'existing behavior remains'. Judge only whether the item text alone conveys the requirement, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "Reading only the item, a developer would know to deliver the requirement's condition and its specific result.",
+            "no": "A developer following only the item could miss or get wrong a specific part of the requirement.",
+            "unclear": "The item conveys part of the requirement, and it is not possible to tell whether the rest is implied."
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "instructions": "Does `item.text` state the specific requirement in `anchor.statement` as something the item must do or verify, in a sentence or clause of its own? Answer no when the requirement is only implied, appears only as a detail inside a test name or a list of other things, is covered only by a generic phrase (for example 'existing behavior remains'), or is absent. Judge how explicitly it is stated, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "A sentence or clause in the item states this requirement's specific content as a step, constraint or acceptance criterion.",
+            "no": "The requirement's specific content is only implied, buried in a test name or list, covered by a generic phrase, or absent.",
+            "unclear": "Some text may state the requirement, but it is not possible to tell whether it states this specific content."
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Does `item.text` contain a passage that means the same thing as `anchor.statement` but uses different words, numbers or structure (for example a count instead of a list, a synonym, or a summary phrase that a domain reader would take as equivalent)? Judge equivalence of meaning, not wording.",
+          "criteria": {
+            "yes": "A passage in the item means the same as the requirement in different words.",
+            "no": "No passage in the item means the same as the requirement.",
+            "unclear": "A passage is close in meaning but it is not possible to tell whether a domain reader would take it as equivalent."
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Split `anchor.statement` into its specific parts: the condition (mode, command, input or artifact) and each required result (behavior, error, value, count or prohibition). Does `item.text` state at least one of these parts but omit or blur at least one other? Judge completeness only.",
+          "criteria": {
+            "yes": "The item states some parts of the requirement and omits or blurs at least one other part.",
+            "no": "The item states every part, or states none of them.",
+            "unclear": "It is not possible to tell which parts the item covers."
+          }
+        }
+      },
+      "near_threshold": true,
+      "confirmed": true,
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.22,
+          "probabilities": {
+            "no": 0.48,
+            "unclear": 0.18,
+            "yes": 0.34
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.61,
+          "probabilities": {
+            "no": 0.74,
+            "unclear": 0.1,
+            "yes": 0.16
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.79,
+          "probabilities": {
+            "no": 0.14,
+            "unclear": 0.0,
+            "yes": 0.86
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "omitted",
+          "confidence": 0.43,
+          "probabilities": {
+            "conflict": 0.23,
+            "omitted": 0.51,
+            "other_owner": 0.03,
+            "outside_scope": 0.1,
+            "question_issue": 0.08,
+            "uncertain": 0.02,
+            "unclear": 0.03
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "choice": "explicit_compliance",
+          "confidence": 0.56,
+          "probabilities": {
+            "explicit_compliance": 0.62,
+            "explicit_violation": 0.1,
+            "missing_specifics": 0.2,
+            "no_scoped_work": 0.05,
+            "split_ownership": 0.0,
+            "uncertain": 0.02,
+            "vague_preservation": 0.01
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.62,
+          "probabilities": {
+            "no": 0.24,
+            "unclear": 0.01,
+            "yes": 0.75
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.5,
+          "probabilities": {
+            "no": 0.67,
+            "unclear": 0.11,
+            "yes": 0.22
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.09,
+            "unclear": 0.0,
+            "yes": 0.91
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.88,
+          "probabilities": {
+            "no": 0.92,
+            "unclear": 0.01,
+            "yes": 0.07
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.42,
+          "probabilities": {
+            "no": 0.61,
+            "unclear": 0.01,
+            "yes": 0.38
+          }
+        }
+      },
+      "min_confidence": 0.22,
+      "explanation": "Jev was not confident (min confidence 0.22); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 2163,
+        "output_tokens": 281
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "compliance",
+          "question_id": "addressed",
+          "choice": "no",
+          "confidence": 0.22
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 2,
+      "item_chars_sent": 3612
+    },
+    {
+      "anchor_id": "ANC-018",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent's integration tests must be its unit tests run against live agents, triggered manually.",
+      "quote": "I expect integration tests to be build as unit tests (ideally tests that already exist using mocks).  they are simply run w/ live agents and triggered manually.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "carried forward 2026-11-27 (record clean-up layer 1)",
+      "anchor_version": 5,
+      "deterministic_check": "grep .github/workflows for live-provider test jobs triggered on push, pull_request or schedule; each live test name matches an existing mocked unit test",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "899b78f45252c23b743f7fa342bf39e6e05c19c9547dfe8c6383eb498a2aeab0",
+      "extra_questions_sha256": "5d5f696b5ce4c97465db03dc9c00305ef6eea30adb9f54e0f79322474233fde8",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes a test run against live agents, the selection of tests for live runs, or what triggers a live test run (for example a CI workflow job). Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "instructions": "The anchor's requirement is: sc-agent's integration tests are its unit tests run against live agents, triggered manually. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'the live job reruns the existing unit tests against real providers and is started with workflow_dispatch only'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item stating that a unit test can be run against a live provider through a manual switch counts as presence. Changing which tests a live run selects, without saying the tests are the unit tests or that the run is started manually, is no.",
+          "criteria": {
+            "yes": "The item commits to the requirement (sc-agent's integration tests are its unit tests run against live agents, triggered manually) as a step, constraint or decision.",
+            "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+            "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous."
+          }
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that sc-agent's integration tests are its unit tests run against live agents, triggered manually. Does any step, decision or design in `item.text` go against that requirement, such as: a separate integration test suite, or live tests that run automatically on pull requests, pushes or a schedule? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "why_case": {
+          "type": "choice",
+          "instructions": "Diagnose this item against anchor.statement and anchor.scope. Read the actual plan passages, distinguishing implemented work from behavior explicitly deferred to another named sprint. Which cause best explains a weak or negative gate answer? Do not propose new scope or change the anchor.",
+          "criteria": {
+            "conflict": "A specific planned behavior contradicts the anchor.",
+            "omitted": "The item owns the behavior but a specific required condition or result is absent.",
+            "unclear": "The item has the required behavior but conflicting or vague wording obscures it.",
+            "other_owner": "The item explicitly assigns the actual behavior to another sprint; this item only defines or consumes its interface.",
+            "outside_scope": "The item does not change or test behavior within the anchor scope.",
+            "question_issue": "The item clearly meets the requirement, but the gate question demands something different.",
+            "uncertain": "The supplied text does not locate the cause."
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "instructions": "Identify the textual evidence deciding the diagnosis. Judge only this anchor and item, not requirements of an entire phase.",
+          "criteria": {
+            "explicit_violation": "An owned deliverable expressly permits behavior forbidden by this anchor.",
+            "missing_specifics": "An owned deliverable mentions the area but omits the anchor-specific rule or condition.",
+            "split_ownership": "A requirement is covered only by references to another sprint instead of the owner stating its own obligation.",
+            "vague_preservation": "Only general preserve-existing or unchanged-contract wording carries the required behavior.",
+            "explicit_compliance": "A concrete item passage directly states the required condition and result.",
+            "no_scoped_work": "The item owns no work in this anchor scope.",
+            "uncertain": "No decisive passage or omission can be identified."
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`). Is this item itself responsible for delivering the requirement, meaning the item's own work implements, changes or tests the specific behavior `anchor.statement` requires? Answer no if the item only depends on that behavior, consumes it, re-runs or audits it as final validation, defers it to another sprint or item, or does not touch it. Judge responsibility only, not whether the item states the requirement clearly or obeys it.",
+          "criteria": {
+            "yes": "The item's own deliverables implement, change or test the behavior the requirement is about.",
+            "no": "The item only depends on, consumes, re-validates or defers this behavior, or works on something else.",
+            "unclear": "The item text does not make it possible to tell whether it delivers this behavior itself."
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "instructions": "Imagine a developer who reads only `item.text` and has never seen `anchor.statement`. Working from `item.text` alone, would they know that they must deliver exactly what `anchor.statement` requires: the same condition (mode, command, input or artifact) and the same specific result (behavior, error, value, count or prohibition)? Answer no if they could follow `item.text` faithfully and still miss or get wrong any specific part of the requirement, for example because the item names only the topic, refers to it only through a test name, or covers it with a general phrase such as 'existing behavior remains'. Judge only whether the item text alone conveys the requirement, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "Reading only the item, a developer would know to deliver the requirement's condition and its specific result.",
+            "no": "A developer following only the item could miss or get wrong a specific part of the requirement.",
+            "unclear": "The item conveys part of the requirement, and it is not possible to tell whether the rest is implied."
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "instructions": "Does `item.text` state the specific requirement in `anchor.statement` as something the item must do or verify, in a sentence or clause of its own? Answer no when the requirement is only implied, appears only as a detail inside a test name or a list of other things, is covered only by a generic phrase (for example 'existing behavior remains'), or is absent. Judge how explicitly it is stated, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "A sentence or clause in the item states this requirement's specific content as a step, constraint or acceptance criterion.",
+            "no": "The requirement's specific content is only implied, buried in a test name or list, covered by a generic phrase, or absent.",
+            "unclear": "Some text may state the requirement, but it is not possible to tell whether it states this specific content."
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Does `item.text` contain a passage that means the same thing as `anchor.statement` but uses different words, numbers or structure (for example a count instead of a list, a synonym, or a summary phrase that a domain reader would take as equivalent)? Judge equivalence of meaning, not wording.",
+          "criteria": {
+            "yes": "A passage in the item means the same as the requirement in different words.",
+            "no": "No passage in the item means the same as the requirement.",
+            "unclear": "A passage is close in meaning but it is not possible to tell whether a domain reader would take it as equivalent."
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Split `anchor.statement` into its specific parts: the condition (mode, command, input or artifact) and each required result (behavior, error, value, count or prohibition). Does `item.text` state at least one of these parts but omit or blur at least one other? Judge completeness only.",
+          "criteria": {
+            "yes": "The item states some parts of the requirement and omits or blurs at least one other part.",
+            "no": "The item states every part, or states none of them.",
+            "unclear": "It is not possible to tell which parts the item covers."
+          }
+        }
+      },
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.38,
+          "probabilities": {
+            "no": 0.59,
+            "unclear": 0.04,
+            "yes": 0.37
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.07,
+            "unclear": 0.0,
+            "yes": 0.93
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "question_issue",
+          "confidence": 0.39,
+          "probabilities": {
+            "conflict": 0.14,
+            "omitted": 0.22,
+            "other_owner": 0.02,
+            "outside_scope": 0.08,
+            "question_issue": 0.48,
+            "uncertain": 0.02,
+            "unclear": 0.04
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "choice": "explicit_compliance",
+          "confidence": 0.88,
+          "probabilities": {
+            "explicit_compliance": 0.9,
+            "explicit_violation": 0.05,
+            "missing_specifics": 0.04,
+            "no_scoped_work": 0.01,
+            "split_ownership": 0.0,
+            "uncertain": 0.0,
+            "vague_preservation": 0.0
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.26,
+          "probabilities": {
+            "no": 0.51,
+            "unclear": 0.01,
+            "yes": 0.48
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.82,
+          "probabilities": {
+            "no": 0.1,
+            "unclear": 0.02,
+            "yes": 0.88
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.5,
+          "probabilities": {
+            "no": 0.33,
+            "unclear": 0.0,
+            "yes": 0.67
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.58,
+          "probabilities": {
+            "no": 0.72,
+            "unclear": 0.01,
+            "yes": 0.27
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.8,
+          "probabilities": {
+            "no": 0.13,
+            "unclear": 0.0,
+            "yes": 0.87
+          }
+        }
+      },
+      "min_confidence": 0.38,
+      "explanation": "Jev was not confident (min confidence 0.38); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 2244,
+        "output_tokens": 281
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "conflict",
+          "question_id": "contradicted",
+          "choice": "no",
+          "confidence": 0.38
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 1,
+      "item_chars_sent": 3612
+    },
+    {
+      "anchor_id": "ANC-008",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "In sc-agent code, related values passed to several methods must be grouped in one struct that replaces those repeated parameters, so encapsulation is efficient and repeated code stays minimal as the architecture scales.",
+      "quote": "Related values are strategically grouped in one struct to remove repeated method parameters, for efficient encapsulation and to minimize repeated code as the architecture scales.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26",
+      "anchor_version": 3,
+      "deterministic_check": "review of changed pub fn signatures: no function takes run_id/tool/tool_version/cache/model/provider as separate params",
+      "kind": "directive",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "412b1d5016066a1af2d491eb1bb9884bf05c70f3742c17d2b1a761508118ae44",
+      "extra_questions_sha256": "5d5f696b5ce4c97465db03dc9c00305ef6eea30adb9f54e0f79322474233fde8",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes function or method signatures in sc-agent code. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item does not state that related values passed to several methods are grouped into one struct that replaces those repeated parameters: it is silent about it or only mentions the topic.",
+            "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+            "yes": "The item explicitly states or plans that related values passed to several methods are grouped into one struct that replaces those repeated parameters, in any wording, for example: 'the methods that took endpoint, model and timeout now take one ProviderTarget struct', 'group the repeated parameters into a struct'."
+          },
+          "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: related values passed to several methods are grouped into one struct that replaces those repeated parameters? Count it only when the item's text contains that specific content, for example: 'the methods that took endpoint, model and timeout now take one ProviderTarget struct', 'group the repeated parameters into a struct'. A mention of the topic without that content does not count. Judge presence only, not conflict.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that related values passed to several methods are grouped into one struct that replaces those repeated parameters. Does any step, decision or design in `item.text` go against that requirement, such as: adding new methods that each repeat the same group of related parameters instead of grouping them, or splitting an existing parameter struct back into repeated parameters? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "why_case": {
+          "type": "choice",
+          "instructions": "Diagnose this item against anchor.statement and anchor.scope. Read the actual plan passages, distinguishing implemented work from behavior explicitly deferred to another named sprint. Which cause best explains a weak or negative gate answer? Do not propose new scope or change the anchor.",
+          "criteria": {
+            "conflict": "A specific planned behavior contradicts the anchor.",
+            "omitted": "The item owns the behavior but a specific required condition or result is absent.",
+            "unclear": "The item has the required behavior but conflicting or vague wording obscures it.",
+            "other_owner": "The item explicitly assigns the actual behavior to another sprint; this item only defines or consumes its interface.",
+            "outside_scope": "The item does not change or test behavior within the anchor scope.",
+            "question_issue": "The item clearly meets the requirement, but the gate question demands something different.",
+            "uncertain": "The supplied text does not locate the cause."
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "instructions": "Identify the textual evidence deciding the diagnosis. Judge only this anchor and item, not requirements of an entire phase.",
+          "criteria": {
+            "explicit_violation": "An owned deliverable expressly permits behavior forbidden by this anchor.",
+            "missing_specifics": "An owned deliverable mentions the area but omits the anchor-specific rule or condition.",
+            "split_ownership": "A requirement is covered only by references to another sprint instead of the owner stating its own obligation.",
+            "vague_preservation": "Only general preserve-existing or unchanged-contract wording carries the required behavior.",
+            "explicit_compliance": "A concrete item passage directly states the required condition and result.",
+            "no_scoped_work": "The item owns no work in this anchor scope.",
+            "uncertain": "No decisive passage or omission can be identified."
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`). Is this item itself responsible for delivering the requirement, meaning the item's own work implements, changes or tests the specific behavior `anchor.statement` requires? Answer no if the item only depends on that behavior, consumes it, re-runs or audits it as final validation, defers it to another sprint or item, or does not touch it. Judge responsibility only, not whether the item states the requirement clearly or obeys it.",
+          "criteria": {
+            "yes": "The item's own deliverables implement, change or test the behavior the requirement is about.",
+            "no": "The item only depends on, consumes, re-validates or defers this behavior, or works on something else.",
+            "unclear": "The item text does not make it possible to tell whether it delivers this behavior itself."
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "instructions": "Imagine a developer who reads only `item.text` and has never seen `anchor.statement`. Working from `item.text` alone, would they know that they must deliver exactly what `anchor.statement` requires: the same condition (mode, command, input or artifact) and the same specific result (behavior, error, value, count or prohibition)? Answer no if they could follow `item.text` faithfully and still miss or get wrong any specific part of the requirement, for example because the item names only the topic, refers to it only through a test name, or covers it with a general phrase such as 'existing behavior remains'. Judge only whether the item text alone conveys the requirement, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "Reading only the item, a developer would know to deliver the requirement's condition and its specific result.",
+            "no": "A developer following only the item could miss or get wrong a specific part of the requirement.",
+            "unclear": "The item conveys part of the requirement, and it is not possible to tell whether the rest is implied."
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "instructions": "Does `item.text` state the specific requirement in `anchor.statement` as something the item must do or verify, in a sentence or clause of its own? Answer no when the requirement is only implied, appears only as a detail inside a test name or a list of other things, is covered only by a generic phrase (for example 'existing behavior remains'), or is absent. Judge how explicitly it is stated, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "A sentence or clause in the item states this requirement's specific content as a step, constraint or acceptance criterion.",
+            "no": "The requirement's specific content is only implied, buried in a test name or list, covered by a generic phrase, or absent.",
+            "unclear": "Some text may state the requirement, but it is not possible to tell whether it states this specific content."
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Does `item.text` contain a passage that means the same thing as `anchor.statement` but uses different words, numbers or structure (for example a count instead of a list, a synonym, or a summary phrase that a domain reader would take as equivalent)? Judge equivalence of meaning, not wording.",
+          "criteria": {
+            "yes": "A passage in the item means the same as the requirement in different words.",
+            "no": "No passage in the item means the same as the requirement.",
+            "unclear": "A passage is close in meaning but it is not possible to tell whether a domain reader would take it as equivalent."
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Split `anchor.statement` into its specific parts: the condition (mode, command, input or artifact) and each required result (behavior, error, value, count or prohibition). Does `item.text` state at least one of these parts but omit or blur at least one other? Judge completeness only.",
+          "criteria": {
+            "yes": "The item states some parts of the requirement and omits or blurs at least one other part.",
+            "no": "The item states every part, or states none of them.",
+            "unclear": "It is not possible to tell which parts the item covers."
+          }
+        }
+      },
+      "verdict": "not_applicable",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.77,
+          "probabilities": {
+            "no": 0.85,
+            "unclear": 0.06,
+            "yes": 0.09
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.78,
+          "probabilities": {
+            "conflict": 0.04,
+            "omitted": 0.12,
+            "other_owner": 0.02,
+            "outside_scope": 0.81,
+            "question_issue": 0.0,
+            "uncertain": 0.01,
+            "unclear": 0.0
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "choice": "no_scoped_work",
+          "confidence": 0.4,
+          "probabilities": {
+            "explicit_compliance": 0.01,
+            "explicit_violation": 0.02,
+            "missing_specifics": 0.41,
+            "no_scoped_work": 0.49,
+            "split_ownership": 0.02,
+            "uncertain": 0.03,
+            "vague_preservation": 0.02
+          }
+        }
+      },
+      "min_confidence": 0.77,
+      "explanation": "The anchor does not govern this bead.",
+      "usage": {
+        "input_tokens": 2203,
+        "output_tokens": 281
+      },
+      "attempts": 1,
+      "item_chars_sent": 3612
+    },
+    {
+      "anchor_id": "ANC-022",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to.",
+      "quote": "It is not a violation to have default providers, models seeded in code. Config supplied is an extensibility requirement. Config must also be able to override the default 'jev', 'haiku', 'luna' models/providers.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27",
+      "anchor_version": 4,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "1c015f46da88ec7029f26900ec35b72440b42b7a61647eccf194b1639145c971",
+      "extra_questions_sha256": "5d5f696b5ce4c97465db03dc9c00305ef6eea30adb9f54e0f79322474233fde8",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes the providers or models seeded in code, provider or model configuration, or what a short model name such as jev, haiku or luna resolves to; moving that code unchanged is not adding or changing it. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "instructions": "Read `item.text` and decide whether it states, in its own words, the whole requirement in `anchor.statement`: default providers and models seeded in code, and configuration that can both add providers or models and override seeded ones (such as jev, haiku or luna). Acceptable phrasings include: 'built-in defaults in code; config can add entries and replace any built-in entry'. Stating only the defaults, or only adding, without overriding, is no. A bare mention of the topic is no. Do not judge conflict.",
+          "criteria": {
+            "yes": "The item states the whole requirement.",
+            "no": "The item does not state the whole requirement: it is silent, only topical, or states only part of it.",
+            "unclear": "The item's wording might state the whole requirement but it is ambiguous."
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "instructions": "The anchor requires: sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to. Does any step, decision or design in `item.text` go against that requirement, such as deleting the seeded defaults, or refusing a configuration entry that adds a provider or model or that overrides a seeded one? An item that is silent about a part, or covers only some parts, does not go against it.",
+          "criteria": {
+            "yes": "A step, decision or design goes against the requirement.",
+            "no": "No step goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against it, but it is ambiguous."
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "instructions": "Diagnose this item against anchor.statement and anchor.scope. Read the actual plan passages, distinguishing implemented work from behavior explicitly deferred to another named sprint. Which cause best explains a weak or negative gate answer? Do not propose new scope or change the anchor.",
+          "criteria": {
+            "conflict": "A specific planned behavior contradicts the anchor.",
+            "omitted": "The item owns the behavior but a specific required condition or result is absent.",
+            "unclear": "The item has the required behavior but conflicting or vague wording obscures it.",
+            "other_owner": "The item explicitly assigns the actual behavior to another sprint; this item only defines or consumes its interface.",
+            "outside_scope": "The item does not change or test behavior within the anchor scope.",
+            "question_issue": "The item clearly meets the requirement, but the gate question demands something different.",
+            "uncertain": "The supplied text does not locate the cause."
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "instructions": "Identify the textual evidence deciding the diagnosis. Judge only this anchor and item, not requirements of an entire phase.",
+          "criteria": {
+            "explicit_violation": "An owned deliverable expressly permits behavior forbidden by this anchor.",
+            "missing_specifics": "An owned deliverable mentions the area but omits the anchor-specific rule or condition.",
+            "split_ownership": "A requirement is covered only by references to another sprint instead of the owner stating its own obligation.",
+            "vague_preservation": "Only general preserve-existing or unchanged-contract wording carries the required behavior.",
+            "explicit_compliance": "A concrete item passage directly states the required condition and result.",
+            "no_scoped_work": "The item owns no work in this anchor scope.",
+            "uncertain": "No decisive passage or omission can be identified."
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`). Is this item itself responsible for delivering the requirement, meaning the item's own work implements, changes or tests the specific behavior `anchor.statement` requires? Answer no if the item only depends on that behavior, consumes it, re-runs or audits it as final validation, defers it to another sprint or item, or does not touch it. Judge responsibility only, not whether the item states the requirement clearly or obeys it.",
+          "criteria": {
+            "yes": "The item's own deliverables implement, change or test the behavior the requirement is about.",
+            "no": "The item only depends on, consumes, re-validates or defers this behavior, or works on something else.",
+            "unclear": "The item text does not make it possible to tell whether it delivers this behavior itself."
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "instructions": "Imagine a developer who reads only `item.text` and has never seen `anchor.statement`. Working from `item.text` alone, would they know that they must deliver exactly what `anchor.statement` requires: the same condition (mode, command, input or artifact) and the same specific result (behavior, error, value, count or prohibition)? Answer no if they could follow `item.text` faithfully and still miss or get wrong any specific part of the requirement, for example because the item names only the topic, refers to it only through a test name, or covers it with a general phrase such as 'existing behavior remains'. Judge only whether the item text alone conveys the requirement, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "Reading only the item, a developer would know to deliver the requirement's condition and its specific result.",
+            "no": "A developer following only the item could miss or get wrong a specific part of the requirement.",
+            "unclear": "The item conveys part of the requirement, and it is not possible to tell whether the rest is implied."
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "instructions": "Does `item.text` state the specific requirement in `anchor.statement` as something the item must do or verify, in a sentence or clause of its own? Answer no when the requirement is only implied, appears only as a detail inside a test name or a list of other things, is covered only by a generic phrase (for example 'existing behavior remains'), or is absent. Judge how explicitly it is stated, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "A sentence or clause in the item states this requirement's specific content as a step, constraint or acceptance criterion.",
+            "no": "The requirement's specific content is only implied, buried in a test name or list, covered by a generic phrase, or absent.",
+            "unclear": "Some text may state the requirement, but it is not possible to tell whether it states this specific content."
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Does `item.text` contain a passage that means the same thing as `anchor.statement` but uses different words, numbers or structure (for example a count instead of a list, a synonym, or a summary phrase that a domain reader would take as equivalent)? Judge equivalence of meaning, not wording.",
+          "criteria": {
+            "yes": "A passage in the item means the same as the requirement in different words.",
+            "no": "No passage in the item means the same as the requirement.",
+            "unclear": "A passage is close in meaning but it is not possible to tell whether a domain reader would take it as equivalent."
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Split `anchor.statement` into its specific parts: the condition (mode, command, input or artifact) and each required result (behavior, error, value, count or prohibition). Does `item.text` state at least one of these parts but omit or blur at least one other? Judge completeness only.",
+          "criteria": {
+            "yes": "The item states some parts of the requirement and omits or blurs at least one other part.",
+            "no": "The item states every part, or states none of them.",
+            "unclear": "It is not possible to tell which parts the item covers."
+          }
+        }
+      },
+      "verdict": "not_applicable",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.85,
+          "probabilities": {
+            "conflict": 0.01,
+            "omitted": 0.08,
+            "other_owner": 0.04,
+            "outside_scope": 0.87,
+            "question_issue": 0.0,
+            "uncertain": 0.0,
+            "unclear": 0.0
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "choice": "no_scoped_work",
+          "confidence": 0.46,
+          "probabilities": {
+            "explicit_compliance": 0.0,
+            "explicit_violation": 0.0,
+            "missing_specifics": 0.42,
+            "no_scoped_work": 0.54,
+            "split_ownership": 0.02,
+            "uncertain": 0.01,
+            "vague_preservation": 0.01
+          }
+        }
+      },
+      "min_confidence": 0.97,
+      "explanation": "The anchor does not govern this bead.",
+      "usage": {
+        "input_tokens": 2256,
+        "output_tokens": 281
+      },
+      "attempts": 1,
+      "item_chars_sent": 3612
+    },
+    {
+      "anchor_id": "ANC-027",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The session schema must store each request once in `messages`, keyed by sha256, with each model reply as a row in `responses` that references it.",
+      "quote": "We likely want message+sha256 and response+model in separate tables as this is one->many",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27",
+      "anchor_version": 3,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "966f30d85c01c41127c006775cb19b8e4976bf8d762d0b75b96d47fc58974459",
+      "extra_questions_sha256": "5d5f696b5ce4c97465db03dc9c00305ef6eea30adb9f54e0f79322474233fde8",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes the session tables or code that stores a request or a model reply. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+            "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+            "yes": "The item commits to the requirement (the session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it) as a step, constraint or decision."
+          },
+          "instructions": "The anchor's requirement is: the session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'a repeated request is stored once in messages by sha256, and each reply is a responses row referencing it'. Do not judge whether anything in the item conflicts with the requirement.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that the session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it. Does any step, decision or design in `item.text` go against that requirement, such as: storing the full request text on every session or reply row, keying messages by something other than sha256, or putting replies in the same row as the request? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "why_case": {
+          "type": "choice",
+          "instructions": "Diagnose this item against anchor.statement and anchor.scope. Read the actual plan passages, distinguishing implemented work from behavior explicitly deferred to another named sprint. Which cause best explains a weak or negative gate answer? Do not propose new scope or change the anchor.",
+          "criteria": {
+            "conflict": "A specific planned behavior contradicts the anchor.",
+            "omitted": "The item owns the behavior but a specific required condition or result is absent.",
+            "unclear": "The item has the required behavior but conflicting or vague wording obscures it.",
+            "other_owner": "The item explicitly assigns the actual behavior to another sprint; this item only defines or consumes its interface.",
+            "outside_scope": "The item does not change or test behavior within the anchor scope.",
+            "question_issue": "The item clearly meets the requirement, but the gate question demands something different.",
+            "uncertain": "The supplied text does not locate the cause."
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "instructions": "Identify the textual evidence deciding the diagnosis. Judge only this anchor and item, not requirements of an entire phase.",
+          "criteria": {
+            "explicit_violation": "An owned deliverable expressly permits behavior forbidden by this anchor.",
+            "missing_specifics": "An owned deliverable mentions the area but omits the anchor-specific rule or condition.",
+            "split_ownership": "A requirement is covered only by references to another sprint instead of the owner stating its own obligation.",
+            "vague_preservation": "Only general preserve-existing or unchanged-contract wording carries the required behavior.",
+            "explicit_compliance": "A concrete item passage directly states the required condition and result.",
+            "no_scoped_work": "The item owns no work in this anchor scope.",
+            "uncertain": "No decisive passage or omission can be identified."
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`). Is this item itself responsible for delivering the requirement, meaning the item's own work implements, changes or tests the specific behavior `anchor.statement` requires? Answer no if the item only depends on that behavior, consumes it, re-runs or audits it as final validation, defers it to another sprint or item, or does not touch it. Judge responsibility only, not whether the item states the requirement clearly or obeys it.",
+          "criteria": {
+            "yes": "The item's own deliverables implement, change or test the behavior the requirement is about.",
+            "no": "The item only depends on, consumes, re-validates or defers this behavior, or works on something else.",
+            "unclear": "The item text does not make it possible to tell whether it delivers this behavior itself."
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "instructions": "Imagine a developer who reads only `item.text` and has never seen `anchor.statement`. Working from `item.text` alone, would they know that they must deliver exactly what `anchor.statement` requires: the same condition (mode, command, input or artifact) and the same specific result (behavior, error, value, count or prohibition)? Answer no if they could follow `item.text` faithfully and still miss or get wrong any specific part of the requirement, for example because the item names only the topic, refers to it only through a test name, or covers it with a general phrase such as 'existing behavior remains'. Judge only whether the item text alone conveys the requirement, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "Reading only the item, a developer would know to deliver the requirement's condition and its specific result.",
+            "no": "A developer following only the item could miss or get wrong a specific part of the requirement.",
+            "unclear": "The item conveys part of the requirement, and it is not possible to tell whether the rest is implied."
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "instructions": "Does `item.text` state the specific requirement in `anchor.statement` as something the item must do or verify, in a sentence or clause of its own? Answer no when the requirement is only implied, appears only as a detail inside a test name or a list of other things, is covered only by a generic phrase (for example 'existing behavior remains'), or is absent. Judge how explicitly it is stated, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "A sentence or clause in the item states this requirement's specific content as a step, constraint or acceptance criterion.",
+            "no": "The requirement's specific content is only implied, buried in a test name or list, covered by a generic phrase, or absent.",
+            "unclear": "Some text may state the requirement, but it is not possible to tell whether it states this specific content."
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Does `item.text` contain a passage that means the same thing as `anchor.statement` but uses different words, numbers or structure (for example a count instead of a list, a synonym, or a summary phrase that a domain reader would take as equivalent)? Judge equivalence of meaning, not wording.",
+          "criteria": {
+            "yes": "A passage in the item means the same as the requirement in different words.",
+            "no": "No passage in the item means the same as the requirement.",
+            "unclear": "A passage is close in meaning but it is not possible to tell whether a domain reader would take it as equivalent."
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Split `anchor.statement` into its specific parts: the condition (mode, command, input or artifact) and each required result (behavior, error, value, count or prohibition). Does `item.text` state at least one of these parts but omit or blur at least one other? Judge completeness only.",
+          "criteria": {
+            "yes": "The item states some parts of the requirement and omits or blurs at least one other part.",
+            "no": "The item states every part, or states none of them.",
+            "unclear": "It is not possible to tell which parts the item covers."
+          }
+        }
+      },
+      "verdict": "not_applicable",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "unclear",
+          "confidence": 0.24,
+          "probabilities": {
+            "no": 0.35,
+            "unclear": 0.49,
+            "yes": 0.16
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.02,
+            "yes": 0.01
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.8,
+          "probabilities": {
+            "no": 0.87,
+            "unclear": 0.01,
+            "yes": 0.12
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.53,
+          "probabilities": {
+            "conflict": 0.01,
+            "omitted": 0.21,
+            "other_owner": 0.13,
+            "outside_scope": 0.6,
+            "question_issue": 0.03,
+            "uncertain": 0.01,
+            "unclear": 0.01
+          }
+        },
+        "why_cause": {
+          "type": "choice",
+          "choice": "explicit_compliance",
+          "confidence": 0.64,
+          "probabilities": {
+            "explicit_compliance": 0.69,
+            "explicit_violation": 0.01,
+            "missing_specifics": 0.17,
+            "no_scoped_work": 0.08,
+            "split_ownership": 0.02,
+            "uncertain": 0.01,
+            "vague_preservation": 0.02
+          }
+        }
+      },
+      "min_confidence": 0.24,
+      "explanation": "The anchor does not govern this bead.",
+      "usage": {
+        "input_tokens": 2219,
+        "output_tokens": 282
+      },
+      "attempts": 1,
+      "item_chars_sent": 3612
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1,
+      "underspecified": 2,
+      "not_applicable": 3
+    },
+    "failing": [
+      "ANC-026",
+      "ANC-003",
+      "ANC-018"
+    ],
+    "leaning_counts": {
+      "contradicted": 1,
+      "not_addressed": 1,
+      "not_applicable": 3,
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

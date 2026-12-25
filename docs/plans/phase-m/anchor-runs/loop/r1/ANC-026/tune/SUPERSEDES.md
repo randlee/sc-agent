@@ -1,0 +1,1 @@
+Fresh history phase-m/ANC-026/planning/loop-r1. Supersedes tune-ANC-026-planning-4 (sealed a3305c04): relevance role replaced by the canonical scope-quoting question (arch-ai qual.txt / loop brief). Oracle cases copied unchanged from planning-4 oracle.frozen.json (frozen before any answer in this history).

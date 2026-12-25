@@ -1,0 +1,234 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T201222Z-boundary-r1",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:12:22+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-023/tune/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "boundary-r1",
+      "title": "",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-023/tune/diag1/boundary.txt",
+      "chars": 106
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-023/tune/diag1/x.jsonl",
+        "sha256": "92890954e8975c366e34881b7d758c0ed3d2298b3d2e5a77ebf965bebad35aa7",
+        "ids": [
+          "x1",
+          "x2",
+          "x3",
+          "why"
+        ]
+      },
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/.sc/plan-anchor/triage/plan-questions.jsonl",
+        "sha256": "68180fbd2de8a3dee2421351672f9a321506af1f4bb19531c2c26d7d21c2c521",
+        "ids": [
+          "owns",
+          "specific",
+          "stated",
+          "paraphrase",
+          "partial"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-023",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "sc-agent writes each session row to the repository's SQLite database through `sc-agent-sqlite`; no code writes `sessions.jsonl`.",
+        "quote": "I want session logs written to SQLite, jsonl was just a quick item for mvp",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-27",
+        "context": "phase-m planning session, 2026-11-27",
+        "anchor_version": 2,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "underspecified",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+        "extra_questions_sha256": "31722271900b27deec18a44b155c6024484bf83cab4ef10b5c825f1a4339e1a9",
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "unclear",
+            "confidence": 0.04,
+            "probabilities": {
+              "no": 0.31,
+              "unclear": 0.36,
+              "yes": 0.33
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.91,
+            "probabilities": {
+              "no": 0.94,
+              "unclear": 0.01,
+              "yes": 0.05
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.97,
+            "probabilities": {
+              "no": 0.02,
+              "unclear": 0.0,
+              "yes": 0.98
+            }
+          },
+          "why": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.56,
+            "probabilities": {
+              "no": 0.71,
+              "unclear": 0.01,
+              "yes": 0.28
+            }
+          },
+          "x1": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.44,
+            "probabilities": {
+              "no": 0.35,
+              "unclear": 0.02,
+              "yes": 0.63
+            }
+          },
+          "x2": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.97,
+            "probabilities": {
+              "no": 0.98,
+              "unclear": 0.0,
+              "yes": 0.02
+            }
+          },
+          "x3": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.3,
+            "probabilities": {
+              "no": 0.53,
+              "unclear": 0.01,
+              "yes": 0.46
+            }
+          },
+          "owns": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.76,
+            "probabilities": {
+              "no": 0.84,
+              "unclear": 0.03,
+              "yes": 0.13
+            }
+          },
+          "paraphrase": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.92,
+            "probabilities": {
+              "no": 0.95,
+              "unclear": 0.04,
+              "yes": 0.01
+            }
+          },
+          "partial": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.7,
+            "probabilities": {
+              "no": 0.19,
+              "unclear": 0.01,
+              "yes": 0.8
+            }
+          },
+          "specific": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.99,
+              "unclear": 0.0,
+              "yes": 0.01
+            }
+          },
+          "stated": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.99,
+              "unclear": 0.0,
+              "yes": 0.01
+            }
+          }
+        },
+        "min_confidence": 0.04,
+        "explanation": "Jev was not confident (min confidence 0.04); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1446,
+          "output_tokens": 265
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "compliance",
+            "question_id": "addressed",
+            "choice": "unclear",
+            "confidence": 0.04
+          }
+        ],
+        "triage_questions": [
+          "owns",
+          "specific",
+          "stated",
+          "paraphrase",
+          "partial"
+        ],
+        "triage_attempts": 1,
+        "attempts": 1,
+        "item_chars_sent": 106
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-023"
+      ],
+      "leaning_counts": {
+        "underspecified": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-023/tune/diag1/plan-20261128T201222Z-boundary-r1.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-023/tune/diag1/plan-20261128T201222Z-boundary-r1.json"
+  },
+  "error": null
+}

@@ -1,0 +1,12 @@
+{
+  "data": {
+    "check_by_hand": [
+      "proposal 1 (REQ-SAG-0103): changed by the owner to: Restore the two original provider-preference statements exactly from develop 43b9d786."
+    ],
+    "not_applied": [],
+    "pass": true,
+    "unapproved": []
+  },
+  "error": null,
+  "success": true
+}

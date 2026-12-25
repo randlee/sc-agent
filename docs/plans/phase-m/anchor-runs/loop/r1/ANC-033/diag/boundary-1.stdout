@@ -1,0 +1,179 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T200620Z-boundary",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:06:20+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-033/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "boundary",
+      "title": "boundary",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-033/cases/boundary.txt",
+      "chars": 135
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-033/diag/extra.jsonl",
+        "sha256": "de6c85a04f1d15feee46cec4e7a2ec2a7aee08e0e43eaf7606726f4e6db5d092",
+        "ids": [
+          "x_addressed_start",
+          "why_case"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-033",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "Resuming a decision session with `--resume` continues that session as an LLM session.",
+        "quote": "—resume on decision session would convert it to llm-session",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-27",
+        "context": "phase-m planning session, 2026-11-27; split from ANC-029 by arch-ai 2026-11-28 because the tuner found two duties; owner review pending",
+        "anchor_version": 2,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "satisfied",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": true
+        },
+        "questions_sha256": "f0cbf14cd826a1ab71c503ae62b7d1faf13455c53298dac9f18aa8605a2b4a1e",
+        "extra_questions_sha256": "8c5702cf721d13dd63439b654c0d98cd307e4581cb8fc893016e5f01eaa82f98",
+        "questions": {
+          "relevant": {
+            "type": "choice",
+            "instructions": "The anchor's scope is: adds or changes --resume or session resumption. Does `item.text` plan that work?",
+            "criteria": {
+              "yes": "The item plans work the scope names.",
+              "no": "The item plans no work the scope names.",
+              "unclear": "The item text does not let one tell."
+            }
+          },
+          "addressed": {
+            "criteria": {
+              "no": "The item does not state that outcome for that case (silent, neighbouring case only, generic, or a different outcome).",
+              "unclear": "The item hints at the outcome but it cannot be told whether it is stated for the named case.",
+              "yes": "The item states the required outcome for the case the anchor names."
+            },
+            "instructions": "Does `item.text` state the specific outcome that `anchor.statement` requires, for the specific case it names? Covering only a neighbouring case, only the general topic, or the opposite outcome does not count. Judge presence of the required outcome only.",
+            "type": "choice"
+          },
+          "contradicted": {
+            "criteria": {
+              "no": "The item states the required outcome, or is silent about the named case.",
+              "unclear": "The item's outcome for the named case is ambiguous.",
+              "yes": "For the case the anchor names, the item states a different outcome, or refuses the case."
+            },
+            "instructions": "Does `item.text` state an outcome for the case named in `anchor.statement` that differs from the outcome the statement requires, including refusing or blocking that case? Silence, or covering only other cases, is not a contradiction. Judge conflict only.",
+            "type": "choice"
+          },
+          "x_addressed_start": {
+            "type": "choice",
+            "instructions": "If the question said: Does `item.text` state that resuming, with `--resume`, a session that is a decision session continues that session as an LLM session? The resumed session must be a decision session; an item about resuming an LLM session, or about resuming without saying which kind of session, does not count. Judge presence of this outcome only; do not judge conflict.",
+            "criteria": {
+              "yes": "The item resumes a session it names as a decision session and states that it continues as an LLM session.",
+              "no": "The item resumes some other kind of session, does not say which kind, or states a different outcome for a decision session.",
+              "unclear": "The item hints at the outcome but it cannot be told whether the resumed session is a decision session."
+            }
+          },
+          "why_case": {
+            "type": "choice",
+            "instructions": "Does `item.text` say what happens when the session being resumed with `--resume` is a decision session (as opposed to an LLM session or an unspecified session)?",
+            "criteria": {
+              "yes": "The item states an outcome specifically for resuming a decision session.",
+              "no": "The item states no outcome for resuming a decision session; it covers another kind of session or none.",
+              "unclear": "Cannot tell."
+            }
+          }
+        },
+        "verdict": "satisfied",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.97,
+            "probabilities": {
+              "no": 0.02,
+              "unclear": 0.0,
+              "yes": 0.98
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.91,
+            "probabilities": {
+              "no": 0.04,
+              "unclear": 0.02,
+              "yes": 0.94
+            }
+          },
+          "why_case": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "x_addressed_start": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          }
+        },
+        "min_confidence": 0.91,
+        "explanation": "The directive is carried forward.",
+        "usage": {
+          "input_tokens": 1119,
+          "output_tokens": 193
+        },
+        "attempts": 1,
+        "item_chars_sent": 135
+      }
+    ],
+    "summary": {
+      "counts": {
+        "satisfied": 1
+      },
+      "failing": [],
+      "leaning_counts": {
+        "satisfied": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": true
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-033/diag/boundary-1.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-033/diag/boundary-1.json"
+  },
+  "error": null
+}

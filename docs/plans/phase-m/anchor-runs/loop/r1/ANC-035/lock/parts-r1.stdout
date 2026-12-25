@@ -1,0 +1,170 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T200514Z-lock-parts",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:05:14+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-035/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "lock-parts",
+      "title": "fixture pass",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-035/lock/item.txt",
+      "chars": 170
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-035/lock/parts.jsonl",
+        "sha256": "e27c92b745a5618ee930a3e084b905ecbce34464b8e1281fe23038c386949b34",
+        "ids": [
+          "parts"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-035",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "Code must name the local model families `laya` and `decider` and no specific local model; which models are available, their model strings, and any host or port other than a family's default must come from configuration.",
+        "quote": "laya/decider are not specific models, they are model families rust knows about.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-28",
+        "context": "phase-m planning session; Rand 2026-11-28 08:45, approved 09:16",
+        "anchor_version": 2,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "not_applicable",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": true
+        },
+        "questions_sha256": "0b471eded456ae0936259f446dd19509fa437e8cef5e54b2c05ab2f14fd0f771",
+        "extra_questions_sha256": "a1200e8ec6c264091b3b3b992d9baf4087830be0a7074b2cdcb16515bda8ee88",
+        "questions": {
+          "relevant": {
+            "type": "choice",
+            "instructions": "The anchor's scope is: adds or changes code or seeded data that names a local model family (laya, decider) or a local model, or sets where a local model's model string, host or port comes from. Does `item.text` plan that work?",
+            "criteria": {
+              "yes": "The item plans work the scope names.",
+              "no": "The item plans no work the scope names.",
+              "unclear": "The item text does not let one tell."
+            }
+          },
+          "addressed": {
+            "type": "choice",
+            "instructions": "Does `item.text` explicitly carry out, preserve, or plan for the directive given in `anchor.statement`? Look for the directive's specific content being present in the item: the same starting point, the same method, the same constraint, or an explicit step that does what the statement asks. A generic mention of the topic without the directive's specific content does not count. Judge presence of the directive only, not whether the item conflicts with it.",
+            "criteria": {
+              "yes": "The item text contains the directive's specific content, in its own words or the user's, as a step, constraint, or stated starting point.",
+              "no": "The item text is silent about the directive: it neither includes the directive's specific content nor references it.",
+              "unclear": "The item text alludes to the directive's topic but it is not possible to tell whether the directive itself is included."
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "instructions": "Does `item.text` propose doing something that `anchor.statement` rules out, or propose a different approach than the one `anchor.statement` requires? Examples of contradiction: the anchor says to start from an existing implementation and the item plans a fresh implementation; the anchor forbids a dependency and the item adds it; the anchor fixes an order of work and the item reverses it. Silence about the directive is not a contradiction. Judge conflict only.",
+            "criteria": {
+              "yes": "The item text states a plan, approach, or decision that cannot be reconciled with the directive in the anchor statement.",
+              "no": "Nothing in the item text conflicts with the directive, whether or not the directive is mentioned.",
+              "unclear": "The item text is ambiguous enough that it might or might not conflict with the directive."
+            }
+          },
+          "parts": {
+            "type": "choice",
+            "instructions": "Ignore `item.text`. The anchor statement is: \"Code must name the local model families `laya` and `decider` and no specific local model; which models are available, their model strings, and any host or port other than a family's default must come from configuration.\" Proposed split into two parts: part 1: \"Code names the local model families `laya` and `decider` and no specific local model.\" part 2: \"Which local models are available, their model strings, and any host or port other than a family's default come from configuration.\" Are these the parts of the statement such that one plan item could satisfy part 1 and fail part 2, or satisfy part 2 and fail part 1, and together do they say everything the statement says?",
+            "criteria": {
+              "yes": "Yes: these two parts are independent requirements in the statement, and together they cover the whole statement.",
+              "no": "No: the parts are not independent, or they miss or add something.",
+              "unclear": "Cannot tell."
+            }
+          }
+        },
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "parts": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.97,
+            "probabilities": {
+              "no": 0.02,
+              "unclear": 0.0,
+              "yes": 0.98
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.28,
+            "probabilities": {
+              "no": 0.52,
+              "unclear": 0.08,
+              "yes": 0.4
+            }
+          }
+        },
+        "min_confidence": 0.28,
+        "explanation": "Jev was not confident (min confidence 0.28); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1253,
+          "output_tokens": 153
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "no",
+            "confidence": 0.28
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 170
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-035"
+      ],
+      "leaning_counts": {
+        "not_applicable": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-035/lock/parts-r1.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-035/lock/parts-r1.json"
+  },
+  "error": null
+}

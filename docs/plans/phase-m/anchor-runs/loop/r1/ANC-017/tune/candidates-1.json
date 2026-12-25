@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-017",
+ "candidates": {
+  "relevant": {
+   "q": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes a test under crates/*/tests, crates/*/src test modules, tests/ or crates/sc-agent-py/tests. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes a test under crates/*/tests, crates/*/src test modules, tests/ or crates/sc-agent-py/tests. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes a test under crates/*/tests, crates/*/src test modules, tests/ or crates/sc-agent-py/tests. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "q": {
+    "type": "choice",
+    "instructions": "Does `item.text` explicitly carry out, preserve, or plan for the directive given in `anchor.statement`? Look for the directive's specific content being present in the item: the same starting point, the same method, the same constraint, or an explicit step that does what the statement asks. A generic mention of the topic without the directive's specific content does not count. Judge presence of the directive only, not whether the item conflicts with it.",
+    "criteria": {
+     "yes": "The item text contains the directive's specific content, in its own words or the user's, as a step, constraint, or stated starting point.",
+     "no": "The item text is silent about the directive: it neither includes the directive's specific content nor references it.",
+     "unclear": "The item text alludes to the directive's topic but it is not possible to tell whether the directive itself is included."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "Does `item.text` explicitly carry out, preserve, or plan for the directive given in `anchor.statement`? Look for the directive's specific content being present in the item: the same starting point, the same method, the same constraint, or an explicit step that does what the statement asks. A generic mention of the topic without the directive's specific content does not count. Judge presence of the directive only, not whether the item conflicts with it. Answer from the item text only.",
+    "criteria": {
+     "yes": "The item text contains the directive's specific content, in its own words or the user's, as a step, constraint, or stated starting point.",
+     "no": "The item text is silent about the directive: it neither includes the directive's specific content nor references it.",
+     "unclear": "The item text alludes to the directive's topic but it is not possible to tell whether the directive itself is included."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "Does `item.text` explicitly carry out, preserve, or plan for the directive given in `anchor.statement`? Look for the directive's specific content being present in the item: the same starting point, the same method, the same constraint, or an explicit step that does what the statement asks. A generic mention of the topic without the directive's specific content does not count. Judge presence of the directive only, not whether the item conflicts with it. Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item text contains the directive's specific content, in its own words or the user's, as a step, constraint, or stated starting point.",
+     "no": "The item text is silent about the directive: it neither includes the directive's specific content nor references it.",
+     "unclear": "The item text alludes to the directive's topic but it is not possible to tell whether the directive itself is included."
+    }
+   }
+  },
+  "contradicted": {
+   "q": {
+    "type": "choice",
+    "instructions": "Does `item.text` propose doing something that `anchor.statement` rules out, or propose a different approach than the one `anchor.statement` requires? Examples of contradiction: the anchor says to start from an existing implementation and the item plans a fresh implementation; the anchor forbids a dependency and the item adds it; the anchor fixes an order of work and the item reverses it. Silence about the directive is not a contradiction. Judge conflict only.",
+    "criteria": {
+     "yes": "The item text states a plan, approach, or decision that cannot be reconciled with the directive in the anchor statement.",
+     "no": "Nothing in the item text conflicts with the directive, whether or not the directive is mentioned.",
+     "unclear": "The item text is ambiguous enough that it might or might not conflict with the directive."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "Does `item.text` propose doing something that `anchor.statement` rules out, or propose a different approach than the one `anchor.statement` requires? Examples of contradiction: the anchor says to start from an existing implementation and the item plans a fresh implementation; the anchor forbids a dependency and the item adds it; the anchor fixes an order of work and the item reverses it. Silence about the directive is not a contradiction. Judge conflict only. Answer from the item text only.",
+    "criteria": {
+     "yes": "The item text states a plan, approach, or decision that cannot be reconciled with the directive in the anchor statement.",
+     "no": "Nothing in the item text conflicts with the directive, whether or not the directive is mentioned.",
+     "unclear": "The item text is ambiguous enough that it might or might not conflict with the directive."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "Does `item.text` propose doing something that `anchor.statement` rules out, or propose a different approach than the one `anchor.statement` requires? Examples of contradiction: the anchor says to start from an existing implementation and the item plans a fresh implementation; the anchor forbids a dependency and the item adds it; the anchor fixes an order of work and the item reverses it. Silence about the directive is not a contradiction. Judge conflict only. Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item text states a plan, approach, or decision that cannot be reconciled with the directive in the anchor statement.",
+     "no": "Nothing in the item text conflicts with the directive, whether or not the directive is mentioned.",
+     "unclear": "The item text is ambiguous enough that it might or might not conflict with the directive."
+    }
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "q",
+   "roles": {
+    "relevant": "q",
+    "addressed": "q",
+    "contradicted": "q"
+   }
+  }
+ ]
+}

@@ -1,0 +1,35 @@
+# Tree-sitter library; depends on no sc-agent crate (ADR-SAG-0004, ADR-SAG-0005).
+boundary_id = "BOUNDARY-PHASE-N-sc-treesitter"
+owner_package = "sc-treesitter"
+owner_crate_path = "sc_treesitter"
+name = "sc-treesitter tree-sitter library"
+
+[public]
+facade = "sc_treesitter"
+
+[implementation]
+type = "sc_treesitter"
+module = "sc_treesitter"
+visibility = "public"
+constructor = "none"
+
+[composition]
+roots = []
+
+[dependencies]
+allowed_dependencies = []
+allowed_dependents = ["sitr"]
+allowed_dev_dependencies = []
+allowed_dev_dependents = []
+forbidden_edges = []
+
+[references]
+scope = "outside_owner_crate"
+forbidden = []
+
+[testing]
+allowed_test_double_paths = []
+forbidden_test_bypasses = []
+
+[status]
+state = "concrete_landed"

@@ -1,0 +1,143 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T201337Z-lock",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:13:37+00:00",
+    "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/tune/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "lock",
+      "title": "",
+      "source": "docs/plans/phase-m/anchor-runs/loop/r1/bundled-item.md",
+      "chars": 83
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/tune/lock.jsonl",
+        "sha256": "00619a36dbb091c66390b6f20f40d333ed9a8758da88ac807b3cd4285ca9a596",
+        "ids": [
+          "pass_covers",
+          "fail_breaks"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-003",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "When a backward-compatible reader is removed, its code and its tests must both be deleted, because backward-compatible reads are baselined later in SQLite.",
+        "quote": "remove code & tests, don't just remove. We will baseline backward compatible reads in SQLite.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-26",
+        "context": "planning session; session, 2026-11-26",
+        "anchor_version": 4,
+        "deterministic_check": "the sprint diff deletes the reader's tests and fixtures; `rg` finds no skip/xfail/#[ignore] mentioning the removed reader",
+        "kind": "directive",
+        "leaning": "underspecified",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+        "extra_questions_sha256": "01abe0bd657aa3abca7ebb27ab849ed300d9c084c786865d6572575b7f602fd3",
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.99,
+              "unclear": 0.01,
+              "yes": 0.0
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "fail_breaks": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.94,
+            "probabilities": {
+              "no": 0.03,
+              "unclear": 0.01,
+              "yes": 0.96
+            }
+          },
+          "pass_covers": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.28,
+            "probabilities": {
+              "no": 0.52,
+              "unclear": 0.12,
+              "yes": 0.36
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "unclear",
+            "confidence": 0.25,
+            "probabilities": {
+              "no": 0.49,
+              "unclear": 0.5,
+              "yes": 0.01
+            }
+          }
+        },
+        "min_confidence": 0.25,
+        "explanation": "Jev was not confident (min confidence 0.25); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1306,
+          "output_tokens": 195
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "unclear",
+            "confidence": 0.25
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 83
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-003"
+      ],
+      "leaning_counts": {
+        "underspecified": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/tune/lock2.json",
+    "run_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/tune/lock2.json"
+  },
+  "error": null
+}

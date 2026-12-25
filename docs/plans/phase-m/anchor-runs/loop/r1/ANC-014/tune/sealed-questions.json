@@ -1,0 +1,31 @@
+{
+ "questions": {
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: adds or changes how an LLM is prompted to answer a decision request, or the decidr.luna-system-prompt or decidr.haiku-system-prompt config settings. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  },
+  "addressed": {
+   "criteria": {
+    "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+    "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+    "yes": "The item commits to the requirement (an LLM answering a decision request gets a built-in default system prompt, and config keys decidr.luna-system-prompt and decidr.haiku-system-prompt each override it for their model) as a step, constraint or decision."
+   },
+   "instructions": "The anchor's requirement is: an LLM answering a decision request gets a built-in default system prompt, and config keys decidr.luna-system-prompt and decidr.haiku-system-prompt each override it for their model. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'Luna gets the built-in system prompt unless decidr.luna-system-prompt overrides it', 'the haiku prompt can be overridden from config'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+    "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+    "yes": "A step, decision or design in the item goes against the requirement."
+   },
+   "instructions": "The anchor requires that an LLM answering a decision request gets a built-in default system prompt, and config keys decidr.luna-system-prompt and decidr.haiku-system-prompt each override it for their model. Does any step, decision or design in `item.text` go against that requirement, such as: making the system prompt a constant with no config override, dropping the built-in default, or using other or no config keys for the luna/haiku override? An item that is silent about the requirement does not go against it.",
+   "type": "choice"
+  }
+ }
+}

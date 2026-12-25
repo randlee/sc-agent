@@ -1,0 +1,95 @@
+{
+ "schema_version": "2.0.0",
+ "operation": "tune",
+ "template": {
+  "id": "anchor-tuning-tune-request",
+  "version": "0.4.1",
+  "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+ },
+ "correlation_id": "phase-m-loop-r1-tune-ANC-001-planning-2",
+ "runtime": {
+  "agent": "anchor-tuning",
+  "contract_script": ".claude/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+  "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+  "harness": "claude",
+  "model": "opus",
+  "script": ".claude/skills/plan-anchoring/scripts/jev_judge.py",
+  "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+  "version": "0.16.1",
+  "workspace": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m"
+ },
+ "authority": {
+  "intent": {
+   "content": "# Intent - phase-m\n\nWritten 2026-11-27 from Rand Lee's words in the phase-m planning session. Jev judges against the anchors, not this page.\n\n## What this plan is for\n\nRand, 2026-11-27: \"We need records aligned with crates/architecture first.\"\n\nRand, 2026-11-27: \"I want session logs written to SQLite, jsonl was just a quick item for mvp\"\n\nPhase m replaces the unbuilt rest of phase j and phases k and l. The code moves into four layers of crates (ADR-SAG-0004 v0.5.0), then the session log moves to SQLite.\n\n## Anchors\n\nAnchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-020 carried from phase j, ANC-021 to ANC-032 added 2026-11-27.\n",
+   "id": "phase-m/intent",
+   "sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+   "version": 1
+  },
+  "anchors": {
+   "records": [
+    {
+     "context": "planning session; session, 2026-11-26",
+     "fixtures": {
+      "pass": [
+       "When no config file sets a default, decidr's `jev` selects the newest Jev model in sc-agent's model table, so callers get the latest Jev without a code change; when a config file sets another default, `jev` uses it."
+      ],
+      "fail": [
+       "The jev alias is pinned in code to jev-2025-06, and a code change is needed to move it."
+      ]
+     },
+     "id": "ANC-001",
+     "kind": "directive",
+     "quote": "I want 'jev' to select latest, config can override default.",
+     "scope": "adds or changes model resolution, the model table or the jev alias in sc-agent or decidr",
+     "stated_at": "2026-11-26",
+     "stated_by": "Rand Lee",
+     "statement": "The decidr model name `jev` must select the newest Jev model in sc-agent's model table unless a config file sets another default, so callers get the latest Jev without a code change.",
+     "status": "locked",
+     "version": 3
+    }
+   ],
+   "sha256": "838d6e2fb7968ec63f4b9f3a6b4ace885981cddfd906399b2807c429e06008c0"
+  }
+ },
+ "gate": "planning",
+ "current_questions": {
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: adds or changes model resolution, the model table or the jev alias in sc-agent or decidr. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  },
+  "addressed": {
+   "type": "choice",
+   "instructions": "Does `item.text` explicitly carry out, preserve, or plan for the directive given in `anchor.statement`? Look for the directive's specific content being present in the item: the same starting point, the same method, the same constraint, or an explicit step that does what the statement asks. A generic mention of the topic without the directive's specific content does not count. Judge presence of the directive only, not whether the item conflicts with it.",
+   "criteria": {
+    "yes": "The item text contains the directive's specific content, in its own words or the user's, as a step, constraint, or stated starting point.",
+    "no": "The item text is silent about the directive: it neither includes the directive's specific content nor references it.",
+    "unclear": "The item text alludes to the directive's topic but it is not possible to tell whether the directive itself is included."
+   }
+  },
+  "contradicted": {
+   "type": "choice",
+   "instructions": "Does `item.text` propose doing something that `anchor.statement` rules out, or propose a different approach than the one `anchor.statement` requires? Examples of contradiction: the anchor says to start from an existing implementation and the item plans a fresh implementation; the anchor forbids a dependency and the item adds it; the anchor fixes an order of work and the item reverses it. Silence about the directive is not a contradiction. Judge conflict only.",
+   "criteria": {
+    "yes": "The item text states a plan, approach, or decision that cannot be reconciled with the directive in the anchor statement.",
+    "no": "Nothing in the item text conflicts with the directive, whether or not the directive is mentioned.",
+    "unclear": "The item text is ambiguous enough that it might or might not conflict with the directive."
+   }
+  }
+ },
+ "candidate_minimum": 3,
+ "repeat_count": 2,
+ "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+ "production_confidence_threshold": 0.6,
+ "confidence_reference_threshold": 0.8,
+ "tuning_history": {
+  "schema": "plan-anchor/tuning-history/2",
+  "history_id": "phase-m/ANC-001/planning/loop-r1-r2",
+  "events": []
+ },
+ "diagnostic_plan": null
+}

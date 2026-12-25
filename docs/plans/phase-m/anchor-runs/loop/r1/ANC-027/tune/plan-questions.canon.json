@@ -1,0 +1,31 @@
+{
+ "questions": {
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: adds or changes the session tables or code that stores a request or a model reply. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  },
+  "addressed": {
+   "criteria": {
+    "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+    "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+    "yes": "The item commits to the requirement (the session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it) as a step, constraint or decision."
+   },
+   "instructions": "The anchor's requirement is: the session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'a repeated request is stored once in messages by sha256, and each reply is a responses row referencing it'. Do not judge whether anything in the item conflicts with the requirement.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+    "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+    "yes": "A step, decision or design in the item goes against the requirement."
+   },
+   "instructions": "The anchor requires that the session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it. Does any step, decision or design in `item.text` go against that requirement, such as: storing the full request text on every session or reply row, keying messages by something other than sha256, or putting replies in the same row as the request? An item that is silent about the requirement does not go against it.",
+   "type": "choice"
+  }
+ }
+}

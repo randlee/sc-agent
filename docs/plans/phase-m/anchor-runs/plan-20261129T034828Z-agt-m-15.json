@@ -1,0 +1,73 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261129T034828Z-agt-m-15",
+  "gate": "plan",
+  "created_at": "2026-11-29T03:48:28+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "agt-m-15",
+    "title": "",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/items-parallel-recut/agt-m-15.md",
+    "chars": 5279
+  },
+  "model_requested": "jev",
+  "model_answered": null,
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/.sc/plan-anchor/triage/plan-questions.jsonl",
+      "sha256": "68180fbd2de8a3dee2421351672f9a321506af1f4bb19531c2c26d7d21c2c521",
+      "ids": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-011",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every operation the decidr CLI offers must also be callable from the sc-agent Python API, so the Python API is never less flexible than the CLI.",
+      "quote": "I expect the python api may allow more flexibility than cli, NOT less.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; phase-a ANC-006 quote",
+      "anchor_version": 3,
+      "deterministic_check": "for each `decidr` subcommand touched in phase j (models, send, batch), a Python binding exists and has a test",
+      "kind": "directive",
+      "leaning": null,
+      "verdict": "excluded",
+      "answers": null,
+      "min_confidence": null,
+      "exclusion": {
+        "item": "agt-m-15",
+        "reason": "m-15 relocates existing configuration values and injected key resolution, preserving external signatures and only repairing caller imports; it adds, changes or removes no CLI operation or Python binding function. m-6 owns public CLI/Python parity."
+      },
+      "explanation": "Excluded from this bead by the anchor's exclude list: m-15 relocates existing configuration values and injected key resolution, preserving external signatures and only repairing caller imports; it adds, changes or removes no CLI operation or Python binding function. m-6 owns public CLI/Python parity.",
+      "attempts": 0
+    }
+  ],
+  "summary": {
+    "counts": {
+      "excluded": 1
+    },
+    "failing": [],
+    "leaning_counts": {},
+    "unstable": [],
+    "errors": [],
+    "excluded": [
+      {
+        "anchor_id": "ANC-011",
+        "reason": "m-15 relocates existing configuration values and injected key resolution, preserving external signatures and only repairing caller imports; it adds, changes or removes no CLI operation or Python binding function. m-6 owns public CLI/Python parity."
+      }
+    ],
+    "pass": true
+  }
+}

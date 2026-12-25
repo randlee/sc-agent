@@ -1,0 +1,1 @@
+The haiku system prompt is a string constant with no config override.

@@ -1,0 +1,2391 @@
+{
+  "anchors": [
+    {
+      "bead": "agt-jzag",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-4",
+          "item_url": "",
+          "reason": "m-4 moves the API-shape implementations and changes no model table, model resolution or jev alias; agt-m-7 carries ANC-001."
+        },
+        {
+          "added": false,
+          "item": "agt-m-5",
+          "item_url": "",
+          "reason": "m-5 moves the runner unchanged and consumes the existing model table; it changes no jev default or model-resolution rule; agt-m-7 carries ANC-001."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-001",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I want 'jev' to select latest, config can override default.",
+      "removed_exclusions": [],
+      "statement": "The decidr model name `jev` must select the newest Jev model in sc-agent's model table unless a config file sets another default, so callers get the latest Jev without a code change.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-8y0m",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-16",
+          "item_url": "",
+          "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-002",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "We need to read what we are writing, no back compat until SQLite 1.0",
+      "removed_exclusions": [],
+      "statement": "Until SQLite schema 1.0, sc-agent, judge-jev and plan-anchor must read only the record schema version they write and contain no reader for an older version, so read and write stay in step.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-tvqh",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-003",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "remove code & tests, don't just remove. We will baseline backward compatible reads in SQLite.",
+      "removed_exclusions": [],
+      "statement": "When a backward-compatible reader is removed, its code and its tests must both be deleted, because backward-compatible reads are baselined later in SQLite.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-bouw",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-11",
+          "item_url": "",
+          "reason": "This integration sprint does not change request input-size limits."
+        },
+        {
+          "added": false,
+          "item": "agt-m-16",
+          "item_url": "",
+          "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-004",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "These limits are clearly over-specified. Input is limited by model context.",
+      "removed_exclusions": [],
+      "statement": "sc-agent must impose no request input size limit of its own beyond the selected model's context, so input limits are not over-specified.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-2mm1",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-11",
+          "item_url": "",
+          "reason": "This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API."
+        },
+        {
+          "added": false,
+          "item": "agt-m-17",
+          "item_url": "",
+          "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-005",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I mandated - that all default loggers created in production have root/folder/file naming conventions specified.",
+      "removed_exclusions": [],
+      "statement": "In production runs, every logger sc-agent creates by default, not injected by a caller, must write under the configured log root with a fixed folder and file name, so tools can find the logs.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-o43c",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-006",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Injected loggers are not changed (this was specifically set for ease of testing)",
+      "removed_exclusions": [],
+      "statement": "sc-agent must not change a logger the caller injects, so tests keep control of injected loggers.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-jorx",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-5",
+          "item_url": "",
+          "reason": "m-5 moves existing Run/RunArgs and their signatures unchanged rather than introducing repeated parameters; typed settings and parameter restructuring are carried by agt-m-7 and agt-m-9."
+        },
+        {
+          "added": false,
+          "item": "agt-m-8",
+          "item_url": "",
+          "reason": "This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "m-10 has no related parameters repeated across several methods in its stated LlmRun signatures; RunArgs groups run setup."
+        },
+        {
+          "added": false,
+          "item": "agt-m-11",
+          "item_url": "",
+          "reason": "This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code."
+        },
+        {
+          "added": false,
+          "item": "agt-m-13",
+          "item_url": "",
+          "reason": "m-13 relocates existing data definitions without adding or changing function signatures; m-21 owns the shared parameter-group contract changes."
+        },
+        {
+          "added": false,
+          "item": "agt-m-14",
+          "item_url": "",
+          "reason": "m-14 relocates existing helpers and traits with the same signatures; m-21 owns changed shared signatures and grouped call context."
+        },
+        {
+          "added": false,
+          "item": "agt-m-15",
+          "item_url": "",
+          "reason": "m-15 relocates the existing config values and injected key resolver without changing signatures; m-22 owns changed configuration call contracts."
+        },
+        {
+          "added": false,
+          "item": "agt-m-17",
+          "item_url": "",
+          "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-008",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Related values are strategically grouped in one struct to remove repeated method parameters, for efficient encapsulation and to minimize repeated code as the architecture scales.",
+      "removed_exclusions": [],
+      "statement": "In sc-agent code, related values passed to several methods must be grouped in one struct that replaces those repeated parameters, so encapsulation is efficient and repeated code stays minimal as the architecture scales.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-1quf",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-15",
+          "item_url": "",
+          "reason": "m-15 preserves every model row and resolution rule while relocating them; m-22 owns adding configured rows to the model table."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-009",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "hard-coded rows will get stale quickly and often",
+      "removed_exclusions": [],
+      "statement": "The sc-agent model table must accept extra model rows from config in addition to its hard-coded rows, so a new model works without waiting for a release.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-43sg",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-8",
+          "item_url": "",
+          "reason": "This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "This sprint adds distinct LLM orchestration using existing shared config/log/sender/resend and wire implementations; it copies or duplicates no existing implementation."
+        },
+        {
+          "added": false,
+          "item": "agt-m-16",
+          "item_url": "",
+          "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+        },
+        {
+          "added": false,
+          "item": "agt-m-19",
+          "item_url": "",
+          "reason": "m-19 registers manifests, the lockfile and pinned-kit outputs without copying or moving program logic; m-13/m-14/m-15/m-17 own the actual source relocations."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-010",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "For years any copy/paste was a big red flag that I was growing the code base unnecessarily.",
+      "removed_exclusions": [],
+      "statement": "sc-agent, judge-jev and plan-anchor code must not copy and paste logic between files or tools, so the code base does not grow unnecessarily.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "5",
+      "version_now": "5"
+    },
+    {
+      "bead": "agt-sa4v",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-1",
+          "item_url": "",
+          "reason": "This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity."
+        },
+        {
+          "added": false,
+          "item": "agt-m-2",
+          "item_url": "",
+          "reason": "This sprint changes only sc-agent-config and no decidr subcommand or Python binding function; m-6 owns public API parity."
+        },
+        {
+          "added": false,
+          "item": "agt-m-7",
+          "item_url": "",
+          "reason": "no sprint in phase m carries this anchor; listed for the owner"
+        },
+        {
+          "added": false,
+          "item": "agt-m-15",
+          "item_url": "",
+          "reason": "m-15 relocates existing configuration values and injected key resolution, preserving external signatures and only repairing caller imports; it adds, changes or removes no CLI operation or Python binding function. m-6 owns public CLI/Python parity."
+        },
+        {
+          "added": false,
+          "item": "agt-m-17",
+          "item_url": "",
+          "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-011",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I expect the python api may allow more flexibility than cli, NOT less.",
+      "removed_exclusions": [],
+      "statement": "Every operation the decidr CLI offers must also be callable from the sc-agent Python API, so the Python API is never less flexible than the CLI.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-et87",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-5",
+          "item_url": "",
+          "reason": "m-5 moves the runner unchanged and delegates to existing Decision implementations; the wire-format implementation inventory is carried by agt-m-4."
+        },
+        {
+          "added": false,
+          "item": "agt-m-6",
+          "item_url": "",
+          "reason": "This sprint wires storage and public surfaces against the unchanged decision-provider dispatch/factories from m-1; it adds no provider table or decision-format implementation."
+        },
+        {
+          "added": false,
+          "item": "agt-m-7",
+          "item_url": "",
+          "reason": "m-7 changes provider and model configuration rows, not the wire-format Decision implementations; agt-m-4 carries the single implementation per API shape."
+        },
+        {
+          "added": false,
+          "item": "agt-m-9",
+          "item_url": "",
+          "reason": "This HTTP transport sprint does not implement decision provider traits; agt-m-4 carries the decision wire-format implementations."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-012",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "there should be implementations of the decison trait for jev, openai-sdk, anthropic-sdk and compatible providers.  we will also need a llm-trait or similar to enable json-in/json-out llm behavior for open-ai-sdk, anthropic-sdk and compatible providers.  i.e. all providers w/ compatible api should use the same impelemntation.",
+      "removed_exclusions": [],
+      "statement": "sc-agent's decision providers must implement one decision trait, with one implementation per wire format (Jev TypeSafe systemone, OpenAI-compatible chat/completions, Anthropic-compatible Messages), and every provider that speaks a wire format must use that format's implementation, so adding a provider needs no new code or hard-coding.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-jod5",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-5",
+          "item_url": "",
+          "reason": "m-5 is the decision runner and adds no non-Jev LLM interface; agt-m-10 carries the shared Llm API."
+        },
+        {
+          "added": false,
+          "item": "agt-m-6",
+          "item_url": "",
+          "reason": "This sprint wires recording/history storage and thin public delegation to the fixed LlmRun API, without changing LLM request construction, send or reply parsing; storage changes are explicitly outside this anchor scope."
+        },
+        {
+          "added": false,
+          "item": "agt-m-9",
+          "item_url": "",
+          "reason": "m-9 changes retry and holdoff parameters in sc-agent-http; it adds or changes no LLM interface. agt-m-10 carries the shared Llm API."
+        },
+        {
+          "added": false,
+          "item": "agt-m-18",
+          "item_url": "",
+          "reason": "m-18 adds a generic standalone HTTP sender and shared transport values; it does not add or change an LLM call, wire-format adapter or LLM reply parser. m-21 and the shape/caller sprints own those contracts and calls."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-013",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "we will also need a llm-trait or similar to enable json-in/json-out llm behavior for open-ai-sdk, anthropic-sdk and compatible providers.  i.e. all providers w/ compatible api should use the same impelemntation.",
+      "removed_exclusions": [],
+      "statement": "sc-agent must provide an LLM trait for JSON-in/JSON-out calls, with one implementation per wire format (OpenAI-compatible, Anthropic-compatible) shared by every provider speaking that format, so callers reach any LLM through one interface.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-pahi",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-014",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "make sure config allows settings for decidr.luna-system-prompt and decidr.haiku-system-prompt as alternatives that can be overridden from config when we do more extensive testing w/out code changes.",
+      "removed_exclusions": [],
+      "statement": "When an LLM answers a decision request in place of Jev, sc-agent must send a built-in default system prompt, and the config settings decidr.luna-system-prompt and decidr.haiku-system-prompt must each override that prompt for their model, so prompts can be tested without code changes.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-fokq",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-0",
+          "item_url": "",
+          "reason": "m-0 creates empty crates and build/boundary wiring without editing REQ/NFR/ADR records; m-11 owns judge-jev/plan-anchor integration, whose tool-specific records must refer to the shared sc-agent rules."
+        },
+        {
+          "added": false,
+          "item": "agt-m-1",
+          "item_url": "",
+          "reason": "This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record."
+        },
+        {
+          "added": false,
+          "item": "agt-m-2",
+          "item_url": "",
+          "reason": "This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record."
+        },
+        {
+          "added": false,
+          "item": "agt-m-3",
+          "item_url": "",
+          "reason": "agt-m-3 moves only sc-agent logging and digest code and changes no REQ, NFR, or ADR records for derivative tools; derivative-record edits are not assigned to agt-m-3."
+        },
+        {
+          "added": false,
+          "item": "agt-m-5",
+          "item_url": "",
+          "reason": "m-5 changes Rust runner code, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move."
+        },
+        {
+          "added": false,
+          "item": "agt-m-6",
+          "item_url": "",
+          "reason": "m-6 changes crate imports, workspace membership and release inputs, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this move."
+        },
+        {
+          "added": false,
+          "item": "agt-m-7",
+          "item_url": "",
+          "reason": "m-7 changes configuration code, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change."
+        },
+        {
+          "added": false,
+          "item": "agt-m-8",
+          "item_url": "",
+          "reason": "m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change."
+        },
+        {
+          "added": false,
+          "item": "agt-m-11",
+          "item_url": "",
+          "reason": "This integration sprint changes no cross-tool requirements or derivative-tool records."
+        },
+        {
+          "added": false,
+          "item": "agt-m-16",
+          "item_url": "",
+          "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+        },
+        {
+          "added": false,
+          "item": "agt-m-17",
+          "item_url": "",
+          "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+        },
+        {
+          "added": false,
+          "item": "agt-m-18",
+          "item_url": "",
+          "reason": "m-18 changes HTTP code, shared value declarations, tests and its manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or derivative tools."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-015",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "judge-jev and plan-anchor simply supply tool name and follow the rules established for all decidr based tools",
+      "removed_exclusions": [],
+      "statement": "A rule that applies to every decidr-based tool (logging, model resolution and the like) must be specified only in sc-agent's records; a derivative tool's records (judge-jev, plan-anchor and others) must not restate it and give only the tool name and the tool's own behaviour, so each rule has one source.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-mww2",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-016",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "judge-jev/plan-anchor and other derivative tools should defer to the default tool rules and not use injection path for production code (test only).",
+      "removed_exclusions": [],
+      "statement": "sc-agent's records must define the logger-injection path, and a derivative tool's production code must not use it, only its tests, so production logs always follow sc-agent's default rules.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-lnby",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-0",
+          "item_url": "",
+          "reason": "m-0 adds empty crates, boundary records and a CI lint step; it adds or changes no test."
+        },
+        {
+          "added": false,
+          "item": "agt-m-11",
+          "item_url": "",
+          "reason": "This sprint edits external consumer Python tests and only runs existing sc-agent unit tests; it changes no test under this anchor's sc-agent crate/test paths. The global no-flaky rule still applies."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-017",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Flaky tests are prohibited by design. Any flaky test identified (one that relies on a race, timing, sleeps, event-loop ordering or load) must be re-designed to be deterministic by driving the logic with controlled inputs.",
+      "removed_exclusions": [],
+      "statement": "sc-agent tests must not depend on races, wall-clock timing, sleeps, event-loop ordering or system load; a test found to depend on one must be redesigned to drive its logic with controlled inputs.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-y7m6",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-0",
+          "item_url": "",
+          "reason": "m-0's only CI change is a static sc-lint boundary job; it adds no live-provider test, live-run selection or workflow_dispatch job."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "m-10 adds LLM and resume tests but changes no live-agent integration run; agt-m-11 carries that run."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-018",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I expect integration tests to be build as unit tests (ideally tests that already exist using mocks).  they are simply run w/ live agents and triggered manually.",
+      "removed_exclusions": [],
+      "statement": "sc-agent's integration tests must be its unit tests run against live agents, triggered manually.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "5",
+      "version_now": "5"
+    },
+    {
+      "bead": "agt-e0lk",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-0",
+          "item_url": "",
+          "reason": "m-0 does not edit requires-python, Python version checks, CI Python matrices or interpreter guards; its python3 commands only run the sc-lint bootstrap and the gate script."
+        },
+        {
+          "added": false,
+          "item": "agt-m-11",
+          "item_url": "",
+          "reason": "requires-python is already >=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-019",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "sc-agent, judge-jev, prompt-anchor all must be 3.11+",
+      "removed_exclusions": [],
+      "statement": "sc-agent must require Python 3.11 or newer.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-g3pq",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-8",
+          "item_url": "",
+          "reason": "m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-020",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "we created a oversized set of sprints expressly to normalize config and logging around sc-observability logger (injected).  why do you keep adding more loggers to the design? ... add a new anchor banning python_logger ... lock this",
+      "removed_exclusions": [],
+      "statement": "When a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent must not build a second Logger for that log.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-s6th",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-11",
+          "item_url": "",
+          "reason": "The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes."
+        },
+        {
+          "added": false,
+          "item": "agt-m-19",
+          "item_url": "",
+          "reason": "Owner 2026-11-28: \"Keep necessary file\"; m-19 adds only crates/sc-agent-py/build.rs, build-time macOS link args for the extension module, no runtime code."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-021",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "You need to be able to push shared methods down and move differences up",
+      "removed_exclusions": [],
+      "statement": "Every phase-m sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-czru",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-4",
+          "item_url": "",
+          "reason": "m-4 moves the API-shape implementations and adds no model row, local-model URL or model id; agt-m-7 carries local-model configuration."
+        },
+        {
+          "added": false,
+          "item": "agt-m-5",
+          "item_url": "",
+          "reason": "m-5 consumes model resolution unchanged and defines no local-model row, URL or id; agt-m-7 carries local-model configuration."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "This sprint consumes fixed Selected/config interfaces and changes no provider/model seeds, configuration rows or overlay rules; m-2 implements those."
+        },
+        {
+          "added": false,
+          "item": "agt-m-11",
+          "item_url": "",
+          "reason": "This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior."
+        },
+        {
+          "added": false,
+          "item": "agt-m-15",
+          "item_url": "",
+          "reason": "m-15 moves the seeded rows unchanged, which the anchor scope excludes; m-22 owns configurable provider/model additions and overrides."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-022",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "It is not a violation to have default providers, models seeded in code. Config supplied is an extensibility requirement. Config must also be able to override the default 'jev', 'haiku', 'luna' models/providers.",
+      "removed_exclusions": [],
+      "statement": "sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-rdga",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-1",
+          "item_url": "",
+          "reason": "This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite."
+        },
+        {
+          "added": false,
+          "item": "agt-m-3",
+          "item_url": "",
+          "reason": "agt-m-3 only extracts the existing JSONL session-row writer unchanged; agt-m-8 owns replacing that writer with SQLite persistence and removing sessions.jsonl."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-023",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I want session logs written to SQLite, jsonl was just a quick item for mvp",
+      "removed_exclusions": [],
+      "statement": "sc-agent writes each session row to the repository's SQLite database through `sc-agent-sqlite`; no code writes `sessions.jsonl`.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-69i3",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "m-10 changes no general log rotation or deletion policy; the existing sc-observability policy remains in force."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-024",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "general logs follow sc-obs rotation/deletion guidelines",
+      "removed_exclusions": [],
+      "statement": "The general log is written through sc-observability under its rotation and deletion policy; sc-agent adds no retention rule of its own.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-3fwl",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-2",
+          "item_url": "",
+          "reason": "This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation."
+        },
+        {
+          "added": false,
+          "item": "agt-m-6",
+          "item_url": "",
+          "reason": "This sprint changes no file under crates/sc-agent-schema; it consumes the fixed row types and existing schema/backend APIs."
+        },
+        {
+          "added": false,
+          "item": "agt-m-8",
+          "item_url": "",
+          "reason": "This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema."
+        },
+        {
+          "added": false,
+          "item": "agt-m-14",
+          "item_url": "",
+          "reason": "m-14 changes sc-agent-types and caller imports, not files under sc-agent-schema; m-13 and m-20 own the schema content."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-025",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "I consider schema to hold schema (structs and literal sql text) only. Exceptions would be extension convenience methods/transforms and schema versioning/upgrade code.",
+      "removed_exclusions": [],
+      "statement": "`sc-agent-schema` contains only struct definitions, literal SQL text and convenience methods on those structs; it has no SQLite dependency and no upgrade code.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-lw7b",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-0",
+          "item_url": "",
+          "reason": "This sprint creates empty crate skeletons and changes no SQL, migration or table-creating storage implementation."
+        },
+        {
+          "added": false,
+          "item": "agt-m-2",
+          "item_url": "",
+          "reason": "This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend."
+        },
+        {
+          "added": false,
+          "item": "agt-m-3",
+          "item_url": "",
+          "reason": "agt-m-3 moves logging and digest code but adds or changes no table SQL; agt-m-8 owns the schema definitions."
+        },
+        {
+          "added": false,
+          "item": "agt-m-6",
+          "item_url": "",
+          "reason": "This sprint consumes existing Db/schema APIs and changes no table, DDL, index, migration or table-creation implementation; core SQL stays in the m-1 schema contract."
+        },
+        {
+          "added": false,
+          "item": "agt-m-7",
+          "item_url": "",
+          "reason": "m-7 defines provider and model configuration rows, not SQL tables; agt-m-8 carries core SQL ownership in sc-agent-schema."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code."
+        },
+        {
+          "added": false,
+          "item": "agt-m-13",
+          "item_url": "",
+          "reason": "m-13 moves existing value types and introduces no table, DDL or SQLite storage code; m-20 owns the core SQL defined by ADR-SAG-0023."
+        },
+        {
+          "added": false,
+          "item": "agt-m-16",
+          "item_url": "",
+          "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+        },
+        {
+          "added": false,
+          "item": "agt-m-19",
+          "item_url": "",
+          "reason": "m-19 changes Cargo manifests, lockfile, boundary and release registration only, with no table/index/migration SQL or table-creating storage code; m-20 owns core SQL in sc-agent-schema and m-16 executes caller-supplied SQL."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-026",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "SQLite schema is in sc-agent-schema.",
+      "removed_exclusions": [],
+      "statement": "Every core table's SQL is defined in `sc-agent-schema` and nowhere else.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-kkrv",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-3",
+          "item_url": "",
+          "reason": "agt-m-3 only extracts the existing JSONL session-row writer unchanged; agt-m-8 owns the messages and responses schema and persistence."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence."
+        },
+        {
+          "added": false,
+          "item": "agt-m-11",
+          "item_url": "",
+          "reason": "This sprint changes only consumer-derived result tables and references existing core sessions; it changes no core messages/responses schema or writer."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-027",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "We likely want message+sha256 and response+model in separate tables as this is one->many",
+      "removed_exclusions": [],
+      "statement": "The session schema must store each request once in `messages`, keyed by sha256, with each model reply as a row in `responses` that references it.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-0fau",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-2",
+          "item_url": "",
+          "reason": "This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation."
+        },
+        {
+          "added": false,
+          "item": "agt-m-3",
+          "item_url": "",
+          "reason": "agt-m-3 extracts the existing session-row writer and does not change cache behavior; agt-m-8 owns the cache key and lookup."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "This sprint does not change cache-key definition; agt-m-8 carries the session cache."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-028",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "run-id has nothing to do with caching. run is a collection of queries of which some may be cached (if caching enabled)",
+      "removed_exclusions": [],
+      "statement": "A cache hit is decided by the request sha256 and the model alone; `run_id` is not part of the cache key.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-x65j",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-8",
+          "item_url": "",
+          "reason": "This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-029",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Refers to sc-llm behavior. —resume on decision session would convert it to llm-session",
+      "removed_exclusions": [],
+      "statement": "`--resume` is implemented in `sc-llm`.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "3",
+      "version_now": "3"
+    },
+    {
+      "bead": "agt-2sum",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-4",
+          "item_url": "",
+          "reason": "agt-m-4 moves the existing resend and holdoff behavior unchanged; agt-m-9 owns parameterized waits, limits, and busy/quota rules."
+        },
+        {
+          "added": false,
+          "item": "agt-m-18",
+          "item_url": "",
+          "reason": "m-18 sends once and defines SendContext without retry, resend, backoff or holdoff code; m-21 owns retry policy and m-25 installs that policy in the production transport handoff."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-030",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "retry and holdoff are pushed down as far as possible w/ info/data patameterized coming from implementation.",
+      "removed_exclusions": [],
+      "statement": "Retry and holdoff code must take its waits, limits and busy and quota rules as parameters from the calling layer and contain no provider name, host or status-code table.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-yz3r",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-1",
+          "item_url": "",
+          "reason": "This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers."
+        },
+        {
+          "added": false,
+          "item": "agt-m-3",
+          "item_url": "",
+          "reason": "agt-m-3 only extracts the existing session JSONL writer; no sprint in phase m carries ANC-031 derivative-tool result storage, so this anchor remains listed for the owner."
+        },
+        {
+          "added": false,
+          "item": "agt-m-8",
+          "item_url": "",
+          "reason": "This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers."
+        },
+        {
+          "added": false,
+          "item": "agt-m-13",
+          "item_url": "",
+          "reason": "m-13 relocates existing value types and changes no tool result writer; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+        },
+        {
+          "added": false,
+          "item": "agt-m-16",
+          "item_url": "",
+          "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+        },
+        {
+          "added": false,
+          "item": "agt-m-17",
+          "item_url": "",
+          "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+        },
+        {
+          "added": false,
+          "item": "agt-m-19",
+          "item_url": "",
+          "reason": "m-19 changes build/release metadata, not tool result persistence; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-031",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "At the end of the day, I want all the 'results' from plan-anchor, judge-jev or any other app to save data to SQLite.",
+      "removed_exclusions": [],
+      "statement": "judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository's SQLite database, not in JSON or JSONL result files.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "4",
+      "version_now": "4"
+    },
+    {
+      "bead": "agt-ws1i",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-2",
+          "item_url": "",
+          "reason": "This sprint changes only configuration resolution and no table definition, schema version or wheel code."
+        },
+        {
+          "added": false,
+          "item": "agt-m-3",
+          "item_url": "",
+          "reason": "m-3 defines no table and no schema version and does not touch crates/sc-agent-py; agt-m-8 carries tool schema ownership and versions."
+        },
+        {
+          "added": false,
+          "item": "agt-m-7",
+          "item_url": "",
+          "reason": "m-7 repoints provider_keys and defines no wheel SQL tables or tool schema versions; agt-m-8 carries core-versus-tool schema ownership and versions."
+        },
+        {
+          "added": false,
+          "item": "agt-m-10",
+          "item_url": "",
+          "reason": "This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding."
+        },
+        {
+          "added": false,
+          "item": "agt-m-16",
+          "item_url": "",
+          "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-032",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "Also schema is not encoded at individual wheel layer. Schema is versioned for app tables independently.",
+      "removed_exclusions": [],
+      "statement": "Each tool's tables carry their own schema version, independent of the core schema version; no table definition is in the wheel crate `sc-agent-py`.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "6",
+      "version_now": "6"
+    },
+    {
+      "bead": "agt-kkxs",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-033",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "—resume on decision session would convert it to llm-session",
+      "removed_exclusions": [],
+      "statement": "Resuming a decision session with `--resume` continues that session as an LLM session.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-r144",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [
+        {
+          "added": false,
+          "item": "agt-m-15",
+          "item_url": "",
+          "reason": "m-15 moves the injected key resolver without changing key lookup or provider selection; m-22 owns changed provider/credential binding and m-25 its send-path integration."
+        }
+      ],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-034",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "No key leakage allowed.",
+      "removed_exclusions": [],
+      "statement": "An API key must be sent only to the provider it is configured for; a model moved to another provider must use that provider's key.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    },
+    {
+      "bead": "agt-um8f",
+      "bead_url": "",
+      "changes": [],
+      "exclusions": [],
+      "fixtures_after": "-",
+      "fixtures_before": "-",
+      "history": [],
+      "id": "ANC-035",
+      "questions_default": "-",
+      "questions_tuned": "-",
+      "quote": "laya/decider are not specific models, they are model families rust knows about.",
+      "removed_exclusions": [],
+      "statement": "Code must name the local model families `laya` and `decider` and no specific local model; which models are available, their model strings, and any host or port other than a family's default must come from configuration.",
+      "status": "locked",
+      "status_before": "locked",
+      "tuning": [],
+      "version_before": "2",
+      "version_now": "2"
+    }
+  ],
+  "baseline_rev": "5cc71926",
+  "commit": "e69589d2",
+  "drift_review": {
+    "acceptable_choices": [
+      {
+        "location": "m16/m17 boundary manifests",
+        "note": "Actual code manifests are absent from plan branch; removals assigned explicitly to the owning sprints. Initial landed m19 code is untouched."
+      },
+      {
+        "location": "native planning gates",
+        "note": "Full changed-item results retained unchanged, including unresolved cells; no plan wording or rubric was changed to chase confidence."
+      }
+    ],
+    "compared": "Owner-approved SessionLog design in sai-approved.txt against exact Raptor passages, complete live bead snapshots, index/DAG and locked anchors at baseline5cc71926",
+    "confirmations": [
+      {
+        "area": "Records",
+        "note": "Exactly ADR0004 six tiers/flat service peers, ADR0021 composition-root injection, ADR0023 SessionLog writer substitution. No SQL table, path or locked anchor changed."
+      },
+      {
+        "area": "Plan",
+        "note": "m17 has only m14 direct implementation prerequisite; m20 rows/groups, m21 port, m24 SQLite adapter and composition roots match approved ownership. Four service siblings share only existing import/registry integration paths; no prerequisite added."
+      }
+    ],
+    "findings": [],
+    "not_reviewed": "Runtime implementation, future behavior-plan approval or service dispatch. Native gate failures are retained and do not constitute a PASS.",
+    "reviewed_at": "2026-11-29T05:08:36.573255+00:00",
+    "schema": "plan-anchoring/drift-review/1"
+  },
+  "gate": "plan",
+  "generated_at": "2026-11-29 05:08 UTC",
+  "items": [
+    {
+      "changes": [
+        {
+          "after": "Build the layer-1 sc-agent-sqlite executor; existing production callers remain unchanged.\n\n## Deliverables\n1. Open file databases with WAL/foreign keys and cancellable bounded lock handling (ADR-SAG-0023, REQ-SAG-0010).\n2. Execute/query bound scalar values, commit atomic batches, and atomically register an owner's supplied schema/version SQL; keep rusqlite private and return typed errors (ADR-SAG-0023, ANC-002/026/032, REQ-SAG-0002).\n3. Prove the boundary with deterministic temporary-database tests and a tokio-free default dependency graph (ANC-017, REQ-SAG-0009).\n\n## Does Not Close\nm-20 supplies core table/version-catalog SQL. m-24 owns production registration/session writes and supplies Instant::now plus m-21's Cancel-aware check/wait; m-11 owns tool result callers. This executor has no database-location policy, old-schema reader, upgrade logic, or dependency on Cancel/m-21.",
+          "before": "Implement the SQLite backend against the public row and SQL contract in sc-agent-schema.\n\n## Deliverables\n1. M16-1 Implement typed Db storage, exact cache lookups and reads against schema statements (REQ-SAG-0002, REQ-SAG-0004, ADR-SAG-0004, ANC-002, ANC-026, ANC-027, ANC-028).\n2. M16-2 Expose current-schema-only generic operations and atomic statement batches (REQ-SAG-0002, ADR-SAG-0004, ANC-031, ANC-032).\n3. M16-3 Verify transactional identity, append-only data and deterministic contention (REQ-SAG-0002, REQ-SAG-0004, REQ-SAG-0010, ANC-017).\n\n## This Sprint Does Not Close\nRuntime writer or public Database cutover, resume or consumer result migration.",
+          "field": "description"
+        },
+        {
+          "after": "boundary:sc-agent-sqlite — Real temporary file databases verify WAL/FK readback, scalar round trips/rejections, and a batch inserting a row then violating a foreign key leaves neither row. Controlled now/wait/cancel callbacks drive a second connection's held lock during open, controlled release/retry, expiry and cancellation without elapsed-time assertions. Verify cancellation/expiry roll back all batch/registration changes, one shared deadline across retries, existing-version match skips DDL, mismatch refuses before owner DDL, and failed new-owner DDL leaves no owner/version row. Assert the named error IDs/categories/actions and original SQLite message. No timing race, sleep, provider or fake production proof.\n\nRun crate tests, cargo fmt/clippy, workspace build and boundary/architecture guards. `cargo tree -p sc-agent-sqlite -e normal,build` with default features lists no tokio. No production cutover is claimed. At sprint end, report the per-crate count and overage; list unresolved overage at wave/phase close. It never blocks this sprint.",
+          "before": "## Acceptance Criteria\nboundary:sc-agent-sqlite — real SQLite tests in crates/sc-agent-sqlite/tests/storage.rs prove stored repo identity, canonical message deduplication, cache lookup with a different answered model and across runs, append-only enforcement, atomic rollback, independent owner versions, typed mismatch and controlled two-connection lock/release behavior.\n\n## Validation\n- cargo build --locked --workspace --all-features\n- cargo test --locked -p sc-agent-sqlite --all-features\n- cargo fmt --check --all\n- cargo clippy -p sc-agent-sqlite --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n",
+          "field": "acceptance_criteria"
+        },
+        {
+          "after": "Layer-1 sc-agent-sqlite is the lowest shared executor; it consumes only m-14 Error. Db owns one private rusqlite Connection, is Send and not Sync, and operations serialize through &mut self. No reverse legacy dependency, core table literal or public rusqlite type.\n\nPublic signature contract (Value is serde_json::Value):\n```rust\nStatement { sql: String, params: Vec<Value> }\nContext<'a> { cancelled: &'a dyn Fn() -> bool, deadline: Instant,\n    interval: Duration, now: &'a dyn Fn() -> Instant,\n    wait: &'a dyn Fn(Duration) -> Result<(), Error> }\nRegisterSchema<'a> { owner: &'a str, version: &'a str,\n    bootstrap: &'a [Statement], read_version_sql: &'a str,\n    create: &'a [Statement], write_version_sql: &'a str }\nDb::open(path: &Path, ctx: &Context<'_>) -> Result<Db, Error>\nDb::execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error>\nDb::query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error>\nDb::execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error>\nDb::register_schema(&mut self, spec: &RegisterSchema<'_>, ctx: &Context<'_>) -> Result<(), Error>\n```\nEach operation, including open, uses one deadline: min(ctx.deadline, start + SQLITE_LOCK_WAIT_LIMIT), with the sole five-second constant in this crate (ADR-SAG-0023). The injected wait receives only the remaining budget, bounded by ctx.interval; check cancellation and expiry before another attempt. No sleep function or Clock trait. Immediately after connection creation set the built-in busy timeout to zero, before any SQL/PRAGMA. Apply/read back foreign_keys=ON and journal_mode=WAL; contended open/PRAGMAs and every busy result use the same controlled wait, never rusqlite's default timed wait.\n\nBatch and registration share one private BEGIN IMMEDIATE transaction helper and one operation deadline for begin/statements/commit. Check cancel before commit. A retryable lock result after begin requires a successful rollback before waiting and restarting the whole transaction; never replay a partial transaction, failed rollback or unknown commit outcome. Failure, cancel or expiry leaves no partial rows.\n\nRegistration receives every SQL literal from the caller, including version-catalog bootstrap (core/catalog SQL in m-20; tool DDL in its tool). Bind spec.owner to read_version_sql ?1 and spec.owner/spec.version to write_version_sql ?1/?2. Under BEGIN IMMEDIATE, bootstrap then require zero rows or one TEXT version. Match: commit without owner DDL/version rewrite. Mismatch or invalid version result: rollback/refuse before owner use. Absent: execute create and insert that same owner/version atomically. Callers register before using owner tables. No compatibility reader or migration.\n\nMap null/bool/signed integer/finite real/string to SQLite scalars; reject arrays/objects/out-of-range parameters and blob/nonfinite results. Bool writes INTEGER; INTEGER queries return JSON numbers. Preserve complete SQLite failure text. Use unchanged error(): cancellation decision.cancelled -> cancelled / 'Fix the named input or provider response.'; expiry log.sqlite_lock, open log.sqlite_open, SQL log.sqlite, rejected values log.sqlite_value, version/cardinality failure log.sqlite_schema -> log / the same action. A lock failure carries its last SQLite detail and expiry context. Until m-21 supplies a lock-specific action, these database failures remain log-category and do not advise retry (Q3-03 fix-smaller).\n\nm-16 and m-17 independently follow m-14. m-19 owns the shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure.\n\nBefore the guard run, the execution stack must contain the approved per-crate reporting/rusqlite-allowance changes, preserving m-0's package/trait/data-only checks. This bead edits no gates. Per-crate limit:166, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-sqlite/Cargo.toml for this crate’s dependencies. SQLite uses rusqlite =0.43.0 with bundled, serde_json and sc-agent-types only. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.\n\nRemove the unused sc-agent-sqlite -> sc-agent-schema Cargo edge and its reciprocal boundary grants in this sprint. The generic executor imports no schema DTOs. m-24 adds a schema edge only when its adapter imports the typed rows. Update this boundary and the reciprocal schema manifest; m-19 initial registration is already landed and is not rewritten.",
+          "before": "Move digest and its tests out of crates/sc-agent/src/sqlite.rs as they enter sc-agent-sqlite, with SQLite as new behavior in the destination.\n\nAfter m-19, option A preserves imports through the old module’s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and the wheel digest binding and legacy root/test imports of the moved digest, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.\n\nUse rusqlite's connection/transaction API. Db executes supplied SQL and defines no SQL. Consume sc-agent-schema's ResponseRow.repo and corresponding INSERT/query constants, all other row contracts, and Schema owner/version input. Runtime-wide success-only rule is owned by the log sink; Db::insert_session atomically writes a successful message, response, questions and run link. Run start/end remain separate lifecycle events, including runs with no responses.\n\nDb::open(path: &Path, schemas: &[Schema<'_>]) -> Result<Db, Error>; start_run(&self, &RunStartRow), finish_run(&self, &RunEndRow), link_cached(&self, &RunResponseRow) -> Result<(), Error>; insert_session(&self, &MessageRow, &ResponseRow, &[QuestionRow], &RunResponseRow) -> Result<(), Error>; cached(&self, &RequestDigest, &str) -> Result<Option<ResponseRow>, Error>; response(&self, &SessionId) -> Result<Option<(MessageRow, ResponseRow)>, Error>; execute(&self, sql: &str, params: &[Value]) -> Result<usize, Error>; query(&self, sql: &str, params: &[Value]) -> Result<Vec<Vec<Value>>, Error>; execute_batch(&self, &[Statement<'_>]) -> Result<Vec<usize>, Error>, with Statement { sql: &str, params: &[Value] }. Batch commits every statement or rolls all back. request_digest(request: &Value) -> Result<RequestDigest, Error> hashes the canonical request; keep baseline digest(request: &Value, question: &str) -> Result<String, Error> for installed per-question digest.\n\nCache lookup returns the most recent successful response keyed by request sha256 plus requested model alone. A hit writes only a cached link. Db reads only the current writer schema. On first open, create absent tables and put each owner's declared layout version in schema_versions in the same transaction. major is the supported layout version for that owner and any mismatch returns a typed error before reading data. No upgrades, migrations, fallback or older readers.\n\nOne connection per shared Db serialized across its workers; independent connections/processes synchronize via SQLite file locking. Busy/locked is a typed error; surface promptly with zero SQLite busy wait and no Rust sleep. Test using a second connection which holds a write lock before the first attempts a write, then explicitly release it before the next attempt.\n\nm-6 binding receives this API. Python public shape: Database.open(path, schemas=()) where schemas are (owner: str, major: int, create_sql: Sequence[str]); Database.execute(sql, params=()), query(sql, params=()), execute_batch(statements: Sequence[tuple[str, Sequence[object]]]). Return existing typed Python result/error convention. The wheel delegates and owns no SQL or version. No Python source is edited in this sprint.",
+          "field": "design"
+        }
+      ],
+      "exclusions": [
+        {
+          "added": true,
+          "anchor_id": "ANC-002",
+          "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-004",
+          "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-010",
+          "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-015",
+          "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-026",
+          "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-031",
+          "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-032",
+          "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+        }
+      ],
+      "first": {
+        "created_at": "2026-11-28T22:52:40+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-008",
+          "ANC-021",
+          "ANC-010",
+          "ANC-011",
+          "ANC-023",
+          "ANC-026",
+          "ANC-030",
+          "ANC-031"
+        ],
+        "pass": false,
+        "run_id": "plan-20261128T225240Z-agt-m-16",
+        "score": "6/15",
+        "status": "fail"
+      },
+      "id": "agt-m-16",
+      "last": {
+        "created_at": "2026-11-29T05:03:54+00:00",
+        "excluded": [
+          {
+            "anchor_id": "ANC-002",
+            "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+          },
+          {
+            "anchor_id": "ANC-004",
+            "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+          },
+          {
+            "anchor_id": "ANC-010",
+            "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+          },
+          {
+            "anchor_id": "ANC-015",
+            "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+          },
+          {
+            "anchor_id": "ANC-026",
+            "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+          },
+          {
+            "anchor_id": "ANC-031",
+            "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+          },
+          {
+            "anchor_id": "ANC-032",
+            "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+          }
+        ],
+        "failing": [
+          "ANC-008",
+          "ANC-025",
+          "ANC-030"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T050354Z-agt-m-16",
+        "score": "2/5",
+        "status": "fail"
+      },
+      "runs": 12,
+      "status": "fail",
+      "text_note": "",
+      "text_source": "bd",
+      "title": "m-16: sqlite",
+      "trail": [
+        {
+          "created_at": "2026-11-28T22:52:40+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-008",
+            "ANC-021",
+            "ANC-010",
+            "ANC-011",
+            "ANC-023",
+            "ANC-026",
+            "ANC-030",
+            "ANC-031"
+          ],
+          "pass": false,
+          "run_id": "plan-20261128T225240Z-agt-m-16",
+          "score": "6/15",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-28T23:02:03+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-008",
+            "ANC-011",
+            "ANC-021",
+            "ANC-031",
+            "ANC-023",
+            "ANC-026"
+          ],
+          "pass": false,
+          "run_id": "plan-20261128T230203Z-agt-m-16",
+          "score": "1/7",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T00:50:41+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-002",
+            "ANC-008",
+            "ANC-010",
+            "ANC-026",
+            "ANC-030",
+            "ANC-031"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T005041Z-agt-m-16",
+          "score": "2/9",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T00:56:28+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-002",
+            "ANC-008",
+            "ANC-010",
+            "ANC-026",
+            "ANC-030",
+            "ANC-031"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T005628Z-agt-m-16",
+          "score": "0/6",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T01:11:00+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-002",
+              "reason": "m-16 executes supplied SQL and maps scalar values without interpreting session/run records or schema versions; m-20 owns current-schema row contracts, m-24 the sc-agent sink and m-11 consumer record readers."
+            },
+            {
+              "anchor_id": "ANC-010",
+              "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+            },
+            {
+              "anchor_id": "ANC-026",
+              "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+            }
+          ],
+          "failing": [
+            "ANC-030"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T011100Z-agt-m-16",
+          "score": "3/5",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T02:05:38+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-010",
+              "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+            },
+            {
+              "anchor_id": "ANC-026",
+              "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+            }
+          ],
+          "failing": [
+            "ANC-002",
+            "ANC-008",
+            "ANC-015",
+            "ANC-025",
+            "ANC-030",
+            "ANC-032"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T020538Z-agt-m-16",
+          "score": "2/8",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T02:10:02+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-002",
+            "ANC-008",
+            "ANC-015",
+            "ANC-025",
+            "ANC-030",
+            "ANC-032"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T021002Z-agt-m-16",
+          "score": "0/6",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T03:38:26+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-010",
+              "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+            },
+            {
+              "anchor_id": "ANC-026",
+              "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+            }
+          ],
+          "failing": [
+            "ANC-002",
+            "ANC-004",
+            "ANC-008",
+            "ANC-009",
+            "ANC-015",
+            "ANC-030",
+            "ANC-032"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T033826Z-agt-m-16",
+          "score": "2/9",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T03:41:08+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-002",
+            "ANC-004",
+            "ANC-008",
+            "ANC-015",
+            "ANC-032"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T034108Z-agt-m-16",
+          "score": "1/6",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T03:47:51+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-002",
+              "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+            },
+            {
+              "anchor_id": "ANC-004",
+              "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+            },
+            {
+              "anchor_id": "ANC-032",
+              "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+            }
+          ],
+          "failing": [],
+          "pass": true,
+          "run_id": "plan-20261129T034751Z-agt-m-16",
+          "score": "0/0",
+          "status": "pass"
+        },
+        {
+          "created_at": "2026-11-29T04:12:26+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-002",
+              "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+            },
+            {
+              "anchor_id": "ANC-004",
+              "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+            },
+            {
+              "anchor_id": "ANC-010",
+              "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+            },
+            {
+              "anchor_id": "ANC-026",
+              "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+            },
+            {
+              "anchor_id": "ANC-032",
+              "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+            }
+          ],
+          "failing": [
+            "ANC-008"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T041226Z-agt-m-16",
+          "score": "3/4",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T05:03:54+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-002",
+              "reason": "m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11."
+            },
+            {
+              "anchor_id": "ANC-004",
+              "reason": "m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors."
+            },
+            {
+              "anchor_id": "ANC-010",
+              "reason": "m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool."
+            },
+            {
+              "anchor_id": "ANC-026",
+              "reason": "m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema."
+            },
+            {
+              "anchor_id": "ANC-032",
+              "reason": "m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL."
+            }
+          ],
+          "failing": [
+            "ANC-008",
+            "ANC-025",
+            "ANC-030"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T050354Z-agt-m-16",
+          "score": "2/5",
+          "status": "fail"
+        }
+      ],
+      "url": ""
+    },
+    {
+      "changes": [
+        {
+          "after": "Move the existing general-log helpers and repository discovery unchanged into sc-agent-log.\n\n## Deliverables\n1. Relocate log/report, repository, repository_identity and private hostname; change direct imports and remove their old definitions.",
+          "before": "Own common caller setup, the one general Logger path and the uninjectable repository session sink.\n\n## Deliverables\n1. M17-1 Resolve repository identity, default log root and borrowed Logger setup (REQ-SAG-0002, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0008, ADR-SAG-0021, ANC-006).\n2. M17-2 Write successful sessions and cached links through Db (REQ-SAG-0004, REQ-SAG-0005, REQ-SAG-0011, ADR-SAG-0002, ADR-SAG-0021, ANC-027).\n\n## This Sprint Does Not Close\nRuntime caller or public surface cutover, provider doctor work or HTTP.",
+          "field": "description"
+        },
+        {
+          "after": "boundary:sc-agent-log — Direct imports compile, and the moved controlled hostname test retains its assertions. The downward boundary and no-Tokio rule hold. Run cargo build --locked --workspace --all-features; cargo test --locked --workspace --all-features; cargo fmt --check --all; cargo clippy --workspace --all-targets --all-features -- -D warnings; sc-lint lint sc-boundary --config sc-lint.toml. Preserve architecture/data-only guards. At sprint end, report per-crate size and extraction delta; overage does not block a sprint. No timing-based test, weakened assertion, golden regeneration, visibility widening or parallel implementation is introduced. Other identified legacy timing tests retain their explicit behavior owners.",
+          "before": "## Acceptance Criteria\nboundary:sc-agent-log — real temporary Db plus controlled logger tests in crates/sc-agent-log/tests/setup.rs assert valid repository identity, same injected instance and unchanged lifecycle, default root and session path separation, successful write and a 401 leaves no message, response or response link while reaching the general log.\n\n## Validation\n- cargo build --locked --workspace --all-features\n- cargo test --locked -p sc-agent-log --all-features\n- cargo fmt --check --all\n- cargo clippy -p sc-agent-log --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n",
+          "field": "acceptance_criteria"
+        },
+        {
+          "after": "Implementation source:69ebb1dd. Layer1 sc-agent-log is the lowest shared owner of general logging and repository discovery used by command, wheel and runner callers (ANC-021).\n\nMove log (1080–1086), repository/hostname/repository_identity (1712–1772) and report (1817–1823) from legacy lib.rs. Keep their signatures and representations. log continues to submit the same event through sc-observability Logger.log; rotation and deletion remain solely sc-observability policy (ANC-024).\n\nMove hostname_command_failure_is_a_typed_config_error with hostname. It supplies Err(std::io::Error::other(\"controlled hostname failure\")) directly and checks config.repo plus the original failure text. The unchanged test starts no command, thread, timer or sleep (ANC-017). The new crate’s test module defines its own private `type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;`; it does not import legacy test-support wiring. Only the module path and local alias wiring change; the test body and assertions stay intact.\n\nUse direct imports in the owned CLI, wheel, sitr and integration-test files. Run, the JSONL writer, default_logger and log_root remain legacy because their private configuration/lifecycle data is coupled. m-24 owns the later setup/SQL-sink behavior, coordinating config roots with m-22. after_failure/result stay in types. No facade or visibility widening.\n\nOwn crates/sc-agent-log/Cargo.toml for this crate’s dependencies. Log uses only sc-agent-types, serde_json and sc-observability. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.\n\nThis extraction depends only on m-14. Remove unused Cargo edges from sc-agent-log to sc-agent-config, sc-agent-sqlite and sc-agent-schema; remove the corresponding allowed_dependencies / reciprocal allowed_dependents grants in the boundary manifests. The moved discovery and reporting functions need only the existing types Error helper and plain supplied values. log_root/default_logger stay legacy. m-24 uses the SessionLog port rather than reintroducing log -> SQLite/config. Schema grants are added only with actual typed-row imports. This sprint owns these narrow boundary removals, not a rewrite of the already landed m-19 registration.",
+          "before": "Move logging and discovery and their tests out of crates/sc-agent/src/log.rs as they enter sc-agent-log. The legacy caller keeps a working sink until the new runtime is composed.\n\nAfter m-19, option A preserves imports through the old module’s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and legacy config, decision_runner and root/test imports, and the decidr, wheel, sitr and sc-treesitter imports of moved logging or discovery APIs, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.\n\nUse sc-observability's Logger boundary and SQLite transaction API via Db. setup(args: RunArgs, injected_logger: Option<Arc<Logger>>, cancel: Arc<Cancel>) -> Result<Setup, Error>; setup_from_options(options: Options, location: RepositoryLocation, injected_logger: Option<Arc<Logger>>, cancel: Arc<Cancel>) -> Result<Setup, Error>. Setup holds resolved Options, validated repository identity and repository root, caller-owned or default Logger, and the fixed production session sink. The source existing repository discovery / repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Result<String, Error> behavior moves here. Test inputs capture discovery/environment values explicitly. Refuse invalid identity before a request or row. No HTTP or provider doctor logic in this crate.\n\nAn injected Logger keeps the exact instance, configuration, level and sinks with lifecycle under its caller's control; make no second Logger and no flush/close on its behalf. Production tool callers use sc-agent default logging. Default log resolves <SERVICE>_LOG_ROOT once (fallback ~/.sc-agent) and writes logs/<service>.log.jsonl under that root. Use sc-observability rotation/deletion policy. Keep original errors and extend with log-write failure context using shared result handling.\n\nAll session writes go through the uninjectable production sink, opening <repository-root>/.sc/sc-agent/sessions.sqlite3 via Db. Append a session row only for a successful call, send failures to the general log, and append only a cached run link on a cache hit. Run start/end remain independent event rows. Supply the session's repository field. A failed call reaches the failure logging path before any response insert; keep the provider error if logging also fails. Production callers use the fixed sink; deterministic tests use a real temporary Db and borrowed loggers.",
+          "field": "design"
+        }
+      ],
+      "exclusions": [
+        {
+          "added": true,
+          "anchor_id": "ANC-005",
+          "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-008",
+          "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-011",
+          "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-015",
+          "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+        },
+        {
+          "added": true,
+          "anchor_id": "ANC-031",
+          "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+        }
+      ],
+      "first": {
+        "created_at": "2026-11-28T22:52:39+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-021",
+          "ANC-026",
+          "ANC-002",
+          "ANC-008",
+          "ANC-010",
+          "ANC-015",
+          "ANC-023",
+          "ANC-027",
+          "ANC-028"
+        ],
+        "pass": false,
+        "run_id": "plan-20261128T225239Z-agt-m-17",
+        "score": "6/16",
+        "status": "fail"
+      },
+      "id": "agt-m-17",
+      "last": {
+        "created_at": "2026-11-29T05:04:03+00:00",
+        "excluded": [
+          {
+            "anchor_id": "ANC-005",
+            "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+          },
+          {
+            "anchor_id": "ANC-008",
+            "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+          },
+          {
+            "anchor_id": "ANC-011",
+            "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+          },
+          {
+            "anchor_id": "ANC-015",
+            "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+          },
+          {
+            "anchor_id": "ANC-031",
+            "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+          }
+        ],
+        "failing": [
+          "ANC-025"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T050403Z-agt-m-17",
+        "score": "4/5",
+        "status": "fail"
+      },
+      "runs": 11,
+      "status": "fail",
+      "text_note": "",
+      "text_source": "bd",
+      "title": "m-17: log",
+      "trail": [
+        {
+          "created_at": "2026-11-28T22:52:39+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-021",
+            "ANC-026",
+            "ANC-002",
+            "ANC-008",
+            "ANC-010",
+            "ANC-015",
+            "ANC-023",
+            "ANC-027",
+            "ANC-028"
+          ],
+          "pass": false,
+          "run_id": "plan-20261128T225239Z-agt-m-17",
+          "score": "6/16",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-28T23:03:02+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-008",
+            "ANC-021",
+            "ANC-026",
+            "ANC-027",
+            "ANC-002",
+            "ANC-015",
+            "ANC-023"
+          ],
+          "pass": false,
+          "run_id": "plan-20261128T230302Z-agt-m-17",
+          "score": "1/8",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T00:09:16+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-024",
+            "ANC-005",
+            "ANC-008",
+            "ANC-011",
+            "ANC-015",
+            "ANC-017",
+            "ANC-031"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T000916Z-agt-m-17",
+          "score": "2/10",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T00:22:51+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-024",
+            "ANC-005",
+            "ANC-008",
+            "ANC-011",
+            "ANC-015",
+            "ANC-017",
+            "ANC-031"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T002251Z-agt-m-17",
+          "score": "0/7",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T00:50:39+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-005",
+              "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+            },
+            {
+              "anchor_id": "ANC-008",
+              "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+            },
+            {
+              "anchor_id": "ANC-011",
+              "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+            }
+          ],
+          "failing": [
+            "ANC-010"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T005039Z-agt-m-17",
+          "score": "3/5",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T01:02:19+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-010"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T010219Z-agt-m-17",
+          "score": "0/1",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T01:10:59+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-005",
+              "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+            },
+            {
+              "anchor_id": "ANC-008",
+              "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+            },
+            {
+              "anchor_id": "ANC-011",
+              "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+            }
+          ],
+          "failing": [
+            "ANC-010"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T011059Z-agt-m-17",
+          "score": "3/5",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T01:21:17+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-005",
+              "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+            },
+            {
+              "anchor_id": "ANC-008",
+              "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+            },
+            {
+              "anchor_id": "ANC-011",
+              "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+            }
+          ],
+          "failing": [
+            "ANC-010"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T012117Z-agt-m-17",
+          "score": "3/5",
+          "status": "fail"
+        },
+        {
+          "created_at": "2026-11-29T03:45:57+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-005",
+              "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+            },
+            {
+              "anchor_id": "ANC-008",
+              "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+            },
+            {
+              "anchor_id": "ANC-011",
+              "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+            }
+          ],
+          "failing": [],
+          "pass": true,
+          "run_id": "plan-20261129T034557Z-agt-m-17",
+          "score": "4/4",
+          "status": "pass"
+        },
+        {
+          "created_at": "2026-11-29T04:15:19+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-005",
+              "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+            },
+            {
+              "anchor_id": "ANC-008",
+              "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+            },
+            {
+              "anchor_id": "ANC-011",
+              "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+            }
+          ],
+          "failing": [],
+          "pass": true,
+          "run_id": "plan-20261129T041519Z-agt-m-17",
+          "score": "4/4",
+          "status": "pass"
+        },
+        {
+          "created_at": "2026-11-29T05:04:03+00:00",
+          "excluded": [
+            {
+              "anchor_id": "ANC-005",
+              "reason": "m-17 does not create a default Logger and leaves default_logger/log_root in legacy; m-24 owns default logger setup."
+            },
+            {
+              "anchor_id": "ANC-008",
+              "reason": "m-17 relocates the existing log/report/discovery functions with unchanged signatures; m-24 owns changed logger/setup call context."
+            },
+            {
+              "anchor_id": "ANC-011",
+              "reason": "m-17 changes direct imports without adding, removing or changing CLI operations or Python functions; m-6 owns public CLI/Python parity."
+            },
+            {
+              "anchor_id": "ANC-015",
+              "reason": "m-17 edits Rust helpers and imports, not REQ/NFR/ADR records; m-11 owns the later derivative-tool migration, including its affected record references."
+            },
+            {
+              "anchor_id": "ANC-031",
+              "reason": "m-17 moves general logging and discovery without changing derivative-tool result storage; m-11 owns consumer SQLite result migration."
+            }
+          ],
+          "failing": [
+            "ANC-025"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T050403Z-agt-m-17",
+          "score": "4/5",
+          "status": "fail"
+        }
+      ],
+      "url": ""
+    },
+    {
+      "changes": [],
+      "exclusions": [],
+      "first": {
+        "created_at": "2026-11-29T05:05:41+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-008",
+          "ANC-009",
+          "ANC-010",
+          "ANC-015",
+          "ANC-021",
+          "ANC-022",
+          "ANC-029",
+          "ANC-031",
+          "ANC-033"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T050541Z-agt-m-20",
+        "score": "7/16",
+        "status": "fail"
+      },
+      "id": "agt-m-20",
+      "last": {
+        "created_at": "2026-11-29T05:05:41+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-008",
+          "ANC-009",
+          "ANC-010",
+          "ANC-015",
+          "ANC-021",
+          "ANC-022",
+          "ANC-029",
+          "ANC-031",
+          "ANC-033"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T050541Z-agt-m-20",
+        "score": "7/16",
+        "status": "fail"
+      },
+      "runs": 1,
+      "status": "fail",
+      "text_note": "",
+      "text_source": "bd",
+      "title": "m-20: sc-agent-schema behavior",
+      "trail": [
+        {
+          "created_at": "2026-11-29T05:05:41+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-008",
+            "ANC-009",
+            "ANC-010",
+            "ANC-015",
+            "ANC-021",
+            "ANC-022",
+            "ANC-029",
+            "ANC-031",
+            "ANC-033"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T050541Z-agt-m-20",
+          "score": "7/16",
+          "status": "fail"
+        }
+      ],
+      "url": ""
+    },
+    {
+      "changes": [],
+      "exclusions": [],
+      "first": {
+        "created_at": "2026-11-29T05:06:40+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-030",
+          "ANC-013",
+          "ANC-021",
+          "ANC-023",
+          "ANC-002",
+          "ANC-003",
+          "ANC-008",
+          "ANC-009",
+          "ANC-010",
+          "ANC-011",
+          "ANC-012",
+          "ANC-015",
+          "ANC-022",
+          "ANC-025",
+          "ANC-026",
+          "ANC-027",
+          "ANC-031",
+          "ANC-034"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T050640Z-agt-m-21",
+        "score": "2/20",
+        "status": "fail"
+      },
+      "id": "agt-m-21",
+      "last": {
+        "created_at": "2026-11-29T05:06:40+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-030",
+          "ANC-013",
+          "ANC-021",
+          "ANC-023",
+          "ANC-002",
+          "ANC-003",
+          "ANC-008",
+          "ANC-009",
+          "ANC-010",
+          "ANC-011",
+          "ANC-012",
+          "ANC-015",
+          "ANC-022",
+          "ANC-025",
+          "ANC-026",
+          "ANC-027",
+          "ANC-031",
+          "ANC-034"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T050640Z-agt-m-21",
+        "score": "2/20",
+        "status": "fail"
+      },
+      "runs": 1,
+      "status": "fail",
+      "text_note": "",
+      "text_source": "bd",
+      "title": "m-21: sc-agent-types behavior",
+      "trail": [
+        {
+          "created_at": "2026-11-29T05:06:40+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-030",
+            "ANC-013",
+            "ANC-021",
+            "ANC-023",
+            "ANC-002",
+            "ANC-003",
+            "ANC-008",
+            "ANC-009",
+            "ANC-010",
+            "ANC-011",
+            "ANC-012",
+            "ANC-015",
+            "ANC-022",
+            "ANC-025",
+            "ANC-026",
+            "ANC-027",
+            "ANC-031",
+            "ANC-034"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T050640Z-agt-m-21",
+          "score": "2/20",
+          "status": "fail"
+        }
+      ],
+      "url": ""
+    },
+    {
+      "changes": [],
+      "exclusions": [],
+      "first": {
+        "created_at": "2026-11-29T05:04:18+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-021",
+          "ANC-005",
+          "ANC-008",
+          "ANC-010",
+          "ANC-015",
+          "ANC-016",
+          "ANC-018",
+          "ANC-020",
+          "ANC-024",
+          "ANC-025",
+          "ANC-026",
+          "ANC-027",
+          "ANC-029",
+          "ANC-032",
+          "ANC-033"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T050418Z-agt-m-24",
+        "score": "7/22",
+        "status": "fail"
+      },
+      "id": "agt-m-24",
+      "last": {
+        "created_at": "2026-11-29T05:04:18+00:00",
+        "excluded": [],
+        "failing": [
+          "ANC-021",
+          "ANC-005",
+          "ANC-008",
+          "ANC-010",
+          "ANC-015",
+          "ANC-016",
+          "ANC-018",
+          "ANC-020",
+          "ANC-024",
+          "ANC-025",
+          "ANC-026",
+          "ANC-027",
+          "ANC-029",
+          "ANC-032",
+          "ANC-033"
+        ],
+        "pass": false,
+        "run_id": "plan-20261129T050418Z-agt-m-24",
+        "score": "7/22",
+        "status": "fail"
+      },
+      "runs": 1,
+      "status": "fail",
+      "text_note": "",
+      "text_source": "bd",
+      "title": "m-24: sc-agent-log behavior",
+      "trail": [
+        {
+          "created_at": "2026-11-29T05:04:18+00:00",
+          "excluded": [],
+          "failing": [
+            "ANC-021",
+            "ANC-005",
+            "ANC-008",
+            "ANC-010",
+            "ANC-015",
+            "ANC-016",
+            "ANC-018",
+            "ANC-020",
+            "ANC-024",
+            "ANC-025",
+            "ANC-026",
+            "ANC-027",
+            "ANC-029",
+            "ANC-032",
+            "ANC-033"
+          ],
+          "pass": false,
+          "run_id": "plan-20261129T050418Z-agt-m-24",
+          "score": "7/22",
+          "status": "fail"
+        }
+      ],
+      "url": ""
+    }
+  ],
+  "plan": "phase-m",
+  "schema": "plan-anchoring/change-report/1",
+  "status": "FAIL",
+  "tracker": "bd",
+  "warnings": []
+}

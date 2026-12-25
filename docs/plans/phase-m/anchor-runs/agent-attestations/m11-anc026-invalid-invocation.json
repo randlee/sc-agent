@@ -1,0 +1,15 @@
+{
+  "correlation_id": "agt-m-11-anc026-ruling",
+  "status": "failed_before_jev_call",
+  "native_error": {
+    "code": "VALIDATION.INPUT",
+    "message": "jev_judge.py: unrecognized arguments: --correlation-id agt-m-11-anc026-ruling",
+    "recoverable": false,
+    "suggested_action": "Run 'jev_judge.py <subcommand> --help' for the accepted arguments."
+  },
+  "duration_ms": 6100,
+  "tool_calls": 3,
+  "retry_count": 0,
+  "measurement_basis": "Observed functions.exec wall times for preflight/resolution, fresh override resolver, and the single judge attempt: 0.3s + 5.5s + 0.2s + 0.1s profile/input load = 6.1s. No Jev request or run was produced.",
+  "run_path": null
+}

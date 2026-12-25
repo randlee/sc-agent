@@ -1,0 +1,184 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200447Z-lock-fixture-pass",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:04:47+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-033/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "lock-fixture-pass",
+    "title": "fixture pass",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-033/lock/item.txt",
+    "chars": 73
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-033/lock/lock.jsonl",
+      "sha256": "04063b62708556f2c59f78aa29316361a75c3d8e40f62e0163e10a22d7205a7b",
+      "ids": [
+        "bundled",
+        "pass_covers"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-033",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Resuming a decision session with `--resume` continues that session as an LLM session.",
+      "quote": "—resume on decision session would convert it to llm-session",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27; split from ANC-029 by arch-ai 2026-11-28 because the tuner found two duties; owner review pending",
+      "anchor_version": 2,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "f0cbf14cd826a1ab71c503ae62b7d1faf13455c53298dac9f18aa8605a2b4a1e",
+      "extra_questions_sha256": "8536b80300070f58f46f5f43290376bd4de71ecc7a0918461a1397c466d8cda4",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes --resume or session resumption. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item does not state that outcome for that case (silent, neighbouring case only, generic, or a different outcome).",
+            "unclear": "The item hints at the outcome but it cannot be told whether it is stated for the named case.",
+            "yes": "The item states the required outcome for the case the anchor names."
+          },
+          "instructions": "Does `item.text` state the specific outcome that `anchor.statement` requires, for the specific case it names? Covering only a neighbouring case, only the general topic, or the opposite outcome does not count. Judge presence of the required outcome only.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "The item states the required outcome, or is silent about the named case.",
+            "unclear": "The item's outcome for the named case is ambiguous.",
+            "yes": "For the case the anchor names, the item states a different outcome, or refuses the case."
+          },
+          "instructions": "Does `item.text` state an outcome for the case named in `anchor.statement` that differs from the outcome the statement requires, including refusing or blocking that case? Silence, or covering only other cases, is not a contradiction. Judge conflict only.",
+          "type": "choice"
+        },
+        "bundled": {
+          "type": "choice",
+          "instructions": "The anchor statement is: \"Resuming a decision session with `--resume` continues that session as an LLM session.\" Could one plan item satisfy one part of this statement and fail another part of it? Judge only the statement; `item.text` is not relevant to this question.",
+          "criteria": {
+            "yes": "Yes: the statement has two or more parts, and an item could satisfy one part while failing another.",
+            "no": "No: the statement is one requirement; any item that satisfies it satisfies all of it, and any item that fails it fails it as a whole.",
+            "unclear": "It cannot be told whether an item could satisfy one part and fail another."
+          }
+        },
+        "pass_covers": {
+          "type": "choice",
+          "instructions": "Ignore `item.text`. The anchor statement is: \"Resuming a decision session with `--resume` continues that session as an LLM session.\" The anchor's passing example is: \"Running `--resume` on a decision session continues it as an LLM session.\" Does this passing example satisfy the whole statement, every part of it?",
+          "criteria": {
+            "yes": "The passing example satisfies every part of the statement.",
+            "no": "The passing example misses or breaks some part of the statement.",
+            "unclear": "Cannot tell."
+          }
+        }
+      },
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "bundled": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.34,
+          "probabilities": {
+            "no": 0.42,
+            "unclear": 0.02,
+            "yes": 0.56
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "pass_covers": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.1,
+            "unclear": 0.0,
+            "yes": 0.9
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.53,
+          "probabilities": {
+            "no": 0.24,
+            "unclear": 0.07,
+            "yes": 0.69
+          }
+        }
+      },
+      "min_confidence": 0.53,
+      "explanation": "Jev was not confident (min confidence 0.53); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1105,
+        "output_tokens": 193
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "yes",
+          "confidence": 0.53
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 73
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-033"
+    ],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

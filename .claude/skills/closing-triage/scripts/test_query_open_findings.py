@@ -47,7 +47,9 @@ class SprintSelectionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _write_structures(root, {"BB": BB_STRUCTURE})
-            phase, _, sprint = qof._sprint_for_branch(root, "feature/bb6-prompt-handoffs", None)
+            phase, _, sprint = qof._sprint_for_branch(
+                root, "feature/bb6-prompt-handoffs", None
+            )
         self.assertEqual(phase, "BB")
         self.assertEqual(sprint, TRIAGE["BB6"])
 
@@ -63,7 +65,9 @@ class SprintSelectionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             _write_structures(root, {"BB": BB_STRUCTURE})
-            phase, _, sprint = qof._sprint_for_branch(root, "fix/bb6-cli-qa2", None, "BB6")
+            phase, _, sprint = qof._sprint_for_branch(
+                root, "fix/bb6-cli-qa2", None, "BB6"
+            )
         self.assertEqual((phase, sprint), ("BB", TRIAGE["BB6"]))
 
     def test_sprint_id_ambiguous_across_phases_needs_phase(self) -> None:
@@ -73,7 +77,9 @@ class SprintSelectionTests(unittest.TestCase):
             with self.assertRaises(qof.QueryError) as caught:
                 qof._sprint_for_branch(root, "fix/bb6-cli-qa2", None, "BB6")
             self.assertIn("found 2", str(caught.exception))
-            phase, _, sprint = qof._sprint_for_branch(root, "fix/bb6-cli-qa2", "BB", "BB6")
+            phase, _, sprint = qof._sprint_for_branch(
+                root, "fix/bb6-cli-qa2", "BB", "BB6"
+            )
         self.assertEqual((phase, sprint), ("BB", TRIAGE["BB6"]))
 
     def test_unknown_sprint_id_fails_closed(self) -> None:
@@ -94,7 +100,8 @@ class IntegrationCandidateTests(unittest.TestCase):
 
     def test_single_candidate_wins_without_phase(self) -> None:
         self.assertEqual(
-            qof.choose_integration_candidate(self.CANDIDATES[:1], None), self.CANDIDATES[0][0]
+            qof.choose_integration_candidate(self.CANDIDATES[:1], None),
+            self.CANDIDATES[0][0],
         )
 
     def test_multiple_candidates_without_phase_is_ambiguous(self) -> None:
@@ -119,7 +126,8 @@ class ClosedFindingTests(unittest.TestCase):
     def _graph(self, body: str) -> tuple[Graph, URIRef]:
         graph = Graph()
         graph.parse(
-            data="@prefix triage: <urn:atm:triage:> .\n<urn:atm:triage:finding/X> a triage:Finding ;\n" + body,
+            data="@prefix triage: <urn:atm:triage:> .\n<urn:atm:triage:finding/X> a triage:Finding ;\n"
+            + body,
             format="turtle",
         )
         return graph, URIRef("urn:atm:triage:finding/X")
@@ -129,11 +137,15 @@ class ClosedFindingTests(unittest.TestCase):
         self.assertFalse(qof.is_closed_finding(graph, finding))
 
     def test_terminal_status_appended_beside_open_is_closed(self) -> None:
-        graph, finding = self._graph('  triage:status "open" ;\n  triage:status "fixed" .\n')
+        graph, finding = self._graph(
+            '  triage:status "open" ;\n  triage:status "fixed" .\n'
+        )
         self.assertTrue(qof.is_closed_finding(graph, finding))
 
     def test_closed_flag_is_closed(self) -> None:
-        graph, finding = self._graph('  triage:status "open" ;\n  triage:closed true .\n')
+        graph, finding = self._graph(
+            '  triage:status "open" ;\n  triage:closed true .\n'
+        )
         self.assertTrue(qof.is_closed_finding(graph, finding))
 
     def test_resolution_record_is_closed(self) -> None:
@@ -144,7 +156,9 @@ class ClosedFindingTests(unittest.TestCase):
         self.assertTrue(qof.is_closed_finding(graph, finding))
 
     def test_non_terminal_status_values_stay_open(self) -> None:
-        graph, finding = self._graph('  triage:status "open" ;\n  triage:status "in_progress" ;\n  triage:closed false .\n')
+        graph, finding = self._graph(
+            '  triage:status "open" ;\n  triage:status "in_progress" ;\n  triage:closed false .\n'
+        )
         self.assertFalse(qof.is_closed_finding(graph, finding))
 
 

@@ -1,0 +1,85 @@
+{
+  "reviewer": "hexide-bd-architect arch-at",
+  "mode": "triage",
+  "scope": [
+    "crates/sc-treesitter",
+    "crates/sitr",
+    "crates/sc-agent-config"
+  ],
+  "frozen_head": "48df0a2cefc6743a5d6a32084f9cce8aae514b18",
+  "crates": [
+    {
+      "crate": "sitr",
+      "lines": 281,
+      "limit": 300
+    },
+    {
+      "crate": "sc-treesitter",
+      "lines": 165,
+      "limit": 180
+    },
+    {
+      "crate": "sc-agent-config",
+      "lines": 541,
+      "limit": 550
+    }
+  ],
+  "findings": [
+    {
+      "id": "agt-phase-o.37",
+      "severity": "important",
+      "location": "crates/sitr/tests/test_wheel.py:21",
+      "summary": "The pinned ruff check fails on two Python test files",
+      "net_line_delta": 12
+    },
+    {
+      "id": "agt-phase-o.38",
+      "severity": "blocking",
+      "location": "crates/sitr/tests/search.rs:102",
+      "summary": "Two search tests expect / but sitr prints the platform's separator, so Windows CI fails",
+      "net_line_delta": 3
+    },
+    {
+      "id": "agt-phase-o.39",
+      "severity": "minor",
+      "location": "crates/sc-treesitter/tests/query.rs:31",
+      "summary": "A queries() test checks the count of Python queries, not their names",
+      "net_line_delta": 0
+    },
+    {
+      "id": "agt-phase-o.40",
+      "severity": "minor",
+      "location": "crates/sitr/src/search.rs:17",
+      "summary": "language_of is a small adapter; the walk error may not name the failing entry",
+      "net_line_delta": 0
+    }
+  ],
+  "net_line_delta": 15,
+  "triage": [
+    {
+      "finding": "agt-phase-o.37",
+      "call": "fix",
+      "reason": "CI must be green to land; same defect as .36, fixed at 7ecb9f82 with layout changes only",
+      "fix_bead": "agt-phase-o.36"
+    },
+    {
+      "finding": "agt-phase-o.38",
+      "call": "fix",
+      "reason": "search.rs:102 and :162 block landing; native paths are right, so the tests change and the program does not",
+      "fix_bead": "agt-phase-o.41"
+    },
+    {
+      "finding": "agt-phase-o.39",
+      "call": "declined",
+      "reason": "crates/sc-treesitter/tests/matches.rs:94-116 pins every built-in by language and name, and the total count"
+    },
+    {
+      "finding": "agt-phase-o.40",
+      "call": "declined",
+      "reason": "search.rs:17 needs no change; the error from search.rs:42 names the entry, checked on an unreadable subdirectory"
+    }
+  ],
+  "overages": [],
+  "limit_changes": [],
+  "summary": "finding|call|fix bead|reason\nagt-phase-o.37|fix|agt-phase-o.36|CI must be green to land; same defect as .36, fixed at 7ecb9f82 with layout changes only\nagt-phase-o.38|fix|agt-phase-o.41|search.rs:102 and :162 block landing; native paths are right, so the tests change and the program does not\nagt-phase-o.39|declined|-|crates/sc-treesitter/tests/matches.rs:94-116 pins every built-in by language and name, and the total count\nagt-phase-o.40|declined|-|search.rs:17 needs no change; the error from search.rs:42 names the entry, checked on an unreadable subdirectory\n\nDecider for every finding: arch-at, triage bead agt-phase-o.waves-wave_1.wave_end-hexide_wave_triage.\n\nCounts, wave 1 and phase so far: 4 findings triaged, 2 fix calls, 2 distinct fix beads, 1 finding per fix bead. The two fixes have different causes and were found in different reviews, so they were not grouped.\n\nWave row: net production lines +195 (sitr 167 to 281, sc-treesitter 84 to 165) against a line_budget sum of 229 (agt-phase-o.1 229, .36 0, .41 0). .41 landed later, at 366c4917.\nDev questions about contract or design: 1 (agt-phase-o.35, sai blocked on a file outside the sprint's paths and on a test that sc-config 0.7.2 broke).\n\nRemoval accounting: no removal findings, so there are no rows. The Hexide review reported none.\n\nEvaluation: the code is within budget, and the Hexide review found nothing in it. Every correction this wave traces to the plan, which is mine. It left out the pinned ruff gate, the error_id_coverage.rs file and the path separator, and it first chose sc-config 0.7.2, which changes the reply cache key. CI on Windows and sai's workspace test run found what the plan reviews missed. Checking the plan's gate list against ci.yml, and trying the prototype on every CI platform, would have caught three of the four.\n\nDiscrepancies:\n- agt-phase-o.41 hangs under the phase root, not a wave 2. A wave beyond the plan needs Rand's OK, and this fix changes only a test file and a README line. It blocks phase_end-land_stack.\n- Findings closed during planning (agt-phase-o.2 to .33) have no triage_reason metadata; their reasons are in the close text.\n- Not verified at this head: tests that run after sitr's search tests on Windows, because cargo stopped there. ai-qa did not run the Python API directly, the Linux-only path test or the full C# corpus; the first two rest on green CI jobs."
+}

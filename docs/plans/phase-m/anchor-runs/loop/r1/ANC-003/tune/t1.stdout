@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "accepted": true,
+    "selected_bundle": "nofix",
+    "decision": {
+      "status": "sealed",
+      "question_set_sha256": "ee4e1d2109f424d0519f0801c78f2b45a3f2d62db7e305e3aba937f1162d05db",
+      "reason_code": "TOURNAMENT.SEALED"
+    },
+    "tie_needs_choice": false,
+    "co_leaders": [],
+    "semantic_score": {
+      "exact_role_cells": 54,
+      "total_role_cells": 54,
+      "exact_semantic_verdicts": 18,
+      "total_semantic_verdicts": 18,
+      "stable_cases": 9,
+      "total_cases": 9,
+      "regressions": 0
+    },
+    "oracle_sha256": "6f4a28041a7bf73fa7060dbe7b0e89c8b06d1bb9e5e6728003e906c4428ad96b",
+    "result_vars": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/tune/t1/result_vars.json",
+    "results": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/tune/t1/results.jsonl",
+    "calls": 36,
+    "failed_calls": [],
+    "retries": 0
+  }
+}

@@ -1,0 +1,148 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "record": {
+      "id": "REQ-SAG-0814",
+      "kind": "req",
+      "source": {
+        "raptor_index": ".sc/judge-jev/author/REQ-SAG-0814/index.json"
+      }
+    },
+    "tree": {
+      "id": "quality-req",
+      "sha256": "36c00a0d3d318e065ececdb6d1fae1a291dd833552ae93a662802ab02769081c",
+      "source": "shipped",
+      "path": "/Users/randlee/github/sc-agent-worktrees/records/phase-n-wave8/.codex/skills/judge-jev/assets/questions/quality-req.json"
+    },
+    "definitions": [
+      {
+        "iri": "urn:judge-jev:definition:local-model",
+        "term": "local model",
+        "digest": "e3d4f5dc343362400207b29faa01d370534714c05853b01fbf864a90b72ca2b6",
+        "source": "docs/sc-agent-config/requirements/REQ-SAG-0801.md"
+      }
+    ],
+    "threshold": 0.6,
+    "material": true,
+    "answers_compared": 5,
+    "answers_material": 3,
+    "answers": [
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "obligations",
+        "without": {
+          "choice": "1",
+          "confidence": 0.95
+        },
+        "with": {
+          "choice": "1",
+          "confidence": 0.93
+        },
+        "choice_changed": false,
+        "confidence_change": -0.02,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "term",
+        "without": {
+          "choice": "no",
+          "confidence": 0.4
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.64
+        },
+        "choice_changed": true,
+        "confidence_change": 0.24,
+        "crosses_threshold": true,
+        "material": true
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "checkable",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.91
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.88
+        },
+        "choice_changed": false,
+        "confidence_change": -0.03,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_term_kind",
+        "without": {
+          "choice": "project term defined nowhere",
+          "confidence": 0.65
+        },
+        "with": {
+          "choice": "none",
+          "confidence": 0.37
+        },
+        "choice_changed": true,
+        "confidence_change": -0.28,
+        "crosses_threshold": true,
+        "material": true
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_check_method",
+        "without": {
+          "choice": "unit test",
+          "confidence": 0.6
+        },
+        "with": {
+          "choice": "unit test",
+          "confidence": 0.59
+        },
+        "choice_changed": false,
+        "confidence_change": -0.01,
+        "crosses_threshold": true,
+        "material": true
+      }
+    ],
+    "arms": {
+      "without": {
+        "verdict": "no",
+        "path": [
+          "wave-1",
+          "no"
+        ],
+        "run": "REQ-SAG-0814-definition.without",
+        "definitions": []
+      },
+      "with": {
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "run": "REQ-SAG-0814-definition.with",
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:local-model",
+            "term": "local model",
+            "digest": "e3d4f5dc343362400207b29faa01d370534714c05853b01fbf864a90b72ca2b6"
+          }
+        ]
+      }
+    },
+    "log": {
+      "run": "REQ-SAG-0814-definition"
+    }
+  }
+}

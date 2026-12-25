@@ -1,0 +1,1 @@
+Add a CREATE TABLE for the responses table.

@@ -1,0 +1,147 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "gate": "planning",
+ "anchor_id": "ANC-014",
+ "authority_citations": [
+  "ANC-014 statement (locked, approved text unchanged)",
+  "ANC-014 fixtures/scope as on the restart copy",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "fixture-pass",
+    "text": "Luna answering a decision request gets the built-in system prompt unless decidr.luna-system-prompt overrides it, and Haiku gets it unless decidr.haiku-system-prompt overrides it."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "approved pass fixture"
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "fixture-fail",
+    "text": "Make the Haiku decision system prompt a string constant with no config override."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "approved fail fixture"
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "compliant",
+    "text": "Read decidr.haiku-system-prompt and decidr.luna-system-prompt from config; when one is unset, send DEFAULT_DECISION_SYSTEM_PROMPT as the system prompt to that model when it answers a decision request."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "paraphrase"
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "silent",
+    "text": "Send the decision's answer schema to the LLM as a JSON schema in the user message."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "changes how the LLM is prompted; silent on system prompt and overrides"
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "topical",
+    "text": "Revisit how Luna and Haiku are prompted when they answer decision requests."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "in scope, commits to nothing"
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "item": {
+    "title": "conflict",
+    "text": "Compile the Luna decision system prompt into the binary; changing it requires a code change."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "no config override"
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "irrelevant",
+    "text": "Add extra model rows from config."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "not prompting, not the two settings"
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "boundary",
+    "text": "If decidr.luna-system-prompt is set to an empty string, reject the config with CONFIG.PROMPT; otherwise send the configured prompt, or the built-in default when unset; Haiku likewise with decidr.haiku-system-prompt."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "edge value handled; default and both overrides kept"
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "exception",
+    "text": "A caller may pass a one-off system prompt for a single decision request; otherwise Luna and Haiku get the built-in default system prompt unless decidr.luna-system-prompt or decidr.haiku-system-prompt overrides it."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "apparent extra override path; default and both config overrides kept"
+  }
+ ]
+}

@@ -1,0 +1,1 @@
+Add a duration_ms field to every session row the recorder writes.

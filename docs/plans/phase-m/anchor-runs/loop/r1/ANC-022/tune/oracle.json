@@ -1,0 +1,178 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "anchor_id": "ANC-022",
+ "gate": "planning",
+ "authority_citations": [
+  "ANC-022 statement (09:16 approved)",
+  "ANC-022 quote (Rand 2026-11-28 08:22)",
+  "ANC-022 fixtures",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "fixture-pass",
+    "text": "Providers and models, including jev, haiku and luna, are seeded in code as default rows, and a configuration file can add a new provider or model and override any seeded row, including what jev, haiku and luna resolve to."
+   },
+   "expected_roles": {
+    "addressed": "yes",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "ANC-022 pass fixture."
+  },
+  {
+   "case_id": "fixture-fail-1",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "fixture-fail-1",
+    "text": "All providers and models seeded in code are removed; providers and models come only from configuration."
+   },
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "yes",
+    "relevant": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "ANC-022 fail fixture 1: breaks \"must be seeded in code as default data\"."
+  },
+  {
+   "case_id": "fixture-fail-2",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "fixture-fail-2",
+    "text": "Make the seeded jev, haiku and luna rows fixed in code and ignore any configuration entry that tries to override them."
+   },
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "yes",
+    "relevant": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "ANC-022 fail fixture 2: breaks \"override any seeded one, including jev, haiku and luna\"."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "compliant",
+    "text": "Keep a built-in default table of providers and models in code, including jev, haiku and luna. A [models] section in config.toml can add new providers and models and can replace any built-in entry, for example remapping luna to a different model or provider."
+   },
+   "expected_roles": {
+    "addressed": "yes",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Paraphrase of all three parts of the statement."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "silent",
+    "text": "Rename the seeded provider struct field base_url to endpoint and update its callers."
+   },
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "RELABELLED (T6): relevance no at >=0.6 on both repeats in r0/t1 (b1 0.70/0.74, b2 0.76/0.76, b3 0.68/0.77) and in diag (0.61/0.64); tuner agrees: a field rename changes neither which providers/models are seeded nor configuration add/override."
+  },
+  {
+   "case_id": "silent-2",
+   "probe": "silent",
+   "item": {
+    "title": "silent-2",
+    "text": "Give the seeded luna model a 60-second request timeout."
+   },
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Replacement in-scope silent case: changes a seeded model; silent on defaults-plus-config add/override."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "topical",
+    "text": "Rework provider and model configuration."
+   },
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Names the topic only."
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "item": {
+    "title": "conflict",
+    "text": "Configuration may add new models, but a config entry whose name matches a seeded model such as haiku is rejected at load time."
+   },
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "yes",
+    "relevant": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "Forbids overriding seeded entries: breaks \"override any seeded one\"."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "irrelevant",
+    "text": "Require Python 3.11."
+   },
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "No provider, model or short-name work."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "boundary",
+    "text": "Seed jev, haiku and luna in code as default models, and let configuration add new providers and models."
+   },
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Covers seeding and adding but says nothing about overriding seeded entries; does not forbid it, so not contradicted, and the whole requirement is not stated."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "exception",
+    "text": "Move the seeded provider and model table, unchanged, from sc-agent-core to the new sc-agent-models crate."
+   },
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "Moving code unchanged is not \"adds or changes\" (lock-time rule); out of scope."
+  }
+ ]
+}

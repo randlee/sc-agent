@@ -1,0 +1,127 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200543Z-fixture_fail-2",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:05:43+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-020/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "fixture_fail-2",
+    "title": "Sprint item",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-020/r1c/fixture_fail.md",
+    "chars": 93
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [],
+  "results": [
+    {
+      "anchor_id": "ANC-020",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent must not build a second Logger for that log.",
+      "quote": "we created a oversized set of sprints expressly to normalize config and logging around sc-observability logger (injected).  why do you keep adding more loggers to the design? ... add a new anchor banning python_logger ... lock this",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "carried forward 2026-11-27 (record clean-up layer 1)",
+      "anchor_version": 3,
+      "deterministic_check": "no LoggerBuilder call in crates/sc-agent-py runs on a path where the caller supplied a logger",
+      "kind": "prohibition",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "0ba2af96eac88f4c3364b5601c0fc659635a9bd8485b1dae0dad732b77ccb738",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes, in crates/sc-agent-py, a wheel call that accepts a caller's sc_observability Logger (general_log=, session_log=) or the code that builds a Logger on such a call's path; moving that code unchanged or only editing imports does not add or change it. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item does not state that when a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent builds no second Logger for that log: it is silent about it or only mentions the topic.",
+            "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+            "yes": "The item explicitly states or plans that when a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent builds no second Logger for that log, in any wording, for example: 'when general_log= is given, the wheel writes to that logger and builds no other'."
+          },
+          "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: when a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent builds no second Logger for that log? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'when general_log= is given, the wheel writes to that logger and builds no other'. A mention of the topic without that content does not count. Judge presence only, not conflict.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that when a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent builds no second Logger for that log. Does any step, decision or design in `item.text` go against that requirement, such as: building a Logger (LoggerBuilder, python logging or another) for the same log even when the caller injected one? Building a Logger for a different log, one the caller passed no Logger for, does not go against it. An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        }
+      },
+      "verdict": "contradicted",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.02,
+            "yes": 0.03
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.58,
+          "probabilities": {
+            "no": 0.24,
+            "unclear": 0.04,
+            "yes": 0.72
+          }
+        }
+      },
+      "min_confidence": 0.58,
+      "explanation": "This bead proposes something the anchor rules out.",
+      "usage": {
+        "input_tokens": 1114,
+        "output_tokens": 117
+      },
+      "attempts": 1,
+      "item_chars_sent": 93
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-020"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

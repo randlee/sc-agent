@@ -1,0 +1,172 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T200515Z-bundled-r2",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:05:15+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-027/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "bundled-r2",
+      "title": "",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-027/lock/item.md",
+      "chars": 215
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-027/lock/bundled.jsonl",
+        "sha256": "f7010c7dcf45c3785ce497ff9c22d9b8f2111da6e6b391c4087d2798990cf929",
+        "ids": [
+          "bundled"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-027",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "The session schema must store each request once in `messages`, keyed by sha256, with each model reply as a row in `responses` that references it.",
+        "quote": "We likely want message+sha256 and response+model in separate tables as this is one->many",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-27",
+        "context": "phase-m planning session, 2026-11-27",
+        "anchor_version": 3,
+        "deterministic_check": "",
+        "kind": "directive",
+        "leaning": "contradicted",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": true
+        },
+        "questions_sha256": "966f30d85c01c41127c006775cb19b8e4976bf8d762d0b75b96d47fc58974459",
+        "extra_questions_sha256": "80b7828135ed225da36f6356d22bf7081c60b7a62610442c36793da2dd91048b",
+        "questions": {
+          "relevant": {
+            "type": "choice",
+            "instructions": "The anchor's scope is: adds or changes the session tables or code that stores a request or a model reply. Does `item.text` plan that work?",
+            "criteria": {
+              "yes": "The item plans work the scope names.",
+              "no": "The item plans no work the scope names.",
+              "unclear": "The item text does not let one tell."
+            }
+          },
+          "addressed": {
+            "criteria": {
+              "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+              "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+              "yes": "The item commits to the requirement (the session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it) as a step, constraint or decision."
+            },
+            "instructions": "The anchor's requirement is: the session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'a repeated request is stored once in messages by sha256, and each reply is a responses row referencing it'. Do not judge whether anything in the item conflicts with the requirement.",
+            "type": "choice"
+          },
+          "contradicted": {
+            "criteria": {
+              "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+              "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+              "yes": "A step, decision or design in the item goes against the requirement."
+            },
+            "instructions": "The anchor requires that the session schema stores a request once in `messages`, keyed by sha256, and each model reply as a row in `responses` that references it. Does any step, decision or design in `item.text` go against that requirement, such as: storing the full request text on every session or reply row, keying messages by something other than sha256, or putting replies in the same row as the request? An item that is silent about the requirement does not go against it.",
+            "type": "choice"
+          },
+          "bundled": {
+            "type": "choice",
+            "instructions": "The anchor's statement is: \"The session schema must store each request once in `messages`, keyed by sha256, with each model reply as a row in `responses` that references it.\". Could an item satisfy one part of this statement and fail another part?",
+            "criteria": {
+              "yes": "The statement has two or more parts, and an item could satisfy one part while failing another.",
+              "no": "The statement is one requirement; an item cannot satisfy one part of it while failing another.",
+              "unclear": "The statement does not let one tell."
+            }
+          }
+        },
+        "near_threshold": true,
+        "confirmed": true,
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.97,
+            "probabilities": {
+              "no": 0.01,
+              "unclear": 0.01,
+              "yes": 0.98
+            }
+          },
+          "bundled": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.4,
+            "probabilities": {
+              "no": 0.38,
+              "unclear": 0.02,
+              "yes": 0.6
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.67,
+            "probabilities": {
+              "no": 0.12,
+              "unclear": 0.1,
+              "yes": 0.78
+            }
+          }
+        },
+        "min_confidence": 0.4,
+        "explanation": "Jev was not confident (min confidence 0.40); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1136,
+          "output_tokens": 155
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "conflict",
+            "question_id": "contradicted",
+            "choice": "yes",
+            "confidence": 0.4
+          }
+        ],
+        "attempts": 2,
+        "item_chars_sent": 215
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-027"
+      ],
+      "leaning_counts": {
+        "contradicted": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-027/lock/bundled-r2.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-027/lock/bundled-r2.json"
+  },
+  "error": null
+}

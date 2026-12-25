@@ -1,0 +1,115 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200614Z-bundled-2",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:06:14+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-021/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "bundled-2",
+    "title": "",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/bundled-item.md",
+    "chars": 83
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-021/bundled/control-form/q.jsonl",
+      "sha256": "ce6893d8ea204b7c4da2889efa04fa2e71907c90fb959043a55ad5f0d9c12847",
+      "ids": [
+        "bundled"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-021",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every phase-m sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
+      "quote": "You need to be able to push shared methods down and move differences up",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27; layer rule of ADR-SAG-0004 v0.5.0",
+      "anchor_version": 2,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "3aba9002ea299bb77b6744ac31276aba1eddd21f99238c42e42db2c13722de13",
+      "verdict": "not_applicable",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.06,
+            "yes": 0.0
+          }
+        },
+        "bundled": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.62,
+          "probabilities": {
+            "no": 0.75,
+            "unclear": 0.22,
+            "yes": 0.03
+          }
+        }
+      },
+      "min_confidence": 0.62,
+      "explanation": "The anchor does not govern this bead.",
+      "usage": {
+        "input_tokens": 1186,
+        "output_tokens": 155
+      },
+      "attempts": 1,
+      "item_chars_sent": 83
+    }
+  ],
+  "summary": {
+    "counts": {
+      "not_applicable": 1
+    },
+    "failing": [],
+    "leaning_counts": {
+      "not_applicable": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": true
+  }
+}

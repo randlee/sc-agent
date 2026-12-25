@@ -1,0 +1,95 @@
+{
+ "schema_version": "2.0.0",
+ "operation": "tune",
+ "template": {
+  "id": "anchor-tuning-tune-request",
+  "version": "0.4.1",
+  "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+ },
+ "correlation_id": "phase-m-loop-r1-tune-ANC-028-planning-2",
+ "runtime": {
+  "agent": "anchor-tuning",
+  "contract_script": ".claude/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+  "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+  "harness": "claude",
+  "model": "opus",
+  "script": ".claude/skills/plan-anchoring/scripts/jev_judge.py",
+  "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+  "version": "0.16.1",
+  "workspace": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m"
+ },
+ "authority": {
+  "intent": {
+   "content": "# Intent - phase-m\n\nWritten 2026-11-27 from Rand Lee's words in the phase-m planning session. Jev judges against the anchors, not this page.\n\n## What this plan is for\n\nRand, 2026-11-27: \"We need records aligned with crates/architecture first.\"\n\nRand, 2026-11-27: \"I want session logs written to SQLite, jsonl was just a quick item for mvp\"\n\nPhase m replaces the unbuilt rest of phase j and phases k and l. The code moves into four layers of crates (ADR-SAG-0004 v0.5.0), then the session log moves to SQLite.\n\n## Anchors\n\nAnchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-020 carried from phase j, ANC-021 to ANC-032 added 2026-11-27.\n",
+   "id": "phase-m/intent",
+   "sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+   "version": 1
+  },
+  "anchors": {
+   "records": [
+    {
+     "context": "phase-m planning session, 2026-11-27",
+     "fixtures": {
+      "pass": [
+       "The cache is looked up by (request_sha256, model) only."
+      ],
+      "fail": [
+       "The cache key includes run_id, so a new run never hits the cache."
+      ]
+     },
+     "id": "ANC-028",
+     "kind": "directive",
+     "quote": "run-id has nothing to do with caching. run is a collection of queries of which some may be cached (if caching enabled)",
+     "scope": "adds or changes the result cache or how a cache hit is decided",
+     "stated_at": "2026-11-27",
+     "stated_by": "Rand Lee",
+     "statement": "A cache hit is decided by the request sha256 and the model alone; `run_id` is not part of the cache key.",
+     "status": "locked",
+     "version": 3
+    }
+   ],
+   "sha256": "1ab882747d7134605a2d0be6b236fc56978fac43317a8a111837181fff5742be"
+  }
+ },
+ "gate": "planning",
+ "current_questions": {
+  "addressed": {
+   "criteria": {
+    "no": "The item does not state that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key: it is silent about it or only mentions the topic.",
+    "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+    "yes": "The item explicitly states or plans that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key, in any wording, for example: 'the cache is looked up by (request_sha256, model) only'."
+   },
+   "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key? Count it only when the item's text contains that specific content, for example: 'the cache is looked up by (request_sha256, model) only'. A mention of the topic without that content does not count. Judge presence only, not conflict.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+    "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+    "yes": "A step, decision or design in the item goes against the requirement."
+   },
+   "instructions": "The anchor requires that a cache hit is decided by the request sha256 and the model alone, and run_id is not part of the cache key. Does any step, decision or design in `item.text` go against that requirement, such as: including run_id, session id, timestamps or other fields in the cache key, or keying the cache without the model? An item that is silent about the requirement does not go against it.",
+   "type": "choice"
+  },
+  "relevant": {
+   "criteria": {
+    "no": "The item is about something else and leaves the result cache, cache keys or run ids untouched.",
+    "unclear": "The item names this area only vaguely, so overlap cannot be decided.",
+    "yes": "The item is about the result cache, cache keys or run ids."
+   },
+   "instructions": "Is `item.text` about the same subject as `anchor.statement`, namely the result cache, cache keys or run ids? An item that adds or changes the result cache, cache keys or run ids is about this subject even if it never mentions the anchor. An item about other components, documents or activities is not.",
+   "type": "choice"
+  }
+ },
+ "candidate_minimum": 3,
+ "repeat_count": 2,
+ "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+ "production_confidence_threshold": 0.6,
+ "confidence_reference_threshold": 0.8,
+ "tuning_history": {
+  "schema": "plan-anchor/tuning-history/2",
+  "history_id": "phase-m/ANC-028/planning/loop-r1",
+  "events": []
+ },
+ "diagnostic_plan": null
+}

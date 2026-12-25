@@ -1,0 +1,1 @@
+judge-jev builds a LoggerBuilder logger at startup and passes it as general_log= on every production call.

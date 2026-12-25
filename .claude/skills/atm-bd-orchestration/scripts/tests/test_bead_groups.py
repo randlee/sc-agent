@@ -95,9 +95,9 @@ class FoundOnLayerGuardTests(unittest.TestCase):
             findings.write_text(json.dumps({"sprint": "d-1", "round": 1, "filed_by": "qa",
                                             "found_at_commit": "a" * 40, "findings": [row]}))
             with patch.object(groups.sprint_index_common, "load_phase_config", return_value={"root": "t-phase-d"}), \
-                 patch.object(groups.subprocess, "run") as sc_compose:
+                 patch.object(groups.beads, "preview_attach") as preview, patch.object(groups.beads, "attach") as attach:
                 result = runner.finding_targets(findings)
-            return groups, result, sc_compose
+            return groups, result, (preview, attach)
 
     def test_string_layer_is_a_typed_error_and_nothing_is_composed(self):
         for layer in ("main (39cfd9210, 0.18.1 request)", "5", True):
@@ -107,7 +107,8 @@ class FoundOnLayerGuardTests(unittest.TestCase):
             self.assertEqual(result[0].code, "BEAD_GROUPS_FOUND_ON_LAYER_NOT_INTEGER")
             self.assertIn("qa1-f1", str(result[0]))
             self.assertIn("omit found_on_layer", str(result[0]))
-            sc_compose.assert_not_called()
+            for call in sc_compose:
+                call.assert_not_called()
 
     def test_integer_or_absent_layer_proceeds(self):
         for layer, expected in ((4, True), (None, False)):
@@ -276,6 +277,13 @@ def load_groups(name: str):
 
 
 class SchemaIssuesTests(unittest.TestCase):
+    def test_bead_row_type_adapter_works_on_python_311(self):
+        groups = load_groups("bead_groups_python311_typed_dict")
+        from pydantic import TypeAdapter
+
+        self.assertEqual(TypeAdapter(groups.BeadRow).validate_python({"id": "bead"}, strict=True),
+                         {"id": "bead"})
+
     def test_closed_beads_are_not_schema_checked(self):
         """#578: a closed history bead that predates the models does not refuse the pour; open beads still are checked."""
         groups = load_groups("bead_groups_schema_issues")
@@ -332,59 +340,6 @@ class ClosedQaRecoveryTests(unittest.TestCase):
             self.assertEqual(caught.exception.code, "BEAD_GROUPS_ROUND_CAP")
 
 
-class FixRoundBranchTests(unittest.TestCase):
-    """A round-N fix is a new layer: it never reuses round 1's branch or any branch in the stack ledger."""
-
-    def setUp(self):
-        from test_bead_pour_plan import PlanFixture, groups as pour_groups
-        temporary = tempfile.TemporaryDirectory()
-        self.addCleanup(temporary.cleanup)
-        self.groups = pour_groups
-        self.fixture = PlanFixture(Path(temporary.name))
-        self.sprint = self.fixture.sprint()
-        self.qa = f"{self.sprint}.group-qa"
-        self.finding = {"ref": "qa1-f3", "severity": "blocking", "reviewer": "req-qa", "title": "issue", "remedy": "fix"}
-        self.fixture.rows["t-phase-x.stack"]["metadata"]["layers"] = [
-            {"branch": "fix/x-1-qa1-f3", "pr": 7, "head": "a" * 40, "base": "integrate/phase-x", "linked": True},
-            {"branch": "fix/x-1-qa1-f9", "pr": 8, "head": "b" * 40, "base": "fix/x-1-qa1-f3", "linked": True}]
-        self.worktrees = Path(self.fixture.runner.config["worktree_base"])
-
-    def pour(self, round_):
-        target = self.fixture.findings(self.sprint, self.qa, self.finding, round_=round_)[0]
-        self.assertNotIsInstance(target, self.groups.TargetError)
-        return target["compose"]
-
-    def existing(self, round_, branch):
-        bead = self.groups.attach_id(self.sprint, f"qa1-f3-r{round_}", "fix")
-        self.fixture.rows[bead] = {"id": bead, "status": "open", "labels": ["stage:fix"],
-                                   "metadata": {"branch": branch, "worktree": f"/old/{branch}", "pr_target": "old-top",
-                                                "difficulty": "normal"}}
-
-    def test_round_one_branch_is_unchanged(self):
-        compose = self.pour(1)
-        self.assertEqual(compose["branch"], "fix/x-1-qa1-f3")
-        self.assertEqual(compose["worktree"], str(self.worktrees / "fix/x-1-qa1-f3"))
-        self.assertEqual(compose["pr_target"], "fix/x-1-qa1-f9")
-
-    def test_round_two_gets_its_own_branch_cut_from_the_stack_top(self):
-        compose = self.pour(2)
-        self.assertEqual(compose["branch"], "fix/x-1-qa1-f3-r2")
-        self.assertEqual(compose["worktree"], str(self.worktrees / "fix/x-1-qa1-f3-r2"))
-        self.assertEqual(compose["pr_target"], "fix/x-1-qa1-f9")
-
-    def test_repour_recomputes_an_existing_cut_whose_branch_is_a_stack_layer(self):
-        self.existing(2, "fix/x-1-qa1-f3")
-        compose = self.pour(2)
-        self.assertEqual((compose["branch"], compose["worktree"], compose["pr_target"]),
-                         ("fix/x-1-qa1-f3-r2", str(self.worktrees / "fix/x-1-qa1-f3-r2"), "fix/x-1-qa1-f9"))
-
-    def test_repour_keeps_an_existing_cut_whose_branch_is_not_a_layer(self):
-        self.existing(2, "fix/x-1-qa1-f3-custom")
-        compose = self.pour(2)
-        self.assertEqual((compose["branch"], compose["worktree"], compose["pr_target"]),
-                         ("fix/x-1-qa1-f3-custom", "/old/fix/x-1-qa1-f3-custom", "old-top"))
-
-
 class SprintGroupReviewersTests(unittest.TestCase):
     @unittest.skipUnless(shutil.which("sc-compose"), "sc-compose is required to render bead formulas")
     def test_sprint_group_qa_step_carries_configured_reviewers(self):
@@ -420,54 +375,6 @@ class SprintGroupReviewersTests(unittest.TestCase):
             qa = [step["metadata"] for step in steps if step["metadata"].get("role") == "qa"]
             self.assertEqual([m["reviewers_round1"] for m in qa], [reviewers])
             self.assertTrue(all("reviewers_round1" not in step["metadata"] for step in steps if step["metadata"].get("role") != "qa"))
-
-
-def test_compose_timeout_is_typed_and_actionable_for_preview_and_attach(tmp_path, monkeypatch):
-    groups = load_groups("bead_groups_timeout")
-    runner = object.__new__(groups.Run)
-    runner.repo = tmp_path
-    runner.relations = lambda target, preview: ([], [])
-    template = tmp_path / "formula.toml.j2"
-    template.write_text("test")
-    monkeypatch.setattr(groups.bead_formulas, "template", lambda *_: template)
-    target = {"id": "phase.group", "formula": "sprint-group", "compose": {"parent": "phase", "ref": "group"}}
-    for preview, operation in ((True, "preview-attach"), (False, "attach")):
-        with patch.object(groups.subprocess, "run", side_effect=subprocess.TimeoutExpired("sc-compose", groups.SC_COMPOSE_TIMEOUT_SECONDS)) as run:
-            try:
-                runner.pour(target, preview=preview)
-                assert False, "expected timeout"
-            except groups.TargetError as error:
-                request = tmp_path / ".atm-bd/pour/phase.group.group.sprint-group.request.json"
-                assert error.code == "BEAD_GROUPS_POUR_TIMEOUT"
-                assert all(part in str(error) for part in (f"sc-compose bead {operation}", str(request),
-                           str(groups.SC_COMPOSE_TIMEOUT_SECONDS), "inspect", "before retrying"))
-                assert run.call_args.kwargs["timeout"] == groups.SC_COMPOSE_TIMEOUT_SECONDS
-
-
-def test_conflict_receipt_is_reported_and_retained(tmp_path, monkeypatch):
-    loader = importlib.machinery.SourceFileLoader("bead_groups_conflict", str(SCRIPTS / "bead-groups"))
-    spec = importlib.util.spec_from_loader(loader.name, loader)
-    assert spec is not None
-    groups = importlib.util.module_from_spec(spec)
-    loader.exec_module(groups)
-    runner = object.__new__(groups.Run)
-    runner.repo = tmp_path
-    runner.relations = lambda target, preview: ([], [])
-    template = tmp_path / "formula.toml.j2"
-    template.write_text("test")
-    monkeypatch.setattr(groups.bead_formulas, "template", lambda *_: template)
-    receipt = {"payload": {"outcome": {"refused": {"code": "BEADS_GRAPH_CONFLICT"}}, "stages": [
-        {"outcome": {"failed": {"code": "BEADS_GRAPH_CONFLICT"}},
-         "stderr_excerpt": "graph bead `phase.group-dev` conflicts: provenance_differs; inspect it or use a new ref (existing beads are never edited)"}]}, "diagnostics": []}
-    monkeypatch.setattr(groups.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 2, json.dumps(receipt), ""))
-    target = {"id": "phase.group", "formula": "sprint-group", "compose": {"parent": "phase", "ref": "group"}}
-    try:
-        runner.pour(target, preview=True)
-        assert False, "expected conflict"
-    except groups.TargetError as error:
-        assert error.code == "BEADS_GRAPH_CONFLICT"
-        assert all(part in str(error) for part in ("phase.group-dev", "metadata.sc_compose_graph", "use a new ref"))
-    assert json.loads(next((tmp_path / ".atm-bd/pour").glob("*.receipt.json")).read_text()) == receipt
 
 
 @unittest.skipUnless(shutil.which("sc-compose") and os.environ.get("ATM_TEST_BD"),

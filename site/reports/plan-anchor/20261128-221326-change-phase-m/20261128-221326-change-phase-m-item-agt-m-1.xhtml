@@ -1,0 +1,286 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-item" id="item-agt-m-1">
+  <div class="section-head">
+    <h2>agt-m-1 <span class="unit-title">m-1: bounded extraction and shared contracts</span> <span class="status status-fail">FAIL</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy item data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;changes&quot;: [
+    {
+      &quot;after_chars&quot;: 1150,
+      &quot;before_chars&quot;: 975,
+      &quot;field&quot;: &quot;acceptance_criteria&quot;
+    },
+    {
+      &quot;after_chars&quot;: 17746,
+      &quot;before_chars&quot;: 15783,
+      &quot;field&quot;: &quot;design&quot;
+    }
+  ],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+      &quot;reason&quot;: &quot;This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+      &quot;reason&quot;: &quot;This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+      &quot;reason&quot;: &quot;This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+      &quot;reason&quot;: &quot;This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.&quot;
+    }
+  ],
+  &quot;first&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T21:02:45+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+        &quot;reason&quot;: &quot;M-1 preserves existing parameter lists while moving code; signature grouping applies to the Settings API changes owned by agt-m-7.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-012&quot;,
+        &quot;reason&quot;: &quot;agt-m-1 moves the Decision and Llm trait definitions only; agt-m-4 carries the one implementation per wire format.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+        &quot;reason&quot;: &quot;This item moves the shared Llm trait and JSON-schema helper but changes no non-Jev LLM call; m-4 owns the wire-format implementations and call behavior.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+        &quot;reason&quot;: &quot;This sprint moves request/answer types and defines no SQL table; table SQL is owned by agt-m-8.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+        &quot;reason&quot;: &quot;This sprint moves request/answer types and changes no table definitions or schema versions; sc-agent-py table/schema work belongs to agt-m-8.&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-002&quot;,
+      &quot;ANC-005&quot;,
+      &quot;ANC-006&quot;,
+      &quot;ANC-009&quot;,
+      &quot;ANC-011&quot;,
+      &quot;ANC-014&quot;,
+      &quot;ANC-015&quot;,
+      &quot;ANC-016&quot;,
+      &quot;ANC-022&quot;,
+      &quot;ANC-023&quot;,
+      &quot;ANC-024&quot;,
+      &quot;ANC-027&quot;,
+      &quot;ANC-028&quot;,
+      &quot;ANC-029&quot;,
+      &quot;ANC-031&quot;,
+      &quot;ANC-033&quot;,
+      &quot;ANC-034&quot;,
+      &quot;ANC-035&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T210245Z-agt-m-1&quot;,
+    &quot;score&quot;: &quot;5/24&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;id&quot;: &quot;agt-m-1&quot;,
+  &quot;last&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T21:58:47+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+        &quot;reason&quot;: &quot;This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+        &quot;reason&quot;: &quot;This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+        &quot;reason&quot;: &quot;This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+        &quot;reason&quot;: &quot;This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-001&quot;,
+      &quot;ANC-002&quot;,
+      &quot;ANC-006&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T215847Z-agt-m-1&quot;,
+    &quot;score&quot;: &quot;21/25&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;runs&quot;: 3,
+  &quot;status&quot;: &quot;fail&quot;,
+  &quot;text_note&quot;: &quot;&quot;,
+  &quot;text_source&quot;: &quot;bd&quot;,
+  &quot;title&quot;: &quot;m-1: bounded extraction and shared contracts&quot;,
+  &quot;trail&quot;: [
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:02:45+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;M-1 preserves existing parameter lists while moving code; signature grouping applies to the Settings API changes owned by agt-m-7.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-012&quot;,
+          &quot;reason&quot;: &quot;agt-m-1 moves the Decision and Llm trait definitions only; agt-m-4 carries the one implementation per wire format.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This item moves the shared Llm trait and JSON-schema helper but changes no non-Jev LLM call; m-4 owns the wire-format implementations and call behavior.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;This sprint moves request/answer types and defines no SQL table; table SQL is owned by agt-m-8.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This sprint moves request/answer types and changes no table definitions or schema versions; sc-agent-py table/schema work belongs to agt-m-8.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-005&quot;,
+        &quot;ANC-006&quot;,
+        &quot;ANC-009&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-014&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-016&quot;,
+        &quot;ANC-022&quot;,
+        &quot;ANC-023&quot;,
+        &quot;ANC-024&quot;,
+        &quot;ANC-027&quot;,
+        &quot;ANC-028&quot;,
+        &quot;ANC-029&quot;,
+        &quot;ANC-031&quot;,
+        &quot;ANC-033&quot;,
+        &quot;ANC-034&quot;,
+        &quot;ANC-035&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T210245Z-agt-m-1&quot;,
+      &quot;score&quot;: &quot;5/24&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:36:50+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-001&quot;,
+        &quot;ANC-002&quot;,
+        &quot;ANC-006&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-012&quot;,
+        &quot;ANC-023&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T213650Z-agt-m-1&quot;,
+      &quot;score&quot;: &quot;20/27&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:58:47+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-011&quot;,
+          &quot;reason&quot;: &quot;This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-023&quot;,
+          &quot;reason&quot;: &quot;This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-001&quot;,
+        &quot;ANC-002&quot;,
+        &quot;ANC-006&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T215847Z-agt-m-1&quot;,
+      &quot;score&quot;: &quot;21/25&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    }
+  ],
+  &quot;url&quot;: &quot;&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Plan item agt-m-1: m-1: bounded extraction and shared contracts
+Gate FAIL 5/24 -&gt; FAIL 21/25 over 3 runs.
+Failing at first run: ANC-002, ANC-005, ANC-006, ANC-009, ANC-011, ANC-014, ANC-015, ANC-016, ANC-022, ANC-023, ANC-024, ANC-027, ANC-028, ANC-029, ANC-031, ANC-033, ANC-034, ANC-035.
+Failing now: ANC-001, ANC-002, ANC-006.
+Excluded ANC-011: This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity.
+Excluded ANC-015: This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.
+Excluded ANC-023: This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite.
+Excluded ANC-031: This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.
+Changed fields: acceptance_criteria, design.">&#x2398;</button>
+    </div>
+  </div>
+
+  <table class="gate">
+    <thead><tr><th scope="col">Planning gate</th><th scope="col">Result</th><th scope="col">Satisfied / applicable</th><th scope="col">Failing anchors</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First run</th><td><span class="status status-fail">FAIL</span></td><td>5/24</td><td>ANC-002, ANC-005, ANC-006, ANC-009, ANC-011, ANC-014, ANC-015, ANC-016, ANC-022, ANC-023, ANC-024, ANC-027, ANC-028, ANC-029, ANC-031, ANC-033, ANC-034, ANC-035</td></tr>
+      <tr><th scope="row">Last run</th><td><span class="status status-fail">FAIL</span></td><td>21/25</td><td>ANC-001, ANC-002, ANC-006</td></tr>
+    </tbody>
+  </table>
+
+  <details class="trail">
+    <summary>All 3 runs</summary>
+    <table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Created</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Failing</th></tr></thead>
+      <tbody>
+        <tr><td><code>plan-20261128T210245Z-agt-m-1</code></td><td>2026-11-28T21:02:45+00:00</td><td><span class="status status-fail">FAIL</span></td><td>5/24</td><td>ANC-002, ANC-005, ANC-006, ANC-009, ANC-011, ANC-014, ANC-015, ANC-016, ANC-022, ANC-023, ANC-024, ANC-027, ANC-028, ANC-029, ANC-031, ANC-033, ANC-034, ANC-035</td></tr>
+        <tr><td><code>plan-20261128T213650Z-agt-m-1</code></td><td>2026-11-28T21:36:50+00:00</td><td><span class="status status-fail">FAIL</span></td><td>20/27</td><td>ANC-001, ANC-002, ANC-006, ANC-011, ANC-012, ANC-023</td></tr>
+        <tr><td><code>plan-20261128T215847Z-agt-m-1</code></td><td>2026-11-28T21:58:47+00:00</td><td><span class="status status-fail">FAIL</span></td><td>21/25</td><td>ANC-001, ANC-002, ANC-006</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <h3>Excluded anchors (not judged)</h3>
+  <table class="exclusions">
+    <thead><tr><th scope="col">Anchor</th><th scope="col">Reason</th><th scope="col">Since</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#anchor-ANC-011">ANC-011</a></th><td>This contract/extraction sprint preserves the existing CLI/Python operations and rewires imports; m-6 owns changes to public operations and full CLI/Python parity.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-015">ANC-015</a></th><td>This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-023">ANC-023</a></th><td>This sprint relocates the existing session writer without changing its behavior, which the anchor scope explicitly excludes; m-6 changes that writer to SQLite.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-031">ANC-031</a></th><td>This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.</td><td>this round</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Text: first judged to now</h3>
+  <p class="small">Source: bd</p>
+  <details open="open">
+    <summary>acceptance_criteria</summary>
+    <div class="diff"><div class="eq">## Acceptance Criteria</div><div class="ch">boundary:phase-m contracts — all displayed interfaces/rows compile with their contract tests and controlled doubles; workspace builds and boundary lint passes. Existing CLI decision/batch/catalog/doctor and installed wheel operations still pass real baseline behavior tests after complete source/import cutover. No old sc-agent dependency remains; no duplicate moved implementation, dummy success or new flaky test. Controlled receive/timeout/disconnect tests replace the two timed keyring races with the same error/fallback assertions. <del>Shared</del><ins>Each</ins> pure <del>shapes/resend</del><ins>adapter</ins> <del>pass</del><ins>prepares/decodes</ins> <del>scripted</del><ins>controlled requests/replies. The single-sender configuration test asserts its supplied Duration timeout and max_redirects(0), without network or timing races. Shared resend tests script</ins> request/reply/wait/now/delay<del> tests</del> at the unchanged aggregate cap. New SQLite/LLM behavior is explicitly not certified here.</div><div class="eq"></div><div class="eq">## Validation</div><div class="eq">- cargo test --workspace --all-features</div><div class="eq">- cargo fmt --check --all</div><div class="eq">- cargo clippy --workspace --all-targets --all-features -- -D warnings</div><div class="eq">- sc-lint lint sc-boundary --config sc-lint.toml</div><div class="eq">- python3 scripts/gate/rewrite.py while retained</div></div>
+  </details>
+  <details>
+    <summary>design</summary>
+    <div class="diff"><div class="eq">Baseline is the landed m-0 implementation at 69ebb1dd; 92c20bbf was a plan review revision, not the implementation source. This atomic extraction replaces the old shared lib.rs and its caller imports once. Existing behavior remains runnable: preserve the actual baseline writer until m-6 switches it to m-8 SQLite. Contract-only additions may be signatures/types and compiling test doubles here; existing operations may never be routed through a dummy factory, unimplemented branch or manufactured success. All unrelated tests move with their subject.</div><div class="eq"></div><div class="eq">Placement and allowed edges are ADR-SAG-0004&#x27;s eleven-crate boundary map on the phase bead. sc-agent-schema holds data/SQL only; sc-agent-types owns errors, Cancel, validation/schema helpers, pure contracts and resend; config owns settings, RunArgs and preflight; log owns discovery, resolved log root and common setup; sqlite owns digest and later Db implementation; http owns one blocking send with supplied timeout and no redirects; shapes only translate; decision-runner owns Run. No layer-3 peer dependency.</div><div class="eq"></div><div class="eq">### Schema data</div><div class="eq"></div><div class="eq"></div><div class="rm">- | Item | Lines today | Note |</div><div class="rm">- |---|---|---|</div><div class="rm">- | `pub struct Bounds` | 951-956 | |</div><div class="rm">- | `pub enum Answer` | 959-978 | `legend: Prompts` becomes `BTreeMap&lt;String, String&gt;` (the alias lives in config) |</div><div class="rm">- | `pub type DecisionRequest`, `pub type DecisionResult` | 1132-1133 | |</div><div class="rm">- | `pub struct LlmRequest` | 1135-1139 | |</div><div class="eq"></div><div class="eq"></div><div class="eq">```rust</div><div class="eq">pub struct Bounds { pub top: f64, pub bottom: f64, pub left: f64, pub right: f64 }</div><div class="eq">pub enum Answer {</div><div class="eq">    Choice { choice: String, confidence: f64, probabilities: BTreeMap&lt;String, f64&gt; },</div><div class="eq">    Score  { score: f64, confidence: f64, legend: BTreeMap&lt;String, String&gt;, probabilities: BTreeMap&lt;String, f64&gt; },</div><div class="eq">    Noul   { noul: f64 },</div><div class="eq">    Box    { r#box: Option&lt;Bounds&gt;, confidence: Option&lt;f64&gt; },</div><div class="eq">}</div><div class="eq">pub type DecisionRequest = Value;</div><div class="eq">pub type DecisionResult  = Value;</div><div class="eq">pub struct LlmRequest { pub system: Option&lt;String&gt;, pub messages: Value, pub schema: Option&lt;Value&gt; }</div><div class="eq">```</div><div class="eq"></div><div class="eq"></div><div class="eq">### Shared values and cancellation</div><div class="eq"></div><div class="eq"></div><div class="rm">- | Item | Lines today | Note |</div><div class="rm">- |---|---|---|</div><div class="rm">- | `pub struct Cancel` and `impl Cancel` | 23-72 | |</div><div class="rm">- | `pub enum Error` | 77-88 | |</div><div class="rm">- | `pub fn after_failure` | 90-108 | |</div><div class="rm">- | `pub fn error` | 109-144 | |</div><div class="rm">- | `fn contextual` | 145-154 | becomes `pub`; called from config, http and runner |</div><div class="rm">- | `pub fn result` | 155-160 | |</div><div class="rm">- | `pub fn slug` | 426-440 | a validator; called from log and runner |</div><div class="rm">- | `pub trait Decision`, `pub trait Llm` | 1140-1145 | |</div><div class="rm">- | `pub fn schema` | 979-1049 | answer validation; returns `Error`, so it cannot live in the schema crate |</div><div class="rm">- | `pub fn answer_schema` | 1087-1131 | shared JSON-schema builder used by the non-Jev wire shapes; kept out of the data-only schema crate |</div><div class="eq"></div><div class="eq">```rust</div><div class="eq">#[derive(Default)] pub struct Cancel { /* Mutex&lt;bool&gt;, Condvar */ }</div><div class="eq">impl Cancel {</div><div class="eq">    pub fn cancel(&amp;self);</div><div class="eq">    pub fn is_cancelled(&amp;self) -&gt; bool;</div><div class="eq">    pub fn check(&amp;self) -&gt; Result&lt;(), Error&gt;;</div><div class="eq">    pub fn recv&lt;T&gt;(&amp;self, receiver: &amp;Receiver&lt;T&gt;, id: &amp;&#x27;static str) -&gt; Result&lt;T, Error&gt;;</div><div class="eq">    pub fn lock&lt;&#x27;a, T&gt;(&amp;self, mutex: &amp;&#x27;a Mutex&lt;T&gt;) -&gt; Result&lt;MutexGuard&lt;&#x27;a, T&gt;, Error&gt;;</div><div class="eq">    pub fn wait(&amp;self, delay: Duration) -&gt; Result&lt;(), Error&gt;;</div><div class="eq">}</div><div class="eq">pub enum Error { Failure { id: &amp;&#x27;static str, message: String, action: &amp;&#x27;static str, category: &amp;&#x27;static str,</div><div class="eq">                           attempts: Option&lt;u32&gt;, session_id: Option&lt;String&gt; } }</div><div class="eq">pub fn error(id: &amp;&#x27;static str, message: impl ToString) -&gt; Error;</div><div class="eq">pub fn contextual(failure: Error, context: impl Display, session: Option&lt;&amp;str&gt;) -&gt; Error;</div><div class="eq">pub fn after_failure(value: Value, completion: Result&lt;(), impl ToString&gt;, id: &amp;&#x27;static str) -&gt; Value;</div><div class="eq">pub fn result(value: Result&lt;Value, Error&gt;) -&gt; Value;</div><div class="eq">pub fn slug(value: &amp;str) -&gt; Result&lt;(), Error&gt;;</div><div class="eq">pub fn schema(request: &amp;Value, response: &amp;Value) -&gt; Result&lt;(), Error&gt;;</div><div class="eq">pub fn answer_schema(question: &amp;Value) -&gt; Value;</div><div class="eq">```</div><div class="eq"></div><div class="eq"></div><div class="eq">### Pure shape and resend contracts</div><div class="eq"></div><div class="eq">```rust</div><div class="eq">pub enum ProviderErrorKind { Overloaded, RateLimited, ServerError, Timeout, Network,</div><div class="eq">    Authentication, Quota, ContextOverflow, Aborted, Other }</div><div class="eq">pub struct BackoffSettings { pub initial: Duration, pub factor: f64, pub jitter: bool }</div><div class="eq">pub struct ResponseRules { pub auth: Vec&lt;u16&gt;, pub quota: Vec&lt;u16&gt;, pub quota_markers: Vec&lt;String&gt;,</div><div class="eq">    pub transient: Vec&lt;(std::ops::RangeInclusive&lt;u16&gt;,ProviderErrorKind)&gt; }</div><div class="eq">pub struct RetryPolicy { pub max_sends: u32, pub rules: ResponseRules, pub backoff: BackoffSettings }</div><div class="eq">pub struct HttpRequest { pub path: String, pub headers: Vec&lt;(String,String)&gt;, pub body: Value }</div><div class="eq">pub struct HttpReply { pub status: u16, pub headers: Vec&lt;(String,String)&gt;, pub body: String }</div><div class="eq">pub struct PrepareContext { pub model: String, pub system: Option&lt;String&gt; }</div><div class="eq">pub struct CallTarget { /* checked provider endpoint and destination-bound credential; private, no Debug */ }</div><div class="eq">pub trait Decision: Send + Sync {</div><div class="eq">    fn prepare(&amp;self, req: &amp;DecisionRequest, ctx: &amp;PrepareContext) -&gt; Result&lt;HttpRequest, Error&gt;;</div><div class="eq">    fn decode(&amp;self, reply: &amp;HttpReply) -&gt; Result&lt;DecisionResult, Error&gt;;</div><div class="eq">}</div><div class="eq">pub trait Llm: Send + Sync {</div><div class="eq">    fn prepare(&amp;self, req: &amp;LlmRequest, ctx: &amp;PrepareContext) -&gt; Result&lt;HttpRequest, Error&gt;;</div><div class="eq">    fn decode(&amp;self, reply: &amp;HttpReply) -&gt; Result&lt;Value, Error&gt;;</div><div class="eq">}</div><div class="eq">```</div><div class="eq">The shared loop contract also fixes the injected operations and grouped state:</div><div class="eq">```rust</div><div class="eq">pub struct SendContext&lt;&#x27;a&gt; { pub cancel: &amp;&#x27;a Cancel, pub attempts: u32,</div><div class="eq">    pub holdoffs: &amp;&#x27;a Holdoffs, pub timeout: Duration }</div><div class="eq">pub struct SendEffects&lt;&#x27;a&gt; {</div><div class="eq">    pub send: &amp;&#x27;a (dyn Fn(&amp;HttpRequest,&amp;CallTarget,Duration)-&gt;Result&lt;HttpReply,Error&gt; + Sync),</div><div class="eq">    pub wait: &amp;&#x27;a (dyn Fn(Duration)-&gt;Result&lt;(),Error&gt; + Sync),</div><div class="eq">    pub now: &amp;&#x27;a (dyn Fn()-&gt;Instant + Sync),</div><div class="eq">    pub next_delay: &amp;&#x27;a (dyn Fn(u32)-&gt;Duration + Sync),</div><div class="eq">}</div><div class="eq">pub fn resend(req: &amp;HttpRequest, target: &amp;CallTarget, policy: &amp;RetryPolicy,</div><div class="eq">    context: &amp;mut SendContext&lt;&#x27;_&gt;, effects: &amp;SendEffects&lt;&#x27;_&gt;) -&gt; Result&lt;HttpReply,Error&gt;;</div><div class="eq">```</div><div class="eq"></div><div class="eq">HTTP reports typed timeout/network failures while retaining original error id/message. Classify status/body against supplied rules outside the resend loop. CallTarget has private destination-bound credential state, no Debug, and can be constructed only by shared config preflight. Shapes receive relative request paths and never import HTTP. Each wire format exposes decision() -&gt; Box&lt;dyn Decision&gt;; openai/anthropic also expose llm() -&gt; Box&lt;dyn Llm&gt;. Concrete adapters remain private.</div><div class="eq"></div><div class="eq">### Config contract (implemented with baseline behavior here, extensible resolution in m-2)</div><div class="eq">```rust</div><div class="ad">+ pub enum Wire { Jev, Chat, Messages } // existing format enum, moved from the baseline</div><div class="eq">pub struct RetrySettings { pub max_sends: Option&lt;u32&gt;, pub backoff: Option&lt;BackoffSettings&gt;, pub rules: Option&lt;ResponseRules&gt; }</div><div class="eq">pub struct ProviderEntry { pub name: String, pub base_url: String, pub wire: Wire,</div><div class="eq">    pub credential: Option&lt;CredentialBinding&gt;, pub timeout_secs: f64, pub retry: RetrySettings }</div><div class="eq">pub struct ModelEntry { pub provider: String, pub id: String, pub released: Option&lt;String&gt;,</div><div class="eq">    pub timeout_secs: Option&lt;f64&gt;, pub retry: Option&lt;RetrySettings&gt; }</div><div class="eq">pub struct CredentialBinding { /* source and the origin it was configured for; never Debug */ }</div><div class="ch">pub struct Selected {<ins> pub wire: Wire,</ins> pub target: CallTarget, pub model: String, pub timeout: Duration, pub policy: RetryPolicy }</div><div class="eq">pub fn select(options: &amp;Options, keyring: &amp;KeyringFn) -&gt; Result&lt;Selected,Error&gt;;</div><div class="eq">```</div><div class="ch">RunArgs moves from the existing Run block to config, preserving its consumed fields; settings-only resolution owns CLI-over-config option/worker precedence. Existing Setting/Settings/Configuration interfaces move with their tests. Config imports types, never log. log::setup(args, injected_logger, cancel) resolves repository/home/environment/log root once and returns options/location plus owned-or-borrowed logger context to either caller. The doctor library operation uses these resolved inputs; surfaces only parse/marshal. No global reads inside retry. Logger injection <del>preserves</del><ins>keeps</ins> the exact <del>instance,</del><ins>caller</ins> <del>configured</del><ins>instance</ins> <del>sinks,</del><ins>and all its configuration, including level and sinks; preserve caller-owned</ins> flush/close <del>behavior,</del><ins>handling</ins> and <del>avoids</del><ins>create</ins> <del>a</del><ins>no</ins> second Logger. <del>Production</del><ins>Derivative</ins> tools <del>retain</del><ins>use sc-agent</ins> default <del>logging.</del><ins>logging in production; only their tests may use the logger-injection path.</ins> report/after_failure keep the original error id/message and append log-write failure as at 69ebb1dd; the existing shared JSON adapter is preserved.</div><div class="eq"></div><div class="eq">### Run contract</div><div class="eq">```rust</div><div class="eq">pub struct Run { /* private state: resolved options, cancellation, effects, logger and holdoffs */ }</div><div class="eq">impl Run {</div><div class="eq">    pub fn new(args: RunArgs, logger: Option&lt;Arc&lt;Logger&gt;&gt;, cancel: Arc&lt;Cancel&gt;) -&gt; Result&lt;Self,Error&gt;;</div><div class="eq">    pub fn send(&amp;self, req: &amp;DecisionRequest) -&gt; Result&lt;DecisionResult,Error&gt;;</div><div class="eq">    pub fn send_batch(&amp;self, reqs: &amp;[DecisionRequest], on_line: &amp;dyn Fn(usize,&amp;Result&lt;Value,Error&gt;)) -&gt; Result&lt;Value,Error&gt;;</div><div class="eq">    pub fn close(&amp;self) -&gt; Result&lt;(),Error&gt;;</div><div class="eq">}</div><div class="eq">```</div><div class="eq">Keep current from_options/sends_to/logger/cancellation operations needed by installed consumers; Run state and grouped injected effects stay private. Both caller constructors share the ordinary callback SendEffects and shared setup, rather than publicly mutable options/keyring/wait fields.</div><div class="eq"></div><div class="eq">### SQLite public contract and row/SQL ownership</div><div class="eq">```rust</div><div class="eq">pub struct RequestDigest(pub String);</div><div class="eq">pub struct SessionId(pub String);  // ULID wire/SQL representation unchanged</div><div class="eq">pub struct RunId(pub String);</div><div class="eq">pub struct MessageRow { pub digest: RequestDigest, pub request: Value }</div><div class="eq">pub struct ResponseRow { pub session_id: SessionId, pub digest: RequestDigest,</div><div class="eq">    pub parent_session_id: Option&lt;SessionId&gt;, pub kind: String,</div><div class="eq">    pub model_requested: String, pub model_answered: Option&lt;String&gt;, pub provider: String,</div><div class="eq">    pub tool: String, pub tool_version: String, pub project: String, pub agent_role: String,</div><div class="eq">    pub attempts: u32, pub usage: Value, pub result: Value }</div><div class="eq">pub struct QuestionRow { pub session_id: SessionId, pub question_id: String,</div><div class="eq">    pub kind: String, pub question_digest: RequestDigest }</div><div class="eq">pub struct RunStartRow { pub run_id: RunId, pub tool: String, pub tool_version: String }</div><div class="eq">pub struct RunEndRow { pub run_id: RunId, pub outcome: Value }</div><div class="eq">pub struct RunResponseRow { pub run_id: RunId, pub session_id: SessionId, pub cached: bool }</div><div class="eq">pub struct Schema&lt;&#x27;a&gt; { pub owner: &amp;&#x27;a str, pub major: u32, pub migrations: &amp;&#x27;a [(u32,&amp;&#x27;a str)] }</div><div class="eq">impl Db {</div><div class="eq">    pub fn open(path: &amp;Path, schemas: &amp;[Schema&lt;&#x27;_&gt;]) -&gt; Result&lt;Db,Error&gt;;</div><div class="eq">    pub fn start_run(&amp;self, row: &amp;RunStartRow) -&gt; Result&lt;(),Error&gt;;</div><div class="eq">    pub fn finish_run(&amp;self, row: &amp;RunEndRow) -&gt; Result&lt;(),Error&gt;;</div><div class="eq">    pub fn insert_session(&amp;self, message: &amp;MessageRow, response: &amp;ResponseRow,</div><div class="eq">        questions: &amp;[QuestionRow], link: &amp;RunResponseRow) -&gt; Result&lt;(),Error&gt;;</div><div class="eq">    pub fn link_cached(&amp;self, row: &amp;RunResponseRow) -&gt; Result&lt;(),Error&gt;;</div><div class="eq">    pub fn cached(&amp;self, digest: &amp;RequestDigest, model: &amp;str) -&gt; Result&lt;Option&lt;ResponseRow&gt;,Error&gt;;</div><div class="eq">    pub fn response(&amp;self, session: &amp;SessionId) -&gt; Result&lt;Option&lt;(MessageRow,ResponseRow)&gt;,Error&gt;;</div><div class="eq">    pub fn execute(&amp;self, sql: &amp;str, params: &amp;[Value]) -&gt; Result&lt;usize,Error&gt;;</div><div class="eq">    pub fn query(&amp;self, sql: &amp;str, params: &amp;[Value]) -&gt; Result&lt;Vec&lt;Vec&lt;Value&gt;&gt;,Error&gt;;</div><div class="eq">}</div><div class="eq">```</div><div class="eq">Row structs and core DDL/index/trigger/migration SQL live only in sc-agent-schema (SQL in src/constants.rs); Db belongs to sqlite. Contract tests compile against controlled doubles here without claiming SQLite storage is implemented. m-8 fills in that boundary using rusqlite. m-1 registers its dependency in Cargo and the retained dependency allowlist so parallel m-8 need not edit shared files. Baseline production writing remains real until m-6 replaces it. Db path is &lt;repository-root&gt;/.sc/sc-agent/sessions.sqlite3, independently of general log-root overrides. Every digest/session/run field uses the matching newtype with unchanged SQL/string representation. Core tables are schema_versions/messages/responses/response_questions/run_starts/run_ends/run_responses; no SQL or table definitions in Python. Tool schemas remain tool-owned.</div><div class="eq"></div><div class="eq">### LLM history contract</div><div class="eq">```rust</div><div class="eq">pub struct LlmRun { /* private resolved context/cancel/grouped effects */ }</div><div class="eq">impl LlmRun {</div><div class="eq">    pub fn new(args: RunArgs, logger: Option&lt;Arc&lt;Logger&gt;&gt;, cancel: Arc&lt;Cancel&gt;) -&gt; Result&lt;Self,Error&gt;;</div><div class="eq">    pub fn call(&amp;self, req: &amp;LlmRequest) -&gt; Result&lt;Value,Error&gt;;</div><div class="eq">    pub fn resume(&amp;self, session: &amp;SessionId, message: &amp;str) -&gt; Result&lt;Value,Error&gt;;</div><div class="eq">    pub fn close(&amp;self) -&gt; Result&lt;(),Error&gt;;</div><div class="eq">}</div><div class="eq">pub struct HistoryEffects&lt;&#x27;a&gt; {</div><div class="eq">    pub load: &amp;&#x27;a (dyn Fn(&amp;SessionId)-&gt;Result&lt;Option&lt;(MessageRow,ResponseRow)&gt;,Error&gt; + Sync),</div><div class="eq">    pub record: &amp;&#x27;a (dyn Fn(&amp;MessageRow,&amp;ResponseRow,&amp;RunResponseRow)-&gt;Result&lt;(),Error&gt; + Sync),</div><div class="eq">}</div><div class="eq">```</div><div class="eq">The grouped ordinary functions are supplied at construction through the existing injection seam; no new trait. Missing/history schema errors occur before sending. Plain call is usable without a persisted backend; absent recording is explicit call mode, never a fake persisted session. m-10 implements this boundary against controlled history inputs; m-6 supplies the real Db callbacks and public resume dispatch.</div><div class="eq"></div><div class="eq">### Shared resend algorithm</div><div class="eq">Use pi&#x27;s typed failure classification separate from resend and one shared RetryPolicy for both completed callers. Config constants.rs owns default counts/backoff and status/quota tables; callers supply resolved waits, limits, busy and quota rules as policy data. No provider/host/status table lives in retry/holdoff code. In types, SendContext replaces repeated cancel/attempt/deadline parameters; endpoint keys combine configured provider identity and origin, sharing holds across its request paths.</div><div class="eq"></div><div class="eq">The independently owner-approved send policy (Rand 11:52) retries Overloaded (503/529), RateLimited (429), ServerError (other 5xx), Timeout (408/504 or transport timeout) and Network, never Authentication or quota. Auth/quota detection precedes transient classification, including quota bodies on 429; ContextOverflow, Aborted and Other do not retry. </div><div class="eq"></div><div class="eq">m-2 supplies provider/model overrides and default maximum sends of 5 as policy data; m-1 implements the algorithm against supplied values. Preserve the prepared request across attempts. Retry-After seconds become Duration once and set the shared deadline exactly, with no clamp or jitter. Otherwise backon supplies exponential fallback with jitter through the injected next-delay callback; test seeds are fixed and no library-default cap/count is inherited. Add backon to the existing gate allowlist only for sc-agent-types at its first use; unrelated dependency checks remain.</div><div class="eq"></div><div class="eq">Shared deadline locks are released before waiting; each call rechecks the current deadline after a wait, so another call can extend it. Both runners share the existing Arc&lt;Cancel&gt; model. Queued work stops; waits return cancellation immediately; an in-flight blocking HTTP worker is abandoned by the caller, not claimed aborted, and ends under its supplied transport timeout. No retry or success is delivered after observed cancellation. Final busy errors retain sends made. No new concurrency abstraction or cancellation trait.</div><div class="eq"></div><div class="eq">sc-agent-http remains the only sender; shape crates are unchanged. Config owns rule data (layer1), types owns classification algorithm/state/resend (layer1), and both layer3 callers only wire the same resolved policy. Scripted outcomes/times/waits/delays cover precedence, endpoint sharing/extensions, exact Retry-After, jitter, exhaustion, cancellation and both caller paths without network or timing races.</div><div class="eq"></div><div class="eq">m-2 is the sole later owner of default policy data; m-6 wires its resolved policy to both production callers. m-1 registers backon only for types at first use; existing dependency/error/wheel guards remain. Every excluded constants.rs is data only; keep the aggregate 2590 cap and its data-only check throughout extraction. No new process inventory/ledger/gate is required.</div><div class="eq"></div><div class="eq">Default decision prompt text is owned once by sc-agent-types/src/constants.rs; config owns lookup of the built-in/default or luna/haiku override, and pure shapes own formatting. The baseline HTTP builder already has max_redirects(0) at 69ebb1dd; preserve it rather than claiming a newly introduced redirect policy.</div><div class="ad">+ </div><div class="ad">+ Default production loggers resolve &lt;SERVICE&gt;_LOG_ROOT (default ~/.sc-agent) once and write the fixed logs/&lt;service&gt;.log.jsonl path under that root. Injected loggers are exempt from this default path.</div><div class="ad">+ </div><div class="ad">+ General log writes use sc-observability and its rotation/deletion policy; sc-agent adds no retention policy.</div><div class="ad">+ </div><div class="ad">+ The frozen core schema stores a canonical request once in messages, keyed by sha256; every model reply is a responses row referencing that message digest.</div><div class="ad">+ </div><div class="ad">+ Db::cached is contractually keyed by request sha256 plus model alone; RunId never participates in that cache key.</div><div class="ad">+ </div><div class="ad">+ Db and history reads accept only the current record schema they write; before SQLite schema 1.0 there is no reader for an older schema version.</div><div class="ad">+ </div><div class="ad">+ The frozen config API accepts extra model rows from configuration alongside its seeded rows; m-2 implements their resolution.</div><div class="ad">+ </div><div class="ad">+ Provider and model seeds are default data, and the config contract accepts additions and overrides of every seed, including jev, haiku and luna; m-2 implements overlays.</div><div class="ad">+ </div><div class="ad">+ For decision requests translated to OpenAI/Anthropic LLM formats, the adapter sends the built-in decision system prompt by default and accepts the corresponding decidr.luna-system-prompt or decidr.haiku-system-prompt override supplied by config.</div><div class="ad">+ </div><div class="ad">+ The resume contract is implemented in sc-llm, with CLI/Python only delegating to it; m-10 supplies the history logic and m-6 binds the real backend and entrypoints.</div><div class="ad">+ </div><div class="ad">+ The frozen resume contract continues a resumed decision session as an LLM session: its original request and normalized decision answer become the prior conversation, and a new LLM response references the immutable parent.</div><div class="ad">+ </div><div class="ad">+ CallTarget binds a selected provider to only its configured credential; moving a model to a new provider selects that provider&#x27;s key instead of retaining the old one.</div><div class="ad">+ </div><div class="ad">+ The frozen local-registry contract names only the laya and decider families in code; config supplies concrete available models/model strings and nondefault host/port values. m-2 implements those registry rows.</div><div class="ad">+ </div><div class="ad">+ Exactly one private Decision implementation is selected per wire format: Wire::Jev uses sc-decision-systemone::decision() (Jev/TypeSafe systemone), Wire::Chat uses sc-openai::decision() (OpenAI-compatible chat/completions), and Wire::Messages uses sc-anthropic::decision() (Anthropic-compatible Messages). Every provider configured for a format uses that same implementation. The existing factories return Box&lt;dyn Decision&gt;; no provider-specific implementation is added.</div><div class="ad">+ </div><div class="ad">+ The moved baseline selector keeps jev resolving to the newest Jev model in the table unless a configuration file sets another default. m-2 adds configurable-row resolution without changing that default rule.</div></div>
+  </details>
+</section>

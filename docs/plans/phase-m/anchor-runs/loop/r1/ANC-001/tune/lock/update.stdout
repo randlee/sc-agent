@@ -1,0 +1,122 @@
+{
+  "success": true,
+  "data": {
+    "updated": true,
+    "id": "ANC-001",
+    "changed": [
+      "fixtures"
+    ],
+    "version": 3,
+    "anchor": {
+      "id": "ANC-001",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The decidr model name `jev` must select the newest Jev model in sc-agent's model table unless a config file sets another default, so callers get the latest Jev without a code change.",
+      "quote": "I want 'jev' to select latest, config can override default.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26",
+      "summary": "C01 The decidr model name `jev` must select the newest Jev model",
+      "scope": "adds or changes model resolution, the model table or the jev alias in sc-agent or decidr",
+      "deterministic_check": "unit test: resolve(\"jev\") == first Jev row of the date-sorted table; with config default set, == configured id",
+      "fixtures": {
+        "pass": [
+          "When no config file sets a default, decidr's `jev` selects the newest Jev model in sc-agent's model table, so callers get the latest Jev without a code change; when a config file sets another default, `jev` uses it."
+        ],
+        "fail": [
+          "The jev alias is pinned in code to jev-2025-06, and a code change is needed to move it."
+        ]
+      },
+      "question_overrides": {},
+      "version": 3,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": "agt-jzag",
+        "plan_questions": "agt-jzag.1",
+        "dev_questions": "agt-jzag.2"
+      },
+      "history": [
+        {
+          "at": "2026-11-26T18:51:01+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "at": "2026-11-28T07:55:26+00:00",
+          "event": "beads_set",
+          "beads": {
+            "anchor": "agt-jzag",
+            "plan_questions": "agt-jzag.1",
+            "dev_questions": "agt-jzag.2"
+          }
+        },
+        {
+          "at": "2026-11-28T07:58:03+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
+        },
+        {
+          "at": "2026-11-28T09:22:19+00:00",
+          "event": "excluded",
+          "item": "agt-m-2",
+          "reason": "This sprint relocates sc-agent-config without changing model resolution; agt-m-7 owns the Jev model selection behavior.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-28T09:47:54+00:00",
+          "event": "excluded",
+          "item": "agt-m-5",
+          "reason": "m-5 moves the runner unchanged and consumes the existing model table; it changes no jev default or model-resolution rule; agt-m-7 carries ANC-001.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-28T09:47:54+00:00",
+          "event": "excluded",
+          "item": "agt-m-6",
+          "reason": "m-6 removes the old shell and rewires imports without changing the model table or jev resolution; agt-m-7 carries model-default configuration.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-28T10:22:36+00:00",
+          "event": "excluded",
+          "item": "agt-m-4",
+          "reason": "m-4 moves the API-shape implementations and changes no model table, model resolution or jev alias; agt-m-7 carries ANC-001.",
+          "replaced": false
+        },
+        {
+          "at": "2026-11-28T20:12:06+00:00",
+          "event": "updated",
+          "fields": [
+            "fixtures"
+          ]
+        }
+      ],
+      "exclude": [
+        {
+          "item": "agt-m-2",
+          "reason": "This sprint relocates sc-agent-config without changing model resolution; agt-m-7 owns the Jev model selection behavior."
+        },
+        {
+          "item": "agt-m-5",
+          "reason": "m-5 moves the runner unchanged and consumes the existing model table; it changes no jev default or model-resolution rule; agt-m-7 carries ANC-001."
+        },
+        {
+          "item": "agt-m-6",
+          "reason": "m-6 removes the old shell and rewires imports without changing the model table or jev resolution; agt-m-7 carries model-default configuration."
+        },
+        {
+          "item": "agt-m-4",
+          "reason": "m-4 moves the API-shape implementations and changes no model table, model resolution or jev alias; agt-m-7 carries ANC-001."
+        }
+      ]
+    },
+    "lint": {
+      "warnings": []
+    }
+  },
+  "error": null
+}

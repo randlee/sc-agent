@@ -1,0 +1,487 @@
+{
+  "authority": "decisions-1446.txt / decisions-1438.txt / screen-wave1.txt",
+  "source_revision": "7c26ef71639aa349f1208e8a8d7982392b110470",
+  "review_bead": "agt-phase-m-plan-qa-2",
+  "purpose": "Exact mutable Beads plan provenance for gate and independent review at this revision; no implementation or pass certificate.",
+  "prospective_option_a": {
+    "six_crate_slice": {
+      "sprints": 6,
+      "depth": 4,
+      "width": 3
+    },
+    "with_skeleton_and_prestep": {
+      "sprints": 8,
+      "depth": 6,
+      "width": 3
+    }
+  },
+  "option_b": "No-facade extraction must be serialized and call-site fences updated before dev dispatch; no parallel-width claim under this option.",
+  "owner_decision": "pending; gate and QA can proceed, dev dispatch held",
+  "future_containers": [
+    "agt-m-10",
+    "agt-m-6",
+    "agt-m-11"
+  ],
+  "units": [
+    {
+      "id": "agt-phase-m",
+      "title": "phase-m: layered crates and SQLite session log (replaces the rest of j, and k, l)",
+      "status": "open",
+      "description": "## Goal\nLayered crates and a SQLite session log; replaces the rest of phase j, and phases k and l.\n\nPhase m turns sc-agent into a layered, data-driven library that is open to extension and closed to modification.\n\n- Layered: crates sit in four layers and depend only downward. Behaviour that several crates share is written once in the lowest layer they all reach; what differs between them stays above.\n- Data-driven: providers, models and retry rules are values. Defaults are seeded in code, and configuration can add to them or override any of them.\n- Extensible without edits: adding a provider or a model is configuration. Adding an API shape is one new crate that implements the existing traits. Adding a tool's tables is SQL handed to the existing database crate.\n- Thin surfaces: the CLI and the Python wheel hold no logic of their own.\n- Minimal: the phase adds no code beyond what its records require and reuses libraries that already do the job.\n- Mechanically enforced: layer boundaries and size limits are checked by sc-lint.\n\nThe work is behaviour-preserving moves first, then the changes: configuration-fed providers and models, the session log in SQLite, and retry rules as data.\n\nApproved by Rand Lee, 2026-11-28 08:29: 'The draft intent is great, approved.'\n\n\nCurrent review cut is layer 1 only: m-13 schema \u2192 m-14 types \u2192 {m-15 config, m-16 sqlite, m-18 http} \u2192 m-17 log, with no HTTP-to-log blocker. m-19 is the move-only pre-step after the existing m-0 skeleton. Higher-layer and consumer scope remains unimplemented in stage:plan m-10/m-6/m-11 and the folded m-1 archive; it will be re-cut by crate in its own waves and reviewed separately. No remaining phase-wide sprint count or critical path is asserted before those cuts.",
+      "design": "Implementation baseline: origin/sprint/m-0-skeleton@69ebb1dd, parent 9ff35a76. ADR-SAG-0004's current layer/dependency tables define the boundary map; do not restate a stale version or invent edges. The crate placement rule is ANC-021.\n\nGoverning lists follow screen-wave1 ruling B: list records whose statements constrain code created, changed or moved under a frozen contract. Use the owned crate's moved records plus repository-wide records whose map reasons name that crate. Do not invent a \u201cgoverns nothing\u201d sentence or patch an oversized future sprint with a twenty-plus-id list; re-cut its wave.\n\n| Wave | Container | Boundary / owned paths |\n| 0 | m-0 | existing skeleton and boundary inventory |\n| 1 | m-19 | move-only split plus one-time manifest, dependency, lock and boundary registration |\n| 2 | m-13 | schema plus legacy schema.rs |\n| 3 | m-14 | types plus legacy types.rs |\n| 4 | m-15 | config plus legacy config.rs |\n| 4 | m-16 | sqlite plus legacy sqlite.rs |\n| 4 | m-18 | http plus legacy http.rs |\n| 5 | m-17 | log plus legacy log.rs |\n\nThe six new crate sprints have critical path 4 and usable width 3; including the existing skeleton and move-only pre-step, the current review index contains 8 sprints at depth 6 under option A. Option B serializes extraction and its graph/fences must be updated before dispatch. Parallel config/sqlite/http path sets are disjoint. Their declared lower-crate dependencies produce the order, not shared release ancestry. m-17 consumes configuration and Db; it does not wait for HTTP. Each public contract and behavior lives with its owning crate. Full public behavior and consumer acceptance are preserved for their future integration waves, not claimed by a boundary closure.\n\nThe migration decision is in m-19 (decisions-1446), not assumed by the graph. The move-only pre-step has requirements exactly [\"NONE\"] because no statement\u2019s behavior changes; unchanged tests and boundary validation are its acceptance. All shared build registration belongs there. Each following crate has one legacy module and its new crate under option A. No implementation is duplicated or omitted.\n\nOwner decision pending: m-19 records both the measured temporary old-crate allowance and the no-facade serial alternative. Planning, gate and QA proceed; only dev dispatch waits. The aggregate, architecture and data-only guards are unchanged. No governing-record exception is inferred beyond the explicit move-only NONE ruling.\n\nCurrent plan-review bead agt-phase-m-plan-qa exhausted its cap; no round four is opened on it. agt-phase-m-plan-qa-2 governs the six new crate containers and their m-19 pre-step. The unimplemented upper-layer adapters, Run/LlmRun constructors, registry and release work, public CLI/Python operations and consumer result migration are preserved in the future-wave plans; neither old folded containers nor blocked future groups represent delivery. Follow the single-writer, append-only stack policy.\n",
+      "acceptance_criteria": "m-6 closes real configured decision/LLM public calls, prompts, safe credentials, shared cancellation/retry, SQLite cache/run links, Database binding and stored decision-to-LLM resume through installed CLI/wheel. m-11 closes real tool-owned SQLite result migration and both consumer suites on that wheel, manual live unit tests using jev/haiku/luna only, unchanged-cap lint parity and landing. Structural plan validation is not feature acceptance.",
+      "notes": null,
+      "metadata": {
+        "integration_branch": "integrate/phase-m",
+        "phase": "m",
+        "plan_scope": "epic"
+      },
+      "labels": [
+        "phase-m",
+        "scope:epic"
+      ]
+    },
+    {
+      "id": "agt-m-0",
+      "title": "m-0: skeleton: eleven empty crates and sc-lint boundaries",
+      "status": "open",
+      "description": "## Goal\nSkeleton for phase m: eleven empty crates and an sc-lint boundary check. No product code moves, no behaviour changes (owner 2026-11-27 23:12: \"Have ai-lead do all the m-0 stuff now, including merge sc-lint once it lands on develop.\"). This sprint makes the layers mechanically enforced: from here on sc-lint fails a crate that depends upward or sideways, so later sprints can only extend the library in the layer where the code belongs. It adds no product code.\n\n## Deliverables\n1. M0-1 eleven empty crates under crates/, each with Cargo.toml (publish = false, workspace member, path dependencies only) and an empty src/lib.rs (one newline, no other content):\n   - layer 1: sc-agent-schema (none); sc-agent-sqlite (schema, types); sc-agent-types (schema); sc-agent-config (types); sc-agent-log (types, config, sqlite, schema); sc-agent-http (types)\n   - layer 2: sc-decision-systemone, sc-anthropic, sc-openai (types, schema)\n   - layer 3: sc-decision-runner, sc-llm (types)\n   Each crate sits at the lowest layer whose crates all use it (ANC-021); names and permitted edges follow the ADR-SAG-0004 layer and dependency tables on plan/phase-m.\n   sc-agent-schema is for struct definitions, literal SQL text and convenience methods on those structs only, with no SQLite dependency and no upgrade code; in m-0 its src/lib.rs is empty.\n   Each Cargo.toml carries `[lints] workspace = true` (REQ-SAG-0002). Not in any release manifest. No external dependencies.\n2. M0-2 (ADR-SAG-0004; Rand 2026-11-27 23:12, \u201cHave ai-lead do all the m-0 stuff now, including merge sc-lint once it lands on develop.\u201d) sc-lint boundary inventory stating: a crate depends only on lower layers except the layer-1 arrows above; no same-layer edges except those arrows (sc-decision-runner and sc-llm independent); no new crate depends on the old sc-agent crate; sitr and sc-treesitter are a separate stack; no new crate depends on them, and their only dependencies on the new crates are on layer 1, added by the sprint that needs each one.\n3. M0-3 (ADR-SAG-0004; the same quoted owner direction) sc-boundary analyzer enabled in sc-lint.toml and run in CI on integrate/phase-m: `python3 .sc-lint/bootstrap.py setup`, then `sc-lint lint sc-boundary` through the managed install, as a boundary job included in ci-result\u2019s needs. Nothing else enabled.\n\n4. M0-4 Retain the skeleton\u2019s four rewrite.py edits: PACKAGES names exactly the M0-1 crates; permit the existing Decision/Llm traits (ANC-012/013, approved m-7 design); use the owner-approved aggregate cap (ANC-007); exclude only data-only crates/*/src/constants.rs while checking those files contain no functions, implementations, modules, macros or includes (ANC-007). No other allowance or new gate.\n\n## Does Not Close\n- moving any code into the new crates\n\n",
+      "design": "Eleven empty crates and permitted edges follow the ADR-SAG-0004 layer and dependency tables on plan/phase-m. All edges, including log \u2192 config, sqlite \u2192 types and http \u2192 types, belong to this skeleton; later moves do not add them again. Existing implementation baseline is 69ebb1dd (parent 9ff35a76), not the older free-function API at 92c20bbf.\n\nThe skeleton branch already carries all eleven names in rewrite.py PACKAGES, allows the existing Decision/Llm traits, sets the owner cap to 2590, excludes only crates/*/src/constants.rs from that count and checks that excluded files have no logic. Keep these changes when landing m-0; no other trait or dependency allowance is implied. Use sc-agent-config \u2192 sc-openai for the uncommitted forbidden-edge proof: Cargo accepts it and the boundary analyzer must reject it. Restore the edge after the proof. The layer-1 reverse edge config \u2192 log would form a cycle and is not this test.",
+      "acceptance_criteria": "## Acceptance Criteria\nboundary:ADR-SAG-0004 layer tables \u2014 workspace and existing tests pass on the m-0 layer; all eleven empty crates and the approved edge table are present. Boundary lint passes. Adding config \u2192 openai makes boundary lint name the forbidden edge, then restoring it passes. rewrite.py passes its existing aggregate/data-only/trait checks.\n\n## Validation\n- cargo test --workspace --all-features\n- cargo fmt --check --all\n- cargo clippy --workspace --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n- python3 scripts/gate/rewrite.py while retained",
+      "notes": null,
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0017"
+        ],
+        "branch": "sprint/m-0-skeleton",
+        "closure_type": "boundary",
+        "difficulty": "normal",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 1,
+        "model_class": "",
+        "must_follow": [],
+        "owned_paths": [
+          "Cargo.toml",
+          "Cargo.lock",
+          "sc-lint.toml",
+          "boundaries/",
+          ".github/workflows/ci.yml",
+          "crates/sc-agent-schema/",
+          "crates/sc-agent-sqlite/",
+          "crates/sc-agent-types/",
+          "crates/sc-agent-config/",
+          "crates/sc-agent-log/",
+          "crates/sc-decision-systemone/",
+          "crates/sc-anthropic/",
+          "crates/sc-openai/",
+          "crates/sc-decision-runner/",
+          "crates/sc-llm/",
+          "scripts/gate/rewrite.py",
+          "crates/sc-agent-http/"
+        ],
+        "parallel_safe": [],
+        "phase": "m",
+        "pr_target": "integrate/phase-m",
+        "relation": "root",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002"
+        ],
+        "sprint": "m-0",
+        "stack": "phase-m",
+        "target_boundary": "ADR-SAG-0004 layer tables",
+        "vertical_rationale": "One existing workspace skeleton/boundary inventory establishes the approved crate edges before any product implementation; all crates are empty, so its cross-boundary changes are shared structure, not six unfinished behaviors.",
+        "worktree": "../sc-agent-worktrees/sprint/m-0-skeleton"
+      },
+      "labels": [
+        "phase-m",
+        "stack:phase-m",
+        "stage:sprint"
+      ],
+      "item_chars": 4438,
+      "item_sha256": "4ad519ccb1e1bdf01b9be740b28b59f29d0a6062d734f8b3525c192708eba16c"
+    },
+    {
+      "id": "agt-m-19",
+      "title": "m-19: split",
+      "status": "open",
+      "description": "Prepare the legacy source for the layer-1 crate moves without changing behavior. No statement\u2019s behavior changes; the unchanged test suite and boundary check are the acceptance.\n\n## Deliverables\n1. M19-1 Perform the selected move-only source partition, preserving all existing behavior, calls and assertions (ADR-SAG-0004; decisions-1446 explicit NONE ruling).\n2. M19-2 Register the one-time Cargo dependencies/manifests, lock and retained boundary/dependency declarations needed by the following crate moves; no parallel sibling edits the shared lockfile (ADR-SAG-0004).\n\n## This Sprint Does Not Close\nAny new crate behavior, SQLite writer change, release resurfacing or final legacy removal.",
+      "design": "Owner decision pending \u2014 choose one before dev dispatch. Planning, gate and QA continue.\n\n(a) Temporary compatibility allowance limited to old crates/sc-agent: split lib.rs into schema.rs, types.rs, config.rs, sqlite.rs, log.rs, http.rs, systemone.rs, openai.rs, anthropic.rs and decision_runner.rs and re-export the existing public API. No LlmRun module exists in the baseline. Each later crate sprint moves its one legacy body to its new crate and leaves only the legacy forwarder. The measured compiled candidate is baseline 2586 plus39 counted lines =2625, 35 above unchanged2590. Delta:10 module declarations +10 public re-exports +10 sibling imports +19 rustfmt wrapping lines from visibility changes -10 removed separator lines. Cargo check with tests compiles. The existing architecture guard rejects public re-exports as well. The proposed allowance is confined to those old-crate lines/re-exports and ends when m-6 or its future crate-scoped successor removes the old crate. This design does not grant that allowance and edits no guard before the owner\u2019s decision.\n\n(b) No facade: each crate sprint changes import paths at the call sites its extraction breaks. The extractions are serialized on lib.rs within the stack. No temporary re-export or count allowance is assumed. Before dev dispatch under this choice, update that chosen serial order, exact call-site fences and stack bases; do not claim width-three execution under this option.\n\nRegister temporary old-crate \u2192 layer-1 paths only as required by the chosen migration, preregister the new crates\u2019 existing approved dependency declarations, and update Cargo.lock and retained boundary/dependency allowlists once. No new trait or framework. The pre-step is strictly mechanical; product signatures and behavior belong to the following owning-crate plans.\n\nThe compiled probe and exact counter command are in /tmp/sc-agent-round3/{split-probe.py,measure-split.py,split-check.txt}; it is a measured candidate, not a proven minimum. All code in that probe is isolated scratch. The owner decides the size/compatibility policy; no gate is weakened by this plan.",
+      "acceptance_criteria": "## Acceptance Criteria\nboundary:sc-agent \u2014 the unchanged workspace test suite and configured boundary check pass after the selected move-only operation; existing entry points and assertions remain unchanged. No duplicate production implementation, hidden exclusion or speculative behavior. Dev dispatch waits for the recorded owner decision; apply only its exact approved scope.\n\n## Validation\n- cargo test --locked --workspace --all-features\n- cargo fmt --check --all\n- cargo clippy --workspace --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n- python3 scripts/gate/rewrite.py\n",
+      "notes": null,
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-19-split",
+        "closure_type": "boundary",
+        "difficulty": "normal",
+        "layer": 2,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent/src/",
+          "crates/sc-agent/Cargo.toml",
+          "Cargo.toml",
+          "Cargo.lock",
+          "boundaries/",
+          "sc-lint.toml",
+          "scripts/gate/rewrite.py",
+          "crates/sc-agent-schema/Cargo.toml",
+          "crates/sc-agent-types/Cargo.toml",
+          "crates/sc-agent-config/Cargo.toml",
+          "crates/sc-agent-sqlite/Cargo.toml",
+          "crates/sc-agent-log/Cargo.toml",
+          "crates/sc-agent-http/Cargo.toml"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-0-skeleton",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "NONE"
+        ],
+        "sprint": "m-19",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent",
+        "worktree": "../sc-agent-worktrees/sprint/m-19-split"
+      },
+      "labels": [
+        "phase-m",
+        "stack:phase-m",
+        "stage:sprint"
+      ],
+      "item_chars": 3505,
+      "item_sha256": "58cd9dcd83d2e044de000f4ac74949dba4aac7f3f72792575a32af3cbd1e03e6"
+    },
+    {
+      "id": "agt-m-13",
+      "title": "m-13: schema",
+      "status": "open",
+      "description": "Own the persistent record and Jev data shapes, with no effects or internal crate dependencies.\n\n## Deliverables\n1. M13-1 Put Jev request/answer data, neutral LLM data and typed stored rows in the schema crate (REQ-SAG-0201, REQ-SAG-0007, REQ-SAG-0004, ANC-027, ANC-033).\n2. M13-2 Supply all core SQL as data, including lookup and insert statements and the repository field (REQ-SAG-0004, ADR-SAG-0004, ANC-026, ANC-028, ANC-032).\n\n## This Sprint Does Not Close\nSQLite execution, runtime writer or surface cutover.",
+      "design": "Move Jev and shared data definitions out of crates/sc-agent/src/schema.rs into sc-agent-schema. No split, manifest, lock or boundary registration is owned here.\n\nAfter m-19, option A preserves imports through the old module\u2019s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and legacy types, wire-format, decision_runner and root/test imports of the moved request and answer shapes, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.\n\nUse SQLite's parameterized statement and transaction model and pi_agent_rust's neutral conversation roles. Keep Jev Bounds and Choice, Score, Noul and Box answer data, preserving floating-point fields without rounding. Keep DecisionRequest and DecisionResult as JSON Value aliases at this boundary.\n\nRequestDigest, SessionId and RunId are distinct string newtypes. LlmMessage { role: LlmRole, content: Value }, with LlmRole::{System, User, Assistant}; LlmRequest { system: Option<String>, messages: Vec<LlmMessage>, schema: Option<Value> }; LlmReply { value: Value, model_answered: Option<String>, usage: Option<Value> }. Wire codecs translate these data shapes without discarding reply metadata.\n\nMessageRow { digest: RequestDigest, request: Value } stores the complete canonical effective request, including reconstructed conversation for an LLM continuation and the new user message, before provider-specific wire translation. Hash that same canonical content once. ResponseRow { session_id, digest, parent_session_id: Option<SessionId>, kind: ResponseKind, repo: String, model_requested: String, model_answered: Option<String>, provider: String, tool: String, tool_version: String, project: String, agent_role: String, attempts: u32, usage: Option<Value>, result: Value }. ResponseKind::{Decision, Llm} stores \"decision\" or \"llm\". QuestionRow { session_id, question_id: String, kind: String, question_digest: RequestDigest }; RunStartRow { run_id, tool: String, tool_version: String }; RunEndRow { run_id, outcome: Value }; RunResponseRow { run_id, session_id, cached: bool }.\n\nSchema<'a> { owner: &'a str, major: u32, create_sql: &'a [&'a str] } declares one supported layout. Core SQL lives in this crate's src/constants.rs: schema_versions, messages, responses, response_questions, run_starts, run_ends and run_responses, all DDL/indexes/triggers and parameterized version queries, inserts, cache and response lookups and run links. Independent tool table definitions are supplied by the tool and no upgrades are supplied. responses includes non-null repo and its identity fields. Append-only data and event DDL fails UPDATE/DELETE. sc-agent-sqlite owns execution and digest computation. No contract-only Db bodies.",
+      "acceptance_criteria": "## Acceptance Criteria\nboundary:sc-agent-schema \u2014 schema exposes the typed identity and numeric/request/reply fields and the complete core SQL constants. A test compares current record JSON representations. Real SQL assertions execute at the sc-agent-sqlite boundary.\n\n## Validation\n- cargo build --locked --workspace --all-features\n- cargo test --locked -p sc-agent-schema --all-features\n- cargo fmt --check --all\n- cargo clippy -p sc-agent-schema --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n",
+      "notes": null,
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-13-schema",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 3,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-19"
+        ],
+        "owned_paths": [
+          "crates/sc-agent-schema/",
+          "crates/sc-agent/src/schema.rs"
+        ],
+        "parallel_safe": [],
+        "phase": "m",
+        "pr_target": "sprint/m-19-split",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0004",
+          "REQ-SAG-0007",
+          "REQ-SAG-0010",
+          "REQ-SAG-0201"
+        ],
+        "sprint": "m-13",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-schema",
+        "vertical_rationale": "Single owning crate is extracted from its one legacy source module in the chosen migration; no second production implementation remains. Option B requires its exact serial import fences before dev dispatch.",
+        "worktree": "../sc-agent-worktrees/sprint/m-13-schema"
+      },
+      "labels": [
+        "phase-m",
+        "stack:phase-m",
+        "stage:sprint"
+      ],
+      "item_chars": 4016,
+      "item_sha256": "afe20347c8e2ae8e525e03f1781098a719048fb95b5a19f5970953839c41eb5d"
+    },
+    {
+      "id": "agt-m-14",
+      "title": "m-14: types",
+      "status": "open",
+      "description": "Own shared errors, cancellation, wire traits, checked targets and the retry/holdoff contract and implementation.\n\n## Deliverables\n1. M14-1 Move typed errors, id minting, cancellation, prompt and schema helpers (REQ-SAG-0001, REQ-SAG-0002, REQ-SAG-0016, REQ-SAG-0017, ADR-SAG-0001).\n2. M14-2 Define the two existing wire traits and checked destination contract (ADR-SAG-0001, ADR-SAG-0004, ANC-012, ANC-013, ANC-034).\n3. M14-3 Implement one injected resend loop with shared holds and own default policy data (REQ-SAG-0601, REQ-SAG-0009, REQ-SAG-0010, ANC-030).\n\n## This Sprint Does Not Close\nProvider registry resolution, transport I/O or any wire adapter implementation.",
+      "design": "Move shared implementation and tests out of crates/sc-agent/src/types.rs as they enter sc-agent-types.\n\nAfter m-19, option A preserves imports through the old module\u2019s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and legacy config, log, http, wire-format, decision_runner and root/test imports, and the decidr, wheel, sitr and sc-treesitter imports of moved errors or cancellation, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.\n\nUse pi_agent_rust's separate typed transport classification and backon's injected fallback delay; keep the baseline Mutex/Condvar cancellation model. Decision::prepare(&self, &DecisionRequest, &PrepareContext) -> Result<HttpRequest, Error>; Decision::decode(&self, &HttpReply) -> Result<DecisionResult, Error>. Llm has matching prepare for LlmRequest and decode -> Result<LlmReply, Error>. PrepareContext contains selected model and optional system prompt. HttpRequest contains method, relative path, headers, optional AuthHeaderTemplate and optional JSON body; AuthHeaderTemplate carries the adapter-owned header name and value prefix, and HTTP adds the checked target\u2019s secret immediately before send; HttpReply contains status, headers and body. No additional trait. OpenAI-compatible and Anthropic-compatible each use one private type implementing both traits. SystemOne uses one private Decision type. Each existing format has one factory per supported trait; layer-3 callers own registration and the wire crates own formatting and auth-header templates. Shared built-in decision prompt text is kept in src/constants.rs and answer_schema(question: &Value) -> Value and schema(request: &Value, response: &Value) -> Result<(), Error> remain shared.\n\nError::new(id: &'static str, message: impl Into<String>, action: &'static str, category: ErrorCategory) -> Error gives all boundary owners a typed constructor. Error carries stable id, whole redacted message, action, stored category, optional attempts: u32 and optional session_id: SessionId. Unset fields are omitted in serialized JSON. ErrorCategory has Busy, Quota, Auth, Network, ResponseInvalid, Validation, Cancelled, Config, Log and Other (matching the existing lowercase serialization); only Busy and Network signal worth retrying later. Preserve lower error IDs and messages as context, excluding secrets. Cancel provides existing check/recv/wait operations. The internal Rust caller seam mints ULIDs at send or run creation. A caller reads the minted RunId through Run::run_id; there is no CLI, Python or consumer operation to mint an independent run ID.\n\nCallTarget::checked(provider: String, endpoint: &str, credential: Option<BoundCredential>) -> Result<CallTarget, Error> is the sole public checked constructor. BoundCredential carries the original configured provider, configured origin and secret. Validate an absolute HTTP(S) destination and canonical origin (scheme, host and effective port), reject mismatched provider/origin and reject a credential on plain HTTP except loopback. Use a non-network URL parser. Expose only provider identity, checked endpoint and credentials needed for adapter-owned header formatting; there is no Debug or secret-bearing serialization. Config validates the binding before looking up a key and calls the checked constructor once; HTTP consumes the checked target and refuses absolute/authority-overriding request paths.\n\nHoldoffs is owned by types and keyed by the configured provider endpoint identity; requests through that provider endpoint share the same deadline. SendContext<'a> { cancel: &'a Cancel, attempts: u32, holdoffs: &'a Holdoffs, timeout: Duration }. SendEffects contains four owned Arc callbacks with Send + Sync + 'static bounds: send is Fn(&HttpRequest, &CallTarget, Duration, &Cancel) -> Result<HttpReply, Error>; wait is Fn(Duration) -> Result<(), Error>; now is Fn() -> Instant; next_delay is Fn(BackoffSettings, u32) -> Duration. Each request and target borrow ends on return; the blocking worker holds owned inputs. resend(req: &HttpRequest, target: &CallTarget, policy: &RetryPolicy, context: &mut SendContext<'_>, effects: &SendEffects) -> Result<HttpReply, Error>. Production uses the HTTP sender and cancellation-aware wait. classify(reply: &Result<HttpReply, Error>, rules: &ResponseRules) -> Option<ProviderErrorKind> runs outside the resend loop; provider_error(kind: ProviderErrorKind, reply: &HttpReply) -> Error maps typed classification to stable errors without discarding reply text.\n\nRetryPolicy { max_sends: u32, rules: ResponseRules, backoff: BackoffSettings }; ResponseRules groups auth/quota status sets, quota markers and typed transient ranges; BackoffSettings { initial: Duration, factor: f64, jitter: bool }. Types src/constants.rs is the only default retry data owner. default_retry_policy() -> RetryPolicy supplies five maximum sends and fallback parameters. Default policy retries Overloaded (503/529), RateLimited (429), ServerError (other 5xx), Timeout (408/504 or transport), Network. Authentication and quota win classification (including quota on 429), and ContextOverflow, Aborted and Other do not retry. Config only overrides data. Resend and holdoff take passed rules, limits, waits and time. Retry-After gives the exact shared deadline; fallback alone gets jitter. Release the deadline lock before waiting and recheck on wake. Preserve prepared request and final attempt count. Never deliver success or retry after observed cancellation.",
+      "acceptance_criteria": "## Acceptance Criteria\nboundary:sc-agent-types \u2014 controlled callbacks in crates/sc-agent-types/tests/resend.rs drive response classification, override rules, exact Retry-After, jitter, provider sharing and extension, exhaustion, typed error fields and cancellation. Checked-target tests reject cross-origin/cross-provider secrets before sending. No Tokio or new trait.\n\n## Validation\n- cargo build --locked --workspace --all-features\n- cargo test --locked -p sc-agent-types --all-features\n- cargo fmt --check --all\n- cargo clippy -p sc-agent-types --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n",
+      "notes": null,
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0001",
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-14-types",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 4,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-13"
+        ],
+        "owned_paths": [
+          "crates/sc-agent-types/",
+          "crates/sc-agent/src/types.rs"
+        ],
+        "parallel_safe": [],
+        "phase": "m",
+        "pr_target": "sprint/m-13-schema",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0001",
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0010",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017",
+          "REQ-SAG-0601"
+        ],
+        "sprint": "m-14",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-types",
+        "vertical_rationale": "Single owning crate is extracted from its one legacy source module in the chosen migration; no second production implementation remains. Option B requires its exact serial import fences before dev dispatch.",
+        "worktree": "../sc-agent-worktrees/sprint/m-14-types"
+      },
+      "labels": [
+        "phase-m",
+        "stack:phase-m",
+        "stage:sprint"
+      ],
+      "item_chars": 7050,
+      "item_sha256": "b93ab8dc511c1761e244c37e5bdfc8b9d1958e4321dc182f976356299ae01c39"
+    },
+    {
+      "id": "agt-m-15",
+      "title": "m-15: config",
+      "status": "open",
+      "description": "Own typed settings, catalog, provider selection and credential preflight.\n\n## Deliverables\n1. M15-1 Load settings and resolve the catalog, model aliases, workers, cache, timeout and prompt (REQ-SAG-0013, REQ-SAG-0019, REQ-SAG-0020, REQ-SAG-0021, REQ-SAG-0102, REQ-SAG-0103, REQ-SAG-0801, ADR-SAG-0020, ANC-001).\n2. M15-2 Resolve destination credentials and effective retry policy once per call (REQ-SAG-0002, REQ-SAG-0016, REQ-SAG-0401, REQ-SAG-0601, ADR-SAG-0004, ANC-030, ANC-034).\n\n## This Sprint Does Not Close\nRuntime caller wiring, public entry points or any transport or logger behavior.",
+      "design": "Move configuration and credential code and its tests out of crates/sc-agent/src/config.rs as they enter sc-agent-config.\n\nAfter m-19, option A preserves imports through the old module\u2019s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and legacy log, http, decision_runner and root/test imports, and the decidr and wheel imports of moved settings, model or keyring APIs, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.\n\nUse nitro's data presets and pi_agent_rust's model/provider timeout selection. In src/constants.rs put the approved provider/model seeds, family defaults and timeouts. Keep sc-config's nine-level precedence and source reporting. Validate all supplied settings as typed values and refuse an invalid worker count, timeout or endpoint rather than clamping. Convert seconds into Duration at config parsing. The precedence for timeout is explicit Run override > model entry > provider entry. TypeSafe/remote provider seeds retain 120s; local family seeds use 600s, with overrides permitted. Cache defaults true and is resolved once.\n\nProviderEntry { name: String, base_url: String, wire: Wire, credential: Option<CredentialBinding>, timeout: Duration, retry: RetryOverrides }. ModelEntry { short_name: String, provider: String, id: String, released: Option<String> }. Separate ModelOverrides keyed by (provider, id) hold optional Duration and retry overrides. ModelCatalog stores rows by (short_name, provider, id) and a winning short-name index, so aliases do not overwrite each other. A configured complete row containing short name, provider and id overrides the seeded winner, while each provider's rows remain independent. No partial rows or implicit cross-provider id inheritance. The configured row explicitly selects its provider; otherwise the newest seeded row wins a short name. Seeded rows carry their published release date. Select the newest row by release date for each short name, including jev, unless a complete configured entry overrides the default. Read release values as dates at the config boundary.\n\n#[non_exhaustive] Wire retains Jev, Chat and Messages and an Other(String) format ID. Parse additional format IDs as data. Each layer-3 caller has one registration mapping from format ID to its existing supported factory, with a typed unsupported-format error before send. A new API shape supplies one new adapter crate and a registration per consuming caller; config and existing adapter code need no change.\n\nOptions and Settings belong here. RunArgs keeps tool, agent_role, model, project, config_dir, workers, timeout_secs and base_url inputs and adds tool_version: String and cache: Option<bool>. Options contains resolved Settings, selected model/role, tool/version, cache: bool, workers, timeout override and configuration inputs needed at preflight; log owns repository identity and root discovery. Resolve the required project through existing config precedence. KeyringError::{Read(String), Timeout} and KeyringFn = dyn Fn(&str) -> Result<String, KeyringError> + Send + Sync retain the baseline signature.\nresolve(args: &RunArgs, inputs: &ConfigInputs) -> Result<Options, Error>; model_catalog(options: &Options) -> Result<&ModelCatalog, Error>; select(options: &Options, keyring: &KeyringFn) -> Result<Selected, Error>; decision_prompt(options: &Options, model: &ModelEntry) -> Result<String, Error>. ConfigInputs includes the captured worktree/home/environment. Selected { wire, target: CallTarget, model: ModelEntry, timeout: Duration, policy: RetryPolicy }. Lookup supplies the shared built-in decision prompt or the matching decidr.luna-system-prompt/decidr.haiku-system-prompt override. Apply provider/model retry overrides to types::default_retry_policy(); configuration defines no retry defaults or classifier.\n\nResolve environment, repository-root .env and OS keyring in the recorded order, once per selection. Preflight checks provider and origin before key lookup. A built-in paid key stays on its built-in endpoint; another destination needs its own provider and configured credential. Moving a model to another provider uses that provider's key. Refuse keys on plain HTTP except loopback. Only laya and decider family names are recognized in code. Laya's retained family endpoint default is localhost:11435; decider has no default port and missing port is a typed setting error. Configure addresses and ports on provider rows; remove standalone laya.host/laya.port and the old environment aliases for them. Concrete local models and nondefault addresses come only from configuration.",
+      "acceptance_criteria": "## Acceptance Criteria\nboundary:sc-agent-config \u2014 controlled config/keyring tests in crates/sc-agent-config/tests/selection.rs cover a new provider, complete short-name override without cross-provider inheritance, latest seeded Jev and config override, timeout precedence, cache, invalid settings, Laya/decider ports, and staged credential lookup refusal before sending. Test a built-in paid key rejects a destination override and a separately configured provider uses its own key.\n\n## Validation\n- cargo build --locked --workspace --all-features\n- cargo test --locked -p sc-agent-config --all-features\n- cargo fmt --check --all\n- cargo clippy -p sc-agent-config --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n",
+      "notes": null,
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0020"
+        ],
+        "branch": "sprint/m-15-config",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 5,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-14"
+        ],
+        "owned_paths": [
+          "crates/sc-agent-config/",
+          "crates/sc-agent/src/config.rs"
+        ],
+        "parallel_safe": [
+          "agt-m-16",
+          "agt-m-18"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-14-types",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0010",
+          "REQ-SAG-0013",
+          "REQ-SAG-0016",
+          "REQ-SAG-0019",
+          "REQ-SAG-0020",
+          "REQ-SAG-0021",
+          "REQ-SAG-0102",
+          "REQ-SAG-0103",
+          "REQ-SAG-0401",
+          "REQ-SAG-0601",
+          "REQ-SAG-0801"
+        ],
+        "sprint": "m-15",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-config",
+        "vertical_rationale": "Single owning crate is extracted from its one legacy source module in the chosen migration; no second production implementation remains. Option B requires its exact serial import fences before dev dispatch.",
+        "worktree": "../sc-agent-worktrees/sprint/m-15-config"
+      },
+      "labels": [
+        "phase-m",
+        "stack:phase-m",
+        "stage:sprint"
+      ],
+      "item_chars": 6201,
+      "item_sha256": "3637c252dce762ac8ecbad9f57eba56689295fe4314883bd76b5f0c0a3d29542"
+    },
+    {
+      "id": "agt-m-16",
+      "title": "m-16: sqlite",
+      "status": "open",
+      "description": "Implement the SQLite backend against the public row and SQL contract in sc-agent-schema.\n\n## Deliverables\n1. M16-1 Implement typed Db storage, exact cache lookups and reads against schema statements (REQ-SAG-0002, REQ-SAG-0004, ADR-SAG-0004, ANC-002, ANC-026, ANC-027, ANC-028).\n2. M16-2 Expose current-schema-only generic operations and atomic statement batches (REQ-SAG-0002, ADR-SAG-0004, ANC-031, ANC-032).\n3. M16-3 Verify transactional identity, append-only data and deterministic contention (REQ-SAG-0002, REQ-SAG-0004, REQ-SAG-0010, ANC-017).\n\n## This Sprint Does Not Close\nRuntime writer or public Database cutover, resume or consumer result migration.",
+      "design": "Move digest and its tests out of crates/sc-agent/src/sqlite.rs as they enter sc-agent-sqlite, with SQLite as new behavior in the destination.\n\nAfter m-19, option A preserves imports through the old module\u2019s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and the wheel digest binding and legacy root/test imports of the moved digest, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.\n\nUse rusqlite's connection/transaction API. Db executes supplied SQL and defines no SQL. Consume sc-agent-schema's ResponseRow.repo and corresponding INSERT/query constants, all other row contracts, and Schema owner/version input. Runtime-wide success-only rule is owned by the log sink; Db::insert_session atomically writes a successful message, response, questions and run link. Run start/end remain separate lifecycle events, including runs with no responses.\n\nDb::open(path: &Path, schemas: &[Schema<'_>]) -> Result<Db, Error>; start_run(&self, &RunStartRow), finish_run(&self, &RunEndRow), link_cached(&self, &RunResponseRow) -> Result<(), Error>; insert_session(&self, &MessageRow, &ResponseRow, &[QuestionRow], &RunResponseRow) -> Result<(), Error>; cached(&self, &RequestDigest, &str) -> Result<Option<ResponseRow>, Error>; response(&self, &SessionId) -> Result<Option<(MessageRow, ResponseRow)>, Error>; execute(&self, sql: &str, params: &[Value]) -> Result<usize, Error>; query(&self, sql: &str, params: &[Value]) -> Result<Vec<Vec<Value>>, Error>; execute_batch(&self, &[Statement<'_>]) -> Result<Vec<usize>, Error>, with Statement { sql: &str, params: &[Value] }. Batch commits every statement or rolls all back. request_digest(request: &Value) -> Result<RequestDigest, Error> hashes the canonical request; keep baseline digest(request: &Value, question: &str) -> Result<String, Error> for installed per-question digest.\n\nCache lookup returns the most recent successful response keyed by request sha256 plus requested model alone. A hit writes only a cached link. Db reads only the current writer schema. On first open, create absent tables and put each owner's declared layout version in schema_versions in the same transaction. major is the supported layout version for that owner and any mismatch returns a typed error before reading data. No upgrades, migrations, fallback or older readers.\n\nOne connection per shared Db serialized across its workers; independent connections/processes synchronize via SQLite file locking. Busy/locked is a typed error; surface promptly with zero SQLite busy wait and no Rust sleep. Test using a second connection which holds a write lock before the first attempts a write, then explicitly release it before the next attempt.\n\nm-6 binding receives this API. Python public shape: Database.open(path, schemas=()) where schemas are (owner: str, major: int, create_sql: Sequence[str]); Database.execute(sql, params=()), query(sql, params=()), execute_batch(statements: Sequence[tuple[str, Sequence[object]]]). Return existing typed Python result/error convention. The wheel delegates and owns no SQL or version. No Python source is edited in this sprint.",
+      "acceptance_criteria": "## Acceptance Criteria\nboundary:sc-agent-sqlite \u2014 real SQLite tests in crates/sc-agent-sqlite/tests/storage.rs prove stored repo identity, canonical message deduplication, cache lookup with a different answered model and across runs, append-only enforcement, atomic rollback, independent owner versions, typed mismatch and controlled two-connection lock/release behavior.\n\n## Validation\n- cargo build --locked --workspace --all-features\n- cargo test --locked -p sc-agent-sqlite --all-features\n- cargo fmt --check --all\n- cargo clippy -p sc-agent-sqlite --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n",
+      "notes": null,
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-16-sqlite",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 6,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-13",
+          "agt-m-14"
+        ],
+        "owned_paths": [
+          "crates/sc-agent-sqlite/",
+          "crates/sc-agent/src/sqlite.rs"
+        ],
+        "parallel_safe": [
+          "agt-m-15",
+          "agt-m-18"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-14-types",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0004",
+          "REQ-SAG-0010"
+        ],
+        "sprint": "m-16",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-sqlite",
+        "vertical_rationale": "Single owning crate is extracted from its one legacy source module in the chosen migration; no second production implementation remains. Option B requires its exact serial import fences before dev dispatch.",
+        "worktree": "../sc-agent-worktrees/sprint/m-16-sqlite"
+      },
+      "labels": [
+        "phase-m",
+        "stack:phase-m",
+        "stage:sprint"
+      ],
+      "item_chars": 4694,
+      "item_sha256": "5e9790bba094b094d68a53b7b41cfa678e0d7259012e9f58af960364d46f7ba5"
+    },
+    {
+      "id": "agt-m-18",
+      "title": "m-18: http",
+      "status": "open",
+      "description": "Own the single blocking HTTP transport and its shared cancellation boundary.\n\n## Deliverables\n1. M18-1 Move the single ureq send and shared cancel-aware worker to HTTP (REQ-SAG-0002, REQ-SAG-0009, REQ-SAG-0010, ADR-SAG-0004, ANC-017, ANC-021, ANC-034).\n\n## This Sprint Does Not Close\nCaller/adapter migration, retry policy or session recording.",
+      "design": "Move the sole transport and its tests out of crates/sc-agent/src/http.rs as they enter sc-agent-http. Any temporary caller bridge performs no independent network I/O.\n\nAfter m-19, option A preserves imports through the old module\u2019s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and legacy decision_runner, SystemOne, OpenAI, Anthropic and root/test imports of moved transport, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.\n\nUse pi_agent_rust's single transport boundary. send_once(request: &HttpRequest, target: &CallTarget, timeout: Duration, cancel: &Cancel) -> Result<HttpReply, Error> is the one function both layer-3 callers supply to types::SendEffects. It uses one ureq Agent configuration with supplied full-send timeout and zero redirects. Join only a checked relative path to the preflight-checked endpoint; never re-resolve a credential or authenticate another host. Translate transport timeout/network errors into typed errors, preserving the original id/message and redacting secrets. HTTP status replies go to shared types classification.\n\nOne blocking worker owns the checked request inputs and performs I/O; it returns its result over a channel. The caller waits through existing Cancel operations and returns cancelled when observed, abandoning the worker to the supplied timeout. Do not claim the worker was aborted. Once cancelled, neither result nor another attempt gets delivered. Retry/holdoff and its data are owned solely by types. No built-in provider tables, second sender, extra runtime or shape adapter dependency.",
+      "acceptance_criteria": "## Acceptance Criteria\nboundary:sc-agent-http \u2014 controlled worker/channel state in crates/sc-agent-http/tests/send.rs verifies cancellation and transport-result translation. Inspect real ureq Agent configuration for full timeout and redirects disabled without contacting the network.\n\n## Validation\n- cargo build --locked --workspace --all-features\n- cargo test --locked -p sc-agent-http --all-features\n- cargo fmt --check --all\n- cargo clippy -p sc-agent-http --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n",
+      "notes": null,
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-18-http",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 7,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-14"
+        ],
+        "owned_paths": [
+          "crates/sc-agent-http/",
+          "crates/sc-agent/src/http.rs"
+        ],
+        "parallel_safe": [
+          "agt-m-15",
+          "agt-m-16"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-14-types",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0010"
+        ],
+        "sprint": "m-18",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-http",
+        "vertical_rationale": "Single owning crate is extracted from its one legacy source module in the chosen migration; no second production implementation remains. Option B requires its exact serial import fences before dev dispatch.",
+        "worktree": "../sc-agent-worktrees/sprint/m-18-http"
+      },
+      "labels": [
+        "phase-m",
+        "stack:phase-m",
+        "stage:sprint"
+      ],
+      "item_chars": 2749,
+      "item_sha256": "7e6b3348481c478bcf07f5cf54637e255193f014ef33256df077fe97b44f6f72"
+    },
+    {
+      "id": "agt-m-17",
+      "title": "m-17: log",
+      "status": "open",
+      "description": "Own common caller setup, the one general Logger path and the uninjectable repository session sink.\n\n## Deliverables\n1. M17-1 Resolve repository identity, default log root and borrowed Logger setup (REQ-SAG-0002, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0008, ADR-SAG-0021, ANC-006).\n2. M17-2 Write successful sessions and cached links through Db (REQ-SAG-0004, REQ-SAG-0005, REQ-SAG-0011, ADR-SAG-0002, ADR-SAG-0021, ANC-027).\n\n## This Sprint Does Not Close\nRuntime caller or public surface cutover, provider doctor work or HTTP.",
+      "design": "Move logging and discovery and their tests out of crates/sc-agent/src/log.rs as they enter sc-agent-log. The legacy caller keeps a working sink until the new runtime is composed.\n\nAfter m-19, option A preserves imports through the old module\u2019s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and legacy config, decision_runner and root/test imports, and the decidr, wheel, sitr and sc-treesitter imports of moved logging or discovery APIs, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.\n\nUse sc-observability's Logger boundary and SQLite transaction API via Db. setup(args: RunArgs, injected_logger: Option<Arc<Logger>>, cancel: Arc<Cancel>) -> Result<Setup, Error>; setup_from_options(options: Options, location: RepositoryLocation, injected_logger: Option<Arc<Logger>>, cancel: Arc<Cancel>) -> Result<Setup, Error>. Setup holds resolved Options, validated repository identity and repository root, caller-owned or default Logger, and the fixed production session sink. The source existing repository discovery / repository_identity(origin: Option<&str>, host: &str, root: &Path) -> Result<String, Error> behavior moves here. Test inputs capture discovery/environment values explicitly. Refuse invalid identity before a request or row. No HTTP or provider doctor logic in this crate.\n\nAn injected Logger keeps the exact instance, configuration, level and sinks with lifecycle under its caller's control; make no second Logger and no flush/close on its behalf. Production tool callers use sc-agent default logging. Default log resolves <SERVICE>_LOG_ROOT once (fallback ~/.sc-agent) and writes logs/<service>.log.jsonl under that root. Use sc-observability rotation/deletion policy. Keep original errors and extend with log-write failure context using shared result handling.\n\nAll session writes go through the uninjectable production sink, opening <repository-root>/.sc/sc-agent/sessions.sqlite3 via Db. Append a session row only for a successful call, send failures to the general log, and append only a cached run link on a cache hit. Run start/end remain independent event rows. Supply the session's repository field. A failed call reaches the failure logging path before any response insert; keep the provider error if logging also fails. Production callers use the fixed sink; deterministic tests use a real temporary Db and borrowed loggers.",
+      "acceptance_criteria": "## Acceptance Criteria\nboundary:sc-agent-log \u2014 real temporary Db plus controlled logger tests in crates/sc-agent-log/tests/setup.rs assert valid repository identity, same injected instance and unchanged lifecycle, default root and session path separation, successful write and a 401 leaves no message, response or response link while reaching the general log.\n\n## Validation\n- cargo build --locked --workspace --all-features\n- cargo test --locked -p sc-agent-log --all-features\n- cargo fmt --check --all\n- cargo clippy -p sc-agent-log --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n",
+      "notes": null,
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0002",
+          "ADR-SAG-0004",
+          "ADR-SAG-0021"
+        ],
+        "branch": "sprint/m-17-log",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "implementation_baseline": "69ebb1dd",
+        "layer": 8,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-13",
+          "agt-m-14",
+          "agt-m-15",
+          "agt-m-16"
+        ],
+        "owned_paths": [
+          "crates/sc-agent-log/",
+          "crates/sc-agent/src/log.rs"
+        ],
+        "parallel_safe": [],
+        "phase": "m",
+        "pr_target": "sprint/m-16-sqlite",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0003",
+          "REQ-SAG-0004",
+          "REQ-SAG-0005",
+          "REQ-SAG-0008",
+          "REQ-SAG-0010",
+          "REQ-SAG-0011"
+        ],
+        "sprint": "m-17",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-log",
+        "vertical_rationale": "Single owning crate is extracted from its one legacy source module in the chosen migration; no second production implementation remains. Option B requires its exact serial import fences before dev dispatch.",
+        "worktree": "../sc-agent-worktrees/sprint/m-17-log"
+      },
+      "labels": [
+        "phase-m",
+        "stack:phase-m",
+        "stage:sprint"
+      ],
+      "item_chars": 3804,
+      "item_sha256": "61a0cf8d575ac3038123124745d7c962741ca115f449d3f0e369107e1cf312a5"
+    }
+  ]
+}

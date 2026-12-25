@@ -1,0 +1,1 @@
+Rename the general-log file from general.log to agent.log.

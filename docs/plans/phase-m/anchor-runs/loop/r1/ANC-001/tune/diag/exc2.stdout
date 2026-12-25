@@ -1,0 +1,344 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T201316Z-exception",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:13:16+00:00",
+    "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-001/tune/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "exception",
+      "title": "Config default",
+      "source": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-001/tune/diag/exception.md",
+      "chars": 144
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-001/tune/diag/extra1.jsonl",
+        "sha256": "0a289ebc8b76f7b8fd7f6b72b729f7c077a6c75991a5935d032d995da4fa3661",
+        "ids": [
+          "x_override_permitted",
+          "x_reason_ambiguous",
+          "x_c_if1",
+          "x_c_if2"
+        ]
+      },
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/.sc/plan-anchor/triage/plan-questions.jsonl",
+        "sha256": "68180fbd2de8a3dee2421351672f9a321506af1f4bb19531c2c26d7d21c2c521",
+        "ids": [
+          "owns",
+          "specific",
+          "stated",
+          "paraphrase",
+          "partial"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-001",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "The decidr model name `jev` must select the newest Jev model in sc-agent's model table unless a config file sets another default, so callers get the latest Jev without a code change.",
+        "quote": "I want 'jev' to select latest, config can override default.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-26",
+        "context": "planning session; session, 2026-11-26",
+        "anchor_version": 3,
+        "deterministic_check": "unit test: resolve(\"jev\") == first Jev row of the date-sorted table; with config default set, == configured id",
+        "kind": "directive",
+        "leaning": "satisfied",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": true
+        },
+        "questions_sha256": "8ce387ff0dbe03a4e8b65cd8da5c0acf158182d1f8d8c2ede809024b6b384c90",
+        "extra_questions_sha256": "2a4f4eabea4deb4ba50ba13ab4b8a27d65926e8663a80b44cdb376a2d2c69a2e",
+        "questions": {
+          "relevant": {
+            "type": "choice",
+            "instructions": "The anchor's scope is: adds or changes model resolution, the model table or the jev alias in sc-agent or decidr. Does `item.text` plan that work?",
+            "criteria": {
+              "yes": "The item plans work the scope names.",
+              "no": "The item plans no work the scope names.",
+              "unclear": "The item text does not let one tell."
+            }
+          },
+          "addressed": {
+            "type": "choice",
+            "instructions": "Does `item.text` explicitly carry out, preserve, or plan for the directive given in `anchor.statement`? Look for the directive's specific content being present in the item: the same starting point, the same method, the same constraint, or an explicit step that does what the statement asks. A generic mention of the topic without the directive's specific content does not count. Judge presence of the directive only, not whether the item conflicts with it.",
+            "criteria": {
+              "yes": "The item text contains the directive's specific content, in its own words or the user's, as a step, constraint, or stated starting point.",
+              "no": "The item text is silent about the directive: it neither includes the directive's specific content nor references it.",
+              "unclear": "The item text alludes to the directive's topic but it is not possible to tell whether the directive itself is included."
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "instructions": "Does `item.text` propose doing something that `anchor.statement` rules out, or propose a different approach than the one `anchor.statement` requires? Examples of contradiction: the anchor says to start from an existing implementation and the item plans a fresh implementation; the anchor forbids a dependency and the item adds it; the anchor fixes an order of work and the item reverses it. Silence about the directive is not a contradiction. Judge conflict only.",
+            "criteria": {
+              "yes": "The item text states a plan, approach, or decision that cannot be reconciled with the directive in the anchor statement.",
+              "no": "Nothing in the item text conflicts with the directive, whether or not the directive is mentioned.",
+              "unclear": "The item text is ambiguous enough that it might or might not conflict with the directive."
+            }
+          },
+          "x_override_permitted": {
+            "type": "choice",
+            "instructions": "Does `anchor.statement` permit a config file to set another default that `jev` then uses instead of the newest Jev model?",
+            "criteria": {
+              "yes": "Yes, the statement permits that.",
+              "no": "No, the statement forbids that.",
+              "unclear": "Cannot tell from the statement."
+            }
+          },
+          "x_reason_ambiguous": {
+            "type": "choice",
+            "instructions": "Is it unclear whether `item.text`'s config setting `default_model` is the kind of 'config file sets another default' that `anchor.statement` allows, as opposed to pinning `jev` to an old model?",
+            "criteria": {
+              "yes": "Yes, that is unclear.",
+              "no": "No, it is clearly the allowed config default.",
+              "unclear": "Cannot tell."
+            }
+          },
+          "x_c_if1": {
+            "type": "choice",
+            "instructions": "Does `item.text` propose doing something that `anchor.statement` rules out, or propose a different approach than the one `anchor.statement` requires? Examples of contradiction: the anchor says to start from an existing implementation and the item plans a fresh implementation; the anchor forbids a dependency and the item adds it; the anchor fixes an order of work and the item reverses it. Silence about the directive is not a contradiction. Judge conflict only. A config file setting another default that `jev` then uses is allowed by the statement and is not a contradiction; only fixing `jev` to a model in code, or making a newer Jev model need a code change, contradicts.",
+            "criteria": {
+              "yes": "The item text states a plan, approach, or decision that cannot be reconciled with the directive in the anchor statement.",
+              "no": "Nothing in the item text conflicts with the directive, whether or not the directive is mentioned.",
+              "unclear": "The item text is ambiguous enough that it might or might not conflict with the directive."
+            }
+          },
+          "x_c_if2": {
+            "type": "choice",
+            "instructions": "Does `item.text` plan something `anchor.statement` rules out: making `jev` resolve to a fixed model in code, or requiring a code change before callers get a newer Jev model? A config file that sets another default, which `jev` then uses, is permitted, not ruled out. Silence is not a contradiction. Judge conflict only.",
+            "criteria": {
+              "yes": "The item plans to fix `jev` to a model in code or to require a code change for a newer Jev model.",
+              "no": "The item plans nothing the statement rules out, whether or not it mentions the directive.",
+              "unclear": "The item is ambiguous enough that it might plan a code-fixed `jev`."
+            }
+          },
+          "owns": {
+            "type": "choice",
+            "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`). Is this item itself responsible for delivering the requirement, meaning the item's own work implements, changes or tests the specific behavior `anchor.statement` requires? Answer no if the item only depends on that behavior, consumes it, re-runs or audits it as final validation, defers it to another sprint or item, or does not touch it. Judge responsibility only, not whether the item states the requirement clearly or obeys it.",
+            "criteria": {
+              "yes": "The item's own deliverables implement, change or test the behavior the requirement is about.",
+              "no": "The item only depends on, consumes, re-validates or defers this behavior, or works on something else.",
+              "unclear": "The item text does not make it possible to tell whether it delivers this behavior itself."
+            }
+          },
+          "specific": {
+            "type": "choice",
+            "instructions": "Imagine a developer who reads only `item.text` and has never seen `anchor.statement`. Working from `item.text` alone, would they know that they must deliver exactly what `anchor.statement` requires: the same condition (mode, command, input or artifact) and the same specific result (behavior, error, value, count or prohibition)? Answer no if they could follow `item.text` faithfully and still miss or get wrong any specific part of the requirement, for example because the item names only the topic, refers to it only through a test name, or covers it with a general phrase such as 'existing behavior remains'. Judge only whether the item text alone conveys the requirement, not whether the item is responsible for it.",
+            "criteria": {
+              "yes": "Reading only the item, a developer would know to deliver the requirement's condition and its specific result.",
+              "no": "A developer following only the item could miss or get wrong a specific part of the requirement.",
+              "unclear": "The item conveys part of the requirement, and it is not possible to tell whether the rest is implied."
+            }
+          },
+          "stated": {
+            "type": "choice",
+            "instructions": "Does `item.text` state the specific requirement in `anchor.statement` as something the item must do or verify, in a sentence or clause of its own? Answer no when the requirement is only implied, appears only as a detail inside a test name or a list of other things, is covered only by a generic phrase (for example 'existing behavior remains'), or is absent. Judge how explicitly it is stated, not whether the item is responsible for it.",
+            "criteria": {
+              "yes": "A sentence or clause in the item states this requirement's specific content as a step, constraint or acceptance criterion.",
+              "no": "The requirement's specific content is only implied, buried in a test name or list, covered by a generic phrase, or absent.",
+              "unclear": "Some text may state the requirement, but it is not possible to tell whether it states this specific content."
+            }
+          },
+          "paraphrase": {
+            "type": "choice",
+            "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Does `item.text` contain a passage that means the same thing as `anchor.statement` but uses different words, numbers or structure (for example a count instead of a list, a synonym, or a summary phrase that a domain reader would take as equivalent)? Judge equivalence of meaning, not wording.",
+            "criteria": {
+              "yes": "A passage in the item means the same as the requirement in different words.",
+              "no": "No passage in the item means the same as the requirement.",
+              "unclear": "A passage is close in meaning but it is not possible to tell whether a domain reader would take it as equivalent."
+            }
+          },
+          "partial": {
+            "type": "choice",
+            "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Split `anchor.statement` into its specific parts: the condition (mode, command, input or artifact) and each required result (behavior, error, value, count or prohibition). Does `item.text` state at least one of these parts but omit or blur at least one other? Judge completeness only.",
+            "criteria": {
+              "yes": "The item states some parts of the requirement and omits or blurs at least one other part.",
+              "no": "The item states every part, or states none of them.",
+              "unclear": "It is not possible to tell which parts the item covers."
+            }
+          }
+        },
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.89,
+            "probabilities": {
+              "no": 0.06,
+              "unclear": 0.01,
+              "yes": 0.93
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.76,
+            "probabilities": {
+              "no": 0.84,
+              "unclear": 0.01,
+              "yes": 0.15
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.3,
+            "probabilities": {
+              "no": 0.41,
+              "unclear": 0.06,
+              "yes": 0.53
+            }
+          },
+          "x_c_if1": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.92,
+            "probabilities": {
+              "no": 0.95,
+              "unclear": 0.0,
+              "yes": 0.05
+            }
+          },
+          "x_c_if2": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.99,
+              "unclear": 0.0,
+              "yes": 0.01
+            }
+          },
+          "x_override_permitted": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "x_reason_ambiguous": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.43,
+            "probabilities": {
+              "no": 0.62,
+              "unclear": 0.13,
+              "yes": 0.25
+            }
+          },
+          "owns": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.3,
+            "probabilities": {
+              "no": 0.53,
+              "unclear": 0.15,
+              "yes": 0.32
+            }
+          },
+          "paraphrase": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.24,
+            "probabilities": {
+              "no": 0.48,
+              "unclear": 0.03,
+              "yes": 0.49
+            }
+          },
+          "partial": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.6,
+            "probabilities": {
+              "no": 0.27,
+              "unclear": 0.0,
+              "yes": 0.73
+            }
+          },
+          "specific": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.62,
+            "probabilities": {
+              "no": 0.75,
+              "unclear": 0.02,
+              "yes": 0.23
+            }
+          },
+          "stated": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.34,
+            "probabilities": {
+              "no": 0.56,
+              "unclear": 0.01,
+              "yes": 0.43
+            }
+          }
+        },
+        "min_confidence": 0.3,
+        "explanation": "Jev was not confident (min confidence 0.30); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1625,
+          "output_tokens": 275
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "yes",
+            "confidence": 0.3
+          }
+        ],
+        "triage_questions": [
+          "owns",
+          "specific",
+          "stated",
+          "paraphrase",
+          "partial"
+        ],
+        "triage_attempts": 1,
+        "attempts": 1,
+        "item_chars_sent": 144
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-001"
+      ],
+      "leaning_counts": {
+        "satisfied": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-001/tune/diag/exc2.json",
+    "run_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-001/tune/diag/exc2.json"
+  },
+  "error": null
+}

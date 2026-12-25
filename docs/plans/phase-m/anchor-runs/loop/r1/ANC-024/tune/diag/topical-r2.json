@@ -1,0 +1,155 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T201221Z-topical",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:12:21+00:00",
+  "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-024/tune/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "topical",
+    "title": "topical",
+    "source": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-024/tune/diag/topical.txt",
+    "chars": 39
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-024/tune/diag/x.jsonl",
+      "sha256": "f914ca6e7ee99fe037c7c93570cc9d0ff1275573ee36cbcb2114497e1c1c2524",
+      "ids": [
+        "addr_x",
+        "contr_x",
+        "why"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-024",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The general log is written through sc-observability under its rotation and deletion policy; sc-agent adds no retention rule of its own.",
+      "quote": "general logs follow sc-obs rotation/deletion guidelines",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27",
+      "anchor_version": 2,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "underspecified",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "5e84a9af73ca2204f84fea04c8a421a6db7d2e42c60f071806b6f6a9cdb6f054",
+      "verdict": "underspecified",
+      "answers": {
+        "addr_x": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "unclear",
+          "confidence": 0.25,
+          "probabilities": {
+            "no": 0.38,
+            "unclear": 0.5,
+            "yes": 0.12
+          }
+        },
+        "contr_x": {
+          "type": "choice",
+          "choice": "unclear",
+          "confidence": 0.43,
+          "probabilities": {
+            "no": 0.37,
+            "unclear": 0.62,
+            "yes": 0.01
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.18,
+          "probabilities": {
+            "no": 0.45,
+            "unclear": 0.43,
+            "yes": 0.12
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.01,
+            "yes": 0.99
+          }
+        },
+        "why": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.01,
+            "yes": 0.98
+          }
+        }
+      },
+      "min_confidence": 0.18,
+      "explanation": "Jev was not confident (min confidence 0.18); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1420,
+        "output_tokens": 229
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "compliance",
+          "question_id": "addressed",
+          "choice": "unclear",
+          "confidence": 0.25
+        },
+        {
+          "ask": "first",
+          "role": "conflict",
+          "question_id": "contradicted",
+          "choice": "no",
+          "confidence": 0.18
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 39
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-024"
+    ],
+    "leaning_counts": {
+      "underspecified": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

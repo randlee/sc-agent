@@ -1,0 +1,184 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T201346Z-fixture-pass",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:13:46+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-014/tune/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "fixture-pass",
+    "title": "fixture-pass",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-014/tune/diag1/fixture-pass.txt",
+    "chars": 179
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-014/tune/diag1/extra.jsonl",
+      "sha256": "1df4210028dfe923800eb4c6227a90e1590db7b99864795dcbfe3054a1d03365",
+      "ids": [
+        "rel_s1",
+        "rel_s0"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-014",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When an LLM answers a decision request in place of Jev, sc-agent must send a built-in default system prompt, and the config settings decidr.luna-system-prompt and decidr.haiku-system-prompt must each override that prompt for their model, so prompts can be tested without code changes.",
+      "quote": "make sure config allows settings for decidr.luna-system-prompt and decidr.haiku-system-prompt as alternatives that can be overridden from config when we do more extensive testing w/out code changes.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26",
+      "anchor_version": 2,
+      "deterministic_check": "test: request to luna/haiku carries a system message equal to the default; with decidr.luna-system-prompt / decidr.haiku-system-prompt set in config it equals the configured text",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "987a8a9f28ba3e9aa1f7c18b9bad9b1101f79c2fa95f35be706c8fb87801e0b2",
+      "extra_questions_sha256": "362845fc2c4a430ecefcab2889e79bcb2890351f3eddd5882949ec148316bb53",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes how an LLM is prompted to answer a decision request, or the decidr.luna-system-prompt or decidr.haiku-system-prompt config settings. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+            "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+            "yes": "The item commits to the requirement (an LLM answering a decision request gets a built-in default system prompt, and config keys decidr.luna-system-prompt and decidr.haiku-system-prompt each override it for their model) as a step, constraint or decision."
+          },
+          "instructions": "The anchor's requirement is: an LLM answering a decision request gets a built-in default system prompt, and config keys decidr.luna-system-prompt and decidr.haiku-system-prompt each override it for their model. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'Luna gets the built-in system prompt unless decidr.luna-system-prompt overrides it', 'the haiku prompt can be overridden from config'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that an LLM answering a decision request gets a built-in default system prompt, and config keys decidr.luna-system-prompt and decidr.haiku-system-prompt each override it for their model. Does any step, decision or design in `item.text` go against that requirement, such as: making the system prompt a constant with no config override, dropping the built-in default, or using other or no config keys for the luna/haiku override? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "rel_s1": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes the system prompt an LLM gets when it answers a decision request, or the decidr.luna-system-prompt or decidr.haiku-system-prompt config settings. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "rel_s0": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes how an LLM is prompted to answer a decision request, or decidr config keys. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        }
+      },
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "rel_s0": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.58,
+          "probabilities": {
+            "no": 0.23,
+            "unclear": 0.05,
+            "yes": 0.72
+          }
+        },
+        "rel_s1": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.6,
+          "probabilities": {
+            "no": 0.22,
+            "unclear": 0.05,
+            "yes": 0.73
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.52,
+          "probabilities": {
+            "no": 0.27,
+            "unclear": 0.05,
+            "yes": 0.68
+          }
+        }
+      },
+      "min_confidence": 0.52,
+      "explanation": "Jev was not confident (min confidence 0.52); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1340,
+        "output_tokens": 193
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "yes",
+          "confidence": 0.52
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 179
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-014"
+    ],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

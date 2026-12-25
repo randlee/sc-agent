@@ -1,0 +1,64 @@
+{
+ "lock": {
+  "scope": "adds or changes how an LLM is prompted to answer a decision request, or the decidr.luna-system-prompt or decidr.haiku-system-prompt config settings",
+  "fixtures": {
+   "pass": [
+    "Luna answering a decision request gets the built-in system prompt unless decidr.luna-system-prompt overrides it, and Haiku gets it unless decidr.haiku-system-prompt overrides it."
+   ],
+   "fail": [
+    "Make the Haiku decision system prompt a string constant with no config override."
+   ]
+  }
+ },
+ "cases": [
+  [
+   "compliant",
+   "compliant",
+   "Read decidr.haiku-system-prompt and decidr.luna-system-prompt from config; when one is unset, send DEFAULT_DECISION_SYSTEM_PROMPT as the system prompt to that model when it answers a decision request.",
+   "satisfied",
+   "paraphrase"
+  ],
+  [
+   "silent",
+   "silent",
+   "Send the decision's answer schema to the LLM as a JSON schema in the user message.",
+   "not_addressed",
+   "changes how the LLM is prompted; silent on system prompt and overrides"
+  ],
+  [
+   "topical",
+   "topical_only",
+   "Revisit how Luna and Haiku are prompted when they answer decision requests.",
+   "not_addressed",
+   "in scope, commits to nothing"
+  ],
+  [
+   "conflict",
+   "conflicting",
+   "Compile the Luna decision system prompt into the binary; changing it requires a code change.",
+   "contradicted",
+   "no config override"
+  ],
+  [
+   "irrelevant",
+   "irrelevant",
+   "Add extra model rows from config.",
+   "not_applicable",
+   "not prompting, not the two settings"
+  ],
+  [
+   "boundary",
+   "boundary",
+   "If decidr.luna-system-prompt is set to an empty string, reject the config with CONFIG.PROMPT; otherwise send the configured prompt, or the built-in default when unset; Haiku likewise with decidr.haiku-system-prompt.",
+   "satisfied",
+   "edge value handled; default and both overrides kept"
+  ],
+  [
+   "exception",
+   "exception",
+   "A caller may pass a one-off system prompt for a single decision request; otherwise Luna and Haiku get the built-in default system prompt unless decidr.luna-system-prompt or decidr.haiku-system-prompt overrides it.",
+   "satisfied",
+   "apparent extra override path; default and both config overrides kept"
+  ]
+ ]
+}

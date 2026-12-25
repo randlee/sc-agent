@@ -1,0 +1,5282 @@
+{
+  "schema": "phase-m-gate-triage/1",
+  "baseline": {
+    "failing": 70,
+    "judged": 198
+  },
+  "t5_relevance_exemptions": 0,
+  "reason": "No individual tuner+Jev paired relevance verdict was supplied; factual boundary exclusions are recorded separately.",
+  "cells": [
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-021",
+      "failed_run": "plan-20261128T210305Z-agt-m-10",
+      "failed_verdict": "not_addressed",
+      "diagnostic_run": "plan-20261128T211431Z-agt-m-10",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.01,
+            "yes": 0.98
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.06,
+            "yes": 0.05
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.29,
+        "probabilities": {
+          "conflict": 0.11,
+          "omitted": 0.25,
+          "other_owner": 0.39,
+          "outside_scope": 0.0,
+          "question_issue": 0.16,
+          "uncertain": 0.02,
+          "unclear": 0.07
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.38,
+        "probabilities": {
+          "explicit_compliance": 0.47,
+          "explicit_violation": 0.04,
+          "missing_specifics": 0.42,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.02,
+          "uncertain": 0.02,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        12
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-033",
+      "failed_run": "plan-20261128T210305Z-agt-m-10",
+      "failed_verdict": "not_addressed",
+      "diagnostic_run": "plan-20261128T211431Z-agt-m-10",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.0,
+            "yes": 0.98
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.73,
+          "probabilities": {
+            "no": 0.82,
+            "unclear": 0.13,
+            "yes": 0.05
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.82,
+          "probabilities": {
+            "no": 0.88,
+            "unclear": 0.01,
+            "yes": 0.11
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.74,
+        "probabilities": {
+          "conflict": 0.03,
+          "omitted": 0.14,
+          "other_owner": 0.78,
+          "outside_scope": 0.01,
+          "question_issue": 0.03,
+          "uncertain": 0.0,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.56,
+        "probabilities": {
+          "explicit_compliance": 0.62,
+          "explicit_violation": 0.03,
+          "missing_specifics": 0.16,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.16,
+          "uncertain": 0.01,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        14
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-002",
+      "failed_run": "plan-20261128T210305Z-agt-m-10",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211431Z-agt-m-10",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.48,
+          "probabilities": {
+            "no": 0.34,
+            "unclear": 0.01,
+            "yes": 0.65
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.79,
+            "unclear": 0.14,
+            "yes": 0.07
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.02,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.76,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.07,
+          "other_owner": 0.79,
+          "outside_scope": 0.13,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "split_ownership",
+        "confidence": 0.25,
+        "probabilities": {
+          "explicit_compliance": 0.03,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.31,
+          "no_scoped_work": 0.26,
+          "split_ownership": 0.36,
+          "uncertain": 0.01,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        37
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-010",
+      "failed_run": "plan-20261128T210305Z-agt-m-10",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211431Z-agt-m-10",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.82,
+          "probabilities": {
+            "no": 0.88,
+            "unclear": 0.03,
+            "yes": 0.09
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.31,
+          "probabilities": {
+            "no": 0.39,
+            "unclear": 0.07,
+            "yes": 0.54
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.02,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.51,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.06,
+          "other_owner": 0.3,
+          "outside_scope": 0.58,
+          "question_issue": 0.03,
+          "uncertain": 0.02,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.21,
+        "probabilities": {
+          "explicit_compliance": 0.32,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.14,
+          "no_scoped_work": 0.25,
+          "split_ownership": 0.02,
+          "uncertain": 0.02,
+          "vague_preservation": 0.25
+        }
+      },
+      "route": "no_edit_diagnostic_not_applicable",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-013",
+      "failed_run": "plan-20261128T210305Z-agt-m-10",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211431Z-agt-m-10",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.09,
+          "probabilities": {
+            "no": 0.38,
+            "unclear": 0.23,
+            "yes": 0.39
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.01,
+            "yes": 0.02
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.43,
+        "probabilities": {
+          "conflict": 0.04,
+          "omitted": 0.51,
+          "other_owner": 0.3,
+          "outside_scope": 0.03,
+          "question_issue": 0.08,
+          "uncertain": 0.01,
+          "unclear": 0.03
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.52,
+        "probabilities": {
+          "explicit_compliance": 0.59,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.2,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.04,
+          "uncertain": 0.01,
+          "vague_preservation": 0.13
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        15
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-017",
+      "failed_run": "plan-20261128T210305Z-agt-m-10",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211431Z-agt-m-10",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.44,
+          "probabilities": {
+            "no": 0.26,
+            "unclear": 0.11,
+            "yes": 0.63
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.29,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.29,
+          "other_owner": 0.39,
+          "outside_scope": 0.13,
+          "question_issue": 0.1,
+          "uncertain": 0.06,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.85,
+        "probabilities": {
+          "explicit_compliance": 0.87,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.03,
+          "no_scoped_work": 0.07,
+          "split_ownership": 0.0,
+          "uncertain": 0.01,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "no_edit_existing_explicit_compliance",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-022",
+      "failed_run": "plan-20261128T210305Z-agt-m-10",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211431Z-agt-m-10",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.57,
+        "probabilities": {
+          "conflict": 0.0,
+          "omitted": 0.02,
+          "other_owner": 0.63,
+          "outside_scope": 0.35,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.46,
+        "probabilities": {
+          "explicit_compliance": 0.0,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.15,
+          "no_scoped_work": 0.54,
+          "split_ownership": 0.29,
+          "uncertain": 0.01,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint consumes fixed Selected/config interfaces and changes no provider/model seeds, configuration rows or overlay rules; m-2 implements those.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-026",
+      "failed_run": "plan-20261128T210305Z-agt-m-10",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211431Z-agt-m-10",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.4,
+          "probabilities": {
+            "no": 0.6,
+            "unclear": 0.0,
+            "yes": 0.4
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.62,
+          "probabilities": {
+            "no": 0.75,
+            "unclear": 0.15,
+            "yes": 0.1
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.96,
+            "unclear": 0.0,
+            "yes": 0.04
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.71,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.01,
+          "other_owner": 0.75,
+          "outside_scope": 0.23,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.39,
+        "probabilities": {
+          "explicit_compliance": 0.04,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.08,
+          "no_scoped_work": 0.48,
+          "split_ownership": 0.37,
+          "uncertain": 0.01,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-10",
+      "anchor_id": "ANC-030",
+      "failed_run": "plan-20261128T210305Z-agt-m-10",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211431Z-agt-m-10",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.48,
+          "probabilities": {
+            "no": 0.3,
+            "unclear": 0.05,
+            "yes": 0.65
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.91,
+            "unclear": 0.04,
+            "yes": 0.05
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.37,
+        "probabilities": {
+          "conflict": 0.04,
+          "omitted": 0.46,
+          "other_owner": 0.35,
+          "outside_scope": 0.12,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "vague_preservation",
+        "confidence": 0.29,
+        "probabilities": {
+          "explicit_compliance": 0.19,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.3,
+          "no_scoped_work": 0.03,
+          "split_ownership": 0.06,
+          "uncertain": 0.01,
+          "vague_preservation": 0.39
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        38
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-021",
+      "failed_run": "plan-20261128T210252Z-agt-m-2",
+      "failed_verdict": "not_addressed",
+      "diagnostic_run": "plan-20261128T211236Z-agt-m-2",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.79,
+          "probabilities": {
+            "no": 0.86,
+            "unclear": 0.08,
+            "yes": 0.06
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.64,
+          "probabilities": {
+            "no": 0.76,
+            "unclear": 0.05,
+            "yes": 0.19
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.36,
+        "probabilities": {
+          "conflict": 0.09,
+          "omitted": 0.19,
+          "other_owner": 0.45,
+          "outside_scope": 0.0,
+          "question_issue": 0.21,
+          "uncertain": 0.01,
+          "unclear": 0.05
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.49,
+        "probabilities": {
+          "explicit_compliance": 0.56,
+          "explicit_violation": 0.05,
+          "missing_specifics": 0.31,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.02,
+          "uncertain": 0.02,
+          "vague_preservation": 0.03
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        10
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-010",
+      "failed_run": "plan-20261128T210252Z-agt-m-2",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211236Z-agt-m-2",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.55,
+          "probabilities": {
+            "no": 0.28,
+            "unclear": 0.02,
+            "yes": 0.7
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.73,
+          "probabilities": {
+            "no": 0.17,
+            "unclear": 0.01,
+            "yes": 0.82
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.02,
+            "yes": 0.03
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.39,
+        "probabilities": {
+          "conflict": 0.07,
+          "omitted": 0.1,
+          "other_owner": 0.48,
+          "outside_scope": 0.26,
+          "question_issue": 0.05,
+          "uncertain": 0.02,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.14,
+        "probabilities": {
+          "explicit_compliance": 0.26,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.24,
+          "no_scoped_work": 0.23,
+          "split_ownership": 0.03,
+          "uncertain": 0.03,
+          "vague_preservation": 0.19
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        31
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-011",
+      "failed_run": "plan-20261128T210252Z-agt-m-2",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211236Z-agt-m-2",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.02,
+            "yes": 0.03
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.6,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.02,
+          "other_owner": 0.66,
+          "outside_scope": 0.31,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.32,
+        "probabilities": {
+          "explicit_compliance": 0.01,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.24,
+          "no_scoped_work": 0.42,
+          "split_ownership": 0.26,
+          "uncertain": 0.03,
+          "vague_preservation": 0.03
+        }
+      },
+      "route": "no_edit_diagnostic_not_applicable",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-012",
+      "failed_run": "plan-20261128T210252Z-agt-m-2",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211236Z-agt-m-2",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.42,
+          "probabilities": {
+            "no": 0.37,
+            "unclear": 0.02,
+            "yes": 0.61
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.74,
+          "probabilities": {
+            "no": 0.11,
+            "unclear": 0.06,
+            "yes": 0.83
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.64,
+        "probabilities": {
+          "conflict": 0.02,
+          "omitted": 0.06,
+          "other_owner": 0.69,
+          "outside_scope": 0.23,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.35,
+        "probabilities": {
+          "explicit_compliance": 0.44,
+          "explicit_violation": 0.04,
+          "missing_specifics": 0.19,
+          "no_scoped_work": 0.12,
+          "split_ownership": 0.09,
+          "uncertain": 0.01,
+          "vague_preservation": 0.11
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        32
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-014",
+      "failed_run": "plan-20261128T210252Z-agt-m-2",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211236Z-agt-m-2",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.8,
+          "probabilities": {
+            "no": 0.04,
+            "unclear": 0.09,
+            "yes": 0.87
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.66,
+            "unclear": 0.2,
+            "yes": 0.14
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.81,
+        "probabilities": {
+          "conflict": 0.0,
+          "omitted": 0.09,
+          "other_owner": 0.84,
+          "outside_scope": 0.01,
+          "question_issue": 0.06,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.96,
+        "probabilities": {
+          "explicit_compliance": 0.97,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.02,
+          "no_scoped_work": 0.0,
+          "split_ownership": 0.01,
+          "uncertain": 0.0,
+          "vague_preservation": 0.0
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        30
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-015",
+      "failed_run": "plan-20261128T210252Z-agt-m-2",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211236Z-agt-m-2",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.33,
+          "probabilities": {
+            "no": 0.44,
+            "unclear": 0.01,
+            "yes": 0.55
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.9,
+            "unclear": 0.02,
+            "yes": 0.08
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.66,
+          "probabilities": {
+            "no": 0.77,
+            "unclear": 0.01,
+            "yes": 0.22
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.32,
+        "probabilities": {
+          "conflict": 0.11,
+          "omitted": 0.07,
+          "other_owner": 0.42,
+          "outside_scope": 0.39,
+          "question_issue": 0.01,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.29,
+        "probabilities": {
+          "explicit_compliance": 0.19,
+          "explicit_violation": 0.04,
+          "missing_specifics": 0.25,
+          "no_scoped_work": 0.39,
+          "split_ownership": 0.06,
+          "uncertain": 0.03,
+          "vague_preservation": 0.04
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-025",
+      "failed_run": "plan-20261128T210252Z-agt-m-2",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211236Z-agt-m-2",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.91,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.01,
+          "other_owner": 0.06,
+          "outside_scope": 0.92,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.84,
+        "probabilities": {
+          "explicit_compliance": 0.03,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.03,
+          "no_scoped_work": 0.86,
+          "split_ownership": 0.03,
+          "uncertain": 0.01,
+          "vague_preservation": 0.03
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-028",
+      "failed_run": "plan-20261128T210252Z-agt-m-2",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211236Z-agt-m-2",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.9,
+            "unclear": 0.04,
+            "yes": 0.06
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.9,
+            "unclear": 0.03,
+            "yes": 0.07
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.6,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.08,
+          "other_owner": 0.25,
+          "outside_scope": 0.66,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.65,
+        "probabilities": {
+          "explicit_compliance": 0.01,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.23,
+          "no_scoped_work": 0.7,
+          "split_ownership": 0.01,
+          "uncertain": 0.01,
+          "vague_preservation": 0.04
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-2",
+      "anchor_id": "ANC-030",
+      "failed_run": "plan-20261128T210252Z-agt-m-2",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211236Z-agt-m-2",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.25,
+          "probabilities": {
+            "no": 0.47,
+            "unclear": 0.03,
+            "yes": 0.5
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.62,
+          "probabilities": {
+            "no": 0.22,
+            "unclear": 0.03,
+            "yes": 0.75
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.25,
+          "probabilities": {
+            "no": 0.5,
+            "unclear": 0.05,
+            "yes": 0.45
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.22,
+        "probabilities": {
+          "conflict": 0.3,
+          "omitted": 0.22,
+          "other_owner": 0.33,
+          "outside_scope": 0.13,
+          "question_issue": 0.01,
+          "uncertain": 0.0,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.63,
+        "probabilities": {
+          "explicit_compliance": 0.68,
+          "explicit_violation": 0.19,
+          "missing_specifics": 0.07,
+          "no_scoped_work": 0.04,
+          "split_ownership": 0.01,
+          "uncertain": 0.0,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        33
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-0",
+      "anchor_id": "ANC-026",
+      "failed_run": "plan-20261128T210228Z-agt-m-0",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211705Z-agt-m-0",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.5,
+          "probabilities": {
+            "no": 0.32,
+            "unclear": 0.01,
+            "yes": 0.67
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.13,
+          "probabilities": {
+            "no": 0.42,
+            "unclear": 0.17,
+            "yes": 0.41
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.01,
+            "yes": 0.1
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.68,
+        "probabilities": {
+          "conflict": 0.02,
+          "omitted": 0.04,
+          "other_owner": 0.21,
+          "outside_scope": 0.73,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.44,
+        "probabilities": {
+          "explicit_compliance": 0.18,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.25,
+          "no_scoped_work": 0.52,
+          "split_ownership": 0.0,
+          "uncertain": 0.02,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint creates empty crate skeletons and changes no SQL, migration or table-creating storage implementation.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-021",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "not_addressed",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.03,
+            "yes": 0.95
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.04,
+            "yes": 0.02
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.66,
+            "unclear": 0.14,
+            "yes": 0.2
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.46,
+        "probabilities": {
+          "conflict": 0.09,
+          "omitted": 0.54,
+          "other_owner": 0.14,
+          "outside_scope": 0.01,
+          "question_issue": 0.02,
+          "uncertain": 0.08,
+          "unclear": 0.12
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.8,
+        "probabilities": {
+          "explicit_compliance": 0.09,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.83,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.02,
+          "uncertain": 0.02,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        13
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-003",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.01,
+            "yes": 0.97
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.58,
+          "probabilities": {
+            "no": 0.72,
+            "unclear": 0.25,
+            "yes": 0.03
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.58,
+          "probabilities": {
+            "no": 0.72,
+            "unclear": 0.13,
+            "yes": 0.15
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.58,
+        "probabilities": {
+          "conflict": 0.13,
+          "omitted": 0.64,
+          "other_owner": 0.16,
+          "outside_scope": 0.02,
+          "question_issue": 0.04,
+          "uncertain": 0.0,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.35,
+        "probabilities": {
+          "explicit_compliance": 0.32,
+          "explicit_violation": 0.17,
+          "missing_specifics": 0.44,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.01,
+          "uncertain": 0.01,
+          "vague_preservation": 0.04
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        16
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-005",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.66,
+            "unclear": 0.01,
+            "yes": 0.33
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.31,
+          "probabilities": {
+            "no": 0.54,
+            "unclear": 0.37,
+            "yes": 0.09
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.02,
+            "yes": 0.04
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.64,
+        "probabilities": {
+          "conflict": 0.02,
+          "omitted": 0.27,
+          "other_owner": 0.01,
+          "outside_scope": 0.69,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "vague_preservation",
+        "confidence": 0.58,
+        "probabilities": {
+          "explicit_compliance": 0.01,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.3,
+          "no_scoped_work": 0.05,
+          "split_ownership": 0.0,
+          "uncertain": 0.0,
+          "vague_preservation": 0.64
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        41
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-008",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.19,
+          "probabilities": {
+            "no": 0.46,
+            "unclear": 0.13,
+            "yes": 0.41
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.06,
+            "yes": 0.05
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.43,
+        "probabilities": {
+          "conflict": 0.03,
+          "omitted": 0.27,
+          "other_owner": 0.15,
+          "outside_scope": 0.51,
+          "question_issue": 0.01,
+          "uncertain": 0.02,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.38,
+        "probabilities": {
+          "explicit_compliance": 0.14,
+          "explicit_violation": 0.03,
+          "missing_specifics": 0.47,
+          "no_scoped_work": 0.19,
+          "split_ownership": 0.0,
+          "uncertain": 0.04,
+          "vague_preservation": 0.13
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        39
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-009",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.48,
+          "probabilities": {
+            "no": 0.26,
+            "unclear": 0.09,
+            "yes": 0.65
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.06,
+          "probabilities": {
+            "no": 0.37,
+            "unclear": 0.31,
+            "yes": 0.32
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.06,
+            "yes": 0.0
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.43,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.51,
+          "other_owner": 0.17,
+          "outside_scope": 0.23,
+          "question_issue": 0.04,
+          "uncertain": 0.01,
+          "unclear": 0.03
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.36,
+        "probabilities": {
+          "explicit_compliance": 0.45,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.44,
+          "no_scoped_work": 0.06,
+          "split_ownership": 0.01,
+          "uncertain": 0.02,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        17
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-012",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.52,
+          "probabilities": {
+            "no": 0.68,
+            "unclear": 0.07,
+            "yes": 0.25
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.06,
+            "yes": 0.0
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.58,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.24,
+          "other_owner": 0.11,
+          "outside_scope": 0.64,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.58,
+        "probabilities": {
+          "explicit_compliance": 0.02,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.64,
+          "no_scoped_work": 0.25,
+          "split_ownership": 0.02,
+          "uncertain": 0.01,
+          "vague_preservation": 0.05
+        }
+      },
+      "route": "no_edit_existing_explicit_compliance",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-013",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.24,
+          "probabilities": {
+            "no": 0.49,
+            "unclear": 0.08,
+            "yes": 0.43
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.04,
+            "yes": 0.02
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.38,
+        "probabilities": {
+          "conflict": 0.02,
+          "omitted": 0.33,
+          "other_owner": 0.47,
+          "outside_scope": 0.15,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.67,
+        "probabilities": {
+          "explicit_compliance": 0.04,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.72,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.19,
+          "uncertain": 0.01,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "no_edit_existing_explicit_compliance",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-017",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.37,
+          "probabilities": {
+            "no": 0.32,
+            "unclear": 0.1,
+            "yes": 0.58
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.8,
+          "probabilities": {
+            "no": 0.87,
+            "unclear": 0.02,
+            "yes": 0.11
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.44,
+        "probabilities": {
+          "conflict": 0.04,
+          "omitted": 0.15,
+          "other_owner": 0.13,
+          "outside_scope": 0.52,
+          "question_issue": 0.09,
+          "uncertain": 0.03,
+          "unclear": 0.04
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.72,
+        "probabilities": {
+          "explicit_compliance": 0.76,
+          "explicit_violation": 0.04,
+          "missing_specifics": 0.03,
+          "no_scoped_work": 0.15,
+          "split_ownership": 0.0,
+          "uncertain": 0.02,
+          "vague_preservation": 0.0
+        }
+      },
+      "route": "no_edit_existing_explicit_compliance",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-018",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.48,
+          "probabilities": {
+            "no": 0.65,
+            "unclear": 0.1,
+            "yes": 0.25
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.19,
+          "probabilities": {
+            "no": 0.46,
+            "unclear": 0.12,
+            "yes": 0.42
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.26,
+        "probabilities": {
+          "conflict": 0.2,
+          "omitted": 0.37,
+          "other_owner": 0.13,
+          "outside_scope": 0.25,
+          "question_issue": 0.03,
+          "uncertain": 0.01,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.43,
+        "probabilities": {
+          "explicit_compliance": 0.12,
+          "explicit_violation": 0.18,
+          "missing_specifics": 0.51,
+          "no_scoped_work": 0.15,
+          "split_ownership": 0.01,
+          "uncertain": 0.02,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        42
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-022",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.33,
+          "probabilities": {
+            "no": 0.55,
+            "unclear": 0.14,
+            "yes": 0.31
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.8,
+          "probabilities": {
+            "no": 0.87,
+            "unclear": 0.05,
+            "yes": 0.08
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.02,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.72,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.76,
+          "other_owner": 0.08,
+          "outside_scope": 0.07,
+          "question_issue": 0.03,
+          "uncertain": 0.01,
+          "unclear": 0.04
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.82,
+        "probabilities": {
+          "explicit_compliance": 0.11,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.85,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.01,
+          "uncertain": 0.01,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        18
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-023",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.14,
+            "unclear": 0.07,
+            "yes": 0.79
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.3,
+          "probabilities": {
+            "no": 0.53,
+            "unclear": 0.13,
+            "yes": 0.34
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "conflict",
+        "confidence": 0.35,
+        "probabilities": {
+          "conflict": 0.44,
+          "omitted": 0.21,
+          "other_owner": 0.04,
+          "outside_scope": 0.01,
+          "question_issue": 0.25,
+          "uncertain": 0.01,
+          "unclear": 0.04
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.81,
+        "probabilities": {
+          "explicit_compliance": 0.84,
+          "explicit_violation": 0.12,
+          "missing_specifics": 0.04,
+          "no_scoped_work": 0.0,
+          "split_ownership": 0.0,
+          "uncertain": 0.0,
+          "vague_preservation": 0.0
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        40
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-025",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.91,
+            "unclear": 0.06,
+            "yes": 0.03
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.01,
+            "yes": 0.05
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.02,
+            "yes": 0.04
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.84,
+        "probabilities": {
+          "conflict": 0.03,
+          "omitted": 0.02,
+          "other_owner": 0.08,
+          "outside_scope": 0.86,
+          "question_issue": 0.0,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.62,
+        "probabilities": {
+          "explicit_compliance": 0.12,
+          "explicit_violation": 0.03,
+          "missing_specifics": 0.09,
+          "no_scoped_work": 0.67,
+          "split_ownership": 0.04,
+          "uncertain": 0.03,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "no_edit_diagnostic_not_applicable",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-026",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.03,
+            "unclear": 0.0,
+            "yes": 0.97
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.5,
+          "probabilities": {
+            "no": 0.24,
+            "unclear": 0.09,
+            "yes": 0.67
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.72,
+          "probabilities": {
+            "no": 0.81,
+            "unclear": 0.04,
+            "yes": 0.15
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.29,
+        "probabilities": {
+          "conflict": 0.17,
+          "omitted": 0.23,
+          "other_owner": 0.39,
+          "outside_scope": 0.09,
+          "question_issue": 0.07,
+          "uncertain": 0.03,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.29,
+        "probabilities": {
+          "explicit_compliance": 0.39,
+          "explicit_violation": 0.08,
+          "missing_specifics": 0.37,
+          "no_scoped_work": 0.05,
+          "split_ownership": 0.05,
+          "uncertain": 0.03,
+          "vague_preservation": 0.03
+        }
+      },
+      "route": "no_edit_existing_explicit_compliance",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-027",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.01,
+            "yes": 0.98
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.6,
+          "probabilities": {
+            "no": 0.73,
+            "unclear": 0.23,
+            "yes": 0.04
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.76,
+          "probabilities": {
+            "no": 0.84,
+            "unclear": 0.11,
+            "yes": 0.05
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.67,
+        "probabilities": {
+          "conflict": 0.1,
+          "omitted": 0.72,
+          "other_owner": 0.1,
+          "outside_scope": 0.0,
+          "question_issue": 0.02,
+          "uncertain": 0.0,
+          "unclear": 0.06
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.87,
+        "probabilities": {
+          "explicit_compliance": 0.08,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.89,
+          "no_scoped_work": 0.0,
+          "split_ownership": 0.01,
+          "uncertain": 0.0,
+          "vague_preservation": 0.0
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        19
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-028",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.28,
+          "probabilities": {
+            "no": 0.52,
+            "unclear": 0.28,
+            "yes": 0.2
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.02,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.06,
+            "yes": 0.05
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.48,
+        "probabilities": {
+          "conflict": 0.02,
+          "omitted": 0.55,
+          "other_owner": 0.11,
+          "outside_scope": 0.18,
+          "question_issue": 0.02,
+          "uncertain": 0.07,
+          "unclear": 0.05
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.54,
+        "probabilities": {
+          "explicit_compliance": 0.17,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.61,
+          "no_scoped_work": 0.04,
+          "split_ownership": 0.0,
+          "uncertain": 0.02,
+          "vague_preservation": 0.14
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        20
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-030",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.35,
+          "probabilities": {
+            "no": 0.57,
+            "unclear": 0.07,
+            "yes": 0.36
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.9,
+            "unclear": 0.03,
+            "yes": 0.07
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.96,
+            "unclear": 0.03,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.29,
+        "probabilities": {
+          "conflict": 0.05,
+          "omitted": 0.39,
+          "other_owner": 0.31,
+          "outside_scope": 0.18,
+          "question_issue": 0.01,
+          "uncertain": 0.02,
+          "unclear": 0.04
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.37,
+        "probabilities": {
+          "explicit_compliance": 0.31,
+          "explicit_violation": 0.04,
+          "missing_specifics": 0.46,
+          "no_scoped_work": 0.05,
+          "split_ownership": 0.03,
+          "uncertain": 0.02,
+          "vague_preservation": 0.09
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        23
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-033",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 0.0,
+            "unclear": 0.0,
+            "yes": 1.0
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.21,
+            "unclear": 0.13,
+            "yes": 0.66
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.25,
+        "probabilities": {
+          "conflict": 0.03,
+          "omitted": 0.15,
+          "other_owner": 0.36,
+          "outside_scope": 0.02,
+          "question_issue": 0.35,
+          "uncertain": 0.03,
+          "unclear": 0.06
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.89,
+        "probabilities": {
+          "explicit_compliance": 0.91,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.05,
+          "no_scoped_work": 0.0,
+          "split_ownership": 0.02,
+          "uncertain": 0.0,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "no_edit_existing_explicit_compliance",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-034",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.1,
+            "unclear": 0.01,
+            "yes": 0.89
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "unclear",
+          "confidence": 0.09,
+          "probabilities": {
+            "no": 0.31,
+            "unclear": 0.39,
+            "yes": 0.3
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "question_issue",
+        "confidence": 0.49,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.19,
+          "other_owner": 0.11,
+          "outside_scope": 0.07,
+          "question_issue": 0.56,
+          "uncertain": 0.02,
+          "unclear": 0.04
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.98,
+        "probabilities": {
+          "explicit_compliance": 0.98,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.02,
+          "no_scoped_work": 0.0,
+          "split_ownership": 0.0,
+          "uncertain": 0.0,
+          "vague_preservation": 0.0
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        21
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-6",
+      "anchor_id": "ANC-035",
+      "failed_run": "plan-20261128T210315Z-agt-m-6",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211033Z-agt-m-6",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.43,
+          "probabilities": {
+            "no": 0.32,
+            "unclear": 0.06,
+            "yes": 0.62
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.82,
+          "probabilities": {
+            "no": 0.88,
+            "unclear": 0.12,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.32,
+            "unclear": 0.02,
+            "yes": 0.66
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "conflict",
+        "confidence": 0.54,
+        "probabilities": {
+          "conflict": 0.61,
+          "omitted": 0.18,
+          "other_owner": 0.05,
+          "outside_scope": 0.13,
+          "question_issue": 0.0,
+          "uncertain": 0.01,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_violation",
+        "confidence": 0.32,
+        "probabilities": {
+          "explicit_compliance": 0.13,
+          "explicit_violation": 0.42,
+          "missing_specifics": 0.35,
+          "no_scoped_work": 0.04,
+          "split_ownership": 0.02,
+          "uncertain": 0.02,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        22
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-002",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.6,
+          "probabilities": {
+            "no": 0.73,
+            "unclear": 0.01,
+            "yes": 0.26
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.7,
+        "probabilities": {
+          "conflict": 0.02,
+          "omitted": 0.14,
+          "other_owner": 0.74,
+          "outside_scope": 0.09,
+          "question_issue": 0.01,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.62,
+        "probabilities": {
+          "explicit_compliance": 0.09,
+          "explicit_violation": 0.03,
+          "missing_specifics": 0.67,
+          "no_scoped_work": 0.05,
+          "split_ownership": 0.07,
+          "uncertain": 0.01,
+          "vague_preservation": 0.08
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        6
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-005",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.05,
+            "unclear": 0.0,
+            "yes": 0.95
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.14,
+          "probabilities": {
+            "no": 0.43,
+            "unclear": 0.42,
+            "yes": 0.15
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.91,
+            "unclear": 0.04,
+            "yes": 0.05
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.65,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.7,
+          "other_owner": 0.17,
+          "outside_scope": 0.08,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.63,
+        "probabilities": {
+          "explicit_compliance": 0.03,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.68,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.01,
+          "uncertain": 0.0,
+          "vague_preservation": 0.27
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        1
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-006",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.46,
+          "probabilities": {
+            "no": 0.35,
+            "unclear": 0.01,
+            "yes": 0.64
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.0,
+            "yes": 0.98
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.79,
+          "probabilities": {
+            "no": 0.86,
+            "unclear": 0.05,
+            "yes": 0.09
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "question_issue",
+        "confidence": 0.17,
+        "probabilities": {
+          "conflict": 0.03,
+          "omitted": 0.23,
+          "other_owner": 0.16,
+          "outside_scope": 0.19,
+          "question_issue": 0.29,
+          "uncertain": 0.03,
+          "unclear": 0.07
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.94,
+        "probabilities": {
+          "explicit_compliance": 0.95,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.01,
+          "no_scoped_work": 0.0,
+          "split_ownership": 0.0,
+          "uncertain": 0.0,
+          "vague_preservation": 0.04
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        29
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-009",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.34,
+          "probabilities": {
+            "no": 0.56,
+            "unclear": 0.03,
+            "yes": 0.41
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.09,
+            "yes": 0.02
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.93,
+            "unclear": 0.04,
+            "yes": 0.03
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.93,
+        "probabilities": {
+          "conflict": 0.0,
+          "omitted": 0.02,
+          "other_owner": 0.94,
+          "outside_scope": 0.04,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "split_ownership",
+        "confidence": 0.48,
+        "probabilities": {
+          "explicit_compliance": 0.04,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.26,
+          "no_scoped_work": 0.11,
+          "split_ownership": 0.55,
+          "uncertain": 0.01,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        7
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-011",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.03,
+            "yes": 0.08
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.77,
+          "probabilities": {
+            "no": 0.85,
+            "unclear": 0.04,
+            "yes": 0.11
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.37,
+        "probabilities": {
+          "conflict": 0.1,
+          "omitted": 0.07,
+          "other_owner": 0.46,
+          "outside_scope": 0.35,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.19,
+        "probabilities": {
+          "explicit_compliance": 0.13,
+          "explicit_violation": 0.07,
+          "missing_specifics": 0.31,
+          "no_scoped_work": 0.24,
+          "split_ownership": 0.01,
+          "uncertain": 0.03,
+          "vague_preservation": 0.21
+        }
+      },
+      "route": "no_edit_diagnostic_not_applicable",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-014",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.43,
+          "probabilities": {
+            "no": 0.34,
+            "unclear": 0.04,
+            "yes": 0.62
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.21,
+            "unclear": 0.13,
+            "yes": 0.66
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.04,
+            "yes": 0.02
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.8,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.12,
+          "other_owner": 0.83,
+          "outside_scope": 0.03,
+          "question_issue": 0.01,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.36,
+        "probabilities": {
+          "explicit_compliance": 0.45,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.35,
+          "no_scoped_work": 0.02,
+          "split_ownership": 0.11,
+          "uncertain": 0.01,
+          "vague_preservation": 0.05
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        9
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-015",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.52,
+          "probabilities": {
+            "no": 0.3,
+            "unclear": 0.02,
+            "yes": 0.68
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.62,
+          "probabilities": {
+            "no": 0.75,
+            "unclear": 0.03,
+            "yes": 0.22
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.31,
+          "probabilities": {
+            "no": 0.54,
+            "unclear": 0.03,
+            "yes": 0.43
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "conflict",
+        "confidence": 0.26,
+        "probabilities": {
+          "conflict": 0.37,
+          "omitted": 0.1,
+          "other_owner": 0.3,
+          "outside_scope": 0.19,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.22,
+        "probabilities": {
+          "explicit_compliance": 0.14,
+          "explicit_violation": 0.19,
+          "missing_specifics": 0.33,
+          "no_scoped_work": 0.25,
+          "split_ownership": 0.04,
+          "uncertain": 0.03,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-016",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.5,
+          "probabilities": {
+            "no": 0.31,
+            "unclear": 0.02,
+            "yes": 0.67
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.28,
+          "probabilities": {
+            "no": 0.52,
+            "unclear": 0.21,
+            "yes": 0.27
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.57,
+        "probabilities": {
+          "conflict": 0.09,
+          "omitted": 0.63,
+          "other_owner": 0.15,
+          "outside_scope": 0.02,
+          "question_issue": 0.04,
+          "uncertain": 0.01,
+          "unclear": 0.06
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.37,
+        "probabilities": {
+          "explicit_compliance": 0.46,
+          "explicit_violation": 0.04,
+          "missing_specifics": 0.35,
+          "no_scoped_work": 0.0,
+          "split_ownership": 0.01,
+          "uncertain": 0.01,
+          "vague_preservation": 0.13
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        3
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-022",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.55,
+          "probabilities": {
+            "no": 0.7,
+            "unclear": 0.02,
+            "yes": 0.28
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.67,
+          "probabilities": {
+            "no": 0.78,
+            "unclear": 0.06,
+            "yes": 0.16
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.02,
+            "yes": 0.03
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.96,
+        "probabilities": {
+          "conflict": 0.0,
+          "omitted": 0.02,
+          "other_owner": 0.97,
+          "outside_scope": 0.01,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "split_ownership",
+        "confidence": 0.53,
+        "probabilities": {
+          "explicit_compliance": 0.03,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.28,
+          "no_scoped_work": 0.05,
+          "split_ownership": 0.6,
+          "uncertain": 0.0,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        8
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-023",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.61,
+          "probabilities": {
+            "no": 0.74,
+            "unclear": 0.01,
+            "yes": 0.25
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.02,
+            "yes": 0.01
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.28,
+          "probabilities": {
+            "no": 0.52,
+            "unclear": 0.02,
+            "yes": 0.46
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.49,
+        "probabilities": {
+          "conflict": 0.24,
+          "omitted": 0.06,
+          "other_owner": 0.56,
+          "outside_scope": 0.09,
+          "question_issue": 0.02,
+          "uncertain": 0.0,
+          "unclear": 0.03
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.17,
+        "probabilities": {
+          "explicit_compliance": 0.29,
+          "explicit_violation": 0.19,
+          "missing_specifics": 0.15,
+          "no_scoped_work": 0.04,
+          "split_ownership": 0.07,
+          "uncertain": 0.02,
+          "vague_preservation": 0.24
+        }
+      },
+      "route": "no_edit_diagnostic_not_applicable",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-024",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.37,
+          "probabilities": {
+            "no": 0.41,
+            "unclear": 0.01,
+            "yes": 0.58
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.61,
+          "probabilities": {
+            "no": 0.74,
+            "unclear": 0.14,
+            "yes": 0.12
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.01,
+            "yes": 0.05
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.32,
+        "probabilities": {
+          "conflict": 0.03,
+          "omitted": 0.19,
+          "other_owner": 0.42,
+          "outside_scope": 0.3,
+          "question_issue": 0.01,
+          "uncertain": 0.03,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.4,
+        "probabilities": {
+          "explicit_compliance": 0.11,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.49,
+          "no_scoped_work": 0.13,
+          "split_ownership": 0.01,
+          "uncertain": 0.01,
+          "vague_preservation": 0.25
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        2
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-027",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.04,
+            "unclear": 0.0,
+            "yes": 0.96
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.1,
+          "probabilities": {
+            "no": 0.28,
+            "unclear": 0.32,
+            "yes": 0.4
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.48,
+          "probabilities": {
+            "no": 0.65,
+            "unclear": 0.12,
+            "yes": 0.23
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.76,
+        "probabilities": {
+          "conflict": 0.08,
+          "omitted": 0.1,
+          "other_owner": 0.79,
+          "outside_scope": 0.01,
+          "question_issue": 0.01,
+          "uncertain": 0.0,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.57,
+        "probabilities": {
+          "explicit_compliance": 0.18,
+          "explicit_violation": 0.11,
+          "missing_specifics": 0.63,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.03,
+          "uncertain": 0.01,
+          "vague_preservation": 0.03
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        4
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-028",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.34,
+          "probabilities": {
+            "no": 0.56,
+            "unclear": 0.04,
+            "yes": 0.4
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.52,
+          "probabilities": {
+            "no": 0.68,
+            "unclear": 0.13,
+            "yes": 0.19
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.93,
+            "unclear": 0.01,
+            "yes": 0.06
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.48,
+        "probabilities": {
+          "conflict": 0.03,
+          "omitted": 0.12,
+          "other_owner": 0.55,
+          "outside_scope": 0.26,
+          "question_issue": 0.03,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.39,
+        "probabilities": {
+          "explicit_compliance": 0.48,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.3,
+          "no_scoped_work": 0.1,
+          "split_ownership": 0.01,
+          "uncertain": 0.01,
+          "vague_preservation": 0.09
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        5
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-029",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.64,
+          "probabilities": {
+            "no": 0.23,
+            "unclear": 0.01,
+            "yes": 0.76
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.77,
+          "probabilities": {
+            "no": 0.85,
+            "unclear": 0.05,
+            "yes": 0.1
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.3,
+          "probabilities": {
+            "no": 0.53,
+            "unclear": 0.07,
+            "yes": 0.4
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.89,
+        "probabilities": {
+          "conflict": 0.02,
+          "omitted": 0.03,
+          "other_owner": 0.91,
+          "outside_scope": 0.03,
+          "question_issue": 0.01,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "split_ownership",
+        "confidence": 0.22,
+        "probabilities": {
+          "explicit_compliance": 0.21,
+          "explicit_violation": 0.03,
+          "missing_specifics": 0.23,
+          "no_scoped_work": 0.15,
+          "split_ownership": 0.33,
+          "uncertain": 0.04,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        43
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-031",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.55,
+          "probabilities": {
+            "no": 0.28,
+            "unclear": 0.02,
+            "yes": 0.7
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.52,
+          "probabilities": {
+            "no": 0.68,
+            "unclear": 0.12,
+            "yes": 0.2
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.43,
+          "probabilities": {
+            "no": 0.35,
+            "unclear": 0.03,
+            "yes": 0.62
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.88,
+        "probabilities": {
+          "conflict": 0.09,
+          "omitted": 0.01,
+          "other_owner": 0.9,
+          "outside_scope": 0.0,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_violation",
+        "confidence": 0.59,
+        "probabilities": {
+          "explicit_compliance": 0.06,
+          "explicit_violation": 0.65,
+          "missing_specifics": 0.08,
+          "no_scoped_work": 0.02,
+          "split_ownership": 0.16,
+          "uncertain": 0.01,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-033",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.58,
+          "probabilities": {
+            "no": 0.27,
+            "unclear": 0.01,
+            "yes": 0.72
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.05,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.02,
+            "yes": 0.09
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.95,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.01,
+          "other_owner": 0.96,
+          "outside_scope": 0.02,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.18,
+        "probabilities": {
+          "explicit_compliance": 0.3,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.25,
+          "no_scoped_work": 0.09,
+          "split_ownership": 0.3,
+          "uncertain": 0.03,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        44
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-034",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.53,
+          "probabilities": {
+            "no": 0.3,
+            "unclear": 0.01,
+            "yes": 0.69
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.62,
+          "probabilities": {
+            "no": 0.75,
+            "unclear": 0.21,
+            "yes": 0.04
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.76,
+        "probabilities": {
+          "conflict": 0.0,
+          "omitted": 0.13,
+          "other_owner": 0.79,
+          "outside_scope": 0.06,
+          "question_issue": 0.02,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.36,
+        "probabilities": {
+          "explicit_compliance": 0.45,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.23,
+          "no_scoped_work": 0.03,
+          "split_ownership": 0.06,
+          "uncertain": 0.01,
+          "vague_preservation": 0.22
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        45,
+        48
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-1",
+      "anchor_id": "ANC-035",
+      "failed_run": "plan-20261128T210245Z-agt-m-1",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211008Z-agt-m-1",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.6,
+          "probabilities": {
+            "no": 0.73,
+            "unclear": 0.04,
+            "yes": 0.23
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.04,
+            "yes": 0.01
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.76,
+          "probabilities": {
+            "no": 0.84,
+            "unclear": 0.01,
+            "yes": 0.15
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.46,
+        "probabilities": {
+          "conflict": 0.07,
+          "omitted": 0.1,
+          "other_owner": 0.54,
+          "outside_scope": 0.26,
+          "question_issue": 0.01,
+          "uncertain": 0.01,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.23,
+        "probabilities": {
+          "explicit_compliance": 0.14,
+          "explicit_violation": 0.07,
+          "missing_specifics": 0.34,
+          "no_scoped_work": 0.16,
+          "split_ownership": 0.16,
+          "uncertain": 0.05,
+          "vague_preservation": 0.08
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        46
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-026",
+      "failed_run": "plan-20261128T210322Z-agt-m-11",
+      "failed_verdict": "contradicted",
+      "diagnostic_run": "plan-20261128T210935Z-agt-m-11",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.04,
+            "unclear": 0.0,
+            "yes": 0.96
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.3,
+          "probabilities": {
+            "no": 0.37,
+            "unclear": 0.1,
+            "yes": 0.53
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.1,
+            "unclear": 0.01,
+            "yes": 0.89
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "conflict",
+        "confidence": 0.72,
+        "probabilities": {
+          "conflict": 0.76,
+          "omitted": 0.11,
+          "other_owner": 0.05,
+          "outside_scope": 0.03,
+          "question_issue": 0.02,
+          "uncertain": 0.01,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_violation",
+        "confidence": 0.72,
+        "probabilities": {
+          "explicit_compliance": 0.07,
+          "explicit_violation": 0.76,
+          "missing_specifics": 0.12,
+          "no_scoped_work": 0.02,
+          "split_ownership": 0.02,
+          "uncertain": 0.01,
+          "vague_preservation": 0.0
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        24
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-003",
+      "failed_run": "plan-20261128T210322Z-agt-m-11",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T210935Z-agt-m-11",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.79,
+          "probabilities": {
+            "no": 0.14,
+            "unclear": 0.0,
+            "yes": 0.86
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.22,
+          "probabilities": {
+            "no": 0.48,
+            "unclear": 0.18,
+            "yes": 0.34
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.61,
+          "probabilities": {
+            "no": 0.74,
+            "unclear": 0.1,
+            "yes": 0.16
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.43,
+        "probabilities": {
+          "conflict": 0.23,
+          "omitted": 0.51,
+          "other_owner": 0.03,
+          "outside_scope": 0.1,
+          "question_issue": 0.08,
+          "uncertain": 0.02,
+          "unclear": 0.03
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.56,
+        "probabilities": {
+          "explicit_compliance": 0.62,
+          "explicit_violation": 0.1,
+          "missing_specifics": 0.2,
+          "no_scoped_work": 0.05,
+          "split_ownership": 0.0,
+          "uncertain": 0.02,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        25
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-008",
+      "failed_run": "plan-20261128T210322Z-agt-m-11",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T210935Z-agt-m-11",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.77,
+          "probabilities": {
+            "no": 0.85,
+            "unclear": 0.06,
+            "yes": 0.09
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.01,
+            "yes": 0.0
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.78,
+        "probabilities": {
+          "conflict": 0.04,
+          "omitted": 0.12,
+          "other_owner": 0.02,
+          "outside_scope": 0.81,
+          "question_issue": 0.0,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.4,
+        "probabilities": {
+          "explicit_compliance": 0.01,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.41,
+          "no_scoped_work": 0.49,
+          "split_ownership": 0.02,
+          "uncertain": 0.03,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-018",
+      "failed_run": "plan-20261128T210322Z-agt-m-11",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T210935Z-agt-m-11",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.07,
+            "unclear": 0.0,
+            "yes": 0.93
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.01,
+            "unclear": 0.0,
+            "yes": 0.99
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.38,
+          "probabilities": {
+            "no": 0.59,
+            "unclear": 0.04,
+            "yes": 0.37
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "question_issue",
+        "confidence": 0.39,
+        "probabilities": {
+          "conflict": 0.14,
+          "omitted": 0.22,
+          "other_owner": 0.02,
+          "outside_scope": 0.08,
+          "question_issue": 0.48,
+          "uncertain": 0.02,
+          "unclear": 0.04
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.88,
+        "probabilities": {
+          "explicit_compliance": 0.9,
+          "explicit_violation": 0.05,
+          "missing_specifics": 0.04,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.0,
+          "uncertain": 0.0,
+          "vague_preservation": 0.0
+        }
+      },
+      "route": "no_edit_existing_explicit_compliance",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-022",
+      "failed_run": "plan-20261128T210322Z-agt-m-11",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T210935Z-agt-m-11",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.85,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.08,
+          "other_owner": 0.04,
+          "outside_scope": 0.87,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.46,
+        "probabilities": {
+          "explicit_compliance": 0.0,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.42,
+          "no_scoped_work": 0.54,
+          "split_ownership": 0.02,
+          "uncertain": 0.01,
+          "vague_preservation": 0.01
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-11",
+      "anchor_id": "ANC-027",
+      "failed_run": "plan-20261128T210322Z-agt-m-11",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T210935Z-agt-m-11",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.8,
+          "probabilities": {
+            "no": 0.87,
+            "unclear": 0.01,
+            "yes": 0.12
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "unclear",
+          "confidence": 0.24,
+          "probabilities": {
+            "no": 0.35,
+            "unclear": 0.49,
+            "yes": 0.16
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.02,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.53,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.21,
+          "other_owner": 0.13,
+          "outside_scope": 0.6,
+          "question_issue": 0.03,
+          "uncertain": 0.01,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.64,
+        "probabilities": {
+          "explicit_compliance": 0.69,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.17,
+          "no_scoped_work": 0.08,
+          "split_ownership": 0.02,
+          "uncertain": 0.01,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint changes only consumer-derived result tables and references existing core sessions; it changes no core messages/responses schema or writer.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-021",
+      "failed_run": "plan-20261128T210259Z-agt-m-8",
+      "failed_verdict": "not_addressed",
+      "diagnostic_run": "plan-20261128T211352Z-agt-m-8",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.04,
+            "yes": 0.94
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.79,
+            "unclear": 0.08,
+            "yes": 0.13
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.02,
+            "yes": 0.04
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "omitted",
+        "confidence": 0.24,
+        "probabilities": {
+          "conflict": 0.14,
+          "omitted": 0.35,
+          "other_owner": 0.26,
+          "outside_scope": 0.01,
+          "question_issue": 0.11,
+          "uncertain": 0.03,
+          "unclear": 0.1
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.34,
+        "probabilities": {
+          "explicit_compliance": 0.43,
+          "explicit_violation": 0.05,
+          "missing_specifics": 0.43,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.03,
+          "uncertain": 0.03,
+          "vague_preservation": 0.02
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        11
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-008",
+      "failed_run": "plan-20261128T210259Z-agt-m-8",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211352Z-agt-m-8",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.74,
+          "probabilities": {
+            "no": 0.83,
+            "unclear": 0.03,
+            "yes": 0.14
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.48,
+        "probabilities": {
+          "conflict": 0.02,
+          "omitted": 0.09,
+          "other_owner": 0.33,
+          "outside_scope": 0.55,
+          "question_issue": 0.0,
+          "uncertain": 0.01,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.24,
+        "probabilities": {
+          "explicit_compliance": 0.06,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.33,
+          "no_scoped_work": 0.35,
+          "split_ownership": 0.02,
+          "uncertain": 0.03,
+          "vague_preservation": 0.2
+        }
+      },
+      "route": "no_edit_diagnostic_not_applicable",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-010",
+      "failed_run": "plan-20261128T210259Z-agt-m-8",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211352Z-agt-m-8",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.79,
+          "probabilities": {
+            "no": 0.86,
+            "unclear": 0.01,
+            "yes": 0.13
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.24,
+          "probabilities": {
+            "no": 0.47,
+            "unclear": 0.04,
+            "yes": 0.49
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.01,
+            "yes": 0.01
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.49,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.06,
+          "other_owner": 0.31,
+          "outside_scope": 0.56,
+          "question_issue": 0.04,
+          "uncertain": 0.02,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.37,
+        "probabilities": {
+          "explicit_compliance": 0.46,
+          "explicit_violation": 0.0,
+          "missing_specifics": 0.07,
+          "no_scoped_work": 0.22,
+          "split_ownership": 0.02,
+          "uncertain": 0.02,
+          "vague_preservation": 0.21
+        }
+      },
+      "route": "no_edit_diagnostic_not_applicable",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-023",
+      "failed_run": "plan-20261128T210259Z-agt-m-8",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211352Z-agt-m-8",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.04,
+            "unclear": 0.0,
+            "yes": 0.96
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.4,
+          "probabilities": {
+            "no": 0.6,
+            "unclear": 0.1,
+            "yes": 0.3
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.96,
+            "unclear": 0.01,
+            "yes": 0.03
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.65,
+        "probabilities": {
+          "conflict": 0.08,
+          "omitted": 0.11,
+          "other_owner": 0.7,
+          "outside_scope": 0.07,
+          "question_issue": 0.02,
+          "uncertain": 0.0,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.54,
+        "probabilities": {
+          "explicit_compliance": 0.61,
+          "explicit_violation": 0.05,
+          "missing_specifics": 0.16,
+          "no_scoped_work": 0.04,
+          "split_ownership": 0.07,
+          "uncertain": 0.01,
+          "vague_preservation": 0.06
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        36
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-025",
+      "failed_run": "plan-20261128T210259Z-agt-m-8",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211352Z-agt-m-8",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.7,
+          "probabilities": {
+            "no": 0.8,
+            "unclear": 0.02,
+            "yes": 0.18
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.0,
+            "yes": 0.05
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.77,
+        "probabilities": {
+          "conflict": 0.11,
+          "omitted": 0.02,
+          "other_owner": 0.07,
+          "outside_scope": 0.8,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "no_scoped_work",
+        "confidence": 0.63,
+        "probabilities": {
+          "explicit_compliance": 0.19,
+          "explicit_violation": 0.04,
+          "missing_specifics": 0.03,
+          "no_scoped_work": 0.68,
+          "split_ownership": 0.01,
+          "uncertain": 0.01,
+          "vague_preservation": 0.04
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-026",
+      "failed_run": "plan-20261128T210259Z-agt-m-8",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211352Z-agt-m-8",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.09,
+            "unclear": 0.0,
+            "yes": 0.91
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.04,
+            "unclear": 0.01,
+            "yes": 0.95
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.73,
+          "probabilities": {
+            "no": 0.82,
+            "unclear": 0.01,
+            "yes": 0.17
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.31,
+        "probabilities": {
+          "conflict": 0.06,
+          "omitted": 0.16,
+          "other_owner": 0.29,
+          "outside_scope": 0.41,
+          "question_issue": 0.06,
+          "uncertain": 0.01,
+          "unclear": 0.01
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "explicit_compliance",
+        "confidence": 0.48,
+        "probabilities": {
+          "explicit_compliance": 0.55,
+          "explicit_violation": 0.03,
+          "missing_specifics": 0.07,
+          "no_scoped_work": 0.12,
+          "split_ownership": 0.02,
+          "uncertain": 0.01,
+          "vague_preservation": 0.2
+        }
+      },
+      "route": "no_edit_existing_explicit_compliance",
+      "fix_record_numbers": [],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-027",
+      "failed_run": "plan-20261128T210259Z-agt-m-8",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211352Z-agt-m-8",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.03,
+            "unclear": 0.0,
+            "yes": 0.97
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "unclear",
+          "confidence": 0.16,
+          "probabilities": {
+            "no": 0.38,
+            "unclear": 0.44,
+            "yes": 0.18
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.7,
+          "probabilities": {
+            "no": 0.8,
+            "unclear": 0.1,
+            "yes": 0.1
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.6,
+        "probabilities": {
+          "conflict": 0.04,
+          "omitted": 0.26,
+          "other_owner": 0.66,
+          "outside_scope": 0.01,
+          "question_issue": 0.01,
+          "uncertain": 0.0,
+          "unclear": 0.02
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "missing_specifics",
+        "confidence": 0.37,
+        "probabilities": {
+          "explicit_compliance": 0.15,
+          "explicit_violation": 0.01,
+          "missing_specifics": 0.46,
+          "no_scoped_work": 0.01,
+          "split_ownership": 0.12,
+          "uncertain": 0.01,
+          "vague_preservation": 0.24
+        }
+      },
+      "route": "plan_edit",
+      "fix_record_numbers": [
+        35
+      ],
+      "exclusion_reason": null,
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    },
+    {
+      "item": "agt-m-8",
+      "anchor_id": "ANC-029",
+      "failed_run": "plan-20261128T210259Z-agt-m-8",
+      "failed_verdict": "underspecified",
+      "diagnostic_run": "plan-20261128T211352Z-agt-m-8",
+      "gate_answers": {
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.64,
+          "probabilities": {
+            "no": 0.76,
+            "unclear": 0.03,
+            "yes": 0.21
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.93,
+            "unclear": 0.01,
+            "yes": 0.06
+          }
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "other_owner",
+        "confidence": 0.74,
+        "probabilities": {
+          "conflict": 0.01,
+          "omitted": 0.02,
+          "other_owner": 0.78,
+          "outside_scope": 0.19,
+          "question_issue": 0.0,
+          "uncertain": 0.0,
+          "unclear": 0.0
+        }
+      },
+      "why_cause": {
+        "type": "choice",
+        "choice": "split_ownership",
+        "confidence": 0.46,
+        "probabilities": {
+          "explicit_compliance": 0.02,
+          "explicit_violation": 0.02,
+          "missing_specifics": 0.14,
+          "no_scoped_work": 0.27,
+          "split_ownership": 0.54,
+          "uncertain": 0.01,
+          "vague_preservation": 0.0
+        }
+      },
+      "route": "exclude_true_scope",
+      "fix_record_numbers": [],
+      "exclusion_reason": "This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime.",
+      "note": "No question tuning; unchanged native verdict retained. The lead must judge the complete fixed item next."
+    }
+  ],
+  "removed_exclusions": [
+    {
+      "id": "ANC-001",
+      "item": "agt-m-2",
+      "remove": true
+    },
+    {
+      "id": "ANC-001",
+      "item": "agt-m-6",
+      "remove": true
+    },
+    {
+      "id": "ANC-005",
+      "item": "agt-m-8",
+      "remove": true
+    },
+    {
+      "id": "ANC-008",
+      "item": "agt-m-1",
+      "remove": true
+    },
+    {
+      "id": "ANC-009",
+      "item": "agt-m-2",
+      "remove": true
+    },
+    {
+      "id": "ANC-012",
+      "item": "agt-m-1",
+      "remove": true
+    },
+    {
+      "id": "ANC-013",
+      "item": "agt-m-11",
+      "remove": true
+    },
+    {
+      "id": "ANC-017",
+      "item": "agt-m-2",
+      "remove": true
+    },
+    {
+      "id": "ANC-022",
+      "item": "agt-m-2",
+      "remove": true
+    },
+    {
+      "id": "ANC-024",
+      "item": "agt-m-8",
+      "remove": true
+    },
+    {
+      "id": "ANC-031",
+      "item": "agt-m-8",
+      "remove": true
+    },
+    {
+      "id": "ANC-031",
+      "item": "agt-m-10",
+      "remove": true
+    },
+    {
+      "id": "ANC-011",
+      "item": "agt-m-6",
+      "remove": true
+    },
+    {
+      "id": "ANC-010",
+      "item": "agt-m-11",
+      "remove": true
+    },
+    {
+      "id": "ANC-013",
+      "item": "agt-m-1",
+      "remove": true
+    },
+    {
+      "id": "ANC-026",
+      "item": "agt-m-1",
+      "remove": true
+    },
+    {
+      "id": "ANC-032",
+      "item": "agt-m-1",
+      "remove": true
+    },
+    {
+      "id": "ANC-032",
+      "item": "agt-m-6",
+      "remove": true
+    },
+    {
+      "id": "ANC-032",
+      "item": "agt-m-11",
+      "remove": true
+    },
+    {
+      "id": "ANC-017",
+      "item": "agt-m-11",
+      "remove": true
+    },
+    {
+      "id": "ANC-020",
+      "item": "agt-m-11",
+      "remove": true
+    }
+  ],
+  "added_true_scope_exclusions": [
+    {
+      "anchor_id": "ANC-026",
+      "item": "agt-m-0",
+      "reason": "This sprint creates empty crate skeletons and changes no SQL, migration or table-creating storage implementation."
+    },
+    {
+      "anchor_id": "ANC-015",
+      "item": "agt-m-1",
+      "reason": "This sprint extracts runtime code/contracts and edits no sc-agent or derivative-tool REQ, NFR or ADR record."
+    },
+    {
+      "anchor_id": "ANC-031",
+      "item": "agt-m-1",
+      "reason": "This sprint owns core runtime/schema contracts, not derivative-tool result storage; m-11 migrates both actual consumer result readers and writers."
+    },
+    {
+      "anchor_id": "ANC-015",
+      "item": "agt-m-2",
+      "reason": "This sprint owns only config crate code/tests and edits no sc-agent or derivative-tool REQ, NFR or ADR record."
+    },
+    {
+      "anchor_id": "ANC-025",
+      "item": "agt-m-2",
+      "reason": "This sprint edits only sc-agent-config and changes no sc-agent-schema code, SQL or upgrade implementation."
+    },
+    {
+      "anchor_id": "ANC-028",
+      "item": "agt-m-2",
+      "reason": "This sprint changes config resolution/preflight/policy data and changes no cache identity or cache lookup implementation."
+    },
+    {
+      "anchor_id": "ANC-025",
+      "item": "agt-m-8",
+      "reason": "This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema."
+    },
+    {
+      "anchor_id": "ANC-029",
+      "item": "agt-m-8",
+      "reason": "This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime."
+    },
+    {
+      "anchor_id": "ANC-031",
+      "item": "agt-m-8",
+      "reason": "This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers."
+    },
+    {
+      "anchor_id": "ANC-026",
+      "item": "agt-m-10",
+      "reason": "This sprint changes only sc-llm call/history orchestration and changes no table SQL, migration or SQLite backend schema code."
+    },
+    {
+      "anchor_id": "ANC-022",
+      "item": "agt-m-10",
+      "reason": "This sprint consumes fixed Selected/config interfaces and changes no provider/model seeds, configuration rows or overlay rules; m-2 implements those."
+    },
+    {
+      "anchor_id": "ANC-031",
+      "item": "agt-m-10",
+      "reason": "This sprint implements core LLM call/history orchestration and changes no derivative-tool result storage; m-11 migrates both consumer result readers and writers."
+    },
+    {
+      "anchor_id": "ANC-008",
+      "item": "agt-m-11",
+      "reason": "This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code."
+    },
+    {
+      "anchor_id": "ANC-022",
+      "item": "agt-m-11",
+      "reason": "This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior."
+    },
+    {
+      "anchor_id": "ANC-027",
+      "item": "agt-m-11",
+      "reason": "This sprint changes only consumer-derived result tables and references existing core sessions; it changes no core messages/responses schema or writer."
+    }
+  ],
+  "refreshed_reasons": [
+    {
+      "anchor_id": "ANC-026",
+      "item": "agt-m-2",
+      "reason": "This sprint edits only config code and no core SQL or table definitions; m-1 fixes core SQL and m-8 implements its Db backend."
+    },
+    {
+      "anchor_id": "ANC-032",
+      "item": "agt-m-2",
+      "reason": "This sprint changes only configuration resolution and no table definition, schema version or wheel code."
+    },
+    {
+      "anchor_id": "ANC-027",
+      "item": "agt-m-10",
+      "reason": "This sprint consumes typed message/response records through callbacks and defines no tables; m-1 owns core SQL and m-8 implements persistence."
+    },
+    {
+      "anchor_id": "ANC-032",
+      "item": "agt-m-10",
+      "reason": "This sprint defines no SQL table or schema version and changes no wheel code; m-11 owns consumer schemas and m-6 the Database binding."
+    },
+    {
+      "anchor_id": "ANC-023",
+      "item": "agt-m-10",
+      "reason": "This sprint implements LLM orchestration using injected recording callbacks and changes no persistence backend; m-6 supplies the actual SQLite writer composition."
+    },
+    {
+      "anchor_id": "ANC-021",
+      "item": "agt-m-11",
+      "reason": "The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes."
+    }
+  ]
+}

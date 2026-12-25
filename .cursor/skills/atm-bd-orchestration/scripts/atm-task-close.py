@@ -1,7 +1,7 @@
 #!/usr/bin/env -S uv run --script
 # /// script
 # requires-python = ">=3.11"
-# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.8.0,<2"]
+# dependencies = ["pydantic>=2", "pyyaml", "sc-compose>=1.9.0", "sc-composer-beads>=1.9.0"]
 # ///
 """Close orchestration beads, hand off work, and close the dev task at dev complete.
 
@@ -311,8 +311,8 @@ class Hook:
         """Journal one bead write and drain it now; the cache stores bd's read-back row."""
         if self.role in ("dev", "fix"):
             events = self.events(self.task)
-            assignment, current, _ = assignment_details(events, self.task)
-            if current != self.assignment_id or is_terminal(events) or (assignment.get("assignee") and assignment["assignee"] != self.identity):
+            _, current, _ = assignment_details(events, self.task)
+            if current != self.assignment_id or is_terminal(events):
                 raise CloseError("CLOSE.STALE_ASSIGNMENT", f"{self.task}: assignment {self.assignment_id} is stale; current assignment is {current}, newest event is {events[-1].get('event')}",
                                  f"Run `atm task events {self.task} --json` and close under the current assignment.")
         cache = self.cache()
@@ -365,11 +365,6 @@ class Hook:
         events = self.task_history[self.task]
         latest = events[-1] if events else {}
         if self.role in ("dev", "fix"):
-            assignment, _, _ = assignment_details(events, self.task)
-            assignee = assignment.get("assignee")
-            if assignee and assignee != self.identity:
-                raise CloseError("CLOSE.STALE_ASSIGNMENT", f"{self.task}: assignment {self.assignment_id} belongs to {assignee}, not {self.identity}",
-                                 f"Run `atm task events {self.task} --json` and close as the current assignee.")
             previous_generation = metadata.get("close_assignment_id")
             previous_close = ((not previous_generation or str(previous_generation) != str(self.assignment_id))
                               and any(event.get("event") == COMPLETED for event in events[:-1]))
@@ -388,10 +383,7 @@ class Hook:
                         raise CloseError("CLOSE.HISTORY_MALFORMED", f"{self.task} event {event_id}: malformed close commit in {detail!r}",
                                          f"Inspect `atm task events {self.task} --all --json` and reconcile the bead's close history before retrying.")
                     prior_commits.add(sha)
-            # The guard forces a rework commit for a reopened `fixed` close. A rejection (not_reproducible) has no new
-            # commit, so after a sanity FAIL it is re-submitted at the same commit with new evidence.
-            if (record.get("status") != "closed" and self.values["commit"] in prior_commits
-                    and self.values["outcome"] != "not_reproducible"):
+            if record.get("status") != "closed" and self.values["commit"] in prior_commits:
                 raise CloseError("CLOSE.STALE_ASSIGNMENT", f"{self.task}: prior close commit {self.values['commit']} was reopened under assignment {self.assignment_id}",
                                  f"Push a rework commit with `git push origin {self.values['branch']}` and re-close; inspect `atm task events {self.task} --json`.")
             if is_terminal(events):
@@ -435,24 +427,18 @@ class Hook:
         return assignment_id == self.assignment_id
 
     def verify_sanity_assignment(self, sanity, events, expected, *, allow_pass=False):
-        """Check the recorded generation, recipient and live state, allowing only a matching completed PASS on replay."""
+        """Check the recorded generation and live state, allowing only a matching completed PASS on replay."""
         assignments = [event for event in events if event.get("event") in ASSIGNMENT_EVENTS]
         assignment = assignments[-1] if assignments else {}
         actual = assignment.get("message_id") or assignment.get("seq")
         state = events[-1].get("to_state") if events else None
-        recipient = assignment.get("assignee")
-        latest_recipient = events[-1].get("assignee") if events else None
-        member = self.config["dev_sanity_member"].split("@", 1)[0]
-        same = (expected is not None and actual is not None and str(expected) == str(actual)
-                and isinstance(recipient, str) and recipient.split("@", 1)[0] == member
-                and (latest_recipient is None or (isinstance(latest_recipient, str)
-                     and latest_recipient.split("@", 1)[0] == member)))
+        same = expected is not None and actual is not None and str(expected) == str(actual)
         passed = (allow_pass and events and events[-1].get("event") == COMPLETED
                   and self.bead(sanity).get("status") == "closed"
                   and self.bead(sanity).get("close_reason") == f"PASS at {self.values['commit']}")
         if not same or (state not in ("assigned", "active") and not passed):
-            detail = f"{sanity}: expected generation {expected!r}, recipient {member}, assigned or active"
-            observed = f"observed generation {actual!r}, recipient {recipient!r}, state {state!r}, event {events[-1].get('event') if events else None!r}, at {assignment.get('at')!r}"
+            detail = f"{sanity}: expected generation {expected!r}, assigned or active"
+            observed = f"observed generation {actual!r}, state {state!r}, event {events[-1].get('event') if events else None!r}, at {assignment.get('at')!r}"
             fix = (f"Inspect `atm task events {sanity} --all --json`; the lead must verify and record the assignment with "
                    f"`bd update {self.values['checked_bead']} --set-metadata sanity_assignment_id=<verified-id>` or cancel the orphan and reassign, then retry.")
             raise CloseError("CLOSE.POSTCONDITION", f"{detail}; {observed}", fix)
@@ -941,16 +927,6 @@ class Hook:
             self.close_task(bead, "dev-sanity-complete.md.j2", outcome=REFUSED)
             return
         self.render("dev-sanity-complete.md.j2")
-        if verdict == "PASS" and values["outcome"] == "not_reproducible":
-            # The dev rejected the finding and sanity accepted the rejection: nothing to QA (owner ruling 2026-11-19).
-            passed = f"PASS at {values['commit']}"
-            if (self.bead(bead).get("status") == "closed" and self.bead(bead).get("close_reason") != passed
-                    and not is_terminal(self.task_history[bead])):
-                self.update(bead, status="open")
-            self.close_bead(bead, passed)
-            self.close_bead(values["qa_bead"], f"not reproducible: rejection accepted by sanity at {values['commit']}; no QA")
-            self.close_task(bead, "dev-sanity-complete.md.j2")
-            return
         if verdict == "PASS":
             checked = self.bead(values["checked_bead"])
             current_pr = self.current_pr_for_qa(checked)

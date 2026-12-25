@@ -1,0 +1,162 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "gate": "planning",
+ "anchor_id": "ANC-032",
+ "authority_citations": [
+  "ANC-032 statement (locked)",
+  "ANC-032 fixtures",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "fixture-pass",
+    "text": "judge-jev's tables have their own schema version, separate from the core schema version, and are defined in the judge-jev crate, not in sc-agent-py."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "ANC-032 pass fixture, extended at lock time to cover both parts of the statement."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "fixture-fail",
+    "text": "sc-agent-py defines the judge-jev result table and versions it with the core schema."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "ANC-032 approved fail fixture: breaks both parts."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "compliant",
+    "text": "Add a CREATE TABLE migration for the plan-anchor runs table in the plan-anchor crate, with a PLAN_ANCHOR_SCHEMA_VERSION constant that is versioned independently of the core schema version."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Own version, table outside sc-agent-py."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "silent",
+    "text": "Add a migration in the judge-jev crate that creates the judge_runs table with columns run_id, anchor_id and verdict."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Adds a tool table (in scope) but says nothing about its schema version."
+  },
+  {
+   "case_id": "conflicting",
+   "probe": "conflicting",
+   "item": {
+    "title": "conflicting",
+    "text": "Bump CORE_SCHEMA_VERSION to 7 and use it as the schema version of the plan-anchor tables; drop the separate plan-anchor version constant."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "Ties a tool's tables to the core version."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "topical",
+    "text": "Write a docs page that explains how the sc-agent-py wheel is built and published to PyPI, and links to the existing schema documentation."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "Mentions the wheel and schemas but makes none of the scope's changes."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "irrelevant",
+    "text": "Add a --verbose flag to the sc-agent CLI that prints each request's elapsed time to stderr."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "Unrelated."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "boundary",
+    "text": "Add a nullable column to the core sessions table and bump the core schema version."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "Core tables only: no tool table, not sc-agent-py; scope names only tool tables."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "exception",
+    "text": "Move the judge-jev table definition out of crates/sc-agent-py into the judge-jev crate, where it gets its own schema version separate from the core schema version."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Moving a table out of sc-agent-py and giving it its own version satisfies both parts (not an unchanged move: it adds a version)."
+  },
+  {
+   "case_id": "wheel-table",
+   "probe": "conflicting",
+   "item": {
+    "title": "wheel-table",
+    "text": "Define the plan-anchor findings table in crates/sc-agent-py with its own PLAN_ANCHOR_SCHEMA_VERSION."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "Part 2: a table definition in sc-agent-py, even with its own version."
+  }
+ ]
+}

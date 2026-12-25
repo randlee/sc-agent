@@ -1,0 +1,1 @@
+Change the `--resume` help text to mention session ids, and add a session-type column (decision or LLM) to `sc-agent sessions list`.

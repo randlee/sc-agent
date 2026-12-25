@@ -1,0 +1,244 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "record": {
+      "id": "REQ-SAG-1003",
+      "kind": "req",
+      "source": {
+        "raptor_index": ".sc/judge-jev/author/REQ-SAG-1003/index3.json"
+      }
+    },
+    "tree": {
+      "id": "quality-req",
+      "sha256": "36c00a0d3d318e065ececdb6d1fae1a291dd833552ae93a662802ab02769081c",
+      "source": "shipped",
+      "path": "/Users/randlee/github/sc-agent-worktrees/records/phase-n-wave9/.codex/skills/judge-jev/assets/questions/quality-req.json"
+    },
+    "definitions": [
+      {
+        "iri": "urn:judge-jev:definition:wave9-fork",
+        "term": "fork",
+        "digest": "a824bf534371dc00ada6053e63675b05bf60e87be73c952d0cae8e2012b558b3",
+        "source": "docs/requirements/REQ-SAG-1003.md"
+      }
+    ],
+    "threshold": 0.6,
+    "material": true,
+    "answers_compared": 10,
+    "answers_material": 2,
+    "answers": [
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "obligations",
+        "without": {
+          "choice": "1",
+          "confidence": 0.96
+        },
+        "with": {
+          "choice": "1",
+          "confidence": 0.99
+        },
+        "choice_changed": false,
+        "confidence_change": 0.03,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "term",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.44
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.82
+        },
+        "choice_changed": false,
+        "confidence_change": 0.38,
+        "crosses_threshold": true,
+        "material": true
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "checkable",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.97
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.98
+        },
+        "choice_changed": false,
+        "confidence_change": 0.01,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_term_kind",
+        "without": {
+          "choice": "none",
+          "confidence": 0.61
+        },
+        "with": {
+          "choice": "none",
+          "confidence": 0.73
+        },
+        "choice_changed": false,
+        "confidence_change": 0.12,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_check_method",
+        "without": {
+          "choice": "CLI run",
+          "confidence": 0.9
+        },
+        "with": {
+          "choice": "CLI run",
+          "confidence": 0.92
+        },
+        "choice_changed": false,
+        "confidence_change": 0.02,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "obligations",
+        "without": {
+          "choice": "1",
+          "confidence": 0.84
+        },
+        "with": {
+          "choice": "1",
+          "confidence": 0.87
+        },
+        "choice_changed": false,
+        "confidence_change": 0.03,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "term",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.44
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.56
+        },
+        "choice_changed": false,
+        "confidence_change": 0.12,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "checkable",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.92
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.96
+        },
+        "choice_changed": false,
+        "confidence_change": 0.04,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "d_term_kind",
+        "without": {
+          "choice": "project term defined nowhere",
+          "confidence": 0.47
+        },
+        "with": {
+          "choice": "none",
+          "confidence": 0.54
+        },
+        "choice_changed": true,
+        "confidence_change": 0.07,
+        "crosses_threshold": false,
+        "material": true
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "d_check_method",
+        "without": {
+          "choice": "CLI run",
+          "confidence": 0.79
+        },
+        "with": {
+          "choice": "CLI run",
+          "confidence": 0.76
+        },
+        "choice_changed": false,
+        "confidence_change": -0.03,
+        "crosses_threshold": false,
+        "material": false
+      }
+    ],
+    "arms": {
+      "without": {
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "run": "REQ-SAG-1003-fork-definition.without",
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:wave9-turn",
+            "term": "turn",
+            "digest": "e45efa247e10599aae89f54d99b95c3a4ece2f29b8818e8952e17a44f5cad488"
+          }
+        ]
+      },
+      "with": {
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "run": "REQ-SAG-1003-fork-definition.with",
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:wave9-fork",
+            "term": "fork",
+            "digest": "a824bf534371dc00ada6053e63675b05bf60e87be73c952d0cae8e2012b558b3"
+          },
+          {
+            "iri": "urn:judge-jev:definition:wave9-turn",
+            "term": "turn",
+            "digest": "e45efa247e10599aae89f54d99b95c3a4ece2f29b8818e8952e17a44f5cad488"
+          }
+        ]
+      }
+    },
+    "log": {
+      "run": "REQ-SAG-1003-fork-definition"
+    }
+  }
+}

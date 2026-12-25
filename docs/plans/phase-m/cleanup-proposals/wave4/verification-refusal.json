@@ -1,0 +1,26 @@
+{
+  "data": {
+    "check_by_hand": [],
+    "not_applied": [
+      "proposal 1: REQ-SAG-0301 has no statement “`cargo tree -p sc-treesitter` lists no sc-agent crate other than `sc-agent`.” before the repair",
+      "proposal 2: REQ-SAG-0201 has no statement “Unit tests verify that each request and response example in the TypeSafe API doc” before the repair",
+      "proposal 2: REQ-SAG-0201 has no statement “No crate other than `sc-agent` defines a type that maps to a Jev API field.” before the repair",
+      "proposal 4: REQ-SAG-0009 has no statement “The low-level crates are `sc-agent` and `sc-treesitter`.” before the repair",
+      "proposal 6: REQ-SAG-0601 has no statement “A provider endpoint is one host reached through one `HttpClient`.” before the repair",
+      "proposal 7: REQ-SAG-0702 has no statement “The configured send timeout is 120 s unless configuration sets another value.” before the repair",
+      "proposal 7: REQ-SAG-0702 has no statement “A Rust unit test builds a Run with `timeout_secs` of 30 s and checks its sends u” before the repair",
+      "proposal 9: REQ-SAG-0801 has no statement “The 4b decider model is the `decider-4b-v2.1` row.” before the repair",
+      "proposal 9: REQ-SAG-0801 has no statement “A unit test resolves `decider` to the 4b decider row.” before the repair",
+      "proposal 9: REQ-SAG-0801 has no statement “A search of the whole workspace, outside tests, finds no host or port literal fo” before the repair"
+    ],
+    "pass": false,
+    "unapproved": []
+  },
+  "error": {
+    "code": "REPAIR.UNAPPROVED",
+    "message": "the repair does not match the approvals: 0 unapproved, 10 not applied",
+    "recoverable": false,
+    "suggested_action": "Revert every unapproved edit (or make it a proposal for the next wave) and apply every approved change."
+  },
+  "success": false
+}

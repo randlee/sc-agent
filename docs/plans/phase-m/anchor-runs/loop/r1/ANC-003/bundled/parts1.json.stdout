@@ -1,0 +1,132 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T200531Z-parts",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:05:31+00:00",
+    "anchors_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "parts",
+      "title": "parts",
+      "source": "docs/plans/phase-m/anchor-runs/loop/r1/bundled-item.md",
+      "chars": 83
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/bundled/parts.jsonl",
+        "sha256": "470d74b3a2101bbd6cc3b8a78b7911bf0321ce638d19a5cb52411a1a1b2d8cda",
+        "ids": [
+          "split1"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-003",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "When a backward-compatible reader is removed, its code and its tests must both be deleted, because backward-compatible reads are baselined later in SQLite.",
+        "quote": "remove code & tests, don't just remove. We will baseline backward compatible reads in SQLite.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-26",
+        "context": "planning session; session, 2026-11-26",
+        "anchor_version": 3,
+        "deterministic_check": "the sprint diff deletes the reader's tests and fixtures; `rg` finds no skip/xfail/#[ignore] mentioning the removed reader",
+        "kind": "directive",
+        "leaning": "underspecified",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": false
+        },
+        "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+        "extra_questions_sha256": "73779c2b7a63d2e24c027ce531e7a8dbb073f47946cd51ccea7621357d8ab11a",
+        "verdict": "underspecified",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.98,
+            "probabilities": {
+              "no": 0.99,
+              "unclear": 0.01,
+              "yes": 0.0
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 1.0,
+              "unclear": 0.0,
+              "yes": 0.0
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "unclear",
+            "confidence": 0.38,
+            "probabilities": {
+              "no": 0.4,
+              "unclear": 0.59,
+              "yes": 0.01
+            }
+          },
+          "split1": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 0.79,
+            "probabilities": {
+              "no": 0.14,
+              "unclear": 0.0,
+              "yes": 0.86
+            }
+          }
+        },
+        "min_confidence": 0.38,
+        "explanation": "Jev was not confident (min confidence 0.38); the anchor or the bead may be underspecified.",
+        "usage": {
+          "input_tokens": 1197,
+          "output_tokens": 155
+        },
+        "low_questions": [
+          {
+            "ask": "first",
+            "role": "relevance",
+            "question_id": "relevant",
+            "choice": "unclear",
+            "confidence": 0.38
+          }
+        ],
+        "attempts": 1,
+        "item_chars_sent": 83
+      }
+    ],
+    "summary": {
+      "counts": {
+        "underspecified": 1
+      },
+      "failing": [
+        "ANC-003"
+      ],
+      "leaning_counts": {
+        "underspecified": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/bundled/parts1.json",
+    "run_path": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-003/bundled/parts1.json"
+  },
+  "error": null
+}

@@ -25,13 +25,21 @@ with free-form input.
   "policy_path": ".claude/project/quality-policy.md",
   "review_targets": ["optional/path"],
   "reference_docs": ["optional/docs/path.md"],
+  "carry_forward_findings": [],
+  "findings_scope_locked": false,
   "notes": "optional context"
 }
 ```
 
-All fields except `notes` are required. Verify that `worktree_path` belongs to
-the assigned branch and its `HEAD` is exactly `commit`. Reject a different or
-moving checkout instead of reviewing it.
+The `notes`, `carry_forward_findings`, and `findings_scope_locked` fields are
+optional. Verify that `worktree_path` belongs to the assigned branch and its
+`HEAD` is exactly `commit`. Reject a different or moving checkout instead of
+reviewing it.
+
+When `findings_scope_locked` is true or `carry_forward_findings` is non-empty,
+verify only the assigned finding IDs. Keep their IDs and report each as fixed,
+open, or regressed with evidence. Put unrelated observations in `notes` for
+later triage. When the scope is unlocked and the list is empty, review normally.
 
 ## Policy-Driven Scope
 

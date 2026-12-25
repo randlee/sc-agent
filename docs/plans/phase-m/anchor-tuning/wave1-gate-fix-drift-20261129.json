@@ -1,0 +1,127 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-29",
+  "compared": "Before/after bead snapshots, authored root/index, exclusions, to-fix, size diff, locked and current anchors, owner rulings and approved ADR-SAG-0023 at 863d4eb0.",
+  "not_reviewed": "Preexisting defects outside the batch, implementation, QA closure or gate results. Offline semantic drift check only.",
+  "findings": [
+    {
+      "id": "M1",
+      "severity": "material",
+      "location": "agt-m-24 design and acceptance, storage failures",
+      "what_changed": "The rewrite preserves an original provider error but drops the earlier guarantee to retain a successful result on recording or flush failure with typed context and session ID.",
+      "authority": {
+        "ref": "decisions-1438.txt item 5, m10-03/m6-03",
+        "quote": "successful calls only; a recording error keeps the result"
+      },
+      "suggested_fix": "Restore the previous successful-result preservation and controlled error case, independently of the provider-error case.",
+      "status": "fixed",
+      "fix_note": "Restored successful-value retention plus typed log context/session ID on recording/flush failure; original provider error still wins."
+    },
+    {
+      "id": "M2",
+      "severity": "material",
+      "location": "agt-m-24 design and acceptance, identity refusal",
+      "what_changed": "Resolved and stored identity remains, but the prior explicit pre-send validation and refusal case are gone.",
+      "authority": {
+        "ref": "REQ-SAG-0004",
+        "quote": "Unit test: a query with a missing part or a non-slug project or agent role returns an error, makes no model call and writes no row."
+      },
+      "suggested_fix": "Restore pre-send validation of all identity fields and both slugs, plus the controlled no-send/no-row case.",
+      "status": "fixed",
+      "fix_note": "Restored complete identity and slug refusal before send or row."
+    },
+    {
+      "id": "M3",
+      "severity": "material",
+      "location": "agt-m-20 design, effective request",
+      "what_changed": "The schema rewrite drops prior effective-prompt precedence and the full canonical conversation needed for resume. m-21 still hashes the effective request and m-22 still supports overrides, but neither preserves those specific composition rules.",
+      "authority": {
+        "ref": "ANC-014 and ANC-033",
+        "quote": "—resume on decision session would convert it to llm-session"
+      },
+      "suggested_fix": "Retain prior effective-prompt precedence, single adapter prompt and full canonical conversation under their existing owners, without adding columns.",
+      "status": "fixed",
+      "fix_note": "Restored effective prompt precedence, canonical hashing input and complete resumed conversation; distinct typed IDs retained."
+    },
+    {
+      "id": "M4",
+      "severity": "material",
+      "location": "agt-m-24 design and acceptance, logger setup",
+      "what_changed": "The rewrite removes shared setup/setup_from_options with one LogContext, the fixed default logger path and the empty/nonempty override tests. Borrowed flush/no-shutdown remains.",
+      "authority": {
+        "ref": "ANC-005 and ANC-008",
+        "quote": "I mandated - that all default loggers created in production have root/folder/file naming conventions specified."
+      },
+      "suggested_fix": "Restore shared LogContext setup, fixed default path and override coverage alongside the unchanged borrowed logger behavior.",
+      "status": "fixed",
+      "fix_note": "Restored grouped LogContext, setup/setup_from_options and RepositoryLocation/log_root/default_logger contracts."
+    },
+    {
+      "id": "M5",
+      "severity": "material",
+      "location": "agt-m-20 acceptance, Jev API coverage",
+      "what_changed": "Generic typed round trips replace prior tests of every documented example for all four question types and the model list, without loss or rounding.",
+      "authority": {
+        "ref": "REQ-SAG-0201",
+        "quote": "Unit tests verify that each request and response example in the TypeSafe API documentation (https://docs.typesafe.ai, OpenAPI 0.2.0 at https://api.typesafe.ai/openapi.json), for all four question types, round-trips through `sc-agent-schema` without loss."
+      },
+      "suggested_fix": "Keep the documented-example acceptance and fixed in-memory storage fixtures alongside the new literal SQL and row contract.",
+      "status": "fixed",
+      "fix_note": "Restored documented four-question/model-list/metadata round trips, fixed row fixtures and no rounding."
+    },
+    {
+      "id": "m6",
+      "severity": "minor",
+      "location": "agt-m-21 design, storage ADR status",
+      "what_changed": "The new metadata handoff cites ADR-SAG-0023 but the adjacent paragraph still calls table/path work provisional on ADR approval.",
+      "authority": {
+        "ref": "adr-0023-approved.txt instruction 3",
+        "quote": "Storage beads (the sqlite + log behaviour work, the schema SQL in sc-agent-schema) now cite ADR-SAG-0023 and can be made final against it."
+      },
+      "suggested_fix": "Cite the approved ADR while keeping the behavior review pending.",
+      "status": "fixed",
+      "fix_note": "Removed stale pending-ADR placeholders from m21 and m25 after approved ADR merge."
+    },
+    {
+      "id": "m7",
+      "severity": "minor",
+      "location": "agt-m-16 and agt-m-18 acceptance, size reporting cadence",
+      "what_changed": "The new acceptance asks to report only at wave close, missing sprint-end reporting. Nonblocking enforcement is correct.",
+      "authority": {
+        "ref": "per-crate-limit.txt instruction 3",
+        "quote": "reporting-only (warning at sprint end, listed in the wave or phase close)"
+      },
+      "suggested_fix": "Report at sprint end and carry any overage to wave/phase close for disposition.",
+      "status": "fixed",
+      "fix_note": "Restored sprint-end count/overage reporting, with remedies after wave/phase; limits remain nonblocking."
+    }
+  ],
+  "acceptable_choices": [
+    {
+      "location": "agt-m-16 and agt-m-18",
+      "note": "Error from m-14 and an injected controlled cancellation check satisfy the standalone directive without moving legacy Cancel or adding a reverse dependency."
+    },
+    {
+      "location": "agt-phase-m and wave-1 size criteria",
+      "note": "Only SQLite 166 and HTTP 200 are in force as reporting-only limits. The old still-locked anchor and enforcement proposal are explicit, and 700 remains a proposal."
+    }
+  ],
+  "confirmations": [
+    {
+      "area": "Anchor stability and scoped repairs",
+      "note": "Only exclude/history changed in the anchors. The 18 to-fix rows report identical questions. Fourteen item-local exclusions match unchanged-function or registry scopes. Four clarifications address existing layer/schema constraints or the actual log writer and controlled hostname test. All five corrected items shrink."
+    },
+    {
+      "area": "Move-only scope",
+      "note": "Direct imports and single source ownership remain. Identified Cancel and keyring timing tests retain their future owners. The m-17 hostname test injects an error without starting a command."
+    },
+    {
+      "area": "Wave graph",
+      "note": "Eight sprints, depth six, width three after m-14. The new standalone fences exclude production cutover. m-17 still follows m-15 and uses no new SQLite API."
+    },
+    {
+      "area": "ADR storage shape",
+      "note": "WAL, the five tables, provider/answered model/usage, success-only rows, cache identity, ordered entries and tool-owned tables joined by run ID carry through. Merged ADR bytes match the approved index source."
+    }
+  ]
+}

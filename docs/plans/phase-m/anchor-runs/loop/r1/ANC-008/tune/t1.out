@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "accepted": true,
+    "selected_bundle": "inuse",
+    "decision": {
+      "status": "sealed",
+      "question_set_sha256": "dadd844ea7dfe2e999a30cdb7e6f216b2b4f012c216daa8a7b88f5ace5d2145f",
+      "reason_code": "TOURNAMENT.SEALED"
+    },
+    "tie_needs_choice": false,
+    "co_leaders": [],
+    "semantic_score": {
+      "exact_role_cells": 60,
+      "total_role_cells": 60,
+      "exact_semantic_verdicts": 20,
+      "total_semantic_verdicts": 20,
+      "stable_cases": 10,
+      "total_cases": 10,
+      "regressions": 0
+    },
+    "oracle_sha256": "f329ececb186d1c8a2a9e0d176cba45821d44f2bb6d4b19fd26c3710f2376348",
+    "result_vars": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-008/tune/t1/result_vars.json",
+    "results": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-008/tune/t1/results.jsonl",
+    "calls": 40,
+    "failed_calls": [],
+    "retries": 0
+  }
+}

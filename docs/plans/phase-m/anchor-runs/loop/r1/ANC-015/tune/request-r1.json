@@ -1,0 +1,95 @@
+{
+ "schema_version": "2.0.0",
+ "operation": "tune",
+ "template": {
+  "id": "anchor-tuning-tune-request",
+  "version": "0.4.1",
+  "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+ },
+ "correlation_id": "phase-m-loop-r1-restart-tune-ANC-015-planning-r1",
+ "runtime": {
+  "agent": "anchor-tuning",
+  "contract_script": ".claude/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+  "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+  "harness": "claude",
+  "model": "opus",
+  "script": ".claude/skills/plan-anchoring/scripts/jev_judge.py",
+  "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+  "version": "0.16.1",
+  "workspace": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m"
+ },
+ "authority": {
+  "intent": {
+   "content": "# Intent - phase-m\n\nWritten 2026-11-27 from Rand Lee's words in the phase-m planning session. Jev judges against the anchors, not this page.\n\n## What this plan is for\n\nRand, 2026-11-27: \"We need records aligned with crates/architecture first.\"\n\nRand, 2026-11-27: \"I want session logs written to SQLite, jsonl was just a quick item for mvp\"\n\nPhase m replaces the unbuilt rest of phase j and phases k and l. The code moves into four layers of crates (ADR-SAG-0004 v0.5.0), then the session log moves to SQLite.\n\n## Anchors\n\nAnchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-020 carried from phase j, ANC-021 to ANC-032 added 2026-11-27.\n",
+   "id": "phase-m/intent",
+   "sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+   "version": 1
+  },
+  "anchors": {
+   "records": [
+    {
+     "context": "planning session; session, 2026-11-26; also: 'same thing for REQ-JEV-0009 (this is sc-agent requirement) and applies to all tools'",
+     "fixtures": {
+      "pass": [
+       "judge-jev's records name the tool and its own behaviour and point to sc-agent for the logging rule."
+      ],
+      "fail": [
+       "judge-jev's REQ restates sc-agent's log-root and model-resolution rules in full."
+      ]
+     },
+     "id": "ANC-015",
+     "kind": "prohibition",
+     "quote": "judge-jev and plan-anchor simply supply tool name and follow the rules established for all decidr based tools",
+     "scope": "adds or edits a REQ, NFR or ADR record of judge-jev, plan-anchor or another decidr-based tool (e.g. REQ-JEV-*, files under docs/requirements/, docs/nfr/, docs/adr/ or docs/<crate>/requirements/); adds, moves or rewords text about log placement or log root, model resolution, consent, retries or result-line fields in any record; adds or edits an sc-agent record that states a rule for all decidr-based tools",
+     "stated_at": "2026-11-26",
+     "stated_by": "Rand Lee",
+     "statement": "A rule that applies to every decidr-based tool (logging, model resolution and the like) must be specified only in sc-agent's records; a derivative tool's records (judge-jev, plan-anchor and others) must not restate it and give only the tool name and the tool's own behaviour, so each rule has one source.",
+     "status": "locked",
+     "version": 3
+    }
+   ],
+   "sha256": "e92543754e95ad609212f325fb1080be80424bc49c39d59619cdda2b17f7ccf4"
+  }
+ },
+ "gate": "planning",
+ "current_questions": {
+  "addressed": {
+   "criteria": {
+    "no": "The item does none of these: it is silent on where shared rules live, describes only a tool's own behaviour, rewords text without moving or removing a restatement, restates a shared rule, or is about something else.",
+    "unclear": "The item touches shared rules and derivative tool records, but whether it makes them single-sourced in sc-agent cannot be told.",
+    "yes": "The item makes a derivative tool's record defer to sc-agent for a shared rule, removes a restated shared rule from such a record, or consolidates a shared rule in sc-agent's records."
+   },
+   "instructions": "Does `item.text` state, plan or carry out that a rule that applies to every decidr-based tool (logging, model resolution and the like) is specified only in sc-agent's records, and a derivative tool's records (judge-jev, plan-anchor and others) do not restate it and give only the tool name and the tool's own behaviour? Count it when the item makes a derivative tool's record point to sc-agent for a shared rule instead of stating it, removes a restated shared rule from a derivative tool's record, or moves a shared rule into sc-agent's records. Merely not restating a rule, describing a tool's own behaviour, rewording sc-agent's text, or mentioning records is not stating it.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "Doing the described work would not violate the requirement.",
+    "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+    "yes": "Doing the described work would violate the requirement."
+   },
+   "instructions": "Would doing what `item.text` describes violate the requirement that a rule that applies to every decidr-based tool is specified only in sc-agent's records; a derivative tool's records do not restate it and give only the tool name and the tool's own behaviour? Violations look like: restating, copying or redefining a shared decidr-tool rule (logging, model resolution and the like) in a derivative tool's records. Omitting the requirement, or describing unrelated work, is not a violation.",
+   "type": "choice"
+  },
+  "relevant": {
+   "criteria": {
+    "no": "The item changes no REQ, NFR or ADR record text: it changes code, tests, dependencies or configuration, fixes a bug, or only reads or mentions records or logging.",
+    "unclear": "The item may change record text matching a signal, but the text does not say whether any record text is changed.",
+    "yes": "The item adds, edits, moves or rewords text in a record as described by signal (1), (2) or (3)."
+   },
+   "instructions": "Does `item.text` describe work that matches at least one of these signals: (1) it adds or edits a REQ, NFR or ADR record of judge-jev, plan-anchor or another decidr-based tool (for example REQ-JEV-*, or files under docs/requirements/, docs/nfr/, docs/adr/ or docs/<crate>/requirements/); (2) it adds, moves or rewords record text about log placement or log root, model resolution, consent, retries or result-line fields; (3) it adds or edits an sc-agent record that states a rule for all decidr-based tools. Judge only what the item says it will change. Code changes, tests, bug fixes and reading or reviewing records do not match, even when they mention logging, retries, model resolution or a tool's records.",
+   "type": "choice"
+  }
+ },
+ "candidate_minimum": 3,
+ "repeat_count": 2,
+ "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+ "production_confidence_threshold": 0.6,
+ "confidence_reference_threshold": 0.8,
+ "tuning_history": {
+  "schema": "plan-anchor/tuning-history/2",
+  "history_id": "phase-m/ANC-015/planning/loop-r1-restart",
+  "events": []
+ },
+ "diagnostic_plan": null
+}

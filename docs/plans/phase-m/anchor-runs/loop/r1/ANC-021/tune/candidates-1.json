@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-021",
+ "candidates": {
+  "relevant": {
+   "q": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code in any crate under crates/. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code in any crate under crates/. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes code in any crate under crates/. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "q": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change. Examples of presence: 'puts the retry helper in sc-agent-types, layer 1, because both sc-anthropic and sc-openai use it', 'lands in sc-llm (layer 2), the lowest layer used by all callers'. Being about the same area, or doing the opposite, is not presence. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change. Examples of presence: 'puts the retry helper in sc-agent-types, layer 1, because both sc-anthropic and sc-openai use it', 'lands in sc-llm (layer 2), the lowest layer used by all callers'. Being about the same area, or doing the opposite, is not presence. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change. Examples of presence: 'puts the retry helper in sc-agent-types, layer 1, because both sc-anthropic and sc-openai use it', 'lands in sc-llm (layer 2), the lowest layer used by all callers'. Being about the same area, or doing the opposite, is not presence. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Judge only what the item text says.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "q": {
+    "criteria": {
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+     "yes": "The item plans something that breaks the requirement, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it."
+    },
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change)? Breaking it means, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+     "yes": "The item plans something that breaks the requirement, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it."
+    },
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change)? Breaking it means, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+     "yes": "The item plans something that breaks the requirement, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it."
+    },
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement` (the sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change)? Breaking it means, for example: placing shared code in a higher crate and copying it to siblings, placing a change used by several crates above the lowest common layer, or not placing code by layer at all while duplicating it. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only. Judge only what the item text says.",
+    "type": "choice"
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "q",
+   "roles": {
+    "relevant": "q",
+    "addressed": "q",
+    "contradicted": "q"
+   }
+  }
+ ]
+}

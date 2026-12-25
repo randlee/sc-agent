@@ -1,0 +1,323 @@
+{
+  "schema": "plan-anchoring/record-cleanup-proposals/1",
+  "level": "aggressive",
+  "baseline_commit": "b317d2305d4dd2e9abbea4eb6ca146ab009e153f",
+  "proposals": [
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "REQ-0301: replace obsolete crate dependency with approved layer-1 boundary",
+      "records": [
+        "REQ-SAG-0301"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0301",
+          "before": "`sc-treesitter` MUST NOT depend on any sc-agent crate other than `sc-agent`, whose error and logging it shares.",
+          "after": "`sc-treesitter` MUST NOT depend on sc-agent crates outside layer 1 (ADR-SAG-0004).",
+          "reword_justification": "The old sc-agent crate is removed; ADR-SAG-0004 and the phase-m layer-1 boundary name its successors."
+        },
+        {
+          "record": "REQ-SAG-0301",
+          "before": "`cargo tree -p sc-treesitter` lists no sc-agent crate other than `sc-agent`.",
+          "after": "`cargo tree -p sc-treesitter` lists no sc-agent crate outside layer 1 (ADR-SAG-0004).",
+          "reword_justification": "The old sc-agent crate is removed; ADR-SAG-0004 and the phase-m layer-1 boundary name its successors."
+        }
+      ],
+      "justification": "M0-2 permits dependencies only on new layer-1 crates; the replaced crate is removed.",
+      "source": {
+        "ref": "ADR-SAG-0004"
+      },
+      "improvement": "Removes stale or over-specified text identified by the phase-m plan review."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "REQ-0201: assign Jev API types to schema crate (candidate)",
+      "records": [
+        "REQ-SAG-0201"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0201",
+          "before": "`sc-agent` MUST define every type that maps to the Jev API.",
+          "after": "`sc-agent-schema` MUST define every type that maps to the Jev API.",
+          "reword_justification": "The old sc-agent crate is removed; ADR-SAG-0004 and the phase-m layer-1 boundary name its successors."
+        },
+        {
+          "record": "REQ-SAG-0201",
+          "before": "`sc-agent` MUST cover 100% of the Jev API request and response.",
+          "after": "`sc-agent-schema` MUST cover 100% of the Jev API request and response.",
+          "reword_justification": "The old sc-agent crate is removed; ADR-SAG-0004 and the phase-m layer-1 boundary name its successors."
+        },
+        {
+          "record": "REQ-SAG-0201",
+          "before": "Unit tests verify that each request and response example in the TypeSafe API documentation (https://docs.typesafe.ai, OpenAPI 0.2.0 at https://api.typesafe.ai/openapi.json), for all four question types, round-trips through `sc-agent` without loss.",
+          "after": "Unit tests verify that each request and response example in the TypeSafe API documentation (https://docs.typesafe.ai, OpenAPI 0.2.0 at https://api.typesafe.ai/openapi.json), for all four question types, round-trips through `sc-agent-schema` without loss.",
+          "reword_justification": "The old sc-agent crate is removed; ADR-SAG-0004 and the phase-m layer-1 boundary name its successors."
+        },
+        {
+          "record": "REQ-SAG-0201",
+          "before": "No crate other than `sc-agent` defines a type that maps to a Jev API field.",
+          "after": "No crate other than `sc-agent-schema` defines a type that maps to a Jev API field.",
+          "reword_justification": "The old sc-agent crate is removed; ADR-SAG-0004 and the phase-m layer-1 boundary name its successors."
+        }
+      ],
+      "justification": "The move map identifies sc-agent-schema as home for core request and answer data types; owner review should confirm whether all Jev API fields belong there rather than wire-specific sc-decision-systemone.",
+      "source": {
+        "ref": "ADR-SAG-0004"
+      },
+      "improvement": "Removes stale or over-specified text identified by the phase-m plan review."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "ADR-0001: place provider and model tables in config",
+      "records": [
+        "ADR-SAG-0001"
+      ],
+      "changes": [
+        {
+          "record": "ADR-SAG-0001",
+          "before": "For decision requests, every decision provider receives the same Jev API request body. `sc-agent` holds one provider table and one model table; the model table is its built-in rows plus the rows configuration adds (REQ-SAG-0102), so a new model works without a release. Decision providers implement one decision trait, and LLM providers one LLM trait (JSON in, JSON out). Jev implements the decision trait over SystemOne. One type per wire format, OpenAI-compatible chat/completions and Anthropic-compatible Messages, implements both traits and is shared by every provider of that format. Before a send, the decision implementation adapts the request to its wire format; the reply is decoded back into a Jev API response.",
+          "after": "For decision requests, every decision provider receives the same Jev API request body. `sc-agent-config` holds one provider table and one model table; the model table is its built-in rows plus the rows configuration adds (REQ-SAG-0102), so a new model works without a release. Decision providers implement one decision trait, and LLM providers one LLM trait (JSON in, JSON out). Jev implements the decision trait over SystemOne. One type per wire format, OpenAI-compatible chat/completions and Anthropic-compatible Messages, implements both traits and is shared by every provider of that format. Before a send, the decision implementation adapts the request to its wire format; the reply is decoded back into a Jev API response.",
+          "reword_justification": "The old sc-agent crate is removed; ADR-SAG-0004 and the phase-m layer-1 boundary name its successors."
+        }
+      ],
+      "justification": "The approved map assigns the model catalog and configured rows to sc-agent-config.",
+      "source": {
+        "ref": "ADR-SAG-0004"
+      },
+      "improvement": "Removes stale or over-specified text identified by the phase-m plan review."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "REQ-0009: define low-level crates after removal (candidate)",
+      "records": [
+        "REQ-SAG-0009"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0009",
+          "before": "The low-level crates are `sc-agent` and `sc-treesitter`.",
+          "after": "The low-level crates are the layer-1 crates (ADR-SAG-0004) and `sc-treesitter`.",
+          "reword_justification": "The old sc-agent crate is removed; ADR-SAG-0004 and the phase-m layer-1 boundary name its successors."
+        }
+      ],
+      "justification": "Candidate requires owner review: applying the Tokio-free rule to every new layer-1 crate could broaden it relative to the old crate.",
+      "source": {
+        "ref": "ADR-SAG-0004"
+      },
+      "improvement": "Removes stale or over-specified text identified by the phase-m plan review."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "ADR-0020: permit configured providers",
+      "records": [
+        "ADR-SAG-0020"
+      ],
+      "changes": [
+        {
+          "record": "ADR-SAG-0020",
+          "before": "Configuration has two kinds of scope and two locations.\n\n- The shared scope is the file `sc-agent.json`. It holds shared defaults for configuration-reading CLIs: the project/phase (ADR-SAG-0021), worker count, and optional local-runner settings. A CLI file may override those defaults.\n- Each CLI that reads configuration has its own scope, the file `<cli>.json` named after the CLI: `decidr.json`, and the same pattern for every CLI added later. `sitr` reads no configuration.\n- The global location is `~/.sc-agent/`, the user's home directory joined with `.sc-agent` on every platform, or the folder named by nonempty `SC_AGENT_HOME`. An explicit configuration directory takes precedence.\n- The local location is `<worktree>/.sc/sc-agent/`, where `<worktree>` is the root of the git work tree the CLI runs in. It holds the same file names with the same keys.\n\nThe CLIs and the files each one reads are these:\n\n| CLI | Global files | Local files | Environment prefix |\n|---|---|---|---|\n| `decidr` | `~/.sc-agent/decidr.local.json`, `~/.sc-agent/decidr.json`, `~/.sc-agent/sc-agent.json` | `<worktree>/.sc/sc-agent/decidr.local.json`, `<worktree>/.sc/sc-agent/decidr.json`, `<worktree>/.sc/sc-agent/sc-agent.json` | `DECIDR_`, plus `SC_PROJECT` |\n| `sitr` | none | none | none |\n\nEvery CLI has a row, and every cell is filled; a CLI that reads no file of a kind says `none`. The table is updated when a CLI is added.\n\nA setting is looked up in nine layers, and the first layer that sets it wins:\n\n1. the CLI flag;\n2. the environment variable;\n3. the local `<cli>.local.json`;\n4. the local `<cli>.json`;\n5. the local `sc-agent.json`;\n6. the global `<cli>.local.json`;\n7. the global `<cli>.json`;\n8. the global `sc-agent.json`;\n9. the built-in default.\n\nModel entries, `models.<alias>`, are set only in configuration files, layers 3 to 8: each is a structured row (REQ-SAG-0103) that a flag or flat environment variable cannot express. `<alias>` becomes the row's short name. A row's provider is one sc-agent already has.\n\nEnvironment variables are named after the CLI: `DECIDR_<SETTING>`, with the parts of a nested key joined by a double underscore (`DECIDR_LAYA__PORT`). A setting with a wider audience than sc-agent may have its own name; the project/phase is `SC_PROJECT` (ADR-SAG-0021).\n\nConfiguration files are JSON.",
+          "after": "Configuration has two kinds of scope and two locations.\n\n- The shared scope is the file `sc-agent.json`. It holds shared defaults for configuration-reading CLIs: the project/phase (ADR-SAG-0021), worker count, and optional local-runner settings. A CLI file may override those defaults.\n- Each CLI that reads configuration has its own scope, the file `<cli>.json` named after the CLI: `decidr.json`, and the same pattern for every CLI added later. `sitr` reads no configuration.\n- The global location is `~/.sc-agent/`, the user's home directory joined with `.sc-agent` on every platform, or the folder named by nonempty `SC_AGENT_HOME`. An explicit configuration directory takes precedence.\n- The local location is `<worktree>/.sc/sc-agent/`, where `<worktree>` is the root of the git work tree the CLI runs in. It holds the same file names with the same keys.\n\nThe CLIs and the files each one reads are these:\n\n| CLI | Global files | Local files | Environment prefix |\n|---|---|---|---|\n| `decidr` | `~/.sc-agent/decidr.local.json`, `~/.sc-agent/decidr.json`, `~/.sc-agent/sc-agent.json` | `<worktree>/.sc/sc-agent/decidr.local.json`, `<worktree>/.sc/sc-agent/decidr.json`, `<worktree>/.sc/sc-agent/sc-agent.json` | `DECIDR_`, plus `SC_PROJECT` |\n| `sitr` | none | none | none |\n\nEvery CLI has a row, and every cell is filled; a CLI that reads no file of a kind says `none`. The table is updated when a CLI is added.\n\nA setting is looked up in nine layers, and the first layer that sets it wins:\n\n1. the CLI flag;\n2. the environment variable;\n3. the local `<cli>.local.json`;\n4. the local `<cli>.json`;\n5. the local `sc-agent.json`;\n6. the global `<cli>.local.json`;\n7. the global `<cli>.json`;\n8. the global `sc-agent.json`;\n9. the built-in default.\n\nModel entries, `models.<alias>`, are set only in configuration files, layers 3 to 8: each is a structured row (REQ-SAG-0103) that a flag or flat environment variable cannot express. `<alias>` becomes the row's short name.\n\nEnvironment variables are named after the CLI: `DECIDR_<SETTING>`, with the parts of a nested key joined by a double underscore (`DECIDR_LAYA__PORT`). A setting with a wider audience than sc-agent may have its own name; the project/phase is `SC_PROJECT` (ADR-SAG-0021).\n\nConfiguration files are JSON.",
+          "reword_justification": "Deleting the extra provider restriction preserves the rest of the single ADR decision block."
+        }
+      ],
+      "justification": "The provider restriction contradicts ANC-022.",
+      "source": {
+        "ref": "ANC-022"
+      },
+      "improvement": "Removes stale or over-specified text identified by the phase-m plan review."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "REQ-0601: delete one-host endpoint definition",
+      "records": [
+        "REQ-SAG-0601"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0601",
+          "before": "A provider endpoint is one host reached through one `HttpClient`."
+        }
+      ],
+      "justification": "Approved design shares not-before time per provider rather than defining its scope as one host. The remaining same-host acceptance tests may also need a separate decision.",
+      "source": {
+        "ref": "REQ-SAG-0601"
+      },
+      "improvement": "Removes stale or over-specified text identified by the phase-m plan review."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "REQ-0702: remove fixed 120-second default and dependent wording",
+      "records": [
+        "REQ-SAG-0702"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0702",
+          "before": "The configured send timeout is 120 s unless configuration sets another value."
+        },
+        {
+          "record": "REQ-SAG-0702",
+          "before": "A Run's `timeout_secs` MUST replace the 120 s default send timeout for that Run."
+        },
+        {
+          "record": "REQ-SAG-0702",
+          "before": "A Rust unit test builds a Run with `timeout_secs` of 30 s and checks its sends use 30 s, not 120 s.",
+          "after": "A Rust unit test builds a Run with `timeout_secs` of 30 s and checks its sends use 30 s.",
+          "reword_justification": "Delete the now-invalid fixed-default comparison while keeping the override test."
+        }
+      ],
+      "justification": "The existing MUST says a Run override replaces the configured value; this removes the fixed default without losing that rule.",
+      "source": {
+        "ref": "REQ-SAG-0702"
+      },
+      "improvement": "Removes stale or over-specified text identified by the phase-m plan review."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "ADR-0019: delete fixed 120-second timeout default",
+      "records": [
+        "ADR-SAG-0019"
+      ],
+      "changes": [
+        {
+          "record": "ADR-SAG-0019",
+          "before": "The wheel is the one consumer boundary. Decision numbers are stable; there is no decision 3.\n\n1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in sc-decidr: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent's session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.\n\n   **The integration artifact is a generated module** (REQ-SAG-0018), rendered by each consumer from the sc-compose template `sc_agent/templates/consumer.py.j2`; the wheel moves to maturin's mixed layout and `import sc_agent` is unchanged.\n\n   - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.\n   - model selectors are Run arguments.\n   - A result line holds only the generic result fields; session data stays in the session row. The module reads session rows only through `sc_agent.session_rows`.\n   - Python results are typed values, not dicts.\n   - sc-compose is an external render tool, not a wheel dependency; the template's front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.\n\n   **The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.\n\n2. **Typed fields: `attempts` and `category`.** An error value carries at least `id`, `message` and `action`, plus `attempts` (sends made, the first included) and `category` (decision 6) when they apply; unset fields are not written (REQ-SAG-0016).\n\n5. **Python errors.** (REQ-SAG-0002, REQ-SAG-0016).\n\n6. **The category is stored when the error is built.** The categories are `busy`, `quota`, `auth`, `network`, `response_invalid`, `validation`, `cancelled`, `config`, `log` and `other`. Every error stores its category, which Python reads from the `category` field (REQ-SAG-0017). Retryable means worth resubmitting as a new call later, after the wheel's own resends have run out; it is true for `busy` and `network` only, and a consumer that resubmits waits first rather than wrapping the wheel in an immediate retry loop.\n\n7. **Per-run limits: `timeout_secs` and `workers`.** A Run takes an optional timeout and worker count, for that Run's calls only (`--timeout-secs` and `--workers` on the CLI); `None` means the configured value, and every send, resends included, gets the full timeout. The timeout defaults to 120 s; REQ-SAG-0702 holds the rules.\n\n8. **`send_batch` returns one result per request, each with its input position**, while `on_result` still receives each line as it finishes (REQ-SAG-0702).\n\n11. **sitr is an optional, separate section of the consumer template.** It uses `sc_agent.sitr` only (ADR-SAG-0005, ADR-SAG-0021) and is kept separate from the decision call: extraction runs outside the decision path, and its output feeds the consumer's prompt authoring. In this phase one offline test shows extraction output reaching a dry-run request.\n\n14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.",
+          "after": "The wheel is the one consumer boundary. Decision numbers are stable; there is no decision 3.\n\n1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in sc-decidr: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent's session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.\n\n   **The integration artifact is a generated module** (REQ-SAG-0018), rendered by each consumer from the sc-compose template `sc_agent/templates/consumer.py.j2`; the wheel moves to maturin's mixed layout and `import sc_agent` is unchanged.\n\n   - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.\n   - model selectors are Run arguments.\n   - A result line holds only the generic result fields; session data stays in the session row. The module reads session rows only through `sc_agent.session_rows`.\n   - Python results are typed values, not dicts.\n   - sc-compose is an external render tool, not a wheel dependency; the template's front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.\n\n   **The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.\n\n2. **Typed fields: `attempts` and `category`.** An error value carries at least `id`, `message` and `action`, plus `attempts` (sends made, the first included) and `category` (decision 6) when they apply; unset fields are not written (REQ-SAG-0016).\n\n5. **Python errors.** (REQ-SAG-0002, REQ-SAG-0016).\n\n6. **The category is stored when the error is built.** The categories are `busy`, `quota`, `auth`, `network`, `response_invalid`, `validation`, `cancelled`, `config`, `log` and `other`. Every error stores its category, which Python reads from the `category` field (REQ-SAG-0017). Retryable means worth resubmitting as a new call later, after the wheel's own resends have run out; it is true for `busy` and `network` only, and a consumer that resubmits waits first rather than wrapping the wheel in an immediate retry loop.\n\n7. **Per-run limits: `timeout_secs` and `workers`.** A Run takes an optional timeout and worker count, for that Run's calls only (`--timeout-secs` and `--workers` on the CLI); `None` means the configured value, and every send, resends included, gets the full timeout. REQ-SAG-0702 holds the rules.\n\n8. **`send_batch` returns one result per request, each with its input position**, while `on_result` still receives each line as it finishes (REQ-SAG-0702).\n\n11. **sitr is an optional, separate section of the consumer template.** It uses `sc_agent.sitr` only (ADR-SAG-0005, ADR-SAG-0021) and is kept separate from the decision call: extraction runs outside the decision path, and its output feeds the consumer's prompt authoring. In this phase one offline test shows extraction output reaching a dry-run request.\n\n14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.",
+          "reword_justification": "Delete only the fixed default clause within the single decision block; retain the link to REQ-SAG-0702."
+        }
+      ],
+      "justification": "The timeout comes from the provider or model entry, with a Run override.",
+      "source": {
+        "ref": "REQ-SAG-0702"
+      },
+      "improvement": "Removes stale or over-specified text identified by the phase-m plan review."
+    },
+    {
+      "wave": 4,
+      "kind": "cut_excess",
+      "title": "REQ-0801: remove fixed local model ID and host-literal ban",
+      "records": [
+        "REQ-SAG-0801"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0801",
+          "before": "The 4b decider model is the `decider-4b-v2.1` row."
+        },
+        {
+          "record": "REQ-SAG-0801",
+          "before": "A unit test resolves `decider` to the 4b decider row."
+        },
+        {
+          "record": "REQ-SAG-0801",
+          "before": "A search of the whole workspace, outside tests, finds no host or port literal for a local runner."
+        }
+      ],
+      "justification": "ANC-035 permits a family default address and says Rust names families, not specific local models; retain the unrelated paid-provider key test.",
+      "source": {
+        "ref": "ANC-035"
+      },
+      "improvement": "Removes stale or over-specified text identified by the phase-m plan review."
+    }
+  ],
+  "not_proposed": [
+    {
+      "slice": "outside-plan-driven-screen",
+      "reason": "Not assessed by this targeted plan-driven wave. Arch-ai ordered remaining trace findings sent to per-crate architect passes; no resolution is claimed.",
+      "items": [
+        "REQ-SAG-0003/ANC-005",
+        "REQ-SAG-0005/ANC-023",
+        "REQ-SAG-0005/ANC-027",
+        "REQ-SAG-0005/ANC-031",
+        "REQ-SAG-0008/ANC-016",
+        "REQ-SAG-0013/ANC-034",
+        "REQ-SAG-0019/ANC-009",
+        "REQ-SAG-0019/ANC-022",
+        "REQ-SAG-0102/ANC-001",
+        "REQ-SAG-0102/ANC-009",
+        "REQ-SAG-0102/ANC-022",
+        "REQ-SAG-0401/ANC-034",
+        "REQ-SAG-0601/ANC-030",
+        "REQ-SAG-0018/ANC-010",
+        "REQ-SAG-0001/ANC-023",
+        "REQ-SAG-0103/ANC-009",
+        "REQ-SAG-0801/ANC-001",
+        "REQ-SAG-0801/ANC-009",
+        "REQ-SAG-0801/ANC-035",
+        "REQ-SAG-0301/ANC-021",
+        "ADR-SAG-0002/ANC-023",
+        "ADR-SAG-0004/ANC-012",
+        "ADR-SAG-0004/ANC-021",
+        "ADR-SAG-0019/ANC-023",
+        "ADR-SAG-0021/ANC-005",
+        "ADR-SAG-0021/ANC-006",
+        "ADR-SAG-0021/ANC-015",
+        "ADR-SAG-0021/ANC-016",
+        "ADR-SAG-0021/ANC-020",
+        "ADR-SAG-0021/ANC-023",
+        "ADR-SAG-0001/ANC-012",
+        "ADR-SAG-0021/REQ-SAG-0003/0",
+        "REQ-SAG-0011/REQ-SAG-0701/7",
+        "REQ-SAG-0501",
+        "REQ-SAG-0503",
+        "REQ-SAG-0016",
+        "NFR-SAG-0003",
+        "REQ-SAG-0017",
+        "REQ-SAG-0303",
+        "ADR-SAG-0017",
+        "ADR-SAG-0018"
+      ]
+    }
+  ],
+  "dropped": [],
+  "approvals": {
+    "reply": "approve 1-9",
+    "decisions": [
+      {
+        "panel": 1,
+        "status": "approved"
+      },
+      {
+        "panel": 2,
+        "status": "approved"
+      },
+      {
+        "panel": 3,
+        "status": "approved"
+      },
+      {
+        "panel": 4,
+        "status": "approved"
+      },
+      {
+        "panel": 5,
+        "status": "approved"
+      },
+      {
+        "panel": 6,
+        "status": "approved"
+      },
+      {
+        "panel": 7,
+        "status": "approved"
+      },
+      {
+        "panel": 8,
+        "status": "approved"
+      },
+      {
+        "panel": 9,
+        "status": "approved"
+      }
+    ]
+  }
+}

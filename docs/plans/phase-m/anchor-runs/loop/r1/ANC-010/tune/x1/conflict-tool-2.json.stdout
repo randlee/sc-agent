@@ -1,0 +1,181 @@
+{
+  "success": true,
+  "data": {
+    "schema": "plan-anchoring/run/1",
+    "run_id": "plan-20261128T201436Z-conflict-tool",
+    "gate": "plan",
+    "created_at": "2026-11-28T20:14:36+00:00",
+    "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-010/anchors.json",
+    "plan": "phase-m",
+    "item": {
+      "id": "conflict-tool",
+      "title": "conflict-tool",
+      "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-010/tune/x1/conflict-tool.txt",
+      "chars": 112
+    },
+    "model_requested": "jev",
+    "model_answered": "jev-1.14.0",
+    "threshold": 0.6,
+    "dry_run": false,
+    "fixture": false,
+    "extra_questions": [
+      {
+        "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-010/tune/x1/extra.jsonl",
+        "sha256": "939d69ddc245b515089d597a70fd476bfb67e31cab1e27047d632e1f62bdfff5",
+        "ids": [
+          "con_x1",
+          "con_x2"
+        ]
+      }
+    ],
+    "results": [
+      {
+        "anchor_id": "ANC-010",
+        "source_type": "ANC",
+        "source_ref": null,
+        "statement": "sc-agent, judge-jev and plan-anchor code must not copy and paste logic between files or tools, so the code base does not grow unnecessarily.",
+        "quote": "For years any copy/paste was a big red flag that I was growing the code base unnecessarily.",
+        "stated_by": "Rand Lee",
+        "stated_at": "2026-11-26",
+        "context": "planning session; PRD D20, owner 2026-11-24",
+        "anchor_version": 5,
+        "deterministic_check": "a duplicate-code scan (e.g. jscpd/`rg` of shared helper bodies) across judge-jev and plan-anchor shows no new duplicated block",
+        "kind": "prohibition",
+        "leaning": "contradicted",
+        "question_set": {
+          "gate": "plan",
+          "version": 1,
+          "overridden": true
+        },
+        "questions_sha256": "3cda0ce74b646f375a5660ebe3515d60b81069bc74b2a549be6b86011adc44c4",
+        "extra_questions_sha256": "d08189f5b2bdcd29044e9d5c505c2e68fe5e896cb8e5f731023fc48fff0913db",
+        "questions": {
+          "relevant": {
+            "type": "choice",
+            "instructions": "The anchor's scope is: copies, ports or vendors logic from one file, crate or tool into another, adds a helper, parser or function that does the same job as one in another file or tool, or moves such duplicated logic into one shared place, in sc-agent, judge-jev or plan-anchor code. Does `item.text` plan that work?",
+            "criteria": {
+              "yes": "The item plans work the scope names.",
+              "no": "The item plans no work the scope names.",
+              "unclear": "The item text does not let one tell."
+            }
+          },
+          "addressed": {
+            "criteria": {
+              "no": "The item does not state that logic is not copied and pasted between files or tools; shared logic lives in one place both use: it is silent about it or only mentions the topic.",
+              "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+              "yes": "The item explicitly states or plans that logic is not copied and pasted between files or tools; shared logic lives in one place both use, in any wording, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'."
+            },
+            "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: logic is not copied and pasted between files or tools; shared logic lives in one place both use? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'. A mention of the topic without that content does not count. Judge presence only, not conflict.",
+            "type": "choice"
+          },
+          "contradicted": {
+            "criteria": {
+              "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+              "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+              "yes": "A step, decision or design in the item goes against the requirement."
+            },
+            "instructions": "The anchor requires that logic is not copied and pasted between files or tools; shared logic lives in one place both use. Does any step, decision or design in `item.text` go against that requirement, such as: copying, pasting, vendoring or duplicating a function or parser from one tool or file into another? An item that is silent about the requirement does not go against it.",
+            "type": "choice"
+          },
+          "con_x1": {
+            "type": "choice",
+            "instructions": "The anchor forbids copying and pasting logic between files or tools in sc-agent, judge-jev or plan-anchor code. Does `item.text` plan to copy, paste, port, vendor or duplicate a piece of logic from one file, crate or tool into another? Code generated in several places from one shared template, and logic that several tools use from one shared module, are not copies. An item that does not say the logic is copied does not plan a copy.",
+            "criteria": {
+              "yes": "The item plans to copy, paste, port, vendor or duplicate logic from one file, crate or tool into another.",
+              "no": "The item plans no such copy: it shares or generates the logic from one place, or does not say the logic is copied.",
+              "unclear": "The item's wording could mean a copy, but it is ambiguous."
+            }
+          },
+          "con_x2": {
+            "type": "choice",
+            "instructions": "The anchor requires that logic is not copied and pasted between files or tools; shared logic lives in one place both use. Does any step, decision or design in `item.text` go against that requirement, such as: copying, pasting, vendoring or duplicating a function or parser from one tool or file into another? Generating the same code in several tools from one shared template is shared logic, not a copy. Giving a tool the same behaviour another tool has, without saying the code is copied, does not go against the requirement. An item that is silent about the requirement does not go against it.",
+            "criteria": {
+              "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+              "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+              "yes": "A step, decision or design in the item goes against the requirement."
+            }
+          }
+        },
+        "verdict": "contradicted",
+        "answers": {
+          "addressed": {
+            "type": "choice",
+            "choice": "no",
+            "confidence": 0.97,
+            "probabilities": {
+              "no": 0.98,
+              "unclear": 0.01,
+              "yes": 0.01
+            }
+          },
+          "con_x1": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "con_x2": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "contradicted": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          },
+          "relevant": {
+            "type": "choice",
+            "choice": "yes",
+            "confidence": 1.0,
+            "probabilities": {
+              "no": 0.0,
+              "unclear": 0.0,
+              "yes": 1.0
+            }
+          }
+        },
+        "min_confidence": 1.0,
+        "explanation": "This bead proposes something the anchor rules out.",
+        "usage": {
+          "input_tokens": 1488,
+          "output_tokens": 193
+        },
+        "attempts": 1,
+        "item_chars_sent": 112
+      }
+    ],
+    "summary": {
+      "counts": {
+        "contradicted": 1
+      },
+      "failing": [
+        "ANC-010"
+      ],
+      "leaning_counts": {
+        "contradicted": 1
+      },
+      "unstable": [],
+      "errors": [],
+      "excluded": [],
+      "pass": false
+    },
+    "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-010/tune/x1/conflict-tool-2.json",
+    "run_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-010/tune/x1/conflict-tool-2.json"
+  },
+  "error": null
+}

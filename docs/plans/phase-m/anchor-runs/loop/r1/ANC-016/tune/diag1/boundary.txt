@@ -1,0 +1,1 @@
+plan-anchor's integration tests inject a capturing logger through general_log= to assert log records; plan-anchor's CLI passes none.

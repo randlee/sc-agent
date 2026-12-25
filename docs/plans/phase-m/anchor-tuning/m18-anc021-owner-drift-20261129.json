@@ -1,0 +1,23 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-29T06:34:34.396927+00:00",
+  "compared": "Owner option b conditional approval against m18 at851c22ab and current bead before excluding ANC021",
+  "not_reviewed": "Implementation, other behavior beads and full phase gate",
+  "findings": [],
+  "acceptable_choices": [
+    {
+      "location": "m18/ANC021 exclusion",
+      "note": "Owner explicitly approved this exact exclusion after verifying crate/tier ownership; native earlier uncertainty retained, not reclassified as satisfied."
+    }
+  ],
+  "confirmations": [
+    {
+      "area": "Conditional exclusion precondition",
+      "note": "Every shared value/Target method lands in Types tier2; sender/private helpers/tests land in HTTP tier3, the lowest common owners for their consumers."
+    },
+    {
+      "area": "No other anchor mutation",
+      "note": "Only exact m18/ANC021 exclusion/history added. Statement, scope, fixtures, question text and other exclusions unchanged. No bead text/code/dependency/status changes."
+    }
+  ]
+}

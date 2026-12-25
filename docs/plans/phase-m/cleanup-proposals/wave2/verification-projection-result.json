@@ -1,0 +1,13 @@
+{
+  "data": {
+    "check_by_hand": [
+      "proposal 1 (REQ-SAG-0005): changed by the owner to: as proposed, except the first replacement reads \"A query's session log is the session rows in the repository's SQLite database.\" (the run-log clause is deleted, not kept as JSONL).",
+      "proposal 22 (REQ-SAG-0601): changed by the owner to: delete only \"When an `HttpClient` receives a busy reply from a host, the `HttpClient` MUST set a not-before time shared by every send through that client to that host.\"; the other three statements stay."
+    ],
+    "not_applied": [],
+    "pass": true,
+    "unapproved": []
+  },
+  "error": null,
+  "success": true
+}

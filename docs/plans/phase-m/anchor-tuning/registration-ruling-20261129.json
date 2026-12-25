@@ -1,0 +1,386 @@
+{
+  "consumer": "ai-lead plan PR batch and m19 qa1-f1/f2 verification",
+  "feature": "Preserve initial manifest registration while assigning later per-crate ownership",
+  "observed_defect": "Plan ownership changed after in-flight m19 commit; missing governing ADR ids",
+  "deletion_condition": "Supersede on next approved ownership correction; retain native files as revision evidence",
+  "base": "dd437661",
+  "historical_commit": "9245ac11578519147e67df9a221a4034ebc32124",
+  "changes": [
+    {
+      "id": "agt-m-13",
+      "design": "Implementation source: 69ebb1dd. This is a behavior-preserving extraction from the monolithic crates/sc-agent/src/lib.rs, not a split into preparatory modules.\n\nLayer-1 sc-agent-schema is the lowest owner because the baseline answer types and JSON request values are shared by shape validation, adapters and their tests and require no other internal crate.\n\nDelete the moved definitions from legacy lib.rs and use direct sc-agent-schema imports there for schema(), the Decision/Llm traits and the wire implementations. Retarget Answer in config_and_values.rs and LlmRequest in wires.rs. Spell Answer::Score.legend with the existing Prompts alias\u2019s exact underlying BTreeMap<String, String> type in schema; keep the private legacy alias for ask/config without exposing another public API. Keep existing serde attributes, Value aliases and message fields. No new schema or DDL.\n\n## This Sprint Does Not Close\nm-20 owns full Jev types and core SQL. m-14 moves the existing question digest and traits after this extraction; schema() and answer_schema stay together in legacy for m-21\u2019s closed-boundary move and contract changes.\n\nExact baseline source partition:\n- crates/sc-agent/src/lib.rs:950-978 \u2014 Bounds and Answer\n- crates/sc-agent/src/lib.rs:1132-1139 \u2014 DecisionRequest, DecisionResult, LlmRequest\n\nOwn crates/sc-agent-schema/Cargo.toml for this crate\u2019s dependencies. Schema uses only serde/serde_json, with no SQLite dependency or upgrade code (ANC-025). Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.",
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-13-schema",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 3,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-schema/src/lib.rs",
+          "crates/sc-agent/src/lib.rs",
+          "crates/sc-agent/tests/config_and_values.rs",
+          "crates/sc-agent/tests/wires.rs",
+          "crates/sc-agent-schema/Cargo.toml"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-0-skeleton",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0007",
+          "REQ-SAG-0009",
+          "REQ-SAG-0201"
+        ],
+        "sprint": "m-13",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-schema",
+        "worktree": "../sc-agent-worktrees/sprint/m-13-schema"
+      },
+      "input_sha256": "f758aa1990fab2d8f3e91cbdbb4e3bf7135188b7c9903e641478a8c43898c21d"
+    },
+    {
+      "id": "agt-m-14",
+      "design": "Implementation source: 69ebb1dd. This is a behavior-preserving extraction from the monolithic crates/sc-agent/src/lib.rs, not a split into preparatory modules.\n\nLayer-1 sc-agent-types is the lowest owner because existing callers share errors, slug validation, question digest and the wire contracts, with only sc-agent-schema below them.\n\nUse direct imports in legacy lib.rs, named integration-test modules, decidr, the Python wheel, sitr and sc-treesitter. Keep Cancel and its private-state test together in legacy. The existing audit identifies cancel_signals_a_waiter_on_the_condition as timing-dependent. m-21 owns its controlled redesign and the later Cancel move. Keep schema() with its private callee answer_schema, plus contextual, after_cancel, Route, Holdoffs and every Route method, in legacy with their current callers; m-21 owns the later closed schema()/answer_schema move. No API visibility widening.\n\n## This Sprint Does Not Close\nm-21 owns retry, checked targets, reply metadata, digest redesign and existing legacy helpers that need changed APIs; m-25 splits the mixed transport body.\n\nExact baseline source partition:\n- crates/sc-agent/src/lib.rs:74-144 \u2014 Error, after_failure and error\n- crates/sc-agent/src/lib.rs:155-160 \u2014 result\n- crates/sc-agent/src/lib.rs:426-440 \u2014 slug\n- crates/sc-agent/src/lib.rs:1050-1066 \u2014 digest only; schema() (979-1049) stays in legacy\n- crates/sc-agent/src/lib.rs:1140-1146 \u2014 Decision, Llm and DEFAULT_SYSTEM_PROMPT\n\nOwn crates/sc-agent-types/Cargo.toml for this crate\u2019s dependencies. Types uses schema, serde/serde_json, thiserror and sc-sha. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.",
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0001",
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-14-types",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 4,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-types/src/lib.rs",
+          "crates/sc-agent/src/lib.rs",
+          "crates/decidr/src/main.rs",
+          "crates/sc-agent-py/src/lib.rs",
+          "crates/sitr/src/main.rs",
+          "crates/sc-treesitter/src/lib.rs",
+          "crates/sc-agent/tests/config_and_values.rs",
+          "crates/sc-agent/tests/holdoff.rs",
+          "crates/sc-agent/tests/records.rs",
+          "crates/sc-agent/tests/sending.rs",
+          "crates/sc-agent/tests/support/mod.rs",
+          "crates/sc-agent/tests/wires.rs",
+          "crates/sc-agent-types/Cargo.toml"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-13-schema",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0010",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017",
+          "REQ-SAG-0901"
+        ],
+        "sprint": "m-14",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-types",
+        "worktree": "../sc-agent-worktrees/sprint/m-14-types"
+      },
+      "input_sha256": "4bea7f0d7c772e3b8eac6f08f292f1d2ff361675f442b8e5009d9930fe8e1419"
+    },
+    {
+      "id": "agt-m-15",
+      "design": "Implementation source: 69ebb1dd. This is a behavior-preserving extraction from the monolithic crates/sc-agent/src/lib.rs, not a split into preparatory modules.\n\nLayer-1 sc-agent-config is the lowest owner because the legacy runner, wire dispatch and wheel share the existing provider and credential data and callback-based key lookup without depending on transport.\n\nMove Runner, ModelEntry with its private release parser, KeyringError with its From<String> implementation, key, Wire, Provider, the existing provider data and constants, workers, and RunArgs unchanged. key takes an injected callback and neither calls nor names keyring_wait or os_keyring; it uses dotenvy plus the existing types error helper. The two legacy keyring functions retain their bodies and take the moved KeyringError through a direct import. RunArgs and workers have no private dependencies outside the moved cluster.\n\nKeep Setting, Options, Settings, Configuration, Models, Prompts, config, prefix, home_root, load, provider_named, candidates, SelectedModel, resolve, KeyringFn, model_catalog and doctor in the legacy crate. Their private coupling, discovery or call composition belongs to the later behavior work. Keep the whole keyring_timeout_test module at lib.rs:581\u2013747 with keyring_wait and os_keyring. Retarget only its references to moved key and KeyringError. The source assertion production_timeout_is_fifteen_seconds still reads the legacy lib.rs unchanged. m-22 owns the mandatory controlled redesign of nonresponding_reader_is_a_typed_timeout, reader_failure_keeps_read_error, missing_key_names_environment_dotenv_and_keyring, and unavailable_platform_keyring_has_env_and_dotenv_fallbacks. This move does not relocate or certify those timing-dependent tests.\n\nReplace broken imports in the declared CLI, wheel and existing test paths. Current model order, laya inputs, settings values and external signatures remain in use.\n\n## This Sprint Does Not Close\nm-22 owns typed settings and selection, credential binding and controlled keyring tests. m-25 owns the Route::post production split and consumes the future standalone sender from m-18.\n\nExact baseline source partition:\n- crates/sc-agent/src/lib.rs:162-188 \u2014 Runner and ModelEntry with private release deserializer\n- crates/sc-agent/src/lib.rs:461-523 \u2014 KeyringError and From<String> impl; key with injected keyring callback\n- crates/sc-agent/src/lib.rs:749-874 \u2014 Wire, Provider, CLAUDE, GPT, TYPESAFE and PROVIDERS\n- crates/sc-agent/src/lib.rs:1446-1451 \u2014 workers\n- crates/sc-agent/src/lib.rs:1466-1476 \u2014 RunArgs\n\nOwn crates/sc-agent-config/Cargo.toml for this crate\u2019s dependencies. Config uses types, serde/serde_json, sc-observability and dotenvy; OS keyring stays legacy for m-22. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.",
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0020"
+        ],
+        "branch": "sprint/m-15-config",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 5,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-config/src/lib.rs",
+          "crates/sc-agent/src/lib.rs",
+          "crates/decidr/src/main.rs",
+          "crates/decidr/tests/cli.rs",
+          "crates/sc-agent-py/src/lib.rs",
+          "crates/sc-agent/tests/config_and_values.rs",
+          "crates/sc-agent/tests/sending.rs",
+          "crates/sc-agent/tests/support/mod.rs",
+          "crates/sc-agent/tests/wires.rs",
+          "crates/sc-agent-config/Cargo.toml"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-14-types",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0013",
+          "REQ-SAG-0016",
+          "REQ-SAG-0019",
+          "REQ-SAG-0020",
+          "REQ-SAG-0021",
+          "REQ-SAG-0102",
+          "REQ-SAG-0103",
+          "REQ-SAG-0401",
+          "REQ-SAG-0702",
+          "REQ-SAG-0801"
+        ],
+        "sprint": "m-15",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-config",
+        "worktree": "../sc-agent-worktrees/sprint/m-15-config"
+      },
+      "input_sha256": "7b27ea4eb5a8e128972c8375eeceadb00ec2954de0f542d5d0f50a71afc049b9"
+    },
+    {
+      "id": "agt-m-16",
+      "design": "Layer-1 sc-agent-sqlite is the lowest shared executor; it consumes only m-14 Error. Db owns one private rusqlite Connection, is Send and not Sync, and operations serialize through &mut self. No reverse legacy dependency, core table literal or public rusqlite type.\n\nPublic signature contract (Value is serde_json::Value):\n```rust\nStatement { sql: String, params: Vec<Value> }\nContext<'a> { cancelled: &'a dyn Fn() -> bool, deadline: Instant,\n    interval: Duration, now: &'a dyn Fn() -> Instant,\n    wait: &'a dyn Fn(Duration) -> Result<(), Error> }\nRegisterSchema<'a> { owner: &'a str, version: &'a str,\n    bootstrap: &'a [Statement], read_version_sql: &'a str,\n    create: &'a [Statement], write_version_sql: &'a str }\nDb::open(path: &Path, ctx: &Context<'_>) -> Result<Db, Error>\nDb::execute(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<usize, Error>\nDb::query(&mut self, stmt: &Statement, ctx: &Context<'_>) -> Result<Vec<Vec<Value>>, Error>\nDb::execute_batch(&mut self, stmts: &[Statement], ctx: &Context<'_>) -> Result<(), Error>\nDb::register_schema(&mut self, spec: &RegisterSchema<'_>, ctx: &Context<'_>) -> Result<(), Error>\n```\nEach operation, including open, uses one deadline: min(ctx.deadline, start + SQLITE_LOCK_WAIT_LIMIT), with the sole five-second constant in this crate (ADR-SAG-0023). The injected wait receives only the remaining budget, bounded by ctx.interval; check cancellation and expiry before another attempt. No sleep function or Clock trait. Immediately after connection creation set the built-in busy timeout to zero, before any SQL/PRAGMA. Apply/read back foreign_keys=ON and journal_mode=WAL; contended open/PRAGMAs and every busy result use the same controlled wait, never rusqlite's default timed wait.\n\nBatch and registration share one private BEGIN IMMEDIATE transaction helper and one operation deadline for begin/statements/commit. Check cancel before commit. A retryable lock result after begin requires a successful rollback before waiting and restarting the whole transaction; never replay a partial transaction, failed rollback or unknown commit outcome. Failure, cancel or expiry leaves no partial rows.\n\nRegistration receives every SQL literal from the caller, including version-catalog bootstrap (core/catalog SQL in m-20; tool DDL in its tool). Bind spec.owner to read_version_sql ?1 and spec.owner/spec.version to write_version_sql ?1/?2. Under BEGIN IMMEDIATE, bootstrap then require zero rows or one TEXT version. Match: commit without owner DDL/version rewrite. Mismatch or invalid version result: rollback/refuse before owner use. Absent: execute create and insert that same owner/version atomically. Callers register before using owner tables. No compatibility reader or migration.\n\nMap null/bool/signed integer/finite real/string to SQLite scalars; reject arrays/objects/out-of-range parameters and blob/nonfinite results. Bool writes INTEGER; INTEGER queries return JSON numbers. Preserve complete SQLite failure text. Use unchanged error(): cancellation decision.cancelled -> cancelled / 'Fix the named input or provider response.'; expiry log.sqlite_lock, open log.sqlite_open, SQL log.sqlite, rejected values log.sqlite_value, version/cardinality failure log.sqlite_schema -> log / the same action. A lock failure carries its last SQLite detail and expiry context. Until m-21 supplies a lock-specific action, these database failures remain log-category and do not advise retry (Q3-03 fix-smaller).\n\nm-16 follows m-14; m-17 follows both m-15 and m-16. m-19 owns the shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure.\n\nBefore the guard run, the execution stack must contain the approved per-crate reporting/rusqlite-allowance changes, preserving m-0's package/trait/data-only checks. This bead edits no gates. Per-crate limit:166, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-sqlite/Cargo.toml for this crate\u2019s dependencies. SQLite uses rusqlite =0.43.0 with bundled, serde_json and its initial schema/types edges. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.",
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0023"
+        ],
+        "branch": "sprint/m-16-sqlite",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 6,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-sqlite/"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-14-types",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0010"
+        ],
+        "sprint": "m-16",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-sqlite",
+        "worktree": "../sc-agent-worktrees/sprint/m-16-sqlite"
+      },
+      "input_sha256": "e4aeeda8c8284d0cb806a840229543b5b2bd7d4b0756f3bc202fc6dd3d3c9b4b"
+    },
+    {
+      "id": "agt-m-17",
+      "design": "Implementation source:69ebb1dd. Layer1 sc-agent-log is the lowest shared owner of general logging and repository discovery used by command, wheel and runner callers (ANC-021).\n\nMove log (1080\u20131086), repository/hostname/repository_identity (1712\u20131772) and report (1817\u20131823) from legacy lib.rs. Keep their signatures and representations. log continues to submit the same event through sc-observability Logger.log; rotation and deletion remain solely sc-observability policy (ANC-024).\n\nMove hostname_command_failure_is_a_typed_config_error with hostname. It supplies Err(std::io::Error::other(\"controlled hostname failure\")) directly and checks config.repo plus the original failure text. The unchanged test starts no command, thread, timer or sleep (ANC-017). The new crate\u2019s test module defines its own private `type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;`; it does not import legacy test-support wiring. Only the module path and local alias wiring change; the test body and assertions stay intact.\n\nUse direct imports in the owned CLI, wheel, sitr and integration-test files. Run, the JSONL writer, default_logger and log_root remain legacy because their private configuration/lifecycle data is coupled. m-24 owns the later setup/SQL-sink behavior, coordinating config roots with m-22. after_failure/result stay in types. No facade or visibility widening.\n\nOwn crates/sc-agent-log/Cargo.toml for this crate\u2019s dependencies. Log uses its approved initial lower edges, serde_json and sc-observability. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.",
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0021"
+        ],
+        "branch": "sprint/m-17-log",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 8,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-log/src/lib.rs",
+          "crates/sc-agent/src/lib.rs",
+          "crates/decidr/src/main.rs",
+          "crates/sc-agent-py/src/lib.rs",
+          "crates/sitr/src/main.rs",
+          "crates/sc-agent/tests/config_and_values.rs",
+          "crates/sc-agent/tests/records.rs",
+          "crates/sc-agent/tests/sending.rs",
+          "crates/sc-agent-log/Cargo.toml"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-16-sqlite",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0003",
+          "REQ-SAG-0004",
+          "REQ-SAG-0008",
+          "REQ-SAG-0009"
+        ],
+        "sprint": "m-17",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-log",
+        "worktree": "../sc-agent-worktrees/sprint/m-17-log"
+      },
+      "input_sha256": "de21caa32660e6e1ab0c243bd1e42d85578153715e6567104979d4b98594d282"
+    },
+    {
+      "id": "agt-m-18",
+      "design": "sc-agent-http is layer1, the lowest common HTTP implementation for decision and LLM callers. Shared client-free value contracts live once in layer1 sc-agent-types; m-18 owns only additive declarations in its src/lib.rs after m-14. This narrow cross-crate contract precedes both sender and retry consumers; m-15/m-16 do not edit that file. No dependency on legacy sc-agent, Cancel or m-21, no new trait or second SendContext.\n\nPublic signature contract (Value is serde_json::Value; all strings owned unless noted):\n```rust\nSendContext<'a> { cancelled: &'a dyn Fn() -> bool, timeout: Duration }\nAuthTemplate { header_name: String, value_prefix: String }\nTarget { /* private endpoint: String, key: Option<String> */ }\nTarget::from_preflight(endpoint: String,\n    lookup_key: impl FnOnce() -> Result<Option<String>, Error>) -> Result<Target, Error>\nTarget::with_send_parts<T, E>(&self,\n    send: impl FnOnce(&str, Option<&str>) -> Result<T, E>) -> Result<T, E>\nRequest { target: Target, path: String, headers: Vec<(String, String)>,\n    body: Value, auth: Option<AuthTemplate> }\nReply { status: u16, headers: Vec<(String, String)>, body: String }\nFailure { Timeout(Error), Other(Error) }\nsc_agent_http::send_once(request: Request, ctx: &SendContext<'_>) -> Result<Reply, Failure>\n```\nTarget has no Debug/serialization. from_preflight invokes the caller's fallible key lookup exactly once, retaining its original error; with_send_parts lends endpoint/key to the HTTP sender's real fallible operation, not a public key getter. These functions do not certify provider policy: m-22 checks URL/provider/bound origin/plain HTTP before calling the constructor, and the transport trusts that caller precondition. No duplicate preflight validator or key lookup is added to the sender. AuthTemplate comes from the adapter; the sender attaches header_name with value_prefix plus the attached key (omits it for a keyless target).\n\nBefore spawning a worker, reject malformed, absolute/scheme-bearing or authority-overriding paths (including //); joining the origin-relative adapter path cannot replace the checked endpoint's authority. A refused path starts no worker. Use one private Agent builder with max_redirects(0), http_status_as_error(false) and timeout_global(Some(ctx.timeout)); it covers the whole send/body read. Move owned request/key/body into the blocking worker. Check cancellation before dispatch and before accepting a ready result; observed cancellation returns without claiming that the abandoned worker stopped. No retry loop, provider/status table, config/keyring lookup or redirects.\n\nEvery received status, including401/429, returns Reply for m-21 classification. Timeout -> Failure::Timeout(error(\"http.network\", detail)); other transport/path failures -> Other(error(\"http.network\", detail)), category network/action 'Retry later.'. Cancellation -> Other(error(\"decision.cancelled\", \"request cancelled\")), category cancelled/action 'Fix the named input or provider response.'. Preserve baseline IDs and full lower text except attached-key redaction in body, headers and errors before return/classification/logging. Credential/plain-HTTP refusals remain m-22 preflight errors, not a competing sender mapping (REQ-SAG-0002/0016/0017).\n\nUse existing ureq/json and serde_json; keep ureq transport types private. Public JSON body/values use serde_json::Value. m-18 follows m-14. m-19 owns shared workspace Cargo.toml/Cargo.lock, boundaries and publish closure. Before guard runs, the execution stack includes the approved gate-policy changes; this bead edits no gates. Per-crate limit:200, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.\n\nOwn crates/sc-agent-http/Cargo.toml for this crate\u2019s dependencies. HTTP uses existing ureq/json, serde_json and its types edge. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.",
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004"
+        ],
+        "branch": "sprint/m-18-http",
+        "closure_type": "boundary",
+        "difficulty": "hard",
+        "layer": 7,
+        "model_class": "",
+        "owned_paths": [
+          "crates/sc-agent-http/",
+          "crates/sc-agent-types/src/lib.rs"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-14-types",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009",
+          "REQ-SAG-0010",
+          "REQ-SAG-0016",
+          "REQ-SAG-0017"
+        ],
+        "sprint": "m-18",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent-http",
+        "vertical_rationale": "Shared client-free transport values must exist in sc-agent-types before the HTTP sender and later retry loop can use the same definitions; m-18 adds only those declarations plus the one sender, after m-14, without colliding with m-15/config or m-16/sqlite.",
+        "worktree": "../sc-agent-worktrees/sprint/m-18-http"
+      },
+      "input_sha256": "9e8bae524801e67c611104227149312d6657a8269a955d972b0ff185021302f7"
+    },
+    {
+      "id": "agt-m-19",
+      "design": "Use implementation baseline69ebb1dd. This is one workspace registry transaction, not a module split or Rust source move.\n\nManifest targets: sc-agent-schema/types/config/sqlite/log/http are layer1; decidr and sc-agent-py are layer4. The build-only macOS Python-symbol linkage in crates/sc-agent-py/build.rs stays in sc-agent-py (layer 4), its only consumer; no lower crate uses it. sitr/sc-treesitter remain the separate stack in ADR-SAG-0004; legacy sc-agent is a temporary migration package. Shared implementation lands in layer1, the lowest layer used by shape, runner and surface callers. Workspace, lock, boundary and release files contain build metadata, not a new application layer (ANC-021).\n\nKeep m-0\u2019s initial permitted boundary edges. Register the next wave-one imports in the shared workspace Cargo.toml/Cargo.lock and old-crate manifests: legacy sc-agent ->schema/types/config/log, decidr and wheel ->types/config/log, sitr ->types/log, sc-treesitter ->types. Each new crate\u2019s sprint owns its own crate Cargo.toml: m-13 schema, m-14 types, m-15 config, m-16 sqlite, m-17 log and m-18 http. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate's sprint owns its own Cargo.toml.\n\nBefore the registry guard runs, its execution stack must contain the approved per-crate-reporting and rusqlite-allowance changes carried from plan/phase-m; preserve m-0\u2019s package inventory, existing-trait exemptions and data-only guards. This registry step edits no gate code. m-19 and m-13 follow m-0 independently; m-14 follows m-13; m-15/m-16/m-18 follow m-14; m-17 follows both m-15 and m-16 and consumes no new SQLite API.\n\nUse release/sc-publish-consumer-input.json and the kit pin to register publishable path dependencies in dependency order, including sqlite pulled into the log closure by the initial edge. Render only the corresponding kit-owned release outputs; no kit edits or pin advance. Registry requirements remain [\"NONE\"] under the authorized no-runtime-change exception; ADR-SAG-0004/0017/0018 govern build/release ownership. No split module, facade, re-export or public visibility widening.",
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0017",
+          "ADR-SAG-0018",
+          "ADR-SAG-0005",
+          "ADR-SAG-0023"
+        ],
+        "branch": "sprint/m-19-registry",
+        "closure_type": "boundary",
+        "difficulty": "normal",
+        "layer": 2,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-0"
+        ],
+        "owned_paths": [
+          "Cargo.toml",
+          "Cargo.lock",
+          "boundaries/",
+          "crates/sc-agent/Cargo.toml",
+          "crates/decidr/Cargo.toml",
+          "crates/sc-agent-py/Cargo.toml",
+          "crates/sitr/Cargo.toml",
+          "crates/sc-treesitter/Cargo.toml",
+          "release/sc-publish-consumer-input.json",
+          "release/",
+          ".github/workflows/",
+          "crates/sc-agent-py/build.rs"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-0-skeleton",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "NONE"
+        ],
+        "sprint": "m-19",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent",
+        "vertical_rationale": "One shared build/release transaction owns workspace Cargo.toml/Cargo.lock, boundary registry, old-crate manifests, the Python-extension build script and pinned publish closure. Each layer-1 crate sprint owns its own Cargo.toml. No runtime code is extracted.",
+        "worktree": "../sc-agent-worktrees/sprint/m-19-registry"
+      },
+      "input_sha256": "08e28b1fb6a81c9dac0a1bd84092bf5cf3a8fb45e2bd2ecd3adc472a06808672"
+    }
+  ],
+  "anchor_adjustment": "Removed ANC025/m19 exclusion because the exact historical grant acknowledges first edits to sc-agent-schema/Cargo.toml; owner ANC021 exclusion preserved. No statement, scope, fixture or question changes.",
+  "gate_denominator": "34 active anchors x 7 complete changed items = 238 native cells; exclusions reported separately by native counts",
+  "gates": {
+    "agt-m-13": {
+      "pass": true,
+      "failing": [],
+      "counts": {
+        "satisfied": 3,
+        "not_applicable": 28,
+        "excluded": 3
+      },
+      "run": "docs/plans/phase-m/anchor-runs/plan-20261129T041340Z-agt-m-13.json"
+    },
+    "agt-m-14": {
+      "pass": false,
+      "failing": [
+        "ANC-030"
+      ],
+      "counts": {
+        "underspecified": 1,
+        "satisfied": 2,
+        "not_applicable": 29,
+        "excluded": 2
+      },
+      "run": "docs/plans/phase-m/anchor-runs/plan-20261129T041348Z-agt-m-14.json"
+    },
+    "agt-m-15": {
+      "pass": true,
+      "failing": [],
+      "counts": {
+        "satisfied": 2,
+        "not_applicable": 27,
+        "excluded": 5
+      },
+      "run": "docs/plans/phase-m/anchor-runs/plan-20261129T041449Z-agt-m-15.json"
+    },
+    "agt-m-16": {
+      "pass": false,
+      "failing": [
+        "ANC-008"
+      ],
+      "counts": {
+        "underspecified": 1,
+        "satisfied": 3,
+        "not_applicable": 23,
+        "excluded": 7
+      },
+      "run": "docs/plans/phase-m/anchor-runs/plan-20261129T041226Z-agt-m-16.json"
+    },
+    "agt-m-17": {
+      "pass": true,
+      "failing": [],
+      "counts": {
+        "satisfied": 4,
+        "not_applicable": 25,
+        "excluded": 5
+      },
+      "run": "docs/plans/phase-m/anchor-runs/plan-20261129T041519Z-agt-m-17.json"
+    },
+    "agt-m-18": {
+      "pass": false,
+      "failing": [
+        "ANC-010",
+        "ANC-034"
+      ],
+      "counts": {
+        "underspecified": 2,
+        "satisfied": 3,
+        "not_applicable": 26,
+        "excluded": 3
+      },
+      "run": "docs/plans/phase-m/anchor-runs/plan-20261129T041237Z-agt-m-18.json"
+    },
+    "agt-m-19": {
+      "pass": false,
+      "failing": [
+        "ANC-025"
+      ],
+      "counts": {
+        "underspecified": 1,
+        "not_applicable": 29,
+        "excluded": 4
+      },
+      "run": "docs/plans/phase-m/anchor-runs/plan-20261129T041216Z-agt-m-19.json"
+    }
+  },
+  "limitations": "Five native uncertain cells remain on m14/16/18/19; no full PASS claimed for those items. The prescribed metadata findings are independently verifiable without a runtime code change."
+}

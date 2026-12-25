@@ -1,0 +1,39 @@
+{
+  "schema": "plan-anchoring/drift-review/1",
+  "reviewed_at": "2026-11-29",
+  "compared": "Round 2 before/after bead snapshots and anchor snapshot/current file, seven item exclusions, standalone SQLite and HTTP prototype signatures, and the per-crate table against the m19.txt and crate-limits.txt owner directives.",
+  "not_reviewed": "Implementation, current or future gate verdicts, QA closure, and preexisting behaviors outside this batch. Upstream record changes from #596 and #597 are outside this batch.",
+  "findings": [],
+  "acceptable_choices": [
+    {
+      "location": "agt-m-16 and agt-m-18 design",
+      "note": "The already-prototyped Context/Statement and Request/Reply/SendContext group the declared related values under ANC-008. Deadline and interval remain caller data, and the transport remains one send with retry outside it under ANC-030. The SQLite design is 1,810 characters before and after, and HTTP decreases from 1,613 to 1,587. No growth exception is needed."
+    },
+    {
+      "location": "per-crate-size-table.txt",
+      "note": "Rand's exact 17:04 words were 'Set crate limits based on current known info for each crate +20%.' The table follows the relayed rounded physical-estimate formula and explicit exceptions. SQLite 166 and HTTP 200 retain their earlier rulings. The legacy 1,593 C ceiling is explicitly attributed to arch-ai, not to a new owner quote. Reporting remains nonblocking."
+    }
+  ],
+  "confirmations": [
+    {
+      "area": "Anchor immutability",
+      "note": "The only changed anchor fields are exclude and history. ANC-002, 010, 021 and 026 each gain one item exclusion, and ANC-031 gains three, totaling seven. No scope, statement, provenance quote, or question changed."
+    },
+    {
+      "area": "Exclusion scope",
+      "note": "m-19/ANC-021 uses the exact approved text in m19.txt. ANC-031 correctly routes tool results to m-11, the production sink to m-24 and core schema to m-20. m-16/ANC-002 and ANC-026 exclude only generic query/execute work: the caller still owns current record versions and supplies core SQL. m-16/ANC-010 creates the first generic SQLite executor, while the existing legacy sink writes JSONL."
+    },
+    {
+      "area": "Unresolved duplicate-logic cells",
+      "note": "ANC-010 for m-17 and m-18 remains open and neither cell was edited or excluded. This review does not treat the absence of concrete duplicate evidence as a gate pass."
+    },
+    {
+      "area": "Behavior preservation",
+      "note": "The replacements keep SQLite cancellation, atomic rollback, scalar mapping, bounded wait and schema-free execution. They keep HTTP caller isolation, no redirects, worker abandonment, typed timeout, redaction and the deferred m-25 cutover. No new trait, runtime edge, release requirement or caller cutover was added."
+    },
+    {
+      "area": "Count basis and change fence",
+      "note": "The estimate and prototype values remain physical, while the limits apply to sc-lint production counts. At current legacy size the two counts change the apparent classification (1,629 P versus a 1,593 C ceiling, with actual 1,593 C at the ceiling). The other measured sizes and probes do not cross their limits on either basis. Final production counts are not predicted or adjusted to fit. Wave-1 acceptance, gate files and records are untouched in this batch."
+    }
+  ]
+}

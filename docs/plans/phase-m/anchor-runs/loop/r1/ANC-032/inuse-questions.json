@@ -1,0 +1,31 @@
+{
+  "questions": {
+    "addressed": {
+      "criteria": {
+        "no": "The item does not state that; it is silent on versioning, only topical, or commits to something else.",
+        "unclear": "The item's wording might state it, but it is ambiguous.",
+        "yes": "The item states that a tool's tables have their own schema version separate from the core schema version."
+      },
+      "instructions": "Requirement: each tool's tables carry their own schema version, independent of the core schema version, and no table definition is in sc-agent-py. Does `item.text` commit, in its own words, to giving a tool's tables a schema version separate from the core schema version (for example 'judge-jev's tables have their own schema version, separate from the core schema version')? Do not judge conflict. Mentioning the topic, or adding a table without saying how it is versioned, is no.",
+      "type": "choice"
+    },
+    "contradicted": {
+      "criteria": {
+        "no": "No step does that; silence or unrelated work counts as no.",
+        "unclear": "A step could be read that way, but it is ambiguous.",
+        "yes": "A step ties a tool's table version to the core version, or defines a table in sc-agent-py."
+      },
+      "instructions": "The anchor requires: each tool's tables carry their own schema version, independent of the core schema version; no table definition is in crates/sc-agent-py. Does any step in `item.text` go against this, for example versioning a tool's tables with the core schema version, dropping a tool's own version, or defining a table in sc-agent-py? Moving a table out of sc-agent-py does not go against it. Silence is not a conflict.",
+      "type": "choice"
+    },
+    "relevant": {
+      "criteria": {
+        "no": "The item makes none of the listed changes, even if it mentions schemas, tables, the wheel or sc-agent-py.",
+        "unclear": "The item text does not say whether it makes one of the listed changes.",
+        "yes": "The item makes at least one of the listed changes."
+      },
+      "instructions": "Decide whether the planning item in `item.text` makes any of these changes: (1) adds or edits CREATE TABLE or ALTER TABLE SQL for a tool's tables (judge-jev, plan-anchor or another tool); (2) adds or edits a migration; (3) adds or edits a schema-version constant or column for a tool's tables; (4) states or changes how a tool's tables are versioned relative to the core schema version (a plain statement such as 'X's tables have their own schema version' counts); (5) adds or edits SQL, table definitions or schema-version code inside crates/sc-agent-py. Only these changes count. Mentioning schemas, the wheel or sc-agent-py, documenting them, or changing other code in sc-agent-py without SQL or tables, is not one of them. Do not judge compliance or conflict.",
+      "type": "choice"
+    }
+  }
+}

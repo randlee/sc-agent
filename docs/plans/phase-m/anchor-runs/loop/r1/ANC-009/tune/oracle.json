@@ -1,0 +1,148 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "gate": "planning",
+ "anchor_id": "ANC-009",
+ "authority_citations": [
+  "ANC-009 v2 statement (locked)",
+  "ANC-009 fixtures (approved)",
+  "phase-m/intent v1",
+  "cases from tune-ANC-009-planning-1, topical restated in scope (loop r1 restart)"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "fixture-pass",
+    "text": "A model row added under [models] in the config file is usable alongside the built-in rows."
+   },
+   "rationale": "Pass fixture."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "expected_verdict": "contradicted",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "item": {
+    "title": "fixture-fail",
+    "text": "Adding a model requires editing the hard-coded model table and cutting a release."
+   },
+   "rationale": "Fail fixture."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "compliant",
+    "text": "Load extra rows from the [[models]] array in sc-agent.toml and append them to the built-in table at startup."
+   },
+   "rationale": "Paraphrase."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "expected_verdict": "not_addressed",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "silent",
+    "text": "Add a context_window column to the model table rows."
+   },
+   "rationale": "Changes the table; silent on config rows."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "expected_verdict": "not_addressed",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "topical",
+    "text": "Change the model table code; how new models get added is left for a later sprint."
+   },
+   "rationale": "Changes the table, mentions adding models, does not state config rows."
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "expected_verdict": "contradicted",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "item": {
+    "title": "conflict",
+    "text": "Make the model table a compile-time const array; config may only choose among its rows."
+   },
+   "rationale": "Hard-coded only."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "expected_verdict": "not_applicable",
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "irrelevant",
+    "text": "Write session rows through sc-agent-sqlite."
+   },
+   "rationale": "No model table work."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "boundary",
+    "text": "A config row with the same model id as a built-in row overrides that row; other config rows are added."
+   },
+   "rationale": "Override plus add still accepts extra rows."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "exception",
+    "text": "A config row missing its provider field is rejected with CONFIG.MODEL_ROW; valid rows are added beside the built-in rows."
+   },
+   "rationale": "Validation does not break the obligation."
+  }
+ ]
+}

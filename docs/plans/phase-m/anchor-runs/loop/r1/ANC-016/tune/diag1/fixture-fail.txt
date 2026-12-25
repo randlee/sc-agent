@@ -1,0 +1,1 @@
+plan-anchor's CLI injects its own logger in production runs.

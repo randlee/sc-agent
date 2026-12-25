@@ -13,6 +13,7 @@ until this script is reviewed.
 
 Usage: check-scoop-manifest.py <kit-dir> <renderer-python> <renderer-cli>
 """
+
 from __future__ import annotations
 
 import json
@@ -37,7 +38,9 @@ def kit_binary_expression(kit: Path) -> str:
     text = (kit / WORKFLOW).read_text(encoding="utf-8")
     match = BINARY_EXPR.search(text)
     if match is None:
-        fail(f"cannot find the 'binary' variable in {kit / WORKFLOW}; the kit step changed, review this check")
+        fail(
+            f"cannot find the 'binary' variable in {kit / WORKFLOW}; the kit step changed, review this check"
+        )
     return match.group(1)
 
 
@@ -53,7 +56,9 @@ def main() -> None:
 
     # Evaluate only the kit's own expression, with no builtins or other names.
     # The input is the workflow at the exact kit SHA in release/sc-publish-pin.toml.
-    binary = eval(kit_binary_expression(kit), {"__builtins__": {}}, {"channel": channel})  # noqa: S307
+    binary = eval(
+        kit_binary_expression(kit), {"__builtins__": {}}, {"channel": channel}
+    )  # noqa: S307
     variables = {
         "version": "0.0.0",
         "description": manifest["project"]["description"],
@@ -69,16 +74,28 @@ def main() -> None:
         var_file.write_text(json.dumps(variables), encoding="utf-8")
         subprocess.run(
             [
-                renderer_python, renderer_cli, "render", "--mode", "file",
-                "--root", ".", "--file", channel["manifest_template"],
-                "--var-file", str(var_file), "--output", str(output),
+                renderer_python,
+                renderer_cli,
+                "render",
+                "--mode",
+                "file",
+                "--root",
+                ".",
+                "--file",
+                channel["manifest_template"],
+                "--var-file",
+                str(var_file),
+                "--output",
+                str(output),
             ],
             check=True,
         )
         rendered = json.loads(output.read_text(encoding="utf-8"))
     bins = rendered["architecture"]["64bit"]["bin"]
     if bins != expected:
-        fail(f"rendered Scoop manifest bin is {bins!r}, expected one shim per binary: {expected!r}")
+        fail(
+            f"rendered Scoop manifest bin is {bins!r}, expected one shim per binary: {expected!r}"
+        )
     print(f"scoop manifest shims: {', '.join(bins)}")
 
 

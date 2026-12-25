@@ -1,0 +1,38 @@
+{
+  "schema": "plan-anchoring/record-cleanup-proposals/1",
+  "level": "aggressive",
+  "proposals": [
+    {
+      "kind": "resolve_conflict",
+      "title": "Restore provider preference tie rules",
+      "records": [
+        "REQ-SAG-0103"
+      ],
+      "changes": []
+    }
+  ],
+  "approvals": {
+    "reply": "Restore REQ-SAG-0103's two provider-preference statements exactly as they were on develop 43b9d786.",
+    "decisions": [
+      {
+        "panel": 1,
+        "status": "changed",
+        "text": "Restore the two original provider-preference statements exactly from develop 43b9d786."
+      }
+    ]
+  },
+  "check_by_hand": {
+    "base_develop": "43b9d786",
+    "restored": [
+      {
+        "modal": "Must",
+        "text": "When no provider is configured for a model, sc-agent MUST prefer a provider that needs no key over one that needs a key."
+      },
+      {
+        "modal": "Must",
+        "text": "When no provider is configured for a model and every provider serving it needs a key, sc-agent MUST use the first of them whose key is found."
+      }
+    ],
+    "result": "After statement list equals previous statements plus these exact two statements; record.diff shows full change."
+  }
+}

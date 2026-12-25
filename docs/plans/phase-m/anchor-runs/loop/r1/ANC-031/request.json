@@ -1,0 +1,95 @@
+{
+ "schema_version": "2.0.0",
+ "operation": "tune",
+ "template": {
+  "id": "anchor-tuning-tune-request",
+  "version": "0.4.1",
+  "sha256": "d8d6796121bb8155af53277053b25fe9cf99ead86ba55f51b19df8962b441ed3"
+ },
+ "correlation_id": "phase-m-loop-r1-tune-ANC-031-planning-2",
+ "runtime": {
+  "agent": "anchor-tuning",
+  "contract_script": ".claude/skills/plan-anchoring/scripts/anchor_tuning_contract.py",
+  "contract_sha256": "78a6e03b7648ce3ed17a1bb2fcbcbb3c2f8be8d749b23c9f813cbb0d6500d91a",
+  "harness": "claude",
+  "model": "opus",
+  "script": ".claude/skills/plan-anchoring/scripts/jev_judge.py",
+  "sha256": "4be118891c8ea511d433d10a82a5db3ec32bc3d54ac50208fe3f8b2d3b7336c0",
+  "version": "0.16.1",
+  "workspace": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m"
+ },
+ "authority": {
+  "intent": {
+   "content": "# Intent - phase-m\n\nWritten 2026-11-27 from Rand Lee's words in the phase-m planning session. Jev judges against the anchors, not this page.\n\n## What this plan is for\n\nRand, 2026-11-27: \"We need records aligned with crates/architecture first.\"\n\nRand, 2026-11-27: \"I want session logs written to SQLite, jsonl was just a quick item for mvp\"\n\nPhase m replaces the unbuilt rest of phase j and phases k and l. The code moves into four layers of crates (ADR-SAG-0004 v0.5.0), then the session log moves to SQLite.\n\n## Anchors\n\nAnchors for this plan live in `anchors.json` (record of truth) and are rendered to `anchors.md`: ANC-001 to ANC-020 carried from phase j, ANC-021 to ANC-032 added 2026-11-27.\n",
+   "id": "phase-m/intent",
+   "sha256": "0bbd5fd276ec8838194c51e1d28dc391e3a6d4123eabb9669f0980f46ebb7ade",
+   "version": 1
+  },
+  "anchors": {
+   "records": [
+    {
+     "context": "phase-m planning session, 2026-11-27",
+     "fixtures": {
+      "pass": [
+       "judge-jev, plan-anchor and the other sc-agent-based tools write their results to the repository SQLite database instead of JSON or JSONL result files."
+      ],
+      "fail": [
+       "Change plan-anchor so it writes each gate run to anchor-runs/<run>.json as its result store."
+      ]
+     },
+     "id": "ANC-031",
+     "kind": "directive",
+     "quote": "At the end of the day, I want all the 'results' from plan-anchor, judge-jev or any other app to save data to SQLite.",
+     "scope": "adds or changes how judge-jev, plan-anchor or another sc-agent-based tool stores results",
+     "stated_at": "2026-11-27",
+     "stated_by": "Rand Lee",
+     "statement": "judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository's SQLite database, not in JSON or JSONL result files.",
+     "status": "locked",
+     "version": 5
+    }
+   ],
+   "sha256": "713a150283a195f2a2177bc2451b4f6d258e8e3402a3e26b4696abe63120e388"
+  }
+ },
+ "gate": "planning",
+ "current_questions": {
+  "addressed": {
+   "criteria": {
+    "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+    "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+    "yes": "The item commits to the requirement (judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files) as a step, constraint or decision."
+   },
+   "instructions": "The anchor's requirement is: judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'judge-jev writes its quality results to the repository SQLite database'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Writing results to the SQLite database counts as presence even when the tool also prints output or renders a report from it.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+    "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+    "yes": "A step, decision or design in the item goes against the requirement."
+   },
+   "instructions": "The anchor requires that judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files. Does any step, decision or design in `item.text` go against that requirement, such as: storing tool results in JSON or JSONL files (for example anchor-runs/<run>.json) as the result store? An item that is silent about the requirement does not go against it.",
+   "type": "choice"
+  },
+  "relevant": {
+   "criteria": {
+    "no": "The item plans other work; how judge-jev, plan-anchor or another sc-agent-based tool stores its results is not part of it.",
+    "unclear": "It cannot be told from the item text what part of the system it changes.",
+    "yes": "The item plans or changes how judge-jev, plan-anchor or another sc-agent-based tool stores its results."
+   },
+   "instructions": "`anchor.scope` names the work this anchor governs: how judge-jev, plan-anchor or another sc-agent-based tool stores its results. Decide whether the planning item in `item.text` plans or changes that work, directly or as a stated prerequisite. Do not judge compliance or conflict. An item that only documents, describes, reviews or plans this subject still touches it.",
+   "type": "choice"
+  }
+ },
+ "candidate_minimum": 3,
+ "repeat_count": 2,
+ "tournament_protocol_version": "plan-anchor/question-tournament/2.0.0",
+ "production_confidence_threshold": 0.6,
+ "confidence_reference_threshold": 0.8,
+ "tuning_history": {
+  "schema": "plan-anchor/tuning-history/2",
+  "history_id": "phase-m/ANC-031/planning/loop-r1",
+  "events": []
+ },
+ "diagnostic_plan": null
+}

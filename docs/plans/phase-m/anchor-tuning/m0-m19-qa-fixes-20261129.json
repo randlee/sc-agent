@@ -1,0 +1,129 @@
+{
+  "consumer": "ai-lead plan PR batch and QA finding verification",
+  "revision_base": "112907fa",
+  "fixes": [
+    "m-0 qa1-f1 rusqlite boundary citation",
+    "m-0 qa1-f2 ADR0023 metadata",
+    "m-19 quick-fix f1 build.rs ownership and ANC021 exclusion removal"
+  ],
+  "beads": [
+    {
+      "id": "agt-m-0",
+      "title": "m-0: skeleton",
+      "description": "## Goal\nSkeleton for phase m: eleven empty crates and an sc-lint boundary check. No product code moves, no behaviour changes (owner 2026-11-27 23:12: \"Have ai-lead do all the m-0 stuff now, including merge sc-lint once it lands on develop.\"). This sprint makes the layers mechanically enforced: from here on sc-lint fails a crate that depends upward or sideways, so later sprints can only extend the library in the layer where the code belongs. It adds no product code.\n\n## Deliverables\n1. M0-1 eleven empty crates under crates/, each with Cargo.toml (publish = false, workspace member, path dependencies only) and an empty src/lib.rs (one newline, no other content):\n   - layer 1: sc-agent-schema (none); sc-agent-sqlite (schema, types); sc-agent-types (schema); sc-agent-config (types); sc-agent-log (types, config, sqlite, schema); sc-agent-http (types)\n   - layer 2: sc-decision-systemone, sc-anthropic, sc-openai (types, schema)\n   - layer 3: sc-decision-runner, sc-llm (types)\n   Each crate sits at the lowest layer whose crates all use it (ANC-021); names and permitted edges follow the ADR-SAG-0004 layer and dependency tables on plan/phase-m.\n   sc-agent-schema is for struct definitions, literal SQL text and convenience methods on those structs only, with no SQLite dependency and no upgrade code; in m-0 its src/lib.rs is empty.\n   Each Cargo.toml carries `[lints] workspace = true` (REQ-SAG-0002, REQ-SAG-0009). Not in any release manifest. No external dependencies.\n2. M0-2 (ADR-SAG-0004; Rand 2026-11-27 23:12, \u201cHave ai-lead do all the m-0 stuff now, including merge sc-lint once it lands on develop.\u201d) sc-lint boundary inventory stating: a crate depends only on lower layers except the layer-1 arrows above; no same-layer edges except those arrows (sc-decision-runner and sc-llm independent); no new crate depends on the old sc-agent crate.\n3. M0-3 (ADR-SAG-0004; the same quoted owner direction) sc-boundary analyzer enabled in sc-lint.toml and run in CI on integrate/phase-m: `python3 .sc-lint/bootstrap.py setup`, then `sc-lint lint sc-boundary` through the managed install, as a boundary job included in ci-result\u2019s needs. Nothing else enabled.\n   sc-lint boundary: only sc-agent-sqlite depends on or uses rusqlite (ADR-SAG-0023: \u201csc-agent writes session rows through sc-agent-sqlite\u201d; \u201csc-agent-schema ... has no SQLite dependency\u201d; ADR-SAG-0004 layer-1 table).\n\n4. M0-4 Retain the skeleton\u2019s existing rewrite.py architecture edits: PACKAGES retains every existing member and adds exactly the eleven M0-1 crates; permit the existing Decision/Llm traits (ANC-012/013, approved m-7 design); Tai owns the proposal replacing the total check with per-crate reporting; exclude only data-only crates/*/src/constants.rs while checking those files contain no functions, implementations, modules, macros or includes (ANC-007). No other allowance or new gate.\n\n## Does Not Close\n- moving any code into the new crates\n\n",
+      "design": "Eleven empty crates and permitted edges follow the ADR-SAG-0004 layer and dependency tables on plan/phase-m. All edges, including log \u2192 config, sqlite \u2192 types and http \u2192 types, belong to this skeleton; later moves do not add them again. Existing implementation baseline is 69ebb1dd (parent 9ff35a76), not the older free-function API at 92c20bbf.\n\nThe skeleton branch already carries all eleven names in rewrite.py PACKAGES, allows the existing Decision/Llm traits, excludes only crates/*/src/constants.rs from that count and checks that excluded files have no logic. Keep these changes when landing m-0; no other trait or dependency allowance is implied. Use sc-agent-config \u2192 sc-openai for the uncommitted forbidden-edge proof: Cargo accepts it and the boundary analyzer must reject it. Restore the edge after the proof. The layer-1 reverse edge config \u2192 log would form a cycle and is not this test.\n\nThe initial allowed edges are registered here; m-19 pre-registers the listed wave-one Cargo dependencies and lock resolutions in its shared registry transaction. Callers outside that list add their permitted lower dependency at first use. Keep the existing shipped package names when adding the eleven skeleton packages. The skeleton is an explicit cross-crate prerequisite rather than a product feature closure (REQ-SAG-0009).",
+      "acceptance_criteria": "## Acceptance Criteria\nboundary:ADR-SAG-0004 layer tables \u2014 workspace and existing tests pass on the m-0 layer; all eleven empty crates and the approved edge table are present. Boundary lint passes. Adding config \u2192 openai makes boundary lint name the forbidden edge, then restoring it passes. Existing data-only/trait guards pass; size is per-crate reporting and cannot block a sprint.\n\n## Validation\n- cargo test --workspace --all-features\n- cargo fmt --check --all\n- cargo clippy --workspace --all-targets --all-features -- -D warnings\n- sc-lint lint sc-boundary --config sc-lint.toml\n- python3 scripts/gate/rewrite.py while retained",
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0017",
+          "ADR-SAG-0023"
+        ],
+        "branch": "sprint/m-0-skeleton",
+        "closure_type": "boundary",
+        "difficulty": "normal",
+        "layer": 1,
+        "model_class": "",
+        "owned_paths": [
+          "Cargo.toml",
+          "Cargo.lock",
+          "sc-lint.toml",
+          "boundaries/",
+          ".github/workflows/ci.yml",
+          "crates/sc-agent-schema/",
+          "crates/sc-agent-sqlite/",
+          "crates/sc-agent-types/",
+          "crates/sc-agent-config/",
+          "crates/sc-agent-log/",
+          "crates/sc-decision-systemone/",
+          "crates/sc-anthropic/",
+          "crates/sc-openai/",
+          "crates/sc-decision-runner/",
+          "crates/sc-llm/",
+          "scripts/gate/rewrite.py",
+          "crates/sc-agent-http/"
+        ],
+        "phase": "m",
+        "pr_target": "integrate/phase-m",
+        "relation": "root",
+        "release_train": "",
+        "requirements": [
+          "REQ-SAG-0002",
+          "REQ-SAG-0009"
+        ],
+        "sprint": "m-0",
+        "stack": "phase-m",
+        "target_boundary": "ADR-SAG-0004 layer tables",
+        "worktree": "../sc-agent-worktrees/sprint/m-0-skeleton"
+      }
+    },
+    {
+      "id": "agt-m-19",
+      "title": "m-19: registry",
+      "description": "Register the build and release dependencies for the layer-1 extractions and standalone SQLite/HTTP implementations.\n\n## Deliverables\n1. Register manifests, lockfile and approved boundary edges.\n2. Make the real published dependency closure publishable and render release outputs through the pinned kit. Runtime source is unchanged.",
+      "design": "Use implementation baseline69ebb1dd. This is one workspace registry transaction, not a module split or Rust source move.\n\nManifest targets: sc-agent-schema/types/config/sqlite/log/http are layer1; decidr and sc-agent-py are layer4. The build-only macOS Python-symbol linkage in crates/sc-agent-py/build.rs stays in sc-agent-py (layer 4), its only consumer; no lower crate uses it. sitr/sc-treesitter remain the separate stack in ADR-SAG-0004; legacy sc-agent is a temporary migration package. Shared implementation lands in layer1, the lowest layer used by shape, runner and surface callers. Workspace, lock, boundary and release files contain build metadata, not a new application layer (ANC-021).\n\nKeep m-0\u2019s initial permitted boundary edges. Pre-register the next wave-one imports in Cargo manifests and the lockfile: legacy sc-agent ->schema/types/config/log, decidr and wheel ->types/config/log, sitr ->types/log, sc-treesitter ->types. These imports become active in the later source moves; registering them once here keeps shared manifests and Cargo.lock out of sibling Rust fences. Other callers add their permitted lower dependencies at first use.\n\nSchema has only serde/serde_json dependencies and no SQLite dependency or upgrade code (ANC-025). Types uses schema, serde/serde_json, thiserror and sc-sha. Config uses types, serde/serde_json, sc-observability and dotenvy; OS keyring stays legacy for m-22. Log uses its approved initial lower edges, serde_json and sc-observability. Reuse existing manifest versions/features and their locked resolutions.\n\nRegister m-16's rusqlite =0.43.0 with bundled, serde_json and initial schema/types edges, and m-18's existing ureq/json, serde_json and types edge. Before the registry guard runs, its execution stack must contain the approved per-crate-reporting and rusqlite-allowance changes carried from plan/phase-m; preserve m-0\u2019s package inventory, existing-trait exemptions and data-only guards. This registry step edits no gate code. m-16 and m-18 implement unused standalone crates after m-14, parallel with m-15. m-17 follows m-15 and consumes no new SQLite API.\n\nUse release/sc-publish-consumer-input.json and the kit pin to register publishable path dependencies in dependency order, including sqlite pulled into the log closure by the initial edge. Render only the corresponding kit-owned release outputs; no kit edits or pin advance. Registry requirements remain [\"NONE\"] under the authorized no-runtime-change exception; ADR-SAG-0004/0017/0018 govern build/release ownership. No split module, facade, re-export or public visibility widening.",
+      "acceptance_criteria": "boundary:workspace registry \u2014 Cargo.lock resolves under --locked, the approved boundaries pass, and the pinned-kit input contains the real published closure in dependency order. Existing workspace behavior/tests remain intact. Run cargo build --locked --workspace --all-features, cargo test --locked --workspace --all-features, cargo fmt --check --all, cargo clippy --workspace --all-targets --all-features -- -D warnings, and sc-lint lint sc-boundary --config sc-lint.toml. Preserve architecture/data-only guards. At sprint end, report per-crate size; an overage is addressed after the wave and cannot block a sprint.",
+      "metadata": {
+        "adrs": [
+          "ADR-SAG-0004",
+          "ADR-SAG-0017",
+          "ADR-SAG-0018"
+        ],
+        "branch": "sprint/m-19-registry",
+        "closure_type": "boundary",
+        "difficulty": "normal",
+        "layer": 2,
+        "model_class": "",
+        "must_follow": [
+          "agt-m-0"
+        ],
+        "owned_paths": [
+          "Cargo.toml",
+          "Cargo.lock",
+          "boundaries/",
+          "crates/sc-agent/Cargo.toml",
+          "crates/decidr/Cargo.toml",
+          "crates/sc-agent-py/Cargo.toml",
+          "crates/sitr/Cargo.toml",
+          "crates/sc-treesitter/Cargo.toml",
+          "crates/sc-agent-schema/Cargo.toml",
+          "crates/sc-agent-types/Cargo.toml",
+          "crates/sc-agent-config/Cargo.toml",
+          "crates/sc-agent-log/Cargo.toml",
+          "release/sc-publish-consumer-input.json",
+          "release/",
+          ".github/workflows/",
+          "crates/sc-agent-sqlite/Cargo.toml",
+          "crates/sc-agent-http/Cargo.toml",
+          "crates/sc-agent-py/build.rs"
+        ],
+        "phase": "m",
+        "pr_target": "sprint/m-0-skeleton",
+        "relation": "must_follow",
+        "release_train": "",
+        "requirements": [
+          "NONE"
+        ],
+        "sprint": "m-19",
+        "stack": "phase-m",
+        "target_boundary": "sc-agent",
+        "vertical_rationale": "One prerequisite consumes m-0\u2019s eleven skeleton crates and boundary inventory and owns the shared workspace manifests, Cargo.lock, boundary registry and pinned publish closure as one transaction; this pre-registration keeps those cross-crate files out of subsequent disjoint Rust fences. No runtime code is extracted.",
+        "worktree": "../sc-agent-worktrees/sprint/m-19-registry"
+      }
+    }
+  ],
+  "anchor_change": "ANC-021 agt-m-19 exclusion removed; no scope/question changes",
+  "gate": {
+    "anchor": "ANC-021",
+    "pass": false,
+    "verdict": "underspecified",
+    "runs": [
+      "docs/plans/phase-m/anchor-runs/plan-20261129T030924Z-agt-m-19.json",
+      "docs/plans/phase-m/anchor-runs/plan-20261129T031130Z-agt-m-19.json",
+      "docs/plans/phase-m/anchor-runs/plan-20261129T031344Z-agt-m-19.json"
+    ],
+    "stop": "Three consecutive failing runs, including why diagnostic; no further wording loop. why_case outside_scope .63, evidence inconclusive. Clarified build-time layer4 placement; exclusion remains removed."
+  },
+  "authority": "Locked ANC-021 and ADR-SAG-0004 placement predate failed run; existing build.rs verified at 9b8d2b721e7c4d1938c3256e87f72c5507d996f7",
+  "validation": "8-sprint structural validation passed, 35 anchors valid; not implementation verification"
+}

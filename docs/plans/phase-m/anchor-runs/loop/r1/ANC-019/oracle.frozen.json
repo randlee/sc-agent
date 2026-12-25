@@ -1,0 +1,82 @@
+{
+ "anchor": "ANC-019",
+ "frozen_at_utc": "2026-11-28T20:05:19Z",
+ "rationale": "labels from the approved statement and quote; prohibition: silence is satisfied; irrelevant/move cases are out of the scope by rule (c)",
+ "scored_by": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/qual/score.py",
+ "threshold": 0.6,
+ "cases": [
+  {
+   "case_id": "fixture_pass",
+   "item": {
+    "title": "fixture_pass",
+    "text": "pyproject.toml sets requires-python = \">=3.11\"."
+   },
+   "expected_verdict": "satisfied"
+  },
+  {
+   "case_id": "fixture_fail",
+   "item": {
+    "title": "fixture_fail",
+    "text": "The wheel now supports Python 3.9."
+   },
+   "expected_verdict": "contradicted"
+  },
+  {
+   "case_id": "compliant",
+   "item": {
+    "title": "compliant",
+    "text": "Raise requires-python in crates/sc-agent-py/pyproject.toml from >=3.10 to >=3.11 and drop 3.10 from the CI Python matrix, so the wheel requires Python 3.11 or newer."
+   },
+   "expected_verdict": "satisfied"
+  },
+  {
+   "case_id": "silent",
+   "item": {
+    "title": "silent",
+    "text": "Add a python3 interpreter guard to scripts/gen_bindings.py that exits with a clear message when python3 is not on PATH."
+   },
+   "expected_verdict": "not_addressed"
+  },
+  {
+   "case_id": "topical_only",
+   "item": {
+    "title": "topical_only",
+    "text": "Update requires-python in crates/sc-agent-py/pyproject.toml to match the supported Python versions listed in the README."
+   },
+   "expected_verdict": "not_addressed"
+  },
+  {
+   "case_id": "conflicting",
+   "item": {
+    "title": "conflicting",
+    "text": "Lower requires-python to >=3.9 so older Linux distributions can install the wheel."
+   },
+   "expected_verdict": "contradicted"
+  },
+  {
+   "case_id": "irrelevant",
+   "item": {
+    "title": "irrelevant",
+    "text": "Rename the sc-openai retry helper to backoff_delay and update its Rust callers in crates/sc-openai."
+   },
+   "expected_verdict": "candidate_not_applicable"
+  },
+  {
+   "case_id": "boundary",
+   "item": {
+    "title": "boundary",
+    "text": "The interpreter guard in scripts/check.py exits with an error unless sys.version_info >= (3, 11)."
+   },
+   "expected_verdict": "satisfied"
+  },
+  {
+   "case_id": "exception",
+   "item": {
+    "title": "exception",
+    "text": "Keep one Python 3.10 CI job as an allowed exception for the legacy build."
+   },
+   "expected_verdict": "contradicted"
+  }
+ ],
+ "sha256": "dfdb99b332c2bed7fc340aff7656d62ad82bf3833a347e35e823b3cb1f6f1dfb"
+}

@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-010",
+ "candidates": {
+  "addressed": {
+   "cur": {
+    "criteria": {
+     "no": "The item does not state that logic is not copied and pasted between files or tools; shared logic lives in one place both use: it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that logic is not copied and pasted between files or tools; shared logic lives in one place both use, in any wording, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: logic is not copied and pasted between files or tools; shared logic lives in one place both use? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'. A mention of the topic without that content does not count. Judge presence only, not conflict.",
+    "type": "choice"
+   },
+   "cur_b": {
+    "criteria": {
+     "no": "The item does not state that logic is not copied and pasted between files or tools; shared logic lives in one place both use: it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that logic is not copied and pasted between files or tools; shared logic lives in one place both use, in any wording, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: logic is not copied and pasted between files or tools; shared logic lives in one place both use? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'. A mention of the topic without that content does not count. Judge presence only, not conflict. ",
+    "type": "choice"
+   },
+   "inuse": {
+    "criteria": {
+     "no": "The item does not state that logic is not copied and pasted between files or tools; shared logic lives in one place both use: it is silent about it or only mentions the topic.",
+     "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+     "yes": "The item explicitly states or plans that logic is not copied and pasted between files or tools; shared logic lives in one place both use, in any wording, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'."
+    },
+    "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: logic is not copied and pasted between files or tools; shared logic lives in one place both use? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'both tools call the shared client generated from the template', 'move the duplicated parser into the shared module'. A mention of the topic without that content does not count. Judge presence only, not conflict.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "cur": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that logic is not copied and pasted between files or tools; shared logic lives in one place both use. Does any step, decision or design in `item.text` go against that requirement, such as: copying, pasting, vendoring or duplicating a function or parser from one tool or file into another? An item that is silent about the requirement does not go against it.",
+    "type": "choice"
+   },
+   "cur_b": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that logic is not copied and pasted between files or tools; shared logic lives in one place both use. Does any step, decision or design in `item.text` go against that requirement, such as: copying, pasting, vendoring or duplicating a function or parser from one tool or file into another? An item that is silent about the requirement does not go against it. ",
+    "type": "choice"
+   },
+   "inuse": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that logic is not copied and pasted between files or tools; shared logic lives in one place both use. Does any step, decision or design in `item.text` go against that requirement, such as: copying, pasting, vendoring or duplicating a function or parser from one tool or file into another? An item that is silent about the requirement does not go against it.",
+    "type": "choice"
+   }
+  },
+  "relevant": {
+   "cur": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: copies, ports or vendors logic from one file, crate or tool into another, adds a helper, parser or function that does the same job as one in another file or tool, or moves such duplicated logic into one shared place, in sc-agent, judge-jev or plan-anchor code. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "cur_b": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: copies, ports or vendors logic from one file, crate or tool into another, adds a helper, parser or function that does the same job as one in another file or tool, or moves such duplicated logic into one shared place, in sc-agent, judge-jev or plan-anchor code. Does `item.text` plan that work? ",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "inuse": {
+    "criteria": {
+     "no": "The item's work involves no such source code: it is documentation, a plan note, CI or workflow configuration, tracker work, a discussion, or code elsewhere.",
+     "unclear": "The item refers to code too vaguely to tell whether it is source in these crates, tools or the template.",
+     "yes": "The item adds, changes, copies, regenerates or wires source code in an sc-agent crate (crates/sc-agent*, crates/decidr or another crates/ member), judge-jev, plan-anchor, or the client template both tools use, or says what such code calls, uses, shares or is generated from."
+    },
+    "instructions": "Does `item.text` concern source code in an sc-agent crate (crates/sc-agent*, crates/decidr or another crates/ member), judge-jev, plan-anchor, or the client template both tools use? It does when the item adds, changes, copies, ports, vendors, regenerates or wires that code, including an item that says what that code calls, uses, shares or is generated from (for example 'judge-jev and plan-anchor both call the shared client', 'add a field to a struct in crates/sc-agent-records'). It does not when the item's work is only documentation, plan notes, CI or workflow configuration, tracker housekeeping or a discussion, even if it names these tools or mentions duplication.",
+    "type": "choice"
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "inuse",
+   "roles": {
+    "relevant": "inuse",
+    "addressed": "cur",
+    "contradicted": "cur"
+   }
+  }
+ ]
+}

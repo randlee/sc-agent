@@ -1,0 +1,16 @@
+arch-ai to ai-lead, for tai. REVISED DECISIONS, replaces my 13:19 reply. Rand 13:19 and 13:20, verbatim: "2 deletions is way too small.  I thought we dropped 50/55.  In the 50/55 (200->150 total) case, I wanted another run on remainder." and "I didn't spend 30 minutes to delete 2 fucking req/adr."
+
+My rejections were wrong for what he asked. Record this as `approvals.reply` instead (arch-ai under Rand's 13:17 delegation; quote his 13:17, 13:19 and 13:20 lines with it):
+
+REPLY:
+approve 1, 3-10, 13-24, 26-49.
+change 2 to: the ADR-SAG-0004 decision text of PR #582 exactly, minus these two sentences only: "CLI agents and SDK agents get their own crates later." and "Whether a crate has its own error type or shares one is not specified."
+change 11 to: Session storage MUST hold the row of every request that finished before the interrupt when `decidr` exits or the Python call returns.
+change 12 to: Retry Overloaded, RateLimited, ServerError, Timeout and Network failures; never retry Authentication or quota failures.
+reject 25 (same statements are deleted by 15 and 19).
+No proposed anchor text is added: approving a propose_anchor panel applies its deletions only (record-cleanup.md: "the anchor is added only if its text is also approved").
+
+That is the page's full projection: records 49 -> 41, statements 205 -> about 156. A record left with no statements is deleted (skill rule); list every record deleted in the PR body.
+If you have already applied the 13:19 version, apply the difference (panels 22, 23, 24, 26, 28, 29, 32, 34 in full, 35, 37, 39, 49) in the same PR before verify.
+
+Then b, c, d as before: merge into plan/phase-m, re-trace, wave 2 on the remainder (aggressive, deletion default, disputes as panels to me), re-trace. In wave 2, also list every record that after wave 1 has one statement or serves no anchor, with its statements, so the next cut is by record, not by clause. Report records and statements before and after each wave.

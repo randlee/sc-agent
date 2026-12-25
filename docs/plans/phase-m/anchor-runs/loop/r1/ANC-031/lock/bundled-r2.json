@@ -1,0 +1,157 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200515Z-bundled-r2",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:05:15+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-031/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "bundled-r2",
+    "title": "",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-031/lock/item.md",
+    "chars": 186
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-031/lock/bundled.jsonl",
+      "sha256": "edaa80cabe97ae97ba1b715c4de2f8cfb17c9c8249606a248fae3e0c329628b1",
+      "ids": [
+        "bundled"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-031",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository's SQLite database, not in JSON or JSONL result files.",
+      "quote": "At the end of the day, I want all the 'results' from plan-anchor, judge-jev or any other app to save data to SQLite.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27",
+      "anchor_version": 3,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "contradicted",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "3333269875f332735e5d9d097f03e62b03d98385ab2dc322ae50176d38a87ff0",
+      "extra_questions_sha256": "c422759ad742fa42a3b482fc93808ce66c76415f98d029fc1f269d81768431c0",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes how judge-jev, plan-anchor or another sc-agent-based tool stores results. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+            "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous.",
+            "yes": "The item commits to the requirement (judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files) as a step, constraint or decision."
+          },
+          "instructions": "The anchor's requirement is: judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'judge-jev writes its quality results to the repository SQLite database'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Writing results to the SQLite database counts as presence even when the tool also prints output or renders a report from it.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that judge-jev, plan-anchor and every other sc-agent-based tool store their results in the repository's SQLite database, not in JSON or JSONL result files. Does any step, decision or design in `item.text` go against that requirement, such as: storing tool results in JSON or JSONL files (for example anchor-runs/<run>.json) as the result store? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "bundled": {
+          "type": "choice",
+          "instructions": "The anchor's statement is: \"judge-jev, plan-anchor and every other sc-agent-based tool must store their results in the repository's SQLite database, not in JSON or JSONL result files.\". Could an item satisfy one part of this statement and fail another part?",
+          "criteria": {
+            "yes": "The statement has two or more parts, and an item could satisfy one part while failing another.",
+            "no": "The statement is one requirement; an item cannot satisfy one part of it while failing another.",
+            "unclear": "The statement does not let one tell."
+          }
+        }
+      },
+      "near_threshold": true,
+      "confirmed": true,
+      "verdict": "contradicted",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.72,
+          "probabilities": {
+            "no": 0.11,
+            "unclear": 0.08,
+            "yes": 0.81
+          }
+        },
+        "bundled": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.33,
+            "unclear": 0.01,
+            "yes": 0.66
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.18,
+            "unclear": 0.03,
+            "yes": 0.79
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.42,
+          "probabilities": {
+            "no": 0.23,
+            "unclear": 0.16,
+            "yes": 0.61
+          }
+        }
+      },
+      "min_confidence": 0.42,
+      "explanation": "This bead proposes something the anchor rules out.",
+      "usage": {
+        "input_tokens": 1163,
+        "output_tokens": 155
+      },
+      "attempts": 2,
+      "item_chars_sent": 186
+    }
+  ],
+  "summary": {
+    "counts": {
+      "contradicted": 1
+    },
+    "failing": [
+      "ANC-031"
+    ],
+    "leaning_counts": {
+      "contradicted": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

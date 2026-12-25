@@ -1,0 +1,30 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "accepted": false,
+    "selected_bundle": null,
+    "decision": {
+      "status": "rejected",
+      "question_set_sha256": null,
+      "reason_code": "TOURNAMENT.SEMANTIC_REJECTED"
+    },
+    "tie_needs_choice": false,
+    "co_leaders": [],
+    "semantic_score": {
+      "exact_role_cells": 52,
+      "total_role_cells": 54,
+      "exact_semantic_verdicts": 16,
+      "total_semantic_verdicts": 18,
+      "stable_cases": 9,
+      "total_cases": 9,
+      "regressions": 0
+    },
+    "oracle_sha256": "2e83815b00fdfa69468a8eeade4ca6692edc1d71315267b896734d06b4b1b6b8",
+    "result_vars": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-001/tune/t2/result_vars.json",
+    "results": "docs/plans/phase-m/anchor-runs/loop/r1/ANC-001/tune/t2/results.jsonl",
+    "calls": 54,
+    "failed_calls": [],
+    "retries": 0
+  }
+}

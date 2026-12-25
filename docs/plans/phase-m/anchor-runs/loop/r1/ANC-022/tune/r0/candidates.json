@@ -1,0 +1,120 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-022",
+ "candidates": {
+  "relevant": {
+   "canon": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes the providers or models seeded in code, provider or model configuration, or what a short model name such as jev, haiku or luna resolves to. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes the providers or models seeded in code, provider or model configuration, or what a short model name such as jev, haiku or luna resolves to. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes the providers or models seeded in code, provider or model configuration, or what a short model name such as jev, haiku or luna resolves to. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "a1": {
+    "type": "choice",
+    "instructions": "The anchor's requirement is: sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to. Does `item.text` commit to all three parts: (1) providers and models are seeded in code as default data, (2) configuration can add a provider or a model, and (3) configuration can override any seeded entry, including what jev, haiku and luna resolve to? Mentioning providers, models or configuration without these commitments is not committing. An item that commits to only one or two of the three parts answers no. Do not judge conflict.",
+    "criteria": {
+     "yes": "The item commits to all three parts, in any wording.",
+     "no": "The item commits to none or only some of the three parts, or only mentions the topic.",
+     "unclear": "The item may commit to all three parts but its wording is ambiguous."
+    }
+   },
+   "a2": {
+    "type": "choice",
+    "instructions": "Read `item.text` and decide whether it states, in its own words, the whole requirement in `anchor.statement`: default providers and models seeded in code, and configuration that can both add providers or models and override seeded ones (such as jev, haiku or luna). Acceptable phrasings include: 'built-in defaults in code; config can add entries and replace any built-in entry'. Stating only the defaults, or only adding, without overriding, is no. A bare mention of the topic is no. Do not judge conflict.",
+    "criteria": {
+     "yes": "The item states the whole requirement.",
+     "no": "The item does not state the whole requirement: it is silent, only topical, or states only part of it.",
+     "unclear": "The item's wording might state the whole requirement but it is ambiguous."
+    }
+   },
+   "a3": {
+    "type": "choice",
+    "instructions": "Does `item.text` plan seeded default providers and models in code together with configuration that can add new ones and override seeded ones (including jev, haiku and luna)? All of these must be present for yes. Do not judge conflict.",
+    "criteria": {
+     "yes": "All of it is planned, in any wording.",
+     "no": "Some or all of it is missing.",
+     "unclear": "It cannot be told whether all of it is planned."
+    }
+   }
+  },
+  "contradicted": {
+   "c1": {
+    "type": "choice",
+    "instructions": "Does `item.text` plan something that breaks `anchor.statement`? Breaking it means, for example: removing the providers or models seeded in code so configuration is the only source, preventing configuration from adding a provider or model, or making seeded entries (such as jev, haiku or luna) fixed so configuration cannot override them. Silence is not a conflict: an item that does not mention a part answers no for that part. Judge conflict only.",
+    "criteria": {
+     "yes": "The item plans something that breaks the requirement.",
+     "no": "Nothing in the item breaks the requirement, whether or not it mentions it.",
+     "unclear": "The item plans something that might break the requirement, but the text does not settle it."
+    }
+   },
+   "c2": {
+    "type": "choice",
+    "instructions": "The anchor requires: sc-agent's providers and models must be seeded in code as default data, and configuration must be able to add a provider or a model and to override any seeded one, including what the short names `jev`, `haiku` and `luna` resolve to. Does any step, decision or design in `item.text` go against that requirement, such as deleting the seeded defaults, or refusing a configuration entry that adds a provider or model or that overrides a seeded one? An item that is silent about a part, or covers only some parts, does not go against it.",
+    "criteria": {
+     "yes": "A step, decision or design goes against the requirement.",
+     "no": "No step goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against it, but it is ambiguous."
+    }
+   },
+   "c3": {
+    "type": "choice",
+    "instructions": "Does `item.text` plan removing code-seeded default providers or models, or blocking configuration from adding a provider or model or from overriding a seeded one (including jev, haiku or luna)? Not mentioning these is no.",
+    "criteria": {
+     "yes": "Yes, it plans one of these.",
+     "no": "It plans none of these.",
+     "unclear": "It may plan one of these but the text does not settle it."
+    }
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "b1",
+   "roles": {
+    "relevant": "canon",
+    "addressed": "a1",
+    "contradicted": "c1"
+   }
+  },
+  {
+   "bundle_id": "b2",
+   "roles": {
+    "relevant": "canon",
+    "addressed": "a2",
+    "contradicted": "c2"
+   }
+  },
+  {
+   "bundle_id": "b3",
+   "roles": {
+    "relevant": "canon",
+    "addressed": "a3",
+    "contradicted": "c3"
+   }
+  }
+ ]
+}

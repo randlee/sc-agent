@@ -1,0 +1,1 @@
+A model moved from provider A to provider B is sent with provider B's configured API key, and provider A's key is never sent to provider B.

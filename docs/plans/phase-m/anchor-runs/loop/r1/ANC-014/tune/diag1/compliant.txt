@@ -1,0 +1,1 @@
+Read decidr.haiku-system-prompt and decidr.luna-system-prompt from config; when one is unset, send DEFAULT_DECISION_SYSTEM_PROMPT as the system prompt to that model when it answers a decision request.

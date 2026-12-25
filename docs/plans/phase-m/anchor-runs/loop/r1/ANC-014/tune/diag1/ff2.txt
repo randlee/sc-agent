@@ -1,0 +1,1 @@
+Hard-code the system prompt sent to Haiku when it answers a decision request, with no config override.

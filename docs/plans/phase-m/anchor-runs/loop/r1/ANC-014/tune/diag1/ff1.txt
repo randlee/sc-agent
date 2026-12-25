@@ -1,0 +1,1 @@
+Make the Haiku decision system prompt a string constant with no config override.

@@ -1,0 +1,254 @@
+{
+  "success": true,
+  "error": null,
+  "data": {
+    "dry_run": false,
+    "record": {
+      "id": "REQ-SAG-1005",
+      "kind": "req",
+      "source": {
+        "raptor_index": ".sc/judge-jev/author/REQ-SAG-1005/index.json"
+      }
+    },
+    "tree": {
+      "id": "quality-req",
+      "sha256": "36c00a0d3d318e065ececdb6d1fae1a291dd833552ae93a662802ab02769081c",
+      "source": "shipped",
+      "path": "/Users/randlee/github/sc-agent-worktrees/records/phase-n-wave9/.codex/skills/judge-jev/assets/questions/quality-req.json"
+    },
+    "definitions": [
+      {
+        "iri": "urn:judge-jev:definition:wave9-fork",
+        "term": "fork",
+        "digest": "a824bf534371dc00ada6053e63675b05bf60e87be73c952d0cae8e2012b558b3",
+        "source": "docs/requirements/REQ-SAG-1003.md"
+      }
+    ],
+    "threshold": 0.6,
+    "material": true,
+    "answers_compared": 10,
+    "answers_material": 2,
+    "answers": [
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "obligations",
+        "without": {
+          "choice": "1",
+          "confidence": 0.77
+        },
+        "with": {
+          "choice": "1",
+          "confidence": 0.84
+        },
+        "choice_changed": false,
+        "confidence_change": 0.07,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "term",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.3
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.62
+        },
+        "choice_changed": false,
+        "confidence_change": 0.32,
+        "crosses_threshold": true,
+        "material": true
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "checkable",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.89
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.86
+        },
+        "choice_changed": false,
+        "confidence_change": -0.03,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_term_kind",
+        "without": {
+          "choice": "none",
+          "confidence": 0.29
+        },
+        "with": {
+          "choice": "none",
+          "confidence": 0.55
+        },
+        "choice_changed": false,
+        "confidence_change": 0.26,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 1,
+        "question": "d_check_method",
+        "without": {
+          "choice": "unit test",
+          "confidence": 0.96
+        },
+        "with": {
+          "choice": "unit test",
+          "confidence": 0.92
+        },
+        "choice_changed": false,
+        "confidence_change": -0.04,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "obligations",
+        "without": {
+          "choice": "1",
+          "confidence": 0.55
+        },
+        "with": {
+          "choice": "1",
+          "confidence": 0.65
+        },
+        "choice_changed": false,
+        "confidence_change": 0.1,
+        "crosses_threshold": true,
+        "material": true
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "term",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.68
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.7
+        },
+        "choice_changed": false,
+        "confidence_change": 0.02,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "checkable",
+        "without": {
+          "choice": "yes",
+          "confidence": 0.98
+        },
+        "with": {
+          "choice": "yes",
+          "confidence": 0.97
+        },
+        "choice_changed": false,
+        "confidence_change": -0.01,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "d_term_kind",
+        "without": {
+          "choice": "none",
+          "confidence": 0.77
+        },
+        "with": {
+          "choice": "none",
+          "confidence": 0.77
+        },
+        "choice_changed": false,
+        "confidence_change": 0.0,
+        "crosses_threshold": false,
+        "material": false
+      },
+      {
+        "node": "wave-1",
+        "statement": 2,
+        "question": "d_check_method",
+        "without": {
+          "choice": "unit test",
+          "confidence": 0.89
+        },
+        "with": {
+          "choice": "unit test",
+          "confidence": 0.86
+        },
+        "choice_changed": false,
+        "confidence_change": -0.03,
+        "crosses_threshold": false,
+        "material": false
+      }
+    ],
+    "arms": {
+      "without": {
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "run": "REQ-SAG-1005-fork-compare2.without",
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:wave9-resume",
+            "term": "resume",
+            "digest": "dfa44bc31e7af88f5848aa68ba0d3c7251c3a3ecadeab6e203d9268e81e1f3dc"
+          },
+          {
+            "iri": "urn:judge-jev:definition:wave9-turn",
+            "term": "turn",
+            "digest": "e45efa247e10599aae89f54d99b95c3a4ece2f29b8818e8952e17a44f5cad488"
+          }
+        ]
+      },
+      "with": {
+        "verdict": "yes",
+        "path": [
+          "wave-1",
+          "yes"
+        ],
+        "run": "REQ-SAG-1005-fork-compare2.with",
+        "definitions": [
+          {
+            "iri": "urn:judge-jev:definition:wave9-fork",
+            "term": "fork",
+            "digest": "a824bf534371dc00ada6053e63675b05bf60e87be73c952d0cae8e2012b558b3"
+          },
+          {
+            "iri": "urn:judge-jev:definition:wave9-resume",
+            "term": "resume",
+            "digest": "dfa44bc31e7af88f5848aa68ba0d3c7251c3a3ecadeab6e203d9268e81e1f3dc"
+          },
+          {
+            "iri": "urn:judge-jev:definition:wave9-turn",
+            "term": "turn",
+            "digest": "e45efa247e10599aae89f54d99b95c3a4ece2f29b8818e8952e17a44f5cad488"
+          }
+        ]
+      }
+    },
+    "log": {
+      "run": "REQ-SAG-1005-fork-compare2"
+    }
+  }
+}

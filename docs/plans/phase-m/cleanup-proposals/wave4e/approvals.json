@@ -1,0 +1,28 @@
+{
+  "schema": "plan-anchoring/record-cleanup-proposals/1",
+  "level": "aggressive",
+  "proposals": [
+    {
+      "kind": "resolve_conflict",
+      "title": "Restore busy response resend unchanged",
+      "records": [
+        "REQ-SAG-0601"
+      ],
+      "changes": []
+    }
+  ],
+  "approvals": {
+    "reply": "Restore REQ-SAG-0601 statement \"A request that receives a busy response MUST be resent unchanged.\" exactly as it was before wave 2 panel 21.",
+    "decisions": [
+      {
+        "panel": 1,
+        "status": "changed",
+        "text": "Restore the approved busy response resend statement exactly."
+      }
+    ]
+  },
+  "check_by_hand": {
+    "prior_statement": "A request that receives a busy response MUST be resent unchanged.",
+    "result": "After statement list is the previous list plus exactly this statement; record.diff shows the entire edit."
+  }
+}

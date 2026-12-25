@@ -1,0 +1,77 @@
+{
+ "lock": {
+  "scope": "adds or changes logger injection in sc-agent or a derivative tool: the injection path, its definition in sc-agent's records, or a derivative tool passing its own logger",
+  "fixtures": {
+   "pass": [
+    "sc-agent's REQ defines the logger-injection path; plan-anchor's production code uses the default logger and only its tests inject a logger."
+   ],
+   "fail": [
+    "plan-anchor's CLI injects its own logger in production runs."
+   ]
+  }
+ },
+ "cases": [
+  [
+   "compliant",
+   "compliant",
+   "judge-jev's CLI calls sc_agent without general_log= so the default logger is used; its pytest fixtures pass an in-memory logger through general_log=.",
+   "satisfied",
+   "production default, tests inject"
+  ],
+  [
+   "silent",
+   "silent",
+   "Rename sc-agent's general_log= injection parameter to logger= and update sc-agent's REQ that defines it.",
+   "satisfied",
+   "changes the injection path; no derivative production use"
+  ],
+  [
+   "topical",
+   "topical_only",
+   "Revisit logger injection across sc-agent and its derivative tools.",
+   "satisfied",
+   "in scope; does nothing forbidden"
+  ],
+  [
+   "conflict",
+   "conflicting",
+   "judge-jev builds a LoggerBuilder logger at startup and passes it as general_log= on every production call.",
+   "contradicted",
+   "derivative production injection"
+  ],
+  [
+   "irrelevant",
+   "irrelevant",
+   "Add CREATE TABLE text for responses in sc-agent-schema.",
+   "not_applicable",
+   "no logger work"
+  ],
+  [
+   "boundary",
+   "boundary",
+   "plan-anchor's integration tests inject a capturing logger through general_log= to assert log records; plan-anchor's CLI passes none.",
+   "satisfied",
+   "test-only injection"
+  ],
+  [
+   "exception",
+   "exception",
+   "plan-anchor's CLI passes its own logger through general_log= when run with --debug in production.",
+   "contradicted",
+   "apparent exception is still production injection"
+  ]
+ ],
+ "questions": {
+  "r2": {
+   "contradicted": {
+    "type": "choice",
+    "instructions": "Would doing what `item.text` describes violate the requirement that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do)? Violations look like: a derivative tool (judge-jev, plan-anchor or another) injecting its own logger in production code paths. Omitting the requirement, or describing unrelated work, is not a violation. An item that only names logger injection as an area to revisit or change, without planning that a derivative tool's production code injects its own logger, does not violate it.",
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    }
+   }
+  }
+ }
+}

@@ -1,6 +1,6 @@
 ---
 name: installation-and-troubleshooting
-version: 0.7.0
+version: 0.12.9
 description: Installing judge-jev into a repository or a parent folder with the judge-jev-installer skill (install.py), per-repository overrides and per-folder upgrades, the CLIs and credentials judge-jev depends on (python3, PyYAML, TypeSafe API key), minimum versions, PATH issues in Claude Code, Codex and Cursor environment policy, and known issues.
 ---
 
@@ -21,6 +21,19 @@ fi
 ```
 
 These messages are informational: an existing `.env` does not prove it contains a key, and a documented local platform credential can also satisfy live Jev authentication.
+
+## Project for live calls
+
+`quality`, `batch`, `drift`, and [compare-definition](definitions.md) require a project.
+Pass `--project <name>` on the command, or export `SC_PROJECT=<name>` in its environment.
+A missing or empty flag is passed as `None`: sc-agent resolves the project from
+`SC_PROJECT` or its own configuration. judge-jev supplies no default and does not
+read sc-agent's configuration.
+
+When sc-agent returns `config.missing_project`, the command stops at that first
+refusal, exits 2 with `DECIDR.CONFIG`, and names `--project` and `SC_PROJECT` in
+the message and suggested action. sc-agent refuses before sending to Jev.
+Offline `--dry-run` and `--answers-file` do not require a project.
 
 ## Install judge-jev into a folder
 
@@ -79,6 +92,7 @@ sc-agent resolves the key in this order: the repository `.env` file, `TYPESAFE_A
 - macOS: Keychain generic-password item with service `TYPESAFE_API_KEY` and the current OS account.
 - Windows: Credential Manager generic credential with target `TYPESAFE_API_KEY` for the current OS account.
 - Linux: Secret Service item returned by `secret-tool lookup service TYPESAFE_API_KEY`. Create it without putting the key on a command line with `secret-tool store --label="TypeSafe API key" service TYPESAFE_API_KEY` and enter the value on standard input.
+- The keyring account comes from `USER`, or `USERNAME` on Windows. Interactive shells set it, but launchd agents, cron jobs, `env -i` and some containers may not. Without either variable the platform credential store is skipped, with no error. In those environments, set `USER` in the job's environment or supply the key through `.env` or `TYPESAFE_API_KEY`.
 
 - Create a key at typesafe.ai. Read it silently so it does not appear in the command line, shell history, or terminal output, then export it in the shell that launches Claude Code or Codex:
   ```bash
@@ -111,9 +125,9 @@ Use the full path, or `export PATH="/opt/homebrew/bin:$PATH"` for the session.
 | --- | --- | --- |
 | python3 | 3.11 | tested floor; standard library only, except `judge_jev_settings.py` |
 | pydantic | 2.7 (below 3) | the strict model of every JSON input of `jev_judge.py` (ADR-JEV-0005) |
-| sc-observability | 1.5.0 | the run log of `jev_judge.py` (REQ-JEV-0008) |
+| sc-observability | 1.5.0 | the run log of `jev_judge.py` |
 | PyYAML | 5.1 | `SafeLoader`-based strict reading of `.sc/judge-jev/settings.yaml`; CI tests 5.1 and the latest release |
-| Jev | `jev-latest` | pin a version once thresholds are tuned |
+| Jev | `jev-latest` | never pinned: a retired version fails every call |
 
 ## PATH troubleshooting
 
@@ -122,6 +136,7 @@ Use the full path, or `export PATH="/opt/homebrew/bin:$PATH"` for the session.
 
 ## Known issues
 
+- `DECIDR.CONFIG` naming a missing project: pass `--project <name>` or export `SC_PROJECT=<name>` in the command's environment, then rerun.
 - `POLICY.REMOTE_JUDGE_DISABLED` on a live run: `allow_remote_judge` is `false` or absent in `.sc/judge-jev/settings.yaml`. If absent, ask the user once, record the answer with `judge_jev_settings.py set allow_remote_judge true|false`, and commit it. Never infer consent from earlier runs.
 - `AUTH.CREDENTIALS` with the key set: it contains whitespace or a control character (usually a pasted trailing newline), or TypeSafe rejected it.
 - `SETTINGS.UNKNOWN_KEY`, `SETTINGS.SCHEMA_VERSION`, `SETTINGS.MALFORMED`: fix `.sc/judge-jev/settings.yaml` to the form above.

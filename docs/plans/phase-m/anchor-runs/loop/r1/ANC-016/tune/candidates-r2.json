@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-016",
+ "candidates": {
+  "relevant": {
+   "c": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes logger injection in sc-agent or a derivative tool: the injection path, its definition in sc-agent's records, or a derivative tool passing its own logger. Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes logger injection in sc-agent or a derivative tool: the injection path, its definition in sc-agent's records, or a derivative tool passing its own logger. Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes logger injection in sc-agent or a derivative tool: the injection path, its definition in sc-agent's records, or a derivative tool passing its own logger. Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "c": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do). Examples of presence: 'plan-anchor's production code uses the default logger; only its tests inject a logger'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do). Examples of presence: 'plan-anchor's production code uses the default logger; only its tests inject a logger'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "The requirement is absent from the item text.",
+     "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+     "yes": "The requirement is present in the item text, in any wording."
+    },
+    "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do). Examples of presence: 'plan-anchor's production code uses the default logger; only its tests inject a logger'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. Judge only what the item text says.",
+    "type": "choice"
+   }
+  },
+  "contradicted": {
+   "c": {
+    "type": "choice",
+    "instructions": "Would doing what `item.text` describes violate the requirement that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do)? Violations look like: a derivative tool (judge-jev, plan-anchor or another) injecting its own logger in production code paths. Omitting the requirement, or describing unrelated work, is not a violation. An item that only names logger injection as an area to revisit or change, without planning that a derivative tool's production code injects its own logger, does not violate it.",
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "Would doing what `item.text` describes violate the requirement that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do)? Violations look like: a derivative tool (judge-jev, plan-anchor or another) injecting its own logger in production code paths. Omitting the requirement, or describing unrelated work, is not a violation. An item that only names logger injection as an area to revisit or change, without planning that a derivative tool's production code injects its own logger, does not violate it. Answer from the item text only.",
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "Would doing what `item.text` describes violate the requirement that sc-agent's records define the logger-injection path, and a derivative tool's production code does not use it (only its tests do)? Violations look like: a derivative tool (judge-jev, plan-anchor or another) injecting its own logger in production code paths. Omitting the requirement, or describing unrelated work, is not a violation. An item that only names logger injection as an area to revisit or change, without planning that a derivative tool's production code injects its own logger, does not violate it. Judge only what the item text says.",
+    "criteria": {
+     "no": "Doing the described work would not violate the requirement.",
+     "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+     "yes": "Doing the described work would violate the requirement."
+    }
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "canon",
+   "roles": {
+    "relevant": "c",
+    "addressed": "c",
+    "contradicted": "c"
+   }
+  }
+ ]
+}

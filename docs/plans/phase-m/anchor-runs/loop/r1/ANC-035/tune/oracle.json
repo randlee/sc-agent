@@ -1,0 +1,146 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "anchor_id": "ANC-035",
+ "gate": "planning",
+ "authority_citations": [
+  "ANC-035 v2 statement and fixtures (approved by Rand Lee 2026-11-28 09:16, provisional; copy in loop/r1/ANC-035/anchors.json)",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "Local families",
+    "text": "Code names only the local model families laya and decider; the available local models, their model strings, and any non-default host or port are read from configuration."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "ANC-035 approved pass fixture."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "Local model",
+    "text": "Code hard-codes the local model decider-4b-v2.1 and its model string."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "ANC-035 approved fail fixture."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "Config-fed local models",
+    "text": "The Rust code knows only the `laya` and `decider` families and each family's default host and port. The list of local models, each model's model string, and any other host or port are loaded from the configuration file."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Paraphrase of every part of the statement."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "Decider types",
+    "text": "Add request and response types for the `decider` family to the local provider crate."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Names a local family (in scope); says nothing about where models, model strings, host or port come from."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "Local models",
+    "text": "Improve support for local models."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Topic only."
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "item": {
+    "title": "Seed local models",
+    "text": "Seed the available local models `laya-7b` and `decider-4b`, with their model strings, in code."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "Code names specific local models and their model strings."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "Schema SQL",
+    "text": "Add CREATE TABLE for the responses table."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "Not about local models."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "Laya hosts",
+    "text": "Code sets the `laya` family's default host to localhost:11434 and also hard-codes a second laya host, gpu-box:8080."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "A family default in code is allowed; a non-default host in code is not."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "Decider fallback",
+    "text": "Code names the families laya and decider and, as a special case so it runs without configuration, hard-codes the model string of decider's default model."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "An exception putting a specific model string in code; the statement allows none."
+  }
+ ]
+}

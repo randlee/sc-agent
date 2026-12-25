@@ -1,0 +1,58 @@
+m-20: sc-agent-schema behavior
+
+Own full typed Jev request/answer/model-list and persistence SQL contracts.
+
+## Deliverables
+1. Implement the owned behavior and its real deterministic tests.
+2. Preserve the future integration criteria and remove the replaced implementation.
+
+Future scope requiring its own plan review; no dispatch or implementation completion is claimed.
+
+Layer1 sc-agent-schema is the data-only owner shared by shapes, runtime and storage. Complete the existing Jev request/answer/model-list declarations against REQ-SAG-0201 without changing the request semantics. Keep raw wire JSON at adapter edges, with typed Rust rows read back.
+
+ADR-SAG-0023 fixes the storage contract: messages, responses, runs, run_entries and schema_versions only, the cache index on request_sha256/model_requested/insert_seq DESC, WAL, the initial current version and bounded cancellable lock policy. Put all literal DDL, indexes and parameterized core statements in src/constants.rs, with no SQLite dependency or upgrade code. Tool-owned tables are defined by their tools and join on run_id; the wheel defines none.
+
+MessageRow carries request_sha256 and canonical request_json. NewResponseRow carries session_id, request_sha256, model_requested, repo/project/agent_role/tool/tool_version, result_json, provider, optional model_answered and optional usage_json. RunRow carries run_id, tool and mode. RunEntryRow carries run_id, entry_seq, request_sha256, session_id and cached. SchemaVersionRow carries owner and schema_version. Derive their stored/read representations and preserve all ADR column nullability and keys. Do not add response_questions, kind, attempts, parent_session_id, run_starts or run_ends.
+
+Define the typed reply data consumed by the shared contracts: value, optional model_answered and optional usage. Selected provider identity is carried once from selection. Null means the reply reported no corresponding metadata; do not substitute the requested model as the answered model. Keep m1-15/L2-27 FIX. No digest redesign or SQL execution is assigned here.
+
+Preserve the preexisting full typed LlmRequest/LlmMessage/LlmReply and DecisionReply data contracts, with distinct SessionId, RunId and request/question digest identities. Resolve one effective system prompt before canonical hashing: explicit LLM system overrides system-role fallback; decision calls use the configured per-model override or built-in prompt. Adapters receive that effective prompt once. Persist the complete canonical conversation and new user message on resume, not only the last exchange.
+
+Define ResponseRow as generated insert_seq plus NewResponseRow, with the response fields declared once; new writes do not invent an insert_seq. Define SuccessfulQuery borrowing MessageRow, NewResponseRow and RunEntryRow, and CacheKey borrowing RequestDigest and model_requested. These parameter groups are the data-only inputs of m-21 SessionLog. Keep every physical SQL column, key, nullability and path unchanged.
+
+boundary:sc-agent-schema — Typed request/answer and storage-row round trips retain the required numeric/identity/optional metadata fields. The five-table literal SQL and exact cache predicate match approved ADR-SAG-0023. SQLite execution tests live with m-16/m-24; no database dependency or upgrade code appears in schema. This behavior bead still has its own plan review before dispatch. Round-trip each documented example for all four Jev question types, model list and metadata without loss or rounding, using fixed in-memory row fixtures for representation checks. Verify canonical effective-prompt and full resumed-conversation identity; real SQLite predicates are proved through m-16 at m-24 composition.
+
+Future behavior plan, not in the move-only dispatch index. No group poured or QA pass claimed.
+
+Metadata:
+{
+  "adrs": [
+    "ADR-SAG-0004",
+    "ADR-SAG-0023"
+  ],
+  "branch": "sprint/m-20-schema-behavior",
+  "closure_type": "boundary",
+  "difficulty": "hard",
+  "layer": 20,
+  "model_class": "",
+  "owned_paths": [
+    "crates/sc-agent-schema/",
+    "crates/sc-agent/src/lib.rs",
+    "crates/sc-agent/tests/config_and_values.rs",
+    "crates/sc-agent/tests/wires.rs"
+  ],
+  "phase": "m",
+  "pr_target": "sprint/m-13-schema",
+  "relation": "must_follow",
+  "release_train": "",
+  "requirements": [
+    "REQ-SAG-0004",
+    "REQ-SAG-0007",
+    "REQ-SAG-0009",
+    "REQ-SAG-0201"
+  ],
+  "sprint": "m-20",
+  "stack": "phase-m",
+  "target_boundary": "sc-agent-schema",
+  "worktree": "../sc-agent-worktrees/sprint/m-20-schema-behavior"
+}

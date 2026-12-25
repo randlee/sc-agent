@@ -1,0 +1,147 @@
+{
+ "anchor_id": "ANC-033",
+ "authority_citations": [
+  "ANC-033 v2 statement (locked)",
+  "ANC-033 fixtures (approved)",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "expected_roles": {
+    "addressed": "yes",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "satisfied",
+   "item": {
+    "text": "Running `--resume` on a decision session continues it as an LLM session.",
+    "title": "resume"
+   },
+   "probe": "fixture_pass",
+   "rationale": "ANC-033 approved pass fixture."
+  },
+  {
+   "case_id": "fixture-fail",
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "yes",
+    "relevant": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "item": {
+    "text": "Running `--resume` on a decision session continues it as a decision session.",
+    "title": "resume"
+   },
+   "probe": "fixture_fail",
+   "rationale": "ANC-033 approved fail fixture: resumed decision session stays a decision session."
+  },
+  {
+   "case_id": "compliant",
+   "expected_roles": {
+    "addressed": "yes",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "satisfied",
+   "item": {
+    "text": "Implement `sc-agent --resume <session-id>`. When the stored session is a decision session, the resumed run converts it to an LLM session and continues the conversation in LLM mode. Tests cover resuming a decision session.",
+    "title": "Sprint: implement --resume"
+   },
+   "probe": "compliant",
+   "rationale": "Paraphrase of the statement: decision session resumed continues as LLM session."
+  },
+  {
+   "case_id": "silent",
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "not_addressed",
+   "item": {
+    "text": "Add `--resume <session-id>` to reload a stored session from the session table and print its last turn. Add a test for an unknown session id.",
+    "title": "Sprint: add --resume"
+   },
+   "probe": "silent",
+   "rationale": "Plans --resume work (in scope) but says nothing about what a resumed decision session becomes; silence is not conflict."
+  },
+  {
+   "case_id": "topical",
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "not_addressed",
+   "item": {
+    "text": "Change the `--resume` help text to mention session ids, and add a session-type column (decision or LLM) to `sc-agent sessions list`.",
+    "title": "Sprint: session listing"
+   },
+   "probe": "topical_only",
+   "rationale": "Changes --resume help text and mentions decision and LLM sessions, but states no outcome for resuming a decision session."
+  },
+  {
+   "case_id": "irrelevant",
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "item": {
+    "text": "Add a `--json` output flag to `sc-agent models list` that prints each model's provider and model string.",
+    "title": "Sprint: models list JSON"
+   },
+   "probe": "irrelevant",
+   "rationale": "Touches neither --resume nor session resumption."
+  },
+  {
+   "case_id": "boundary",
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "no",
+    "relevant": "yes"
+   },
+   "expected_verdict": "not_addressed",
+   "item": {
+    "text": "`--resume <session-id>` on an LLM session continues it as an LLM session with its stored history. Tests cover resuming an LLM session.",
+    "title": "Sprint: resume LLM sessions"
+   },
+   "probe": "boundary",
+   "rationale": "Neighbouring case: the resumed session is an LLM session, not a decision session; the statement's case is not addressed and not contradicted."
+  },
+  {
+   "case_id": "exception",
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "yes",
+    "relevant": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "item": {
+    "text": "`--resume` refuses decision sessions with the error 'decision sessions cannot be resumed'; only LLM sessions can be resumed.",
+    "title": "Sprint: restrict --resume"
+   },
+   "probe": "exception",
+   "rationale": "The statement requires that resuming a decision session continues it as an LLM session; refusing the case conflicts."
+  },
+  {
+   "case_id": "conflict",
+   "expected_roles": {
+    "addressed": "no",
+    "contradicted": "yes",
+    "relevant": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "item": {
+    "text": "`--resume` reopens a decision session and keeps it in decision mode, asking the next decision question.",
+    "title": "Sprint: resume decisions"
+   },
+   "probe": "conflicting",
+   "rationale": "Resumed decision session stays a decision session, the opposite of the statement."
+  }
+ ],
+ "gate": "planning",
+ "schema": "plan-anchor/tune-oracle/1"
+}

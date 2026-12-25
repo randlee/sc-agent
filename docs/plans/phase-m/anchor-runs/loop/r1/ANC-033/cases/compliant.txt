@@ -1,0 +1,1 @@
+Implement `sc-agent --resume <session-id>`. When the stored session is a decision session, the resumed run converts it to an LLM session and continues the conversation in LLM mode. Tests cover resuming a decision session.

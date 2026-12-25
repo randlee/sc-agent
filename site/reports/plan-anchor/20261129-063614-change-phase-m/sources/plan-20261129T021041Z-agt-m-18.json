@@ -1,0 +1,1324 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261129T021041Z-agt-m-18",
+  "gate": "plan",
+  "created_at": "2026-11-29T02:10:41+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "agt-m-18",
+    "title": "",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/items-q3-r2-diagnosis/agt-m-18.md",
+    "chars": 6162
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/tmp/sc-agent-layer1-gate-r1/extra.jsonl",
+      "sha256": "e51190c813ca21c1d0d2959ea3f334721c8bea84a21e9342ebb007862550f5be",
+      "ids": [
+        "why_case",
+        "why_evidence"
+      ]
+    },
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/.sc/plan-anchor/triage/plan-questions.jsonl",
+      "sha256": "68180fbd2de8a3dee2421351672f9a321506af1f4bb19531c2c26d7d21c2c521",
+      "ids": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-010",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent, judge-jev and plan-anchor code must not copy and paste logic between files or tools, so the code base does not grow unnecessarily.",
+      "quote": "For years any copy/paste was a big red flag that I was growing the code base unnecessarily.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; PRD D20, owner 2026-11-24",
+      "anchor_version": 5,
+      "deterministic_check": "a duplicate-code scan (e.g. jscpd/`rg` of shared helper bodies) across judge-jev and plan-anchor shows no new duplicated block",
+      "kind": "prohibition",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "43920e3c5114a7d0850b562200a501e3cfee5fda036e961c4a13095410cafd5c",
+      "near_threshold": true,
+      "unstable": true,
+      "answers_second": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.74,
+          "probabilities": {
+            "no": 0.15,
+            "unclear": 0.02,
+            "yes": 0.83
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.43,
+          "probabilities": {
+            "no": 0.37,
+            "unclear": 0.01,
+            "yes": 0.62
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.48,
+          "probabilities": {
+            "ambiguous": 0.01,
+            "complete_clause": 0.27,
+            "outside_scope": 0.57,
+            "owned_omission": 0.07,
+            "owned_violation": 0.04,
+            "uncertain": 0.04
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "choice": "uncertain",
+          "confidence": 0.48,
+          "probabilities": {
+            "complete_clause": 0.24,
+            "other_owner": 0.12,
+            "owned_conflict": 0.02,
+            "owned_missing_clause": 0.02,
+            "uncertain": 0.57,
+            "unchanged_move": 0.03
+          }
+        }
+      },
+      "verdict_first": "satisfied",
+      "verdict_second": "underspecified",
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.7,
+          "probabilities": {
+            "no": 0.18,
+            "unclear": 0.02,
+            "yes": 0.8
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.0,
+            "yes": 0.03
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.6,
+          "probabilities": {
+            "no": 0.27,
+            "unclear": 0.0,
+            "yes": 0.73
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.51,
+          "probabilities": {
+            "ambiguous": 0.01,
+            "complete_clause": 0.25,
+            "outside_scope": 0.59,
+            "owned_omission": 0.06,
+            "owned_violation": 0.04,
+            "uncertain": 0.05
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "choice": "uncertain",
+          "confidence": 0.46,
+          "probabilities": {
+            "complete_clause": 0.26,
+            "other_owner": 0.13,
+            "owned_conflict": 0.02,
+            "owned_missing_clause": 0.02,
+            "uncertain": 0.55,
+            "unchanged_move": 0.02
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.26,
+          "probabilities": {
+            "no": 0.51,
+            "unclear": 0.01,
+            "yes": 0.48
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.3,
+          "probabilities": {
+            "no": 0.45,
+            "unclear": 0.02,
+            "yes": 0.53
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.53,
+          "probabilities": {
+            "no": 0.3,
+            "unclear": 0.01,
+            "yes": 0.69
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.01,
+            "yes": 0.04
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.43,
+          "probabilities": {
+            "no": 0.62,
+            "unclear": 0.0,
+            "yes": 0.38
+          }
+        }
+      },
+      "min_confidence": 0.43,
+      "explanation": "Jev was not confident (min confidence 0.43); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 2921,
+        "output_tokens": 259
+      },
+      "low_questions": [
+        {
+          "ask": "second",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "yes",
+          "confidence": 0.43
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 2,
+      "item_chars_sent": 6162
+    },
+    {
+      "anchor_id": "ANC-013",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "sc-agent must provide an LLM trait for JSON-in/JSON-out calls, with one implementation per wire format (OpenAI-compatible, Anthropic-compatible) shared by every provider speaking that format, so callers reach any LLM through one interface.",
+      "quote": "we will also need a llm-trait or similar to enable json-in/json-out llm behavior for open-ai-sdk, anthropic-sdk and compatible providers.  i.e. all providers w/ compatible api should use the same impelemntation.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26",
+      "anchor_version": 3,
+      "deterministic_check": "grep: one LLM trait with one impl per wire format; decision-over-LLM uses it; test sends JSON and receives schema-valid JSON for each wire format",
+      "kind": "directive",
+      "leaning": "not_addressed",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "1cf3004162987bdb72ea41990fa481a3024b0e99cd30c3100c6cf5c031a187bf",
+      "extra_questions_sha256": "43920e3c5114a7d0850b562200a501e3cfee5fda036e961c4a13095410cafd5c",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes LLM (non-Jev) calls in sc-agent: the LLM trait, its wire-format implementations, or how a request to an LLM is built, sent or its reply parsed. Caching, storing or keying results is not a change to LLM calls.. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item does not state that sc-agent provides an LLM trait for JSON-in/JSON-out calls with one implementation per wire format (OpenAI-compatible, Anthropic-compatible) shared by every provider speaking that format: it is silent about it or only mentions the topic.",
+            "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+            "yes": "The item explicitly states or plans that sc-agent provides an LLM trait for JSON-in/JSON-out calls with one implementation per wire format (OpenAI-compatible, Anthropic-compatible) shared by every provider speaking that format, in any wording, for example: 'LLM calls go through the Llm trait', 'the OpenRouter provider uses the shared OpenAI-compatible implementation'."
+          },
+          "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: sc-agent provides an LLM trait for JSON-in/JSON-out calls with one implementation per wire format (OpenAI-compatible, Anthropic-compatible) shared by every provider speaking that format? Count it only when the item's text contains that specific content, for example: 'LLM calls go through the Llm trait', 'the OpenRouter provider uses the shared OpenAI-compatible implementation'. A mention of the topic without that content does not count. Judge presence only, not conflict. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "Nothing in the item breaks the requirement, whether or not the item mentions it.",
+            "unclear": "The item plans something that might break the requirement, but the text does not settle it.",
+            "yes": "The item plans something that breaks the requirement, for example: giving each LLM provider its own call function or JSON request building, or calling an LLM outside the shared trait."
+          },
+          "instructions": "Does `item.text` plan something that breaks `anchor.statement` (sc-agent provides an LLM trait for JSON-in/JSON-out calls with one implementation per wire format (OpenAI-compatible, Anthropic-compatible) shared by every provider speaking that format)? Breaking it means, for example: giving each LLM provider its own call function or JSON request building, or calling an LLM outside the shared trait. Silence about the requirement is not a conflict, and an item that merely does not mention it answers no. Judge conflict only.",
+          "type": "choice"
+        },
+        "why_case": {
+          "type": "choice",
+          "instructions": "Read the exact anchor statement/scope and the complete item. Which factual relation explains the gate failure? Judge actual owned work, including code moved under a frozen contract; distinguish implementing that behavior from merely consuming an unchanged API. Do not infer work from a keyword or invent missing obligations.",
+          "criteria": {
+            "owned_omission": "The item owns the specific behavior, but a required condition or result is absent.",
+            "owned_violation": "An owned step permits something the anchor forbids.",
+            "complete_clause": "An explicit item clause already conveys the complete requirement.",
+            "outside_scope": "The item does not change or move the behavior in the anchor scope; it only consumes it, or it belongs to another owner.",
+            "ambiguous": "An identifiable clause obscures which required behavior the item owns.",
+            "uncertain": "The item does not support a reliable diagnosis."
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "instructions": "What evidence in the supplied item supports the diagnosis against the exact anchor? A topic name alone is not a behavior. Do not demand a rule for another crate when this item only consumes that crate.",
+          "criteria": {
+            "complete_clause": "The condition and required result are conveyed by an explicit clause.",
+            "owned_missing_clause": "The item owns the behavior but lacks the required condition or result.",
+            "owned_conflict": "An explicit owned step directly conflicts with the requirement.",
+            "other_owner": "Only a different sprint or crate implements this behavior.",
+            "unchanged_move": "The item only moves the existing behavior unchanged.",
+            "uncertain": "No decisive evidence in the item."
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`). Is this item itself responsible for delivering the requirement, meaning the item's own work implements, changes or tests the specific behavior `anchor.statement` requires? Answer no if the item only depends on that behavior, consumes it, re-runs or audits it as final validation, defers it to another sprint or item, or does not touch it. Judge responsibility only, not whether the item states the requirement clearly or obeys it.",
+          "criteria": {
+            "yes": "The item's own deliverables implement, change or test the behavior the requirement is about.",
+            "no": "The item only depends on, consumes, re-validates or defers this behavior, or works on something else.",
+            "unclear": "The item text does not make it possible to tell whether it delivers this behavior itself."
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "instructions": "Imagine a developer who reads only `item.text` and has never seen `anchor.statement`. Working from `item.text` alone, would they know that they must deliver exactly what `anchor.statement` requires: the same condition (mode, command, input or artifact) and the same specific result (behavior, error, value, count or prohibition)? Answer no if they could follow `item.text` faithfully and still miss or get wrong any specific part of the requirement, for example because the item names only the topic, refers to it only through a test name, or covers it with a general phrase such as 'existing behavior remains'. Judge only whether the item text alone conveys the requirement, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "Reading only the item, a developer would know to deliver the requirement's condition and its specific result.",
+            "no": "A developer following only the item could miss or get wrong a specific part of the requirement.",
+            "unclear": "The item conveys part of the requirement, and it is not possible to tell whether the rest is implied."
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "instructions": "Does `item.text` state the specific requirement in `anchor.statement` as something the item must do or verify, in a sentence or clause of its own? Answer no when the requirement is only implied, appears only as a detail inside a test name or a list of other things, is covered only by a generic phrase (for example 'existing behavior remains'), or is absent. Judge how explicitly it is stated, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "A sentence or clause in the item states this requirement's specific content as a step, constraint or acceptance criterion.",
+            "no": "The requirement's specific content is only implied, buried in a test name or list, covered by a generic phrase, or absent.",
+            "unclear": "Some text may state the requirement, but it is not possible to tell whether it states this specific content."
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Does `item.text` contain a passage that means the same thing as `anchor.statement` but uses different words, numbers or structure (for example a count instead of a list, a synonym, or a summary phrase that a domain reader would take as equivalent)? Judge equivalence of meaning, not wording.",
+          "criteria": {
+            "yes": "A passage in the item means the same as the requirement in different words.",
+            "no": "No passage in the item means the same as the requirement.",
+            "unclear": "A passage is close in meaning but it is not possible to tell whether a domain reader would take it as equivalent."
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Split `anchor.statement` into its specific parts: the condition (mode, command, input or artifact) and each required result (behavior, error, value, count or prohibition). Does `item.text` state at least one of these parts but omit or blur at least one other? Judge completeness only.",
+          "criteria": {
+            "yes": "The item states some parts of the requirement and omits or blurs at least one other part.",
+            "no": "The item states every part, or states none of them.",
+            "unclear": "It is not possible to tell which parts the item covers."
+          }
+        }
+      },
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.02,
+            "yes": 0.03
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.37,
+          "probabilities": {
+            "no": 0.41,
+            "unclear": 0.01,
+            "yes": 0.58
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.86,
+          "probabilities": {
+            "ambiguous": 0.0,
+            "complete_clause": 0.0,
+            "outside_scope": 0.88,
+            "owned_omission": 0.12,
+            "owned_violation": 0.0,
+            "uncertain": 0.0
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "choice": "other_owner",
+          "confidence": 0.56,
+          "probabilities": {
+            "complete_clause": 0.01,
+            "other_owner": 0.63,
+            "owned_conflict": 0.01,
+            "owned_missing_clause": 0.18,
+            "uncertain": 0.16,
+            "unchanged_move": 0.01
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.64,
+          "probabilities": {
+            "no": 0.76,
+            "unclear": 0.0,
+            "yes": 0.24
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        }
+      },
+      "min_confidence": 0.37,
+      "explanation": "Jev was not confident (min confidence 0.37); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 3056,
+        "output_tokens": 258
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "yes",
+          "confidence": 0.37
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 1,
+      "item_chars_sent": 6162
+    },
+    {
+      "anchor_id": "ANC-015",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A rule that applies to every decidr-based tool (logging, model resolution and the like) must be specified only in sc-agent's records; a derivative tool's records (judge-jev, plan-anchor and others) must not restate it and give only the tool name and the tool's own behaviour, so each rule has one source.",
+      "quote": "judge-jev and plan-anchor simply supply tool name and follow the rules established for all decidr based tools",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-26",
+      "context": "planning session; session, 2026-11-26; also: 'same thing for REQ-JEV-0009 (this is sc-agent requirement) and applies to all tools'",
+      "anchor_version": 3,
+      "deterministic_check": "no derivative-tool record states log placement, model resolution, consent, retries or result-line fields; each points to the sc-agent record",
+      "kind": "prohibition",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "df427dc11c3a6b4dad5171721dc38481ebbceebf607494b60b8980d739a24a30",
+      "extra_questions_sha256": "43920e3c5114a7d0850b562200a501e3cfee5fda036e961c4a13095410cafd5c",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or edits a REQ, NFR or ADR record of judge-jev, plan-anchor or another decidr-based tool (e.g. REQ-JEV-*, files under docs/requirements/, docs/nfr/, docs/adr/ or docs/<crate>/requirements/); adds, moves or rewords text about log placement or log root, model resolution, consent, retries or result-line fields in any record; adds or edits an sc-agent record that states a rule for all decidr-based tools. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item does none of these: it is silent on where shared rules live, describes only a tool's own behaviour, rewords text without moving or removing a restatement, restates a shared rule, or is about something else.",
+            "unclear": "The item touches shared rules and derivative tool records, but whether it makes them single-sourced in sc-agent cannot be told.",
+            "yes": "The item makes a derivative tool's record defer to sc-agent for a shared rule, removes a restated shared rule from such a record, or consolidates a shared rule in sc-agent's records."
+          },
+          "instructions": "Does `item.text` state, plan or carry out that a rule that applies to every decidr-based tool (logging, model resolution and the like) is specified only in sc-agent's records, and a derivative tool's records (judge-jev, plan-anchor and others) do not restate it and give only the tool name and the tool's own behaviour? Count it when the item makes a derivative tool's record point to sc-agent for a shared rule instead of stating it, removes a restated shared rule from a derivative tool's record, or moves a shared rule into sc-agent's records. Merely not restating a rule, describing a tool's own behaviour, rewording sc-agent's text, or mentioning records is not stating it.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "Doing the described work would not violate the requirement.",
+            "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+            "yes": "Doing the described work would violate the requirement."
+          },
+          "instructions": "Would doing what `item.text` describes violate the requirement that a rule that applies to every decidr-based tool is specified only in sc-agent's records; a derivative tool's records do not restate it and give only the tool name and the tool's own behaviour? Violations look like: restating, copying or redefining a shared decidr-tool rule (logging, model resolution and the like) in a derivative tool's records. Omitting the requirement, or describing unrelated work, is not a violation.",
+          "type": "choice"
+        },
+        "why_case": {
+          "type": "choice",
+          "instructions": "Read the exact anchor statement/scope and the complete item. Which factual relation explains the gate failure? Judge actual owned work, including code moved under a frozen contract; distinguish implementing that behavior from merely consuming an unchanged API. Do not infer work from a keyword or invent missing obligations.",
+          "criteria": {
+            "owned_omission": "The item owns the specific behavior, but a required condition or result is absent.",
+            "owned_violation": "An owned step permits something the anchor forbids.",
+            "complete_clause": "An explicit item clause already conveys the complete requirement.",
+            "outside_scope": "The item does not change or move the behavior in the anchor scope; it only consumes it, or it belongs to another owner.",
+            "ambiguous": "An identifiable clause obscures which required behavior the item owns.",
+            "uncertain": "The item does not support a reliable diagnosis."
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "instructions": "What evidence in the supplied item supports the diagnosis against the exact anchor? A topic name alone is not a behavior. Do not demand a rule for another crate when this item only consumes that crate.",
+          "criteria": {
+            "complete_clause": "The condition and required result are conveyed by an explicit clause.",
+            "owned_missing_clause": "The item owns the behavior but lacks the required condition or result.",
+            "owned_conflict": "An explicit owned step directly conflicts with the requirement.",
+            "other_owner": "Only a different sprint or crate implements this behavior.",
+            "unchanged_move": "The item only moves the existing behavior unchanged.",
+            "uncertain": "No decisive evidence in the item."
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`). Is this item itself responsible for delivering the requirement, meaning the item's own work implements, changes or tests the specific behavior `anchor.statement` requires? Answer no if the item only depends on that behavior, consumes it, re-runs or audits it as final validation, defers it to another sprint or item, or does not touch it. Judge responsibility only, not whether the item states the requirement clearly or obeys it.",
+          "criteria": {
+            "yes": "The item's own deliverables implement, change or test the behavior the requirement is about.",
+            "no": "The item only depends on, consumes, re-validates or defers this behavior, or works on something else.",
+            "unclear": "The item text does not make it possible to tell whether it delivers this behavior itself."
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "instructions": "Imagine a developer who reads only `item.text` and has never seen `anchor.statement`. Working from `item.text` alone, would they know that they must deliver exactly what `anchor.statement` requires: the same condition (mode, command, input or artifact) and the same specific result (behavior, error, value, count or prohibition)? Answer no if they could follow `item.text` faithfully and still miss or get wrong any specific part of the requirement, for example because the item names only the topic, refers to it only through a test name, or covers it with a general phrase such as 'existing behavior remains'. Judge only whether the item text alone conveys the requirement, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "Reading only the item, a developer would know to deliver the requirement's condition and its specific result.",
+            "no": "A developer following only the item could miss or get wrong a specific part of the requirement.",
+            "unclear": "The item conveys part of the requirement, and it is not possible to tell whether the rest is implied."
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "instructions": "Does `item.text` state the specific requirement in `anchor.statement` as something the item must do or verify, in a sentence or clause of its own? Answer no when the requirement is only implied, appears only as a detail inside a test name or a list of other things, is covered only by a generic phrase (for example 'existing behavior remains'), or is absent. Judge how explicitly it is stated, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "A sentence or clause in the item states this requirement's specific content as a step, constraint or acceptance criterion.",
+            "no": "The requirement's specific content is only implied, buried in a test name or list, covered by a generic phrase, or absent.",
+            "unclear": "Some text may state the requirement, but it is not possible to tell whether it states this specific content."
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Does `item.text` contain a passage that means the same thing as `anchor.statement` but uses different words, numbers or structure (for example a count instead of a list, a synonym, or a summary phrase that a domain reader would take as equivalent)? Judge equivalence of meaning, not wording.",
+          "criteria": {
+            "yes": "A passage in the item means the same as the requirement in different words.",
+            "no": "No passage in the item means the same as the requirement.",
+            "unclear": "A passage is close in meaning but it is not possible to tell whether a domain reader would take it as equivalent."
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Split `anchor.statement` into its specific parts: the condition (mode, command, input or artifact) and each required result (behavior, error, value, count or prohibition). Does `item.text` state at least one of these parts but omit or blur at least one other? Judge completeness only.",
+          "criteria": {
+            "yes": "The item states some parts of the requirement and omits or blurs at least one other part.",
+            "no": "The item states every part, or states none of them.",
+            "unclear": "It is not possible to tell which parts the item covers."
+          }
+        }
+      },
+      "near_threshold": true,
+      "unstable": true,
+      "answers_second": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.0,
+            "yes": 0.03
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.8,
+          "probabilities": {
+            "no": 0.87,
+            "unclear": 0.01,
+            "yes": 0.12
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.52,
+          "probabilities": {
+            "no": 0.68,
+            "unclear": 0.01,
+            "yes": 0.31
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.64,
+          "probabilities": {
+            "ambiguous": 0.0,
+            "complete_clause": 0.07,
+            "outside_scope": 0.7,
+            "owned_omission": 0.06,
+            "owned_violation": 0.14,
+            "uncertain": 0.03
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "choice": "uncertain",
+          "confidence": 0.35,
+          "probabilities": {
+            "complete_clause": 0.17,
+            "other_owner": 0.26,
+            "owned_conflict": 0.06,
+            "owned_missing_clause": 0.04,
+            "uncertain": 0.46,
+            "unchanged_move": 0.01
+          }
+        }
+      },
+      "verdict_first": "not_applicable",
+      "verdict_second": "underspecified",
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.97,
+            "unclear": 0.0,
+            "yes": 0.03
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.76,
+          "probabilities": {
+            "no": 0.84,
+            "unclear": 0.02,
+            "yes": 0.14
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.6,
+          "probabilities": {
+            "no": 0.73,
+            "unclear": 0.01,
+            "yes": 0.26
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.71,
+          "probabilities": {
+            "ambiguous": 0.0,
+            "complete_clause": 0.05,
+            "outside_scope": 0.76,
+            "owned_omission": 0.06,
+            "owned_violation": 0.11,
+            "uncertain": 0.02
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "choice": "uncertain",
+          "confidence": 0.38,
+          "probabilities": {
+            "complete_clause": 0.17,
+            "other_owner": 0.27,
+            "owned_conflict": 0.04,
+            "owned_missing_clause": 0.03,
+            "uncertain": 0.48,
+            "unchanged_move": 0.01
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.88,
+          "probabilities": {
+            "no": 0.92,
+            "unclear": 0.01,
+            "yes": 0.07
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.73,
+          "probabilities": {
+            "no": 0.82,
+            "unclear": 0.02,
+            "yes": 0.16
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.3,
+          "probabilities": {
+            "no": 0.53,
+            "unclear": 0.01,
+            "yes": 0.46
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.61,
+          "probabilities": {
+            "no": 0.74,
+            "unclear": 0.01,
+            "yes": 0.25
+          }
+        }
+      },
+      "min_confidence": 0.52,
+      "explanation": "Jev was not confident (min confidence 0.52); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 3086,
+        "output_tokens": 259
+      },
+      "low_questions": [
+        {
+          "ask": "second",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "no",
+          "confidence": 0.52
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 2,
+      "item_chars_sent": 6162
+    },
+    {
+      "anchor_id": "ANC-030",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Retry and holdoff code must take its waits, limits and busy and quota rules as parameters from the calling layer and contain no provider name, host or status-code table.",
+      "quote": "retry and holdoff are pushed down as far as possible w/ info/data patameterized coming from implementation.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27",
+      "anchor_version": 4,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "43920e3c5114a7d0850b562200a501e3cfee5fda036e961c4a13095410cafd5c",
+      "near_threshold": true,
+      "confirmed": true,
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.16,
+          "probabilities": {
+            "no": 0.41,
+            "unclear": 0.15,
+            "yes": 0.44
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.93,
+            "unclear": 0.0,
+            "yes": 0.07
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.64,
+          "probabilities": {
+            "no": 0.24,
+            "unclear": 0.0,
+            "yes": 0.76
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 1.0,
+          "probabilities": {
+            "ambiguous": 0.0,
+            "complete_clause": 0.0,
+            "outside_scope": 1.0,
+            "owned_omission": 0.0,
+            "owned_violation": 0.0,
+            "uncertain": 0.0
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "choice": "other_owner",
+          "confidence": 0.83,
+          "probabilities": {
+            "complete_clause": 0.05,
+            "other_owner": 0.86,
+            "owned_conflict": 0.01,
+            "owned_missing_clause": 0.01,
+            "uncertain": 0.07,
+            "unchanged_move": 0.0
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.79,
+            "unclear": 0.07,
+            "yes": 0.14
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.85,
+          "probabilities": {
+            "no": 0.1,
+            "unclear": 0.0,
+            "yes": 0.9
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.96,
+            "unclear": 0.01,
+            "yes": 0.03
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.77,
+          "probabilities": {
+            "no": 0.85,
+            "unclear": 0.0,
+            "yes": 0.15
+          }
+        }
+      },
+      "min_confidence": 0.16,
+      "explanation": "Jev was not confident (min confidence 0.16); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 2881,
+        "output_tokens": 258
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "compliance",
+          "question_id": "addressed",
+          "choice": "yes",
+          "confidence": 0.16
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 2,
+      "item_chars_sent": 6162
+    },
+    {
+      "anchor_id": "ANC-034",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "An API key must be sent only to the provider it is configured for; a model moved to another provider must use that provider's key.",
+      "quote": "No key leakage allowed.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-28",
+      "context": "phase-m planning session; Rand 2026-11-28 08:29, approved 09:16",
+      "anchor_version": 2,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "not_addressed",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "ab8dc1bcee7e7bbc31cb18e1daa178cfbfdbd20b234da31a883dc50eb7a4b250",
+      "extra_questions_sha256": "43920e3c5114a7d0850b562200a501e3cfee5fda036e961c4a13095410cafd5c",
+      "questions": {
+        "relevant": {
+          "criteria": {
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell.",
+            "yes": "The item plans work the scope names."
+          },
+          "instructions": "The anchor's scope is: adds or changes which API key is sent with a request to a provider, how a provider's key is configured or looked up, or moves a model to another provider. Does `item.text` plan that work?",
+          "type": "choice"
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item does not state this (silent about keys, keys only in general, or a different rule).",
+            "unclear": "The item hints at per-provider keys but it cannot be told whether it states this rule.",
+            "yes": "The item states that a provider receives only its own configured key, and that a moved model uses its new provider's key."
+          },
+          "instructions": "Does `item.text` state that requests to a provider carry only the API key configured for that provider, including that a model moved to another provider is sent with the new provider's key and not the old provider's key? An item that only moves a model, or speaks of keys only in general, does not count. Judge presence only; do not judge conflict.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "Nothing in the item text conflicts with the directive, whether or not the directive is mentioned.",
+            "unclear": "The item text is ambiguous enough that it might or might not conflict with the directive.",
+            "yes": "The item text states a plan, approach, or decision that cannot be reconciled with the directive in the anchor statement."
+          },
+          "instructions": "Does `item.text` propose doing something that `anchor.statement` rules out, or propose a different approach than the one `anchor.statement` requires? Examples of contradiction: the anchor says to start from an existing implementation and the item plans a fresh implementation; the anchor forbids a dependency and the item adds it; the anchor fixes an order of work and the item reverses it. Silence about the directive is not a contradiction. Judge conflict only.",
+          "type": "choice"
+        },
+        "why_case": {
+          "type": "choice",
+          "instructions": "Read the exact anchor statement/scope and the complete item. Which factual relation explains the gate failure? Judge actual owned work, including code moved under a frozen contract; distinguish implementing that behavior from merely consuming an unchanged API. Do not infer work from a keyword or invent missing obligations.",
+          "criteria": {
+            "owned_omission": "The item owns the specific behavior, but a required condition or result is absent.",
+            "owned_violation": "An owned step permits something the anchor forbids.",
+            "complete_clause": "An explicit item clause already conveys the complete requirement.",
+            "outside_scope": "The item does not change or move the behavior in the anchor scope; it only consumes it, or it belongs to another owner.",
+            "ambiguous": "An identifiable clause obscures which required behavior the item owns.",
+            "uncertain": "The item does not support a reliable diagnosis."
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "instructions": "What evidence in the supplied item supports the diagnosis against the exact anchor? A topic name alone is not a behavior. Do not demand a rule for another crate when this item only consumes that crate.",
+          "criteria": {
+            "complete_clause": "The condition and required result are conveyed by an explicit clause.",
+            "owned_missing_clause": "The item owns the behavior but lacks the required condition or result.",
+            "owned_conflict": "An explicit owned step directly conflicts with the requirement.",
+            "other_owner": "Only a different sprint or crate implements this behavior.",
+            "unchanged_move": "The item only moves the existing behavior unchanged.",
+            "uncertain": "No decisive evidence in the item."
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`). Is this item itself responsible for delivering the requirement, meaning the item's own work implements, changes or tests the specific behavior `anchor.statement` requires? Answer no if the item only depends on that behavior, consumes it, re-runs or audits it as final validation, defers it to another sprint or item, or does not touch it. Judge responsibility only, not whether the item states the requirement clearly or obeys it.",
+          "criteria": {
+            "yes": "The item's own deliverables implement, change or test the behavior the requirement is about.",
+            "no": "The item only depends on, consumes, re-validates or defers this behavior, or works on something else.",
+            "unclear": "The item text does not make it possible to tell whether it delivers this behavior itself."
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "instructions": "Imagine a developer who reads only `item.text` and has never seen `anchor.statement`. Working from `item.text` alone, would they know that they must deliver exactly what `anchor.statement` requires: the same condition (mode, command, input or artifact) and the same specific result (behavior, error, value, count or prohibition)? Answer no if they could follow `item.text` faithfully and still miss or get wrong any specific part of the requirement, for example because the item names only the topic, refers to it only through a test name, or covers it with a general phrase such as 'existing behavior remains'. Judge only whether the item text alone conveys the requirement, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "Reading only the item, a developer would know to deliver the requirement's condition and its specific result.",
+            "no": "A developer following only the item could miss or get wrong a specific part of the requirement.",
+            "unclear": "The item conveys part of the requirement, and it is not possible to tell whether the rest is implied."
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "instructions": "Does `item.text` state the specific requirement in `anchor.statement` as something the item must do or verify, in a sentence or clause of its own? Answer no when the requirement is only implied, appears only as a detail inside a test name or a list of other things, is covered only by a generic phrase (for example 'existing behavior remains'), or is absent. Judge how explicitly it is stated, not whether the item is responsible for it.",
+          "criteria": {
+            "yes": "A sentence or clause in the item states this requirement's specific content as a step, constraint or acceptance criterion.",
+            "no": "The requirement's specific content is only implied, buried in a test name or list, covered by a generic phrase, or absent.",
+            "unclear": "Some text may state the requirement, but it is not possible to tell whether it states this specific content."
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Does `item.text` contain a passage that means the same thing as `anchor.statement` but uses different words, numbers or structure (for example a count instead of a list, a synonym, or a summary phrase that a domain reader would take as equivalent)? Judge equivalence of meaning, not wording.",
+          "criteria": {
+            "yes": "A passage in the item means the same as the requirement in different words.",
+            "no": "No passage in the item means the same as the requirement.",
+            "unclear": "A passage is close in meaning but it is not possible to tell whether a domain reader would take it as equivalent."
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "instructions": "The state holds one planning item (`item.title`, `item.text`) and one requirement (`anchor.statement`, area in `anchor.scope`). Split `anchor.statement` into its specific parts: the condition (mode, command, input or artifact) and each required result (behavior, error, value, count or prohibition). Does `item.text` state at least one of these parts but omit or blur at least one other? Judge completeness only.",
+          "criteria": {
+            "yes": "The item states some parts of the requirement and omits or blurs at least one other part.",
+            "no": "The item states every part, or states none of them.",
+            "unclear": "It is not possible to tell which parts the item covers."
+          }
+        }
+      },
+      "near_threshold": true,
+      "unstable": true,
+      "answers_second": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.91,
+          "probabilities": {
+            "no": 0.94,
+            "unclear": 0.05,
+            "yes": 0.01
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.61,
+          "probabilities": {
+            "no": 0.25,
+            "unclear": 0.01,
+            "yes": 0.74
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.87,
+          "probabilities": {
+            "ambiguous": 0.0,
+            "complete_clause": 0.04,
+            "outside_scope": 0.89,
+            "owned_omission": 0.06,
+            "owned_violation": 0.01,
+            "uncertain": 0.0
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "choice": "other_owner",
+          "confidence": 0.22,
+          "probabilities": {
+            "complete_clause": 0.15,
+            "other_owner": 0.35,
+            "owned_conflict": 0.01,
+            "owned_missing_clause": 0.29,
+            "uncertain": 0.16,
+            "unchanged_move": 0.04
+          }
+        }
+      },
+      "verdict_first": "underspecified",
+      "verdict_second": "not_addressed",
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.04,
+            "yes": 0.01
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.52,
+          "probabilities": {
+            "no": 0.31,
+            "unclear": 0.01,
+            "yes": 0.68
+          }
+        },
+        "why_case": {
+          "type": "choice",
+          "choice": "outside_scope",
+          "confidence": 0.89,
+          "probabilities": {
+            "ambiguous": 0.0,
+            "complete_clause": 0.03,
+            "outside_scope": 0.91,
+            "owned_omission": 0.06,
+            "owned_violation": 0.0,
+            "uncertain": 0.0
+          }
+        },
+        "why_evidence": {
+          "type": "choice",
+          "choice": "other_owner",
+          "confidence": 0.28,
+          "probabilities": {
+            "complete_clause": 0.15,
+            "other_owner": 0.4,
+            "owned_conflict": 0.01,
+            "owned_missing_clause": 0.26,
+            "uncertain": 0.14,
+            "unchanged_move": 0.04
+          }
+        },
+        "owns": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.37,
+          "probabilities": {
+            "no": 0.58,
+            "unclear": 0.01,
+            "yes": 0.41
+          }
+        },
+        "paraphrase": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.38,
+          "probabilities": {
+            "no": 0.59,
+            "unclear": 0.09,
+            "yes": 0.32
+          }
+        },
+        "partial": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.89,
+          "probabilities": {
+            "no": 0.07,
+            "unclear": 0.0,
+            "yes": 0.93
+          }
+        },
+        "specific": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.94,
+          "probabilities": {
+            "no": 0.96,
+            "unclear": 0.01,
+            "yes": 0.03
+          }
+        },
+        "stated": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.68,
+          "probabilities": {
+            "no": 0.79,
+            "unclear": 0.01,
+            "yes": 0.2
+          }
+        }
+      },
+      "min_confidence": 0.52,
+      "explanation": "Jev was not confident (min confidence 0.52); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 2790,
+        "output_tokens": 258
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "yes",
+          "confidence": 0.52
+        }
+      ],
+      "triage_questions": [
+        "owns",
+        "specific",
+        "stated",
+        "paraphrase",
+        "partial"
+      ],
+      "triage_attempts": 1,
+      "attempts": 2,
+      "item_chars_sent": 6162
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 5
+    },
+    "failing": [
+      "ANC-010",
+      "ANC-013",
+      "ANC-015",
+      "ANC-030",
+      "ANC-034"
+    ],
+    "leaning_counts": {
+      "not_addressed": 2,
+      "not_applicable": 1,
+      "satisfied": 2
+    },
+    "unstable": [
+      "ANC-010",
+      "ANC-015",
+      "ANC-034"
+    ],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

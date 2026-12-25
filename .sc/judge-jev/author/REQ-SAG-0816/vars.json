@@ -1,0 +1,21 @@
+{
+  "id": "REQ-SAG-0816",
+  "title": "Rust product package and binary names",
+  "status": "Draft",
+  "version": "0.1.0",
+  "created": "2026-12-01",
+  "last_updated": "2026-12-01",
+  "owner": "Rand Lee",
+  "definitions": "X is the name of a product.",
+  "must": [
+    "Each product X MUST have the Rust package name `sc-X`.",
+    "Each product X MUST have the command-line binary name X."
+  ],
+  "rationale": "Consistent names make the command-line and Python interfaces easier to distinguish.",
+  "acceptance_criteria": [
+    "Inspect the Rust package manifests and binary targets: `sc-decidr` builds `decidr`, `sc-agent` builds `agent`, and `sc-sitr` builds `sitr`."
+  ],
+  "related": [
+    "REQ-SAG-0817"
+  ]
+}

@@ -1,0 +1,494 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-item" id="item-agt-m-16">
+  <div class="section-head">
+    <h2>agt-m-16 <span class="unit-title">m-16: sqlite</span> <span class="status status-fail">FAIL</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy item data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;changes&quot;: [
+    {
+      &quot;after_chars&quot;: 889,
+      &quot;before_chars&quot;: 660,
+      &quot;field&quot;: &quot;description&quot;
+    },
+    {
+      &quot;after_chars&quot;: 1055,
+      &quot;before_chars&quot;: 646,
+      &quot;field&quot;: &quot;acceptance_criteria&quot;
+    },
+    {
+      &quot;after_chars&quot;: 4621,
+      &quot;before_chars&quot;: 3320,
+      &quot;field&quot;: &quot;design&quot;
+    }
+  ],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-002&quot;,
+      &quot;reason&quot;: &quot;m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+      &quot;reason&quot;: &quot;m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+      &quot;reason&quot;: &quot;m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+      &quot;reason&quot;: &quot;m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+      &quot;reason&quot;: &quot;m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+      &quot;reason&quot;: &quot;m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+      &quot;reason&quot;: &quot;m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.&quot;
+    }
+  ],
+  &quot;first&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T22:52:40+00:00&quot;,
+    &quot;excluded&quot;: [],
+    &quot;failing&quot;: [
+      &quot;ANC-008&quot;,
+      &quot;ANC-021&quot;,
+      &quot;ANC-010&quot;,
+      &quot;ANC-011&quot;,
+      &quot;ANC-023&quot;,
+      &quot;ANC-026&quot;,
+      &quot;ANC-030&quot;,
+      &quot;ANC-031&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T225240Z-agt-m-16&quot;,
+    &quot;score&quot;: &quot;6/15&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;id&quot;: &quot;agt-m-16&quot;,
+  &quot;last&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-29T05:03:54+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-002&quot;,
+        &quot;reason&quot;: &quot;m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+        &quot;reason&quot;: &quot;m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+        &quot;reason&quot;: &quot;m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+        &quot;reason&quot;: &quot;m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+        &quot;reason&quot;: &quot;m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+        &quot;reason&quot;: &quot;m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+        &quot;reason&quot;: &quot;m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-008&quot;,
+      &quot;ANC-025&quot;,
+      &quot;ANC-030&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261129T050354Z-agt-m-16&quot;,
+    &quot;score&quot;: &quot;2/5&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;runs&quot;: 12,
+  &quot;status&quot;: &quot;fail&quot;,
+  &quot;text_note&quot;: &quot;&quot;,
+  &quot;text_source&quot;: &quot;bd&quot;,
+  &quot;title&quot;: &quot;m-16: sqlite&quot;,
+  &quot;trail&quot;: [
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T22:52:40+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-008&quot;,
+        &quot;ANC-021&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-023&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-031&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T225240Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;6/15&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T23:02:03+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-008&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-021&quot;,
+        &quot;ANC-031&quot;,
+        &quot;ANC-023&quot;,
+        &quot;ANC-026&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T230203Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;1/7&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T00:50:41+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-031&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T005041Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;2/9&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T00:56:28+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-031&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T005628Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;0/6&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T01:11:00+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-002&quot;,
+          &quot;reason&quot;: &quot;m-16 executes supplied SQL and maps scalar values without interpreting session/run records or schema versions; m-20 owns current-schema row contracts, m-24 the sc-agent sink and m-11 consumer record readers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-030&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T011100Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;3/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T02:05:38+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-025&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-032&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T020538Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;2/8&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T02:10:02+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-025&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-032&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T021002Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;0/6&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T03:38:26+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-004&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-009&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-030&quot;,
+        &quot;ANC-032&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T033826Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;2/9&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T03:41:08+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-002&quot;,
+        &quot;ANC-004&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-032&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T034108Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;1/6&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T03:47:51+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-002&quot;,
+          &quot;reason&quot;: &quot;m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261129T034751Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;0/0&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T04:12:26+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-002&quot;,
+          &quot;reason&quot;: &quot;m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-008&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T041226Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;3/4&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T05:03:54+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-002&quot;,
+          &quot;reason&quot;: &quot;m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-026&quot;,
+          &quot;reason&quot;: &quot;m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-008&quot;,
+        &quot;ANC-025&quot;,
+        &quot;ANC-030&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T050354Z-agt-m-16&quot;,
+      &quot;score&quot;: &quot;2/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    }
+  ],
+  &quot;url&quot;: &quot;&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Plan item agt-m-16: m-16: sqlite
+Gate FAIL 6/15 -&gt; FAIL 2/5 over 12 runs.
+Failing at first run: ANC-008, ANC-021, ANC-010, ANC-011, ANC-023, ANC-026, ANC-030, ANC-031.
+Failing now: ANC-008, ANC-025, ANC-030.
+Excluded ANC-002: m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.
+Excluded ANC-004: m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.
+Excluded ANC-010: m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.
+Excluded ANC-015: m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.
+Excluded ANC-026: m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.
+Excluded ANC-031: m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.
+Excluded ANC-032: m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.
+Changed fields: description, acceptance_criteria, design.">&#x2398;</button>
+    </div>
+  </div>
+
+  <table class="gate">
+    <thead><tr><th scope="col">Planning gate</th><th scope="col">Result</th><th scope="col">Satisfied / applicable</th><th scope="col">Failing anchors</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First run</th><td><span class="status status-fail">FAIL</span></td><td>6/15</td><td>ANC-008, ANC-021, ANC-010, ANC-011, ANC-023, ANC-026, ANC-030, ANC-031</td></tr>
+      <tr><th scope="row">Last run</th><td><span class="status status-fail">FAIL</span></td><td>2/5</td><td>ANC-008, ANC-025, ANC-030</td></tr>
+    </tbody>
+  </table>
+
+  <details class="trail">
+    <summary>All 12 runs</summary>
+    <table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Created</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Failing</th></tr></thead>
+      <tbody>
+        <tr><td><code>plan-20261128T225240Z-agt-m-16</code></td><td>2026-11-28T22:52:40+00:00</td><td><span class="status status-fail">FAIL</span></td><td>6/15</td><td>ANC-008, ANC-021, ANC-010, ANC-011, ANC-023, ANC-026, ANC-030, ANC-031</td></tr>
+        <tr><td><code>plan-20261128T230203Z-agt-m-16</code></td><td>2026-11-28T23:02:03+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/7</td><td>ANC-008, ANC-011, ANC-021, ANC-031, ANC-023, ANC-026</td></tr>
+        <tr><td><code>plan-20261129T005041Z-agt-m-16</code></td><td>2026-11-29T00:50:41+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/9</td><td>ANC-002, ANC-008, ANC-010, ANC-026, ANC-030, ANC-031</td></tr>
+        <tr><td><code>plan-20261129T005628Z-agt-m-16</code></td><td>2026-11-29T00:56:28+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/6</td><td>ANC-002, ANC-008, ANC-010, ANC-026, ANC-030, ANC-031</td></tr>
+        <tr><td><code>plan-20261129T011100Z-agt-m-16</code></td><td>2026-11-29T01:11:00+00:00</td><td><span class="status status-fail">FAIL</span></td><td>3/5</td><td>ANC-030</td></tr>
+        <tr><td><code>plan-20261129T020538Z-agt-m-16</code></td><td>2026-11-29T02:05:38+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/8</td><td>ANC-002, ANC-008, ANC-015, ANC-025, ANC-030, ANC-032</td></tr>
+        <tr><td><code>plan-20261129T021002Z-agt-m-16</code></td><td>2026-11-29T02:10:02+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/6</td><td>ANC-002, ANC-008, ANC-015, ANC-025, ANC-030, ANC-032</td></tr>
+        <tr><td><code>plan-20261129T033826Z-agt-m-16</code></td><td>2026-11-29T03:38:26+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/9</td><td>ANC-002, ANC-004, ANC-008, ANC-009, ANC-015, ANC-030, ANC-032</td></tr>
+        <tr><td><code>plan-20261129T034108Z-agt-m-16</code></td><td>2026-11-29T03:41:08+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/6</td><td>ANC-002, ANC-004, ANC-008, ANC-015, ANC-032</td></tr>
+        <tr><td><code>plan-20261129T034751Z-agt-m-16</code></td><td>2026-11-29T03:47:51+00:00</td><td><span class="status status-pass">PASS</span></td><td>0/0</td><td></td></tr>
+        <tr><td><code>plan-20261129T041226Z-agt-m-16</code></td><td>2026-11-29T04:12:26+00:00</td><td><span class="status status-fail">FAIL</span></td><td>3/4</td><td>ANC-008</td></tr>
+        <tr><td><code>plan-20261129T050354Z-agt-m-16</code></td><td>2026-11-29T05:03:54+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/5</td><td>ANC-008, ANC-025, ANC-030</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <h3>Excluded anchors (not judged)</h3>
+  <table class="exclusions">
+    <thead><tr><th scope="col">Anchor</th><th scope="col">Reason</th><th scope="col">Since</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#anchor-ANC-002">ANC-002</a></th><td>m-16 executes supplied SQL and checks generic owner/version metadata; it defines no batch-result, session-row or run-record reader. Actual core record SQL belongs to m-20, production storage callers to m-24 and tool record readers to m-11.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-004">ANC-004</a></th><td>m-16 implements generic SQLite operations and scalar conversion, with no request-size check, record-size check or handling of sc-observability size errors.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-010">ANC-010</a></th><td>m-16 creates the first generic SQLite executor and ports or duplicates no existing executor; m-20 supplies core SQL, while m-24 and m-11 own the storage callers and use this one executor.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-015">ANC-015</a></th><td>m-16 edits only the SQLite crate implementation, tests and manifest; it adds or edits no REQ, NFR or ADR text in sc-agent or any derivative tool.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-026">ANC-026</a></th><td>m-16 executes caller-supplied SQL and defines no core table, index or migration; m-20 owns all core-table SQL in sc-agent-schema and m-24 invokes that SQL.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-031">ANC-031</a></th><td>m-16 implements the generic SQLite executor, not tool result writers; m-11 owns consumer result storage, m-24 the sc-agent production sink and m-20 the core schema.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-032">ANC-032</a></th><td>m-16 executes caller-supplied registration SQL against a supplied owner/version; it defines no tool-table SQL, migration or version constant and edits no Python-wheel SQL. m-11 owns tool-table definitions/version declarations, while m-20 owns the core catalog SQL.</td><td>this round</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Text: first judged to now</h3>
+  <p class="small">Source: bd</p>
+  <details open="open">
+    <summary>description</summary>
+    <div class="diff"><div class="ch"><del>Implement</del><ins>Build</ins> the <del>SQLite</del><ins>layer-1</ins> <del>backend</del><ins>sc-agent-sqlite</ins> <del>against</del><ins>executor;</ins> <del>the</del><ins>existing</ins> <del>public</del><ins>production</ins> <del>row</del><ins>callers</ins> <del>and</del><ins>remain</ins> <del>SQL contract in sc-agent-schema.</del><ins>unchanged.</ins></div><div class="eq"></div><div class="eq">## Deliverables</div><div class="ch">1. <del>M16-1</del><ins>Open</ins> <del>Implement</del><ins>file</ins> <del>typed</del><ins>databases</ins> <del>Db</del><ins>with</ins> <del>storage,</del><ins>WAL/foreign</ins> <del>exact cache lookups</del><ins>keys</ins> and <del>reads</del><ins>cancellable</ins> <del>against</del><ins>bounded</ins> <del>schema</del><ins>lock</ins> <del>statements</del><ins>handling</ins> <del>(REQ-SAG-0002,</del><ins>(ADR-SAG-0023,</ins> <del>REQ-SAG-0004, ADR-SAG-0004, ANC-002, ANC-026, ANC-027, ANC-028).</del><ins>REQ-SAG-0010).</ins></div><div class="ch">2. <del>M16-2</del><ins>Execute/query</ins> <del>Expose</del><ins>bound</ins> <del>current-schema-only</del><ins>scalar</ins> <del>generic</del><ins>values,</ins> <del>operations</del><ins>commit atomic batches,</ins> and <del>atomic</del><ins>atomically</ins> <del>statement</del><ins>register</ins> <del>batches</del><ins>an</ins> <del>(REQ-SAG-0002,</del><ins>owner&#x27;s</ins> <del>ADR-SAG-0004,</del><ins>supplied</ins> <del>ANC-031,</del><ins>schema/version</ins> <del>ANC-032).</del><ins>SQL; keep rusqlite private and return typed errors (ADR-SAG-0023, ANC-002/026/032, REQ-SAG-0002).</ins></div><div class="ch">3. <del>M16-3</del><ins>Prove</ins> <del>Verify</del><ins>the</ins> <del>transactional</del><ins>boundary</ins> <del>identity,</del><ins>with</ins> <del>append-only</del><ins>deterministic</ins> <del>data</del><ins>temporary-database tests</ins> and <del>deterministic</del><ins>a</ins> <del>contention</del><ins>tokio-free</ins> <del>(REQ-SAG-0002,</del><ins>default</ins> <del>REQ-SAG-0004,</del><ins>dependency</ins> <del>REQ-SAG-0010,</del><ins>graph</ins> <del>ANC-017).</del><ins>(ANC-017, REQ-SAG-0009).</ins></div><div class="eq"></div><div class="ch">##<del> This Sprint</del> Does Not Close</div><div class="ch"><del>Runtime</del><ins>m-20</ins> <del>writer</del><ins>supplies core table/version-catalog SQL. m-24 owns production registration/session writes and supplies Instant::now plus m-21&#x27;s Cancel-aware check/wait; m-11 owns tool result callers. This executor has no database-location policy, old-schema reader, upgrade logic,</ins> or <del>public</del><ins>dependency</ins> <del>Database</del><ins>on</ins> <del>cutover, resume or consumer result migration.</del><ins>Cancel/m-21.</ins></div></div>
+  </details>
+  <details>
+    <summary>acceptance_criteria</summary>
+    <div class="diff"><div class="rm">- ## Acceptance Criteria</div><div class="rm">- boundary:sc-agent-sqlite — real SQLite tests in crates/sc-agent-sqlite/tests/storage.rs prove stored repo identity, canonical message deduplication, cache lookup with a different answered model and across runs, append-only enforcement, atomic rollback, independent owner versions, typed mismatch and controlled two-connection lock/release behavior.</div><div class="ad">+ boundary:sc-agent-sqlite — Real temporary file databases verify WAL/FK readback, scalar round trips/rejections, and a batch inserting a row then violating a foreign key leaves neither row. Controlled now/wait/cancel callbacks drive a second connection&#x27;s held lock during open, controlled release/retry, expiry and cancellation without elapsed-time assertions. Verify cancellation/expiry roll back all batch/registration changes, one shared deadline across retries, existing-version match skips DDL, mismatch refuses before owner DDL, and failed new-owner DDL leaves no owner/version row. Assert the named error IDs/categories/actions and original SQLite message. No timing race, sleep, provider or fake production proof.</div><div class="eq"></div><div class="rm">- ## Validation</div><div class="rm">- - cargo build --locked --workspace --all-features</div><div class="rm">- - cargo test --locked -p sc-agent-sqlite --all-features</div><div class="rm">- - cargo fmt --check --all</div><div class="rm">- - cargo clippy -p sc-agent-sqlite --all-targets --all-features -- -D warnings</div><div class="rm">- - sc-lint lint sc-boundary --config sc-lint.toml</div><div class="ad">+ Run crate tests, cargo fmt/clippy, workspace build and boundary/architecture guards. `cargo tree -p sc-agent-sqlite -e normal,build` with default features lists no tokio. No production cutover is claimed. At sprint end, report the per-crate count and overage; list unresolved overage at wave/phase close. It never blocks this sprint.</div></div>
+  </details>
+  <details>
+    <summary>design</summary>
+    <div class="diff"><div class="ch"><del>Move</del><ins>Layer-1</ins> <del>digest</del><ins>sc-agent-sqlite is the lowest shared executor; it consumes only m-14 Error. Db owns one private rusqlite Connection, is Send</ins> and <del>its</del><ins>not</ins> <del>tests</del><ins>Sync,</ins> <del>out</del><ins>and</ins> <del>of</del><ins>operations</ins> <del>crates/sc-agent/src/sqlite.rs</del><ins>serialize</ins> <del>as</del><ins>through</ins> <del>they</del><ins>&amp;mut</ins> <del>enter</del><ins>self.</ins> <del>sc-agent-sqlite,</del><ins>No</ins> <del>with</del><ins>reverse</ins> <del>SQLite</del><ins>legacy</ins> <del>as</del><ins>dependency,</ins> <del>new</del><ins>core</ins> <del>behavior</del><ins>table</ins> <del>in</del><ins>literal</ins> <del>the</del><ins>or</ins> <del>destination.</del><ins>public rusqlite type.</ins></div><div class="eq"></div><div class="rm">- After m-19, option A preserves imports through the old module’s forwarding until legacy removal. Under option B, use the owner-approved serial order, update crates/sc-agent/src/lib.rs and the wheel digest binding and legacy root/test imports of the moved digest, and expand only the affected fences before dispatch. The owner has not selected an option. The old implementation is removed as each definition moves. m-19 owns shared manifest, dependency, lock and registry setup.</div><div class="ad">+ Public signature contract (Value is serde_json::Value):</div><div class="ad">+ ```rust</div><div class="ad">+ Statement { sql: String, params: Vec&lt;Value&gt; }</div><div class="ad">+ Context&lt;&#x27;a&gt; { cancelled: &amp;&#x27;a dyn Fn() -&gt; bool, deadline: Instant,</div><div class="ad">+     interval: Duration, now: &amp;&#x27;a dyn Fn() -&gt; Instant,</div><div class="ad">+     wait: &amp;&#x27;a dyn Fn(Duration) -&gt; Result&lt;(), Error&gt; }</div><div class="ad">+ RegisterSchema&lt;&#x27;a&gt; { owner: &amp;&#x27;a str, version: &amp;&#x27;a str,</div><div class="ad">+     bootstrap: &amp;&#x27;a [Statement], read_version_sql: &amp;&#x27;a str,</div><div class="ad">+     create: &amp;&#x27;a [Statement], write_version_sql: &amp;&#x27;a str }</div><div class="ad">+ Db::open(path: &amp;Path, ctx: &amp;Context&lt;&#x27;_&gt;) -&gt; Result&lt;Db, Error&gt;</div><div class="ad">+ Db::execute(&amp;mut self, stmt: &amp;Statement, ctx: &amp;Context&lt;&#x27;_&gt;) -&gt; Result&lt;usize, Error&gt;</div><div class="ad">+ Db::query(&amp;mut self, stmt: &amp;Statement, ctx: &amp;Context&lt;&#x27;_&gt;) -&gt; Result&lt;Vec&lt;Vec&lt;Value&gt;&gt;, Error&gt;</div><div class="ad">+ Db::execute_batch(&amp;mut self, stmts: &amp;[Statement], ctx: &amp;Context&lt;&#x27;_&gt;) -&gt; Result&lt;(), Error&gt;</div><div class="ad">+ Db::register_schema(&amp;mut self, spec: &amp;RegisterSchema&lt;&#x27;_&gt;, ctx: &amp;Context&lt;&#x27;_&gt;) -&gt; Result&lt;(), Error&gt;</div><div class="ad">+ ```</div><div class="ad">+ Each operation, including open, uses one deadline: min(ctx.deadline, start + SQLITE_LOCK_WAIT_LIMIT), with the sole five-second constant in this crate (ADR-SAG-0023). The injected wait receives only the remaining budget, bounded by ctx.interval; check cancellation and expiry before another attempt. No sleep function or Clock trait. Immediately after connection creation set the built-in busy timeout to zero, before any SQL/PRAGMA. Apply/read back foreign_keys=ON and journal_mode=WAL; contended open/PRAGMAs and every busy result use the same controlled wait, never rusqlite&#x27;s default timed wait.</div><div class="eq"></div><div class="ch"><del>Use rusqlite&#x27;s connection/transaction API. Db executes supplied SQL</del><ins>Batch</ins> and <del>defines</del><ins>registration</ins> <del>no</del><ins>share</ins> <del>SQL.</del><ins>one</ins> <del>Consume</del><ins>private</ins> <del>sc-agent-schema&#x27;s</del><ins>BEGIN</ins> <del>ResponseRow.repo</del><ins>IMMEDIATE transaction helper</ins> and <del>corresponding</del><ins>one</ins> <del>INSERT/query</del><ins>operation</ins> <del>constants,</del><ins>deadline</ins> <del>all</del><ins>for</ins> <del>other</del><ins>begin/statements/commit.</ins> <del>row</del><ins>Check</ins> <del>contracts,</del><ins>cancel</ins> <del>and</del><ins>before</ins> <del>Schema</del><ins>commit.</ins> <del>owner/version</del><ins>A</ins> <del>input.</del><ins>retryable</ins> <del>Runtime-wide</del><ins>lock</ins> <del>success-only</del><ins>result</ins> <del>rule</del><ins>after</ins> <del>is</del><ins>begin</ins> <del>owned by the log sink; Db::insert_session atomically writes</del><ins>requires</ins> a successful <del>message,</del><ins>rollback</ins> <del>response,</del><ins>before</ins> <del>questions</del><ins>waiting</ins> and <del>run</del><ins>restarting</ins> <del>link.</del><ins>the</ins> <del>Run</del><ins>whole</ins> <del>start/end</del><ins>transaction;</ins> <del>remain</del><ins>never</ins> <del>separate</del><ins>replay</ins> <del>lifecycle</del><ins>a</ins> <del>events,</del><ins>partial</ins> <del>including</del><ins>transaction,</ins> <del>runs</del><ins>failed</ins> <del>with</del><ins>rollback or unknown commit outcome. Failure, cancel or expiry leaves</ins> no <del>responses.</del><ins>partial rows.</ins></div><div class="eq"></div><div class="ch"><del>Db::open(path:</del><ins>Registration</ins> <del>&amp;Path, schemas: &amp;[Schema&lt;&#x27;_&gt;]) -&gt; Result&lt;Db, Error&gt;; start_run(&amp;self, &amp;RunStartRow), finish_run(&amp;self, &amp;RunEndRow), link_cached(&amp;self, &amp;RunResponseRow) -&gt; Result&lt;(), Error&gt;; insert_session(&amp;self, &amp;MessageRow, &amp;ResponseRow, &amp;[QuestionRow], &amp;RunResponseRow) -&gt; Result&lt;(), Error&gt;; cached(&amp;self, &amp;RequestDigest, &amp;str) -&gt; Result&lt;Option&lt;ResponseRow&gt;, Error&gt;; response(&amp;self, &amp;SessionId) -&gt; Result&lt;Option&lt;(MessageRow, ResponseRow)&gt;, Error&gt;; execute(&amp;self, sql: &amp;str, params: &amp;[Value]) -&gt; Result&lt;usize, Error&gt;; query(&amp;self, sql: &amp;str, params: &amp;[Value]) -&gt; Result&lt;Vec&lt;Vec&lt;Value&gt;&gt;, Error&gt;; execute_batch(&amp;self, &amp;[Statement&lt;&#x27;_&gt;]) -&gt; Result&lt;Vec&lt;usize&gt;, Error&gt;, with Statement { sql: &amp;str, params: &amp;[Value] }. Batch commits</del><ins>receives</ins> every <del>statement</del><ins>SQL literal from the caller, including version-catalog bootstrap (core/catalog SQL in m-20; tool DDL in its tool). Bind spec.owner to read_version_sql ?1 and spec.owner/spec.version to write_version_sql ?1/?2. Under BEGIN IMMEDIATE, bootstrap then require zero rows</ins> or <del>rolls</del><ins>one</ins> <del>all</del><ins>TEXT</ins> <del>back.</del><ins>version.</ins> <del>request_digest(request:</del><ins>Match:</ins> <del>&amp;Value)</del><ins>commit</ins> <del>-&gt;</del><ins>without</ins> <del>Result&lt;RequestDigest,</del><ins>owner</ins> <del>Error&gt;</del><ins>DDL/version</ins> <del>hashes</del><ins>rewrite.</ins> <del>the</del><ins>Mismatch</ins> <del>canonical</del><ins>or</ins> <del>request;</del><ins>invalid</ins> <del>keep</del><ins>version</ins> <del>baseline</del><ins>result:</ins> <del>digest(request:</del><ins>rollback/refuse</ins> <del>&amp;Value,</del><ins>before</ins> <del>question:</del><ins>owner</ins> <del>&amp;str)</del><ins>use.</ins> <del>-&gt;</del><ins>Absent:</ins> <del>Result&lt;String,</del><ins>execute</ins> <del>Error&gt;</del><ins>create</ins> <del>for</del><ins>and</ins> <del>installed</del><ins>insert</ins> <del>per-question</del><ins>that</ins> <del>digest.</del><ins>same owner/version atomically. Callers register before using owner tables. No compatibility reader or migration.</ins></div><div class="eq"></div><div class="ch"><del>Cache</del><ins>Map</ins> <del>lookup</del><ins>null/bool/signed</ins> <del>returns</del><ins>integer/finite real/string to SQLite scalars; reject arrays/objects/out-of-range parameters and blob/nonfinite results. Bool writes INTEGER; INTEGER queries return JSON numbers. Preserve complete SQLite failure text. Use unchanged error(): cancellation decision.cancelled -&gt; cancelled / &#x27;Fix</ins> the <del>most</del><ins>named</ins> <del>recent</del><ins>input</ins> <del>successful</del><ins>or</ins> <del>response</del><ins>provider</ins> <del>keyed</del><ins>response.&#x27;;</ins> <del>by</del><ins>expiry</ins> <del>request</del><ins>log.sqlite_lock,</ins> <del>sha256</del><ins>open</ins> <del>plus</del><ins>log.sqlite_open,</ins> <del>requested</del><ins>SQL</ins> <del>model</del><ins>log.sqlite,</ins> <del>alone.</del><ins>rejected</ins> <del>A</del><ins>values</ins> <del>hit</del><ins>log.sqlite_value,</ins> <del>writes</del><ins>version/cardinality</ins> <del>only</del><ins>failure</ins> <del>a</del><ins>log.sqlite_schema</ins> <del>cached</del><ins>-&gt;</ins> <del>link.</del><ins>log</ins> <del>Db reads only the current writer schema. On first open, create absent tables and put each owner&#x27;s declared layout version in schema_versions in</del><ins>/</ins> the same <del>transaction.</del><ins>action.</ins> <del>major</del><ins>A</ins> <del>is</del><ins>lock</ins> <del>the</del><ins>failure</ins> <del>supported</del><ins>carries</ins> <del>layout</del><ins>its</ins> <del>version</del><ins>last</ins> <del>for</del><ins>SQLite</ins> <del>that owner</del><ins>detail</ins> and <del>any</del><ins>expiry</ins> <del>mismatch</del><ins>context.</ins> <del>returns</del><ins>Until m-21 supplies</ins> a <del>typed</del><ins>lock-specific</ins> <del>error</del><ins>action,</ins> <del>before</del><ins>these</ins> <del>reading</del><ins>database</ins> <del>data.</del><ins>failures</ins> <del>No</del><ins>remain</ins> <del>upgrades,</del><ins>log-category</ins> <del>migrations,</del><ins>and</ins> <del>fallback</del><ins>do</ins> <del>or</del><ins>not</ins> <del>older</del><ins>advise</ins> <del>readers.</del><ins>retry (Q3-03 fix-smaller).</ins></div><div class="eq"></div><div class="ch"><del>One</del><ins>m-16</ins> <del>connection</del><ins>and</ins> <del>per</del><ins>m-17 independently follow m-14. m-19 owns the</ins> shared <del>Db</del><ins>workspace</ins> <del>serialized</del><ins>Cargo.toml/Cargo.lock,</ins> <del>across its workers; independent connections/processes synchronize via SQLite file locking. Busy/locked is a typed error; surface promptly with zero SQLite busy wait</del><ins>boundaries</ins> and <del>no</del><ins>publish</ins> <del>Rust sleep. Test using a second connection which holds a write lock before the first attempts a write, then explicitly release it before the next attempt.</del><ins>closure.</ins></div><div class="eq"></div><div class="rm">- m-6 binding receives this API. Python public shape: Database.open(path, schemas=()) where schemas are (owner: str, major: int, create_sql: Sequence[str]); Database.execute(sql, params=()), query(sql, params=()), execute_batch(statements: Sequence[tuple[str, Sequence[object]]]). Return existing typed Python result/error convention. The wheel delegates and owns no SQL or version. No Python source is edited in this sprint.</div><div class="ad">+ Before the guard run, the execution stack must contain the approved per-crate reporting/rusqlite-allowance changes, preserving m-0&#x27;s package/trait/data-only checks. This bead edits no gates. Per-crate limit:166, source docs/plans/phase-m/anchor-tuning/per-crate-size-table.txt.</div><div class="ad">+ </div><div class="ad">+ Own crates/sc-agent-sqlite/Cargo.toml for this crate’s dependencies. SQLite uses rusqlite =0.43.0 with bundled, serde_json and sc-agent-types only. Reuse existing manifest versions/features and locked resolutions. m-19 made the first registration of the six layer-1 crate manifests (third-party deps, publish metadata) at 9245ac11; from then on each crate&#x27;s sprint owns its own Cargo.toml.</div><div class="ad">+ </div><div class="ad">+ Remove the unused sc-agent-sqlite -&gt; sc-agent-schema Cargo edge and its reciprocal boundary grants in this sprint. The generic executor imports no schema DTOs. m-24 adds a schema edge only when its adapter imports the typed rows. Update this boundary and the reciprocal schema manifest; m-19 initial registration is already landed and is not rewritten.</div></div>
+  </details>
+</section>

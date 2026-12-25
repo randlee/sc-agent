@@ -1,0 +1,1 @@
+Rename the seeded provider struct field base_url to endpoint and update its callers.

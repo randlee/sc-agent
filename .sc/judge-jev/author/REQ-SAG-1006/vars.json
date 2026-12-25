@@ -1,0 +1,20 @@
+{
+  "id": "REQ-SAG-1006",
+  "title": "Record a resumed turn",
+  "status": "Draft",
+  "version": "0.1.0",
+  "created": "2026-12-01",
+  "last_updated": "2026-12-01",
+  "owner": "Rand Lee",
+  "definitions": "S is the session id supplied to `agent send --resume --session-id S`. A resumed turn is the reply produced by that command. Its row is the row in `conversation_turns` for that reply.",
+  "must": [
+    "A resumed turn's row MUST have S's `conversation_id`.",
+    "A resumed turn's `turn` MUST be S's `turn` plus 1."
+  ],
+  "rationale": "Resuming continues the conversation from its last turn.",
+  "acceptance_criteria": [
+    "Resume S and check that the new row has the same `conversation_id` as S.",
+    "Resume S and check that the new row's `turn` is S's `turn` plus 1."
+  ],
+  "related": ["REQ-SAG-1002", "REQ-SAG-1003", "REQ-SAG-1005"]
+}

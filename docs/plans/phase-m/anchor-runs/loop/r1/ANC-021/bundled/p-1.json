@@ -1,0 +1,137 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200341Z-parts-1",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:03:41+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-021/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "parts-1",
+    "title": "",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-021/bundled/item.md",
+    "chars": 55
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-021/bundled/parts.jsonl",
+      "sha256": "b8cc4b0ffe7e22f9366728c18b451badf971bfc61a5f85df753acb6ea361c1d2",
+      "ids": [
+        "a_not_b",
+        "b_not_a"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-021",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every phase-m sprint bead names the crate and layer each change lands in, and that layer is the lowest layer whose crates all use the change.",
+      "quote": "You need to be able to push shared methods down and move differences up",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27; layer rule of ADR-SAG-0004 v0.5.0",
+      "anchor_version": 2,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "not_addressed",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": false
+      },
+      "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+      "extra_questions_sha256": "5d2a076b51cd0cbd2935bd953edf40d85951f358069a89f1a98f949bce8f09f6",
+      "verdict": "underspecified",
+      "answers": {
+        "a_not_b": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.08,
+            "unclear": 0.01,
+            "yes": 0.91
+          }
+        },
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.64,
+          "probabilities": {
+            "no": 0.76,
+            "unclear": 0.21,
+            "yes": 0.03
+          }
+        },
+        "b_not_a": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.96,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.01,
+            "yes": 0.97
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.92,
+          "probabilities": {
+            "no": 0.95,
+            "unclear": 0.02,
+            "yes": 0.03
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.3,
+          "probabilities": {
+            "no": 0.37,
+            "unclear": 0.1,
+            "yes": 0.53
+          }
+        }
+      },
+      "min_confidence": 0.3,
+      "explanation": "Jev was not confident (min confidence 0.30); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1268,
+        "output_tokens": 193
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "yes",
+          "confidence": 0.3
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 55
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-021"
+    ],
+    "leaning_counts": {
+      "not_addressed": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

@@ -82,7 +82,7 @@ class ViewTests(unittest.TestCase):
             base = Path(directory)
             repo = base / 'repo'
             def git(*args):
-                return subprocess.check_output(['git', *args], cwd=repo, stderr=subprocess.PIPE, text=True).strip()
+                return subprocess.check_output(['git', *args], cwd=repo, stderr=subprocess.PIPE, text=True, timeout=30).strip()
             repo.mkdir()
             git('init', '-b', 'integrate/phase-d')
             git('config', 'user.email', 'test@example.invalid')
@@ -125,7 +125,7 @@ assert.deepEqual(run(null, {availWidth: 1440, availHeight: 900}).messages, ['res
 // The permanent artifact also works as ordinary HTML with no native bridge.
 assert.deepEqual(run(null, {}, false).messages, []);
 """
-        subprocess.run(['node', '-e', harness], input=json.dumps(script), text=True, check=True)
+        subprocess.run(['node', '-e', harness], input=json.dumps(script), text=True, check=True, timeout=30)
 
     def test_html_embeds_svg_not_png_and_escapes_root(self):
         svg = '<svg xmlns="http://www.w3.org/2000/svg"><title>Evidence</title></svg>'
@@ -173,7 +173,7 @@ class PlanCheckTests(unittest.TestCase):
             base = Path(directory)
             remote, repo = base / 'remote.git', base / 'repo'
             def run(*args, cwd=base):
-                return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE, text=True).strip()
+                return subprocess.check_output(['git', *args], cwd=cwd, stderr=subprocess.PIPE, text=True, timeout=30).strip()
             run('init', '--bare', str(remote))
             run('init', '-b', 'integrate/phase-test', str(repo))
             run('config', 'user.email', 'test@example.invalid', cwd=repo)

@@ -1,0 +1,14 @@
+{
+  "data": {
+    "check_by_hand": [
+      "proposal 2 (ADR-SAG-0004): changed by the owner to: the ADR-SAG-0004 decision text of PR #582 exactly, minus these two sentences only: \"CLI agents and SDK agents get their own crates later.\" and \"Whether a crate has its own error type or shares one is not specified.\"",
+      "proposal 11 (REQ-SAG-0011): changed by the owner to: Session storage MUST hold the row of every request that finished before the interrupt when `decidr` exits or the Python call returns.",
+      "proposal 12 (REQ-SAG-0601): changed by the owner to: Retry Overloaded, RateLimited, ServerError, Timeout and Network failures; never retry Authentication or quota failures."
+    ],
+    "not_applied": [],
+    "pass": true,
+    "unapproved": []
+  },
+  "error": null,
+  "success": true
+}

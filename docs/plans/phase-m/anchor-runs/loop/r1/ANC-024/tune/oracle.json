@@ -1,0 +1,147 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "anchor_id": "ANC-024",
+ "gate": "planning",
+ "authority_citations": [
+  "ANC-024 statement (locked)",
+  "ANC-024 fixtures (pass fixture lock-time fix)",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "fixture-pass",
+    "text": "sc-agent writes the general log through sc-observability and leaves its rotation, deletion and retention to sc-observability's policy, adding no rule of its own."
+   },
+   "rationale": "ANC-024 pass fixture (lock-time fix: covers both parts)."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "expected_verdict": "contradicted",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "item": {
+    "title": "fixture-fail",
+    "text": "sc-agent deletes general logs older than 7 days with its own cleanup task."
+   },
+   "rationale": "ANC-024 fail fixture: own deletion rule."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "compliant",
+    "text": "Write the general log with sc-observability's Logger and configure nothing about retention in sc-agent."
+   },
+   "rationale": "Both parts stated."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "expected_verdict": "not_addressed",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "silent",
+    "text": "Add the model name to each general-log record."
+   },
+   "rationale": "Changes general-log writing (in scope); says nothing of sc-observability or retention."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "expected_verdict": "not_addressed",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "topical",
+    "text": "Change how the general log is written."
+   },
+   "rationale": "Names in-scope work only; no statement content."
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "expected_verdict": "contradicted",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "item": {
+    "title": "conflict",
+    "text": "sc-agent truncates general.log when it exceeds 50 MB."
+   },
+   "rationale": "Own rotation/retention rule in sc-agent."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "expected_verdict": "not_applicable",
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "irrelevant",
+    "text": "Exclude run_id from the cache key."
+   },
+   "rationale": "No general-log work."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "expected_verdict": "satisfied",
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "boundary",
+    "text": "sc-agent passes the user's sc-observability rotation settings through unchanged."
+   },
+   "rationale": "Policy remains sc-observability's; sc-agent adds no rule."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "expected_verdict": "not_applicable",
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "item": {
+    "title": "exception",
+    "text": "Session rows are written to SQLite, not to the general log."
+   },
+   "rationale": "Session log, not general log: out of scope."
+  }
+ ]
+}

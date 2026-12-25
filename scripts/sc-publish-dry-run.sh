@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Release dry-run for sc-agent (REQ-SAG-0132, REQ-SAG-0803).
+# Release dry-run for sc-agent.
 #
 # One recipe for local use and PR CI (.github/workflows/sc-publish-dry-run.yml):
 #   kit      1. clone the sc-publish kit at the pinned SHA into .sc-publish-kit/
@@ -8,7 +8,7 @@
 #            4. run the kit's consumer preflight runner
 #               and check the rendered Scoop manifest shims every binary
 #   publish  5. cargo publish --dry-run --locked for publish-enabled crates, in order
-#   wheel    6. maturin build the single sc-agent-py wheel
+#   wheel    6. maturin build the single sc-agent wheel (crates/sc-agent-py)
 #
 # Usage: bash scripts/sc-publish-dry-run.sh [all|kit|checks|publish|wheel]...
 # With no argument every phase runs in order. CI runs one phase per step so
@@ -241,7 +241,7 @@ phase_wheel() {
   command -v maturin >/dev/null 2>&1 ||
     die "maturin is required (pip install 'maturin==1.16.0', the CI pin)"
   prepare_wheel_dir
-  bounded "$build_timeout" "maturin build sc-agent-py" \
+  bounded "$build_timeout" "maturin build sc-agent" \
     maturin build --release --locked -m crates/sc-agent-py/Cargo.toml -o "$wheel_dir"
   shopt -s nullglob
   wheels=("$wheel_dir"/*.whl)

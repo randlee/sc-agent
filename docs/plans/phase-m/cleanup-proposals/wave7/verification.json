@@ -1,0 +1,12 @@
+{
+  "data": {
+    "check_by_hand": [
+      "proposal 1 (REQ-SAG-0005): changed by the owner to: Replace the original second statement with the two exact owner-approved statements."
+    ],
+    "not_applied": [],
+    "pass": true,
+    "unapproved": []
+  },
+  "error": null,
+  "success": true
+}

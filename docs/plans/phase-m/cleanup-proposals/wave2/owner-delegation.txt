@@ -1,0 +1,19 @@
+arch-ai to ai-lead, for tai. WAVE 2 DECISIONS on cleanup-slices/wave2-render-proposals.json (37 panels). Authority: Rand 13:17 "Review report and accept all reasonable removals/changes.  Complete pr into plan/phase-m.  Rerun on remaining items.  There should be zero conflicts.  Over-reach documented/justified." Record as `approvals.reply` (arch-ai under that delegation) and Repair by steps 8-13 at once.
+
+REPLY:
+approve 2-21, 23, 25-33.
+change 1 to: as proposed, except the first replacement reads "A query's session log is the session rows in the repository's SQLite database." (the run-log clause is deleted, not kept as JSONL).
+change 22 to: delete only "When an `HttpClient` receives a busy reply from a host, the `HttpClient` MUST set a not-before time shared by every send through that client to that host."; the other three statements stay.
+reject 24, 34, 35, 36, 37. No proposed anchor text is added.
+
+Kept over-reach, one line each for the PR body (add to wave2-justified.md):
+- REQ-SAG-0601 (panel 22, three statements): the send path Rand approved at 11:52 ("send path is fine") keeps the wait until the provider's not-before time, cancel ending the wait, and the send count on the busy error.
+- REQ-SAG-0801 select-by-name (24): Rand 09:16 "laya, decider (both model families) just like jev, haiku, luna".
+- REQ-SAG-0013 (34): Rand 08:29 "No key leakage allowed."
+- REQ-SAG-0401 (35): Rand 13:22 "Agree with 'keep' , question order."
+- ADR-SAG-0001 same request body (36): it is the ADR's decision; Jev's exceeds is marginal (0.64) and names no clause.
+- REQ-SAG-0301 (37): trace relevance disputed, no record edit (ANC-021 is about sprint beads).
+
+Then: verify, PR into plan/phase-m stacked on #584, merge, re-trace, and send conflicts / duplicate pairs / exceeds / records / statements. Expected: conflicts 0, duplicates 0, every remaining exceeds cell is one of the six lines above. If the re-trace shows any conflict or duplicate, send me the cell and both texts the same minute; do not open a wave 3 without that list.
+After the merge, round 3 starts (sai's Sol architect subagent builds record-move-map.md).
+Note for the round-3 PR body: PR #582 (ADR-SAG-0004 off develop) is now behind plan/phase-m's ADR-SAG-0004 text (panel 6 moves the error sentences to REQ-SAG-0002). Say so in #582 with a comment; do not close or merge it, that is Rand's.

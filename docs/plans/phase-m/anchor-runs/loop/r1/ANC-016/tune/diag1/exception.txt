@@ -1,0 +1,1 @@
+plan-anchor's CLI passes its own logger through general_log= when run with --debug in production.

@@ -1,0 +1,1 @@
+`--resume` refuses decision sessions with the error 'decision sessions cannot be resumed'; only LLM sessions can be resumed.

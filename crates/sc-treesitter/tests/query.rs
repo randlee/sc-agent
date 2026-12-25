@@ -27,28 +27,17 @@ fn req_sag_0302_any_loaded_grammar_uses_the_same_query_surface()
 #[test]
 fn req_sag_0303_unknown_languages_queries_and_invalid_query_are_errors()
 -> Result<(), Box<dyn std::error::Error>> {
-    assert_eq!(languages(), json!(["python", "rust"]));
-    assert_eq!(queries("python")?, json!(["branches"]));
+    assert_eq!(languages(), json!(["c", "csharp", "go", "python", "rust"]));
+    assert_eq!(queries(Some("python"))?.as_array().map(Vec::len), Some(4));
     for result in [
         language("absent").map(|_| json!(null)),
-        queries("absent"),
+        queries(Some("absent")),
         predefined("rust", "absent", "fn f(){}"),
         query(&language("python")?, "x", "("),
     ] {
         let error = result.err().ok_or("invalid query accepted")?;
-        let value = serde_json::to_value(error)?;
-        assert!(
-            value["id"]
-                .as_str()
-                .ok_or("missing id")?
-                .starts_with("treesitter.")
-        );
-        assert!(
-            !value["message"]
-                .as_str()
-                .ok_or("missing message")?
-                .is_empty()
-        );
+        assert!(error.id.starts_with("treesitter."));
+        assert!(!error.message.is_empty());
     }
     Ok(())
 }

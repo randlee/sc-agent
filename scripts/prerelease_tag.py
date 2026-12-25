@@ -3,6 +3,7 @@
 
 --dry-run is local-only and changes nothing. No explicit version is accepted.
 """
+
 from __future__ import annotations
 
 import argparse
@@ -27,23 +28,42 @@ def release_notes(version: str | None = None) -> str:
     text = (ROOT / "CHANGELOG.md").read_text()
     headings = list(re.finditer(r"(?m)^## .+$", text))
     if not headings or headings[0].group() != "## Unreleased":
-        raise ReleaseNotesError("prerelease.changelog_heading",
-                                "CHANGELOG.md must start with an Unreleased section")
-    if version is not None and any(heading.group().split()[1:2] == [version] for heading in headings[1:]):
-        raise ReleaseNotesError("prerelease.changelog_version_exists",
-                                f"CHANGELOG.md already contains a {version} release section")
+        raise ReleaseNotesError(
+            "prerelease.changelog_heading",
+            "CHANGELOG.md must start with an Unreleased section",
+        )
+    if version is not None and any(
+        heading.group().split()[1:2] == [version] for heading in headings[1:]
+    ):
+        raise ReleaseNotesError(
+            "prerelease.changelog_version_exists",
+            f"CHANGELOG.md already contains a {version} release section",
+        )
     heading = headings[0]
-    section = text[heading.end():headings[1].start() if len(headings) > 1 else len(text)]
-    if not any(line.strip() and not line.lstrip().startswith("#") for line in section.splitlines()):
-        raise ReleaseNotesError("prerelease.changelog_empty",
-                                f"Add notes to Unreleased before tagging {version or 'a prerelease'}")
+    section = text[
+        heading.end() : headings[1].start() if len(headings) > 1 else len(text)
+    ]
+    if not any(
+        line.strip() and not line.lstrip().startswith("#")
+        for line in section.splitlines()
+    ):
+        raise ReleaseNotesError(
+            "prerelease.changelog_empty",
+            f"Add notes to Unreleased before tagging {version or 'a prerelease'}",
+        )
     if version is None:
         return text
-    return text[:heading.start()] + f"## Unreleased\n\n## {version}" + text[heading.end():]
+    return (
+        text[: heading.start()]
+        + f"## Unreleased\n\n## {version}"
+        + text[heading.end() :]
+    )
 
 
 def git(*args: str, capture: bool = True) -> str:
-    result = subprocess.run(["git", *args], cwd=ROOT, text=True, capture_output=capture, check=True)
+    result = subprocess.run(
+        ["git", *args], cwd=ROOT, text=True, capture_output=capture, check=True
+    )
     return result.stdout.strip() if capture else ""
 
 
@@ -83,7 +103,9 @@ def bump_version(current: str, version: str) -> None:
     changelog.write_text(notes)
     if version != current:
         subprocess.run(["cargo", "update", "--workspace"], cwd=ROOT, check=True)
-        docli = tomllib.loads((ROOT / "release/publish-preflight.toml").read_text())["docli"]
+        docli = tomllib.loads((ROOT / "release/publish-preflight.toml").read_text())[
+            "docli"
+        ]
         subprocess.run(["bash", docli["generate_script"]], cwd=ROOT, check=True)
         changed.extend(["Cargo.lock", "CHANGELOG.md", *docli["drift_paths"]])
     else:
@@ -103,25 +125,41 @@ def main() -> int:
         parser.error("refusing a protected or detached branch")
     if git("status", "--porcelain"):
         parser.error("commit or restore all work before creating a prerelease")
-    current = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"]["version"]
+    current = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"][
+        "version"
+    ]
     try:
         release_notes()
         if not args.dry_run:
             git("fetch", "origin", "--tags", capture=False)
         tags = set(git("tag", "--list").splitlines())
         if not args.dry_run:
-            releases = subprocess.run(["gh", "release", "list", "--limit", "1000", "--json", "tagName"], cwd=ROOT, text=True, capture_output=True, check=True)
+            releases = subprocess.run(
+                ["gh", "release", "list", "--limit", "1000", "--json", "tagName"],
+                cwd=ROOT,
+                text=True,
+                capture_output=True,
+                check=True,
+            )
             tags.update(release["tagName"] for release in json.loads(releases.stdout))
         version = next_version(current, tags)
         release_notes(version)
     except ReleaseNotesError as exc:
-        print(json.dumps({"ok": False, "error": {"id": exc.code, "message": str(exc)}}), file=sys.stderr)
+        print(
+            json.dumps({"ok": False, "error": {"id": exc.code, "message": str(exc)}}),
+            file=sys.stderr,
+        )
         return 2
     tag = policy["tag_prefix"] + version
     if args.dry_run:
-        updates = ("update manifests/Cargo.lock and regenerate CLI docs" if version != current
-                   else "keep manifests/Cargo.lock and CLI docs unchanged")
-        print(f"would select {tag}; freeze Unreleased as {version}; {updates}; commit release notes and create/push tag")
+        updates = (
+            "update manifests/Cargo.lock and regenerate CLI docs"
+            if version != current
+            else "keep manifests/Cargo.lock and CLI docs unchanged"
+        )
+        print(
+            f"would select {tag}; freeze Unreleased as {version}; {updates}; commit release notes and create/push tag"
+        )
         return 0
     bump_version(current, version)
     # No force option: a racing publication or tag creation must fail closed.

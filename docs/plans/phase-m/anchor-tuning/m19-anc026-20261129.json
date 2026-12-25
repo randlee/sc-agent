@@ -1,0 +1,343 @@
+{
+  "consumer": "ai-lead m19 dispatch gate",
+  "feature_gated": "Registry-only sprint scope before dev dispatch",
+  "observed_defect_class": "Manifest dependency registration confused with core table SQL ownership",
+  "deletion_condition": "Replace when immutable exact input and native gate revisions provide equivalent recovery",
+  "status": "Lead re-gate pending; no PASS claimed",
+  "baseline_run": "plan-20261129T020537Z-agt-m-19",
+  "baseline_result": {
+    "anchor_id": "ANC-026",
+    "source_type": "ANC",
+    "source_ref": null,
+    "statement": "Every core table's SQL is defined in `sc-agent-schema` and nowhere else.",
+    "quote": "SQLite schema is in sc-agent-schema.",
+    "stated_by": "Rand Lee",
+    "stated_at": "2026-11-27",
+    "context": "phase-m planning session, 2026-11-27",
+    "anchor_version": 3,
+    "deterministic_check": "",
+    "kind": "directive",
+    "leaning": "not_applicable",
+    "question_set": {
+      "gate": "plan",
+      "version": 1,
+      "overridden": false
+    },
+    "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+    "extra_questions_sha256": "2c336ccce283f2c51d6ae8000e7531cc7f44a06907bc0a28a13ead14170d7fb6",
+    "near_threshold": true,
+    "unstable": true,
+    "answers_second": {
+      "addressed": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.73,
+        "probabilities": {
+          "no": 0.82,
+          "unclear": 0.05,
+          "yes": 0.13
+        }
+      },
+      "contradicted": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.61,
+        "probabilities": {
+          "no": 0.74,
+          "unclear": 0.02,
+          "yes": 0.24
+        }
+      },
+      "relevant": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.56,
+        "probabilities": {
+          "no": 0.71,
+          "unclear": 0.0,
+          "yes": 0.29
+        }
+      }
+    },
+    "verdict_first": "not_applicable",
+    "verdict_second": "underspecified",
+    "verdict": "underspecified",
+    "answers": {
+      "addressed": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.7,
+        "probabilities": {
+          "no": 0.8,
+          "unclear": 0.05,
+          "yes": 0.15
+        }
+      },
+      "contradicted": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.74,
+        "probabilities": {
+          "no": 0.83,
+          "unclear": 0.01,
+          "yes": 0.16
+        }
+      },
+      "relevant": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.64,
+        "probabilities": {
+          "no": 0.76,
+          "unclear": 0.0,
+          "yes": 0.24
+        }
+      },
+      "owns": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 1.0,
+        "probabilities": {
+          "no": 1.0,
+          "unclear": 0.0,
+          "yes": 0.0
+        }
+      },
+      "paraphrase": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.92,
+        "probabilities": {
+          "no": 0.95,
+          "unclear": 0.02,
+          "yes": 0.03
+        }
+      },
+      "partial": {
+        "type": "choice",
+        "choice": "yes",
+        "confidence": 0.33,
+        "probabilities": {
+          "no": 0.44,
+          "unclear": 0.01,
+          "yes": 0.55
+        }
+      },
+      "specific": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 1.0,
+        "probabilities": {
+          "no": 1.0,
+          "unclear": 0.0,
+          "yes": 0.0
+        }
+      },
+      "stated": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.94,
+        "probabilities": {
+          "no": 0.96,
+          "unclear": 0.0,
+          "yes": 0.04
+        }
+      }
+    },
+    "min_confidence": 0.56,
+    "explanation": "Jev was not confident (min confidence 0.56); the anchor or the bead may be underspecified.",
+    "usage": {
+      "input_tokens": 1832,
+      "output_tokens": 117
+    },
+    "low_questions": [
+      {
+        "ask": "second",
+        "role": "relevance",
+        "question_id": "relevant",
+        "choice": "no",
+        "confidence": 0.56
+      }
+    ],
+    "triage_questions": [
+      "owns",
+      "specific",
+      "stated",
+      "paraphrase",
+      "partial"
+    ],
+    "triage_attempts": 1,
+    "attempts": 2,
+    "item_chars_sent": 3475
+  },
+  "diagnostic_run": "plan-20261129T020954Z-agt-m-19",
+  "diagnostic_result": {
+    "anchor_id": "ANC-026",
+    "source_type": "ANC",
+    "source_ref": null,
+    "statement": "Every core table's SQL is defined in `sc-agent-schema` and nowhere else.",
+    "quote": "SQLite schema is in sc-agent-schema.",
+    "stated_by": "Rand Lee",
+    "stated_at": "2026-11-27",
+    "context": "phase-m planning session, 2026-11-27",
+    "anchor_version": 3,
+    "deterministic_check": "",
+    "kind": "directive",
+    "leaning": "not_applicable",
+    "question_set": {
+      "gate": "plan",
+      "version": 1,
+      "overridden": false
+    },
+    "questions_sha256": "45c142d4b4a63bd5c580d2407d06af54171ebec6302dd62d0ba982450416f8cd",
+    "extra_questions_sha256": "43920e3c5114a7d0850b562200a501e3cfee5fda036e961c4a13095410cafd5c",
+    "near_threshold": true,
+    "confirmed": true,
+    "verdict": "underspecified",
+    "answers": {
+      "addressed": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.72,
+        "probabilities": {
+          "no": 0.81,
+          "unclear": 0.04,
+          "yes": 0.15
+        }
+      },
+      "contradicted": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.72,
+        "probabilities": {
+          "no": 0.81,
+          "unclear": 0.01,
+          "yes": 0.18
+        }
+      },
+      "relevant": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.5,
+        "probabilities": {
+          "no": 0.67,
+          "unclear": 0.01,
+          "yes": 0.32
+        }
+      },
+      "why_case": {
+        "type": "choice",
+        "choice": "outside_scope",
+        "confidence": 0.93,
+        "probabilities": {
+          "ambiguous": 0.0,
+          "complete_clause": 0.02,
+          "outside_scope": 0.94,
+          "owned_omission": 0.01,
+          "owned_violation": 0.02,
+          "uncertain": 0.01
+        }
+      },
+      "why_evidence": {
+        "type": "choice",
+        "choice": "uncertain",
+        "confidence": 0.58,
+        "probabilities": {
+          "complete_clause": 0.07,
+          "other_owner": 0.19,
+          "owned_conflict": 0.02,
+          "owned_missing_clause": 0.02,
+          "uncertain": 0.65,
+          "unchanged_move": 0.05
+        }
+      },
+      "owns": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 1.0,
+        "probabilities": {
+          "no": 1.0,
+          "unclear": 0.0,
+          "yes": 0.0
+        }
+      },
+      "paraphrase": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.92,
+        "probabilities": {
+          "no": 0.95,
+          "unclear": 0.02,
+          "yes": 0.03
+        }
+      },
+      "partial": {
+        "type": "choice",
+        "choice": "yes",
+        "confidence": 0.31,
+        "probabilities": {
+          "no": 0.45,
+          "unclear": 0.01,
+          "yes": 0.54
+        }
+      },
+      "specific": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 1.0,
+        "probabilities": {
+          "no": 1.0,
+          "unclear": 0.0,
+          "yes": 0.0
+        }
+      },
+      "stated": {
+        "type": "choice",
+        "choice": "no",
+        "confidence": 0.91,
+        "probabilities": {
+          "no": 0.94,
+          "unclear": 0.0,
+          "yes": 0.06
+        }
+      }
+    },
+    "min_confidence": 0.5,
+    "explanation": "Jev was not confident (min confidence 0.50); the anchor or the bead may be underspecified.",
+    "usage": {
+      "input_tokens": 2261,
+      "output_tokens": 259
+    },
+    "low_questions": [
+      {
+        "ask": "first",
+        "role": "relevance",
+        "question_id": "relevant",
+        "choice": "no",
+        "confidence": 0.5
+      }
+    ],
+    "triage_questions": [
+      "owns",
+      "specific",
+      "stated",
+      "paraphrase",
+      "partial"
+    ],
+    "triage_attempts": 1,
+    "attempts": 2,
+    "item_chars_sent": 3475
+  },
+  "item_text": "# agt-m-19: m-19: registry\n\nRegister the build and release dependencies for the layer-1 extractions and standalone SQLite/HTTP implementations.\n\n## Deliverables\n1. Register manifests, lockfile and approved boundary edges.\n2. Make the real published dependency closure publishable and render release outputs through the pinned kit. Runtime source is unchanged.\n\n## Design\n\nUse implementation baseline69ebb1dd. This is one workspace registry transaction, not a module split or Rust source move.\n\nManifest targets: sc-agent-schema/types/config/sqlite/log/http are layer1; decidr and sc-agent-py are layer4. sitr/sc-treesitter remain the separate stack in ADR-SAG-0004; legacy sc-agent is a temporary migration package. Shared implementation lands in layer1, the lowest layer used by shape, runner and surface callers. Workspace, lock, boundary and release files contain build metadata, not a new application layer (ANC-021).\n\nKeep m-0’s initial permitted boundary edges. Pre-register the next wave-one imports in Cargo manifests and the lockfile: legacy sc-agent ->schema/types/config/log, decidr and wheel ->types/config/log, sitr ->types/log, sc-treesitter ->types. These imports become active in the later source moves; registering them once here keeps shared manifests and Cargo.lock out of sibling Rust fences. Other callers add their permitted lower dependencies at first use.\n\nSchema has only serde/serde_json dependencies and no SQLite dependency or upgrade code (ANC-025). Types uses schema, serde/serde_json, thiserror and sc-sha. Config uses types, serde/serde_json, sc-observability and dotenvy; OS keyring stays legacy for m-22. Log uses its approved initial lower edges, serde_json and sc-observability. Reuse existing manifest versions/features and their locked resolutions.\n\nRegister m-16's rusqlite =0.43.0 with bundled, serde_json and initial schema/types edges, and m-18's existing ureq/json, serde_json and types edge. Before the registry guard runs, its execution stack must contain the approved per-crate-reporting and rusqlite-allowance changes carried from plan/phase-m; preserve m-0’s package inventory, existing-trait exemptions and data-only guards. This registry step edits no gate code. m-16 and m-18 implement unused standalone crates after m-14, parallel with m-15. m-17 follows m-15 and consumes no new SQLite API.\n\nUse release/sc-publish-consumer-input.json and the kit pin to register publishable path dependencies in dependency order, including sqlite pulled into the log closure by the initial edge. Render only the corresponding kit-owned release outputs; no kit edits or pin advance. Registry requirements remain [\"NONE\"] under the authorized no-runtime-change exception; ADR-SAG-0004/0017/0018 govern build/release ownership. No split module, facade, re-export or public visibility widening.\n\n## Acceptance\n\nboundary:workspace registry — Cargo.lock resolves under --locked, the approved boundaries pass, and the pinned-kit input contains the real published closure in dependency order. Existing workspace behavior/tests remain intact. Run cargo build --locked --workspace --all-features, cargo test --locked --workspace --all-features, cargo fmt --check --all, cargo clippy --workspace --all-targets --all-features -- -D warnings, and sc-lint lint sc-boundary --config sc-lint.toml. Preserve architecture/data-only guards. At sprint end, report per-crate size; an overage is addressed after the wave and cannot block a sprint.\n\n## Notes\n\n\n",
+  "item_sha256": "79ea72fc15c76ae0560f4e910b5a015c0aaff2d001d0033cdefb04b010de2f85",
+  "item_unchanged": true,
+  "item_chars": 3475,
+  "to_fix": {
+    "action": "exclude",
+    "reason": "m-19 changes Cargo manifests, lockfile, boundary and release registration only, with no table/index/migration SQL or table-creating storage code; m-20 owns core SQL in sc-agent-schema and m-16 executes caller-supplied SQL.",
+    "why": "Native relevant=no .56 baseline and .50 diagnosis; why_case outside_scope .93. Owned paths contain no SQL/table runtime implementation.",
+    "owner": "m20 literal core SQL, m16 generic execution"
+  },
+  "validation": "Strict result valid, native fields and selected core hashes/flags match; only026 exclusion/history changed, locked semantics unchanged.",
+  "record_changes": []
+}

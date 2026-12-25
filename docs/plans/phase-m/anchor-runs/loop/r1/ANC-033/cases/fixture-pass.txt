@@ -1,0 +1,1 @@
+Running `--resume` on a decision session continues it as an LLM session.

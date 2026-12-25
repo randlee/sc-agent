@@ -1,0 +1,307 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-item" id="item-agt-m-8">
+  <div class="section-head">
+    <h2>agt-m-8 <span class="unit-title">m-8: session log to SQLite (change)</span> <span class="status status-fail">FAIL</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy item data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;changes&quot;: [
+    {
+      &quot;after_chars&quot;: 2282,
+      &quot;before_chars&quot;: 1906,
+      &quot;field&quot;: &quot;design&quot;
+    }
+  ],
+  &quot;exclusions&quot;: [
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+      &quot;reason&quot;: &quot;This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+      &quot;reason&quot;: &quot;This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+      &quot;reason&quot;: &quot;m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+      &quot;reason&quot;: &quot;m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+      &quot;reason&quot;: &quot;This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.&quot;
+    },
+    {
+      &quot;added&quot;: true,
+      &quot;anchor_id&quot;: &quot;ANC-029&quot;,
+      &quot;reason&quot;: &quot;This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime.&quot;
+    },
+    {
+      &quot;added&quot;: false,
+      &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+      &quot;reason&quot;: &quot;This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.&quot;
+    }
+  ],
+  &quot;first&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T21:02:59+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+        &quot;reason&quot;: &quot;m-8 changes session storage and creates no production default general logger; agt-m-3 carries default logger construction and paths.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+        &quot;reason&quot;: &quot;m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+        &quot;reason&quot;: &quot;m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+        &quot;reason&quot;: &quot;m-8 changes session persistence and no general-log rotation or retention rule; agt-m-3 carries general-log writing through sc-observability.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+        &quot;reason&quot;: &quot;m-8 moves only sc-agent&#x27;s own session log to SQLite and adds Db::execute; it changes no judge-jev, plan-anchor or other tool&#x27;s storage. No phase-m sprint carries ANC-031 (coverage gap, waiting: owner).&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-021&quot;,
+      &quot;ANC-008&quot;,
+      &quot;ANC-010&quot;,
+      &quot;ANC-023&quot;,
+      &quot;ANC-025&quot;,
+      &quot;ANC-026&quot;,
+      &quot;ANC-027&quot;,
+      &quot;ANC-029&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T210259Z-agt-m-8&quot;,
+    &quot;score&quot;: &quot;4/13&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;id&quot;: &quot;agt-m-8&quot;,
+  &quot;last&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T21:58:58+00:00&quot;,
+    &quot;excluded&quot;: [
+      {
+        &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+        &quot;reason&quot;: &quot;This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+        &quot;reason&quot;: &quot;This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+        &quot;reason&quot;: &quot;m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+        &quot;reason&quot;: &quot;m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+        &quot;reason&quot;: &quot;This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-029&quot;,
+        &quot;reason&quot;: &quot;This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime.&quot;
+      },
+      {
+        &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+        &quot;reason&quot;: &quot;This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.&quot;
+      }
+    ],
+    &quot;failing&quot;: [
+      &quot;ANC-026&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T215858Z-agt-m-8&quot;,
+    &quot;score&quot;: &quot;7/9&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;runs&quot;: 3,
+  &quot;status&quot;: &quot;fail&quot;,
+  &quot;text_note&quot;: &quot;&quot;,
+  &quot;text_source&quot;: &quot;bd&quot;,
+  &quot;title&quot;: &quot;m-8: session log to SQLite (change)&quot;,
+  &quot;trail&quot;: [
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:02:59+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+          &quot;reason&quot;: &quot;m-8 changes session storage and creates no production default general logger; agt-m-3 carries default logger construction and paths.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+          &quot;reason&quot;: &quot;m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-024&quot;,
+          &quot;reason&quot;: &quot;m-8 changes session persistence and no general-log rotation or retention rule; agt-m-3 carries general-log writing through sc-observability.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;m-8 moves only sc-agent&#x27;s own session log to SQLite and adds Db::execute; it changes no judge-jev, plan-anchor or other tool&#x27;s storage. No phase-m sprint carries ANC-031 (coverage gap, waiting: owner).&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-021&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-023&quot;,
+        &quot;ANC-025&quot;,
+        &quot;ANC-026&quot;,
+        &quot;ANC-027&quot;,
+        &quot;ANC-029&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T210259Z-agt-m-8&quot;,
+      &quot;score&quot;: &quot;4/13&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:37:01+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+          &quot;reason&quot;: &quot;m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+          &quot;reason&quot;: &quot;This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-029&quot;,
+          &quot;reason&quot;: &quot;This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-008&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-026&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T213701Z-agt-m-8&quot;,
+      &quot;score&quot;: &quot;7/11&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:58:58+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+          &quot;reason&quot;: &quot;m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-025&quot;,
+          &quot;reason&quot;: &quot;This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-029&quot;,
+          &quot;reason&quot;: &quot;This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-031&quot;,
+          &quot;reason&quot;: &quot;This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-026&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T215858Z-agt-m-8&quot;,
+      &quot;score&quot;: &quot;7/9&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    }
+  ],
+  &quot;url&quot;: &quot;&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Plan item agt-m-8: m-8: session log to SQLite (change)
+Gate FAIL 4/13 -&gt; FAIL 7/9 over 3 runs.
+Failing at first run: ANC-021, ANC-008, ANC-010, ANC-023, ANC-025, ANC-026, ANC-027, ANC-029.
+Failing now: ANC-026.
+Excluded ANC-008: This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.
+Excluded ANC-010: This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.
+Excluded ANC-015: m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.
+Excluded ANC-020: m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring.
+Excluded ANC-025: This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.
+Excluded ANC-029: This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime.
+Excluded ANC-031: This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.
+Changed fields: design.">&#x2398;</button>
+    </div>
+  </div>
+
+  <table class="gate">
+    <thead><tr><th scope="col">Planning gate</th><th scope="col">Result</th><th scope="col">Satisfied / applicable</th><th scope="col">Failing anchors</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First run</th><td><span class="status status-fail">FAIL</span></td><td>4/13</td><td>ANC-021, ANC-008, ANC-010, ANC-023, ANC-025, ANC-026, ANC-027, ANC-029</td></tr>
+      <tr><th scope="row">Last run</th><td><span class="status status-fail">FAIL</span></td><td>7/9</td><td>ANC-026</td></tr>
+    </tbody>
+  </table>
+
+  <details class="trail">
+    <summary>All 3 runs</summary>
+    <table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Created</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Failing</th></tr></thead>
+      <tbody>
+        <tr><td><code>plan-20261128T210259Z-agt-m-8</code></td><td>2026-11-28T21:02:59+00:00</td><td><span class="status status-fail">FAIL</span></td><td>4/13</td><td>ANC-021, ANC-008, ANC-010, ANC-023, ANC-025, ANC-026, ANC-027, ANC-029</td></tr>
+        <tr><td><code>plan-20261128T213701Z-agt-m-8</code></td><td>2026-11-28T21:37:01+00:00</td><td><span class="status status-fail">FAIL</span></td><td>7/11</td><td>ANC-008, ANC-010, ANC-026</td></tr>
+        <tr><td><code>plan-20261128T215858Z-agt-m-8</code></td><td>2026-11-28T21:58:58+00:00</td><td><span class="status status-fail">FAIL</span></td><td>7/9</td><td>ANC-026</td></tr>
+      </tbody>
+    </table>
+  </details>
+
+  <h3>Excluded anchors (not judged)</h3>
+  <table class="exclusions">
+    <thead><tr><th scope="col">Anchor</th><th scope="col">Reason</th><th scope="col">Since</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="#anchor-ANC-008">ANC-008</a></th><td>This sprint implements the frozen Db/row API bodies without adding or changing the method signatures fixed by m-1.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-010">ANC-010</a></th><td>This sprint supplies the new SQLite backend against existing shared SQL/types and copies, ports or vendors no logic or duplicate helper from another file or tool.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-015">ANC-015</a></th><td>m-8 changes core session persistence, not derivative-tool REQ/NFR/ADR records; no record-editing sprint is carried by this change.</td><td>first run</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-020">ANC-020</a></th><td>m-8 changes session storage assertions but no injected general Logger construction path; agt-m-6 carries unchanged wheel logger wiring.</td><td>first run</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-025">ANC-025</a></th><td>This sprint implements Db in sc-agent-sqlite against the frozen schema contract and changes no code inside sc-agent-schema.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-029">ANC-029</a></th><td>This sprint implements generic SQLite row/history lookup, not --resume logic or dispatch; m-10 implements resume and m-6 wires its public runtime.</td><td>this round</td></tr>
+      <tr><th scope="row"><a href="#anchor-ANC-031">ANC-031</a></th><td>This sprint supplies generic Db/schema-registration operations and edits no derivative-tool result reader or writer; m-11 migrates those actual consumers.</td><td>first run</td></tr>
+    </tbody>
+  </table>
+
+  <h3>Text: first judged to now</h3>
+  <p class="small">Source: bd</p>
+  <details open="open">
+    <summary>design</summary>
+    <div class="diff"><div class="eq">Implement m-1 Db/row/SQL contracts in sc-agent-sqlite only. Consume the already committed schema SQL and registry/dependency setup; do not redefine rows, SQL or signatures. rusqlite and allowed boundary dependencies were registered by m-1.</div><div class="eq"></div><div class="eq">These are the core row shapes; every digest/session/run field uses its matching newtype. IDs are minted once in Rust at context/call creation, not by Python. A response, its request/questions and run link commit in one transaction; failures roll back all of them and retain the original provider error plus storage failure context. Run start/end are separate append events, including runs with no responses. UPDATE/DELETE fail for append-only core event/data tables; schema-version updates remain migration work.</div><div class="eq"></div><div class="eq">Cache key is request digest plus requested model only, never run ID. Return the latest successful inserted matching response whose answered model matches requested model; failed/mismatched rows are not hits. A hit writes only a cached run link. Every received outcome is recorded, including errors; tools do not duplicate query/reply content in their result rows.</div><div class="eq"></div><div class="rm">- Each schema owner has its own version. Db applies that owner&#x27;s ordered SQL upgrades transactionally and then reads only the current schema it writes; no legacy JSONL/backward reader. Missing response and unsupported schema return typed errors without network activity. Parent links support immutable decision history and a new LLM continuation; m-10 implements history orchestration, m-6 supplies Db composition. Generic execute/query and independently versioned tool Schema registration are real backend operations here; the thin Database binding closes in m-6, consumer result migration in m-11. No schema, logger, runner, binding, root manifest/lock or gate file is owned here. The still-functional baseline writer remains in log until m-6 atomically changes its reader/writer paths.</div><div class="ad">+ Each schema owner has its own version. Db applies that owner&#x27;s ordered SQL upgrades transactionally and then reads only the current schema it writes; no legacy JSONL/backward reader. Missing response and unsupported schema return typed errors without network activity. Parent links support immutable decision history and a new LLM continuation; m-10 implements history orchestration, m-6 supplies Db composition. Generic execute/query and independently versioned tool Schema registration are real backend operations here; the thin Database binding closes in m-6, consumer result migration in m-11. No schema, logger, runner, binding, root manifest/lock or gate file is owned here. All backend session insertion goes through sc-agent-sqlite Db into the supplied repository SQLite database; this backend never writes sessions.jsonl.</div><div class="ad">+ </div><div class="ad">+ All changes land in sc-agent-sqlite, architectural layer 1: both callers and the logging/tools layer use this one storage backend, so database effects live at their lowest shared legal layer.</div><div class="ad">+ </div><div class="ad">+ insert_session stores each request once in messages keyed by sha256; each model reply is a responses row referencing that request digest.</div></div>
+  </details>
+</section>

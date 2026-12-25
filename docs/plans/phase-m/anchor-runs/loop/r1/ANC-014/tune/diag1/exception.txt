@@ -1,0 +1,1 @@
+A caller may pass a one-off system prompt for a single decision request; otherwise Luna and Haiku get the built-in default system prompt unless decidr.luna-system-prompt or decidr.haiku-system-prompt overrides it.

@@ -1,0 +1,42 @@
+Per-crate sizing estimates and authorized limits (phase implementation baseline69ebb1dd). P = physical non-test Rust by rewrite.py; C = sc-lint production (no blank/comment/test lines). Constants tables excluded. Expected end sizes are P estimates, not measured final code.
+
+| Crate | Now P | Now C | Expected end P | Limit |
+|---|---:|---:|---|---|
+| decidr | 171 | 159 | 130–220 | 264 C |
+| sc-agent | 1629 | 1593 | 0 | 1593 current C ceiling; shrink only |
+| sc-agent-config | 1 | 0 | 450–650 | 780 C |
+| sc-agent-http | 1 | 0 | 167 prototype | 200 C |
+| sc-agent-log | 1 | 0 | 140–240 | 288 C |
+| sc-agent-py | 618 | 610 | 500–700 | 840 C |
+| sc-agent-schema | 1 | 0 | 160–240 | 288 C |
+| sc-agent-sqlite | 1 | 0 | 138 prototype | 166 C |
+| sc-agent-types | 1 | 0 | 350–550 | 660 C |
+| sc-anthropic | 1 | 0 | 60–100 | 120 C |
+| sc-decision-runner | 1 | 0 | 220–360 | 432 C |
+| sc-decision-systemone | 1 | 0 | 35–70 | 84 C |
+| sc-llm | 1 | 0 | 100–200 | 240 C |
+| sc-openai | 1 | 0 | 60–100 | 120 C |
+| sc-treesitter | 62 | 61 | 62–70 | 84 C |
+| sitr | 95 | 82 | 80–100 | 120 C |
+
+Limits follow arch-ai crate-limits.txt, relaying Rand 28 Nov 17:04 PT: expected-end physical upper estimate x1.2 rounded to a whole line, measured at enforcement with sc-lint production lines. SQLite/HTTP retain 166/200 from the earlier 16:16 decision. Legacy 1593 is arch-ai’s current-count ceiling, not an additional Rand quote. These replace the earlier flat700 proposal; estimates above are unchanged. Report-only; overage never blocks a sprint.
+
+Counting-basis impact: with the same production/file exclusions, C excludes blank/comment lines included by P, so using a P upper estimate to size a C limit is conservative; do not compare a measured P directly to a C limit. The distinction changes the apparent over-limit result now for legacy sc-agent: P1629 would look 36 over1593, whereas actual C1593 is at its ceiling. For other measured crates/prototypes it changes the number but not current limit classification: decidr171/159 vs264; py618/610 vs840; sitr95/82 vs120; treesitter62/61 vs84; SQLite prototype138/136 vs166; HTTP prototype167/165 vs200 (P/C). New empty crates have no measured phase-end C; the difference may affect any later near-limit classification, but no per-crate C forecast or re-estimate is asserted. This is a counting-basis note, not a change to the estimates or the wave-one reporting lines.
+
+Estimate basis by crate:
+decidr: Current171-line CLI surface plus new commands, shared setup moves into libraries.
+sc-agent: Legacy crate removed by final composition.
+sc-agent-config: Independent move plus remaining ~335 legacy config lines and typed registry/preflight; seeded data tables excluded.
+sc-agent-http: Compiled single-sender prototype with injected cancellation; legacy caller handoff is a separate owner.
+sc-agent-log: ~75 moved log/discovery/report lines plus default logger/setup and SQL sink replacing legacy JSONL path.
+sc-agent-py: Current618-line bindings: remove business/setup duplication, add Database/LLM/parity marshalling.
+sc-agent-schema: 37 moved value-type lines plus full typed request/reply/row declarations; literal SQL/data tables excluded.
+sc-agent-sqlite: Compiled generic executor with injected cancellation; integration policy is owned by log/schema.
+sc-agent-types: 188 moved helper/validator/trait lines, retained Cancel/holdoff helpers and reviewed typed retry/target contracts.
+sc-anthropic: Existing compatibility methods/format translation, shared transport outside the crate.
+sc-decision-runner: Remaining Run/batch lifecycle; config/storage/HTTP implementation removed into their owners.
+sc-decision-systemone: Existing Jev format method and factory/typed reply adaptation.
+sc-llm: Call and resume/history orchestration using existing lower boundaries.
+sc-openai: Existing compatibility methods/format translation, shared transport outside the crate.
+sc-treesitter: Current62-line standalone library; only shared import changes if required.
+sitr: Current95-line entry point with shared logger/error imports.

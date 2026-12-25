@@ -1,0 +1,657 @@
+{
+  "schema": "plan-anchoring/record-cleanup-proposals/1",
+  "level": "aggressive",
+  "proposals": [
+    {
+      "wave": 3,
+      "kind": "consolidate",
+      "title": "ADR-SAG-0021: drop the injected-Logger rules REQ-SAG-0008 keeps; cut the Defaults paragraph",
+      "records": [
+        "ADR-SAG-0021"
+      ],
+      "changes": [
+        {
+          "record": "ADR-SAG-0021",
+          "before": "**One Logger per process, owned by the entry point.** The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client. The entry point obtains one sc-observability `Logger`, keeps it for the life of the process and gives it to each Run it creates (ADR-SAG-0019 decision 14); the Run passes it to every decision call, flushes it after each call and on exit, and never shuts down a Logger it borrowed. The generated client has no close operation. Library code never builds a Logger of its own while one is injected, and never forwards records to Python `logging`.\n\n**The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-decidr calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.\n\n**Defaults.** Every decision and sitr call is logged.\n\n**Session log.** The session log is always on and is not configurable. No Logger sits between sc-agent and the session sink, and the session sink never receives a general-log record. Callers inject no session Logger and cannot replace the session sink.\n\n**Paths.** The log root is `~/.sc-agent`. One function returns a CLI's log root. The CLIs and the wheel call that function; nothing else computes a log path.\n\n| Entry point | General log |\n|---|---|\n| `decidr` CLI | `logs/decidr.log.jsonl` |\n| `sitr` CLI | `logs/sitr.log.jsonl` |\n| `plan-anchor` (generated client) | `logs/plan-anchor.log.jsonl` |\n| `judge-jev` (generated client) | `logs/judge-jev.log.jsonl`, holding its decidr and sitr records |\n\nA wheel is not an entry point and has no row: it writes to the Logger its caller injects. Every entry point has a row and every cell is filled. The table is updated when an entry point is added.",
+          "after": "**One Logger per process, owned by the entry point.** The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client. The entry point obtains one sc-observability `Logger`, keeps it for the life of the process and gives it to each Run it creates (ADR-SAG-0019 decision 14); the Run passes it to every decision call, flushes it after each call and on exit, and never shuts down a Logger it borrowed. The generated client has no close operation. Library code never forwards records to Python `logging`.\n\n**The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-decidr calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.\n\n**Session log.** The session log is always on and is not configurable. No Logger sits between sc-agent and the session sink, and the session sink never receives a general-log record. Callers inject no session Logger and cannot replace the session sink.\n\n**Paths.** The log root is `~/.sc-agent`. One function returns a CLI's log root. The CLIs and the wheel call that function; nothing else computes a log path.\n\n| Entry point | General log |\n|---|---|\n| `decidr` CLI | `logs/decidr.log.jsonl` |\n| `sitr` CLI | `logs/sitr.log.jsonl` |\n| `plan-anchor` (generated client) | `logs/plan-anchor.log.jsonl` |\n| `judge-jev` (generated client) | `logs/judge-jev.log.jsonl`, holding its decidr and sitr records |\n\nA wheel is not an entry point and has no row (REQ-SAG-0008). Every entry point has a row and every cell is filled. The table is updated when an entry point is added.",
+          "keeps": "The Rust API MUST accept an injected general Logger.",
+          "reword_justification": "Pure deletion except the added \"(REQ-SAG-0008)\", which the owner decision says to leave where the text would not read without it. The wheel sentence reads \"A wheel is not an entry point and has no row\" once the injected-Logger clause is gone. The Defaults paragraph (ANC-005 excess 0.77) is also deleted in this same decision-block change, so the block has one approved before/after."
+        }
+      ],
+      "justification": "Owner decision (arch-ai under Rand's 13:17 delegation, merge-wave2.txt): delete \"Library code never builds a Logger of its own while one is injected\" and the \"writes to the Logger its caller injects\" clause. REQ-SAG-0008 keeps the rule. This removes the duplicate with REQ-SAG-0008 and clears the two ADR clauses behind the ANC-020 exceeds (0.89) and the ANC-016 exceeds (0.65). \"never forwards records to Python `logging`\" stays, so Library code never forwards records to Python `logging`. The ADR is the older text (f023c0d1, 2026-11-19). REQ-SAG-0008 (67203e2f, 2026-11-25) and both anchors (2026-11-26 and 2026-11-27) are later, so the ADR side is stale. Also cut: \"**Defaults.** Every decision and sitr call is logged.\" (ANC-005 exceeds 0.77; names no path, root or file).",
+      "source": {
+        "ref": "ANC-020",
+        "quote": "why do you keep adding more loggers to the design?",
+        "commit": "f023c0d1"
+      },
+      "improvement": "ADR-SAG-0021 no longer restates the injection rule that REQ-SAG-0008 owns. The ANC-020 and ANC-016 cells for the ADR lose their excess clause, and the duplicate with REQ-SAG-0008 goes.",
+      "cells": [
+        "ADR-SAG-0021/ANC-020",
+        "ADR-SAG-0021/ANC-016",
+        "ADR-SAG-0021/ANC-005"
+      ],
+      "duplicates": [
+        "ADR-SAG-0021/REQ-SAG-0008/0"
+      ]
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "ADR-SAG-0021: cut the sessions/ path-glob design that predates SQLite session rows",
+      "records": [
+        "ADR-SAG-0021"
+      ],
+      "changes": [],
+      "justification": "ANC-023 (Rand, 2026-11-27): \"I want session logs written to SQLite, jsonl was just a quick item for mvp\". The two clauses I name as the exceeds (0.81) are the rationale clause about a separate `sessions/` tree read by path glob and the positive consequence that selects work by `sessions/<repo>/<agent_role>/<project>/` path glob. Both describe the jsonl tree layout. The ADR decision is f023c0d1 (2026-11-19), so it predates the anchor. The empty Positive label goes with the bullet.",
+      "source": {
+        "ref": "ANC-023",
+        "quote": "I want session logs written to SQLite, jsonl was just a quick item for mvp",
+        "commit": "f023c0d1"
+      },
+      "improvement": "The ADR no longer justifies a session path-glob layout that ANC-023 replaces with SQLite rows.",
+      "cells": [
+        "ADR-SAG-0021/ANC-023"
+      ]
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "REQ-SAG-0003: cut the session-log definition and the session-rows test clause",
+      "records": [
+        "REQ-SAG-0003"
+      ],
+      "changes": [],
+      "justification": "ANC-005 asks for fixed root, folder and file naming of default loggers (exceeds 0.74). I name two clauses. The first is the definition of a session log and session, which no statement in this record uses once the session acceptance criteria were cut in wave 2. REQ-SAG-0005 owns the session log. The second is \"and session rows\" in the CLIENT_LOG_ROOT test, which tests session rows where the statement and the anchor cover only the general log.",
+      "source": {
+        "ref": "ANC-005",
+        "quote": "I mandated - that all default loggers created in production have root/folder/file naming conventions specified.",
+        "commit": "f023c0d1"
+      },
+      "improvement": "REQ-SAG-0003 defines and tests only the general log's location, which is what ANC-005 asks for.",
+      "cells": [
+        "REQ-SAG-0003/ANC-005"
+      ]
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "Cut the JSON, JSONL, Run and link-record definitions and the runs.jsonl criterion from REQ-SAG-0005",
+      "records": [
+        "REQ-SAG-0005"
+      ],
+      "changes": [],
+      "justification": "ANC-031 says tool results go to SQLite, not JSONL result files. The JSON and JSONL definitions, the Run and link-record definitions, and the criterion that a batch adds 3 link records to `runs.jsonl` all exist for the run-log JSONL file. Jev put exceeds at 0.81 on this cell. No statement uses those four definitions, and no anchor asks for a run log.",
+      "source": {
+        "ref": "ANC-031",
+        "quote": "At the end of the day, I want all the 'results' from plan-anchor, judge-jev or any other app to save data to SQLite.",
+        "commit": "79a409b7"
+      },
+      "improvement": "REQ-SAG-0005 no longer defines or tests a JSONL run log that no anchor asks for.",
+      "cells": [
+        "REQ-SAG-0005/ANC-031"
+      ]
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "Cut the run-log and copy-avoidance rationale from REQ-SAG-0005",
+      "records": [
+        "REQ-SAG-0005"
+      ],
+      "changes": [],
+      "justification": "ANC-027 sets how a request and a reply are stored: the request once in `messages`, each reply as a row in `responses`. The rationale's \"a tool references a row by `session_id` instead of copying the query or the response\" is a storage design the anchor does not state (exceeds 0.78). The run-log sentence and the ADR-SAG-0021 pointer cover a run log and link records that no anchor asks for (ANC-031 exceeds 0.81). ADR-SAG-0021 holds what a row and link record contain.",
+      "source": {
+        "ref": "ANC-027",
+        "quote": "We likely want message+sha256 and response+model in separate tables as this is one->many",
+        "commit": "79a409b7"
+      },
+      "improvement": "The rationale states only why successful queries are logged and errors are not.",
+      "cells": [
+        "REQ-SAG-0005/ANC-027",
+        "REQ-SAG-0005/ANC-031"
+      ]
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "Cut the never-rotated principle from ADR-SAG-0002",
+      "records": [
+        "ADR-SAG-0002"
+      ],
+      "changes": [],
+      "justification": "ANC-023 asks for session rows written to SQLite and no `sessions.jsonl`. It says nothing about rotation or deletion. Jev put exceeds at 0.81. REQ-SAG-0005's rationale points to ADR-SAG-0021 as the place that states the logs are never rotated or pruned, so the principle is duplicated there.",
+      "source": {
+        "ref": "ANC-023",
+        "quote": "I want session logs written to SQLite, jsonl was just a quick item for mvp",
+        "commit": "d3d57f89"
+      },
+      "improvement": "ADR-SAG-0002 decides only that session logs load into SQLite.",
+      "cells": [
+        "ADR-SAG-0002/ANC-023"
+      ]
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "Cut REQ-SAG-0102's catalog-name, full-id and release-date definitions, rationale and tests (ANC-001, ANC-009, ANC-022)",
+      "records": [
+        "REQ-SAG-0102"
+      ],
+      "changes": [],
+      "justification": "ANC-001, ANC-009 and ANC-022 ask for one thing here: a short name such as `jev`, `haiku` or `luna` resolves to the newest row unless configuration adds or overrides it. The one remaining statement, REQ-SAG-0102 statement 0 (b98b4112, 2026-11-25), is that rule and stays. Wave 2 already deleted the statements on full-id selection, built-in release dates and catalog-name branching. They left behind a definition for each, a rationale line and three tests, and none of the three anchors asks for any of them (Jev exceeds 0.95, 0.94 and 0.90). The Definitions still say each row has a release date, so 'newest' stays defined. The first two ACs (sort by release date with a config row selected; later release date wins a shared short name) stay because they test the kept rule. This also removes the two rationale sentences that explain the deleted statements. Deleting words only, so no reword.",
+      "source": {
+        "ref": "ANC-001",
+        "quote": "I want 'jev' to select latest, config can override default.",
+        "commit": "b98b4112"
+      },
+      "improvement": "REQ-SAG-0102 no longer exceeds ANC-001, ANC-009 or ANC-022 with leftover text for statements wave 2 already deleted.",
+      "cells": [
+        "REQ-SAG-0102/ANC-001",
+        "REQ-SAG-0102/ANC-009",
+        "REQ-SAG-0102/ANC-022"
+      ]
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "Cut REQ-SAG-0103's provider-selection tests, OpenAI definition and caller-UX rationale (ANC-009)",
+      "records": [
+        "REQ-SAG-0103"
+      ],
+      "changes": [],
+      "justification": "ANC-009 asks that the model table accept extra rows from configuration. Jev scores this record 0.71 exceeds and 0.14 serves. The record's two statements, which stay, say only that a row stores its provider apart from its model and that a request carries the row's model id. The five cut tests check provider-selection rules (keyless over keyed, choice by the key found, which providers can send, a request that names no provider, the name `openai`). No statement states those rules and no anchor asks for them. Wave 2 deleted the statements that carried them, and the test for the caller-need-not-name-a-provider rule is the orphan of that cut. The `openai` definition is used only by the last test. The keyless clause is used only by the keyless test. The poor-UX sentence is the reason for the deleted statement. The retained tests are the haiku-through-two-providers test, the shared short name test and the `openrouter`-configured-for-`haiku` test, which serves ANC-022's config override. The record was last updated 2026-11-25, before ANC-009 (2026-11-26). Deleting words only, so no reword.",
+      "source": {
+        "ref": "ANC-009",
+        "quote": "hard-coded rows will get stale quickly and often",
+        "commit": "67203e2f"
+      },
+      "improvement": "REQ-SAG-0103 keeps the provider/model row structure and the config-override test, and drops provider-selection tests no statement or anchor asks for.",
+      "cells": [
+        "REQ-SAG-0103/ANC-009"
+      ]
+    },
+    {
+      "wave": 3,
+      "kind": "consolidate",
+      "title": "Cut \"An error may carry more fields.\" from ADR-SAG-0004; REQ-SAG-0002 keeps the rule",
+      "records": [
+        "ADR-SAG-0004"
+      ],
+      "changes": [
+        {
+          "record": "ADR-SAG-0004",
+          "before": "Crates are in four layers.\n\n| Layer | Crates |\n|---|---|\n| 1, core types and traits | `sc-agent-schema`, `sc-agent-types`, `sc-agent-config`, `sc-agent-sqlite`, `sc-agent-log`, `sc-agent-http` |\n| 2, one crate per API shape | `sc-decision-systemone`, `sc-anthropic`, `sc-openai` |\n| 3, shared behaviour and the API | `sc-decision-runner`, `sc-llm` |\n| 4, thin public surface | the `decidr` CLI, the Python wheel |\n\nA crate depends only on crates in lower layers. Inside layer 1 a crate depends only on the crates listed for it:\n\n| Layer-1 crate | Depends on |\n|---|---|\n| `sc-agent-schema` | nothing |\n| `sc-agent-types` | `sc-agent-schema` |\n| `sc-agent-config` | `sc-agent-types` |\n| `sc-agent-sqlite` | `sc-agent-schema`, `sc-agent-types` |\n| `sc-agent-log` | `sc-agent-schema`, `sc-agent-types`, `sc-agent-config`, `sc-agent-sqlite` |\n| `sc-agent-http` | `sc-agent-types` |\n\n`sitr` on `sc-treesitter` is a separate stack. Behaviour shared by crates in one layer is placed in a lower layer. A difference between them stays in the higher layer. A provider, a model and a URL are data: adding one changes configuration and no Rust code. An error may carry more fields.",
+          "after": "Crates are in four layers.\n\n| Layer | Crates |\n|---|---|\n| 1, core types and traits | `sc-agent-schema`, `sc-agent-types`, `sc-agent-config`, `sc-agent-sqlite`, `sc-agent-log`, `sc-agent-http` |\n| 2, one crate per API shape | `sc-decision-systemone`, `sc-anthropic`, `sc-openai` |\n| 3, shared behaviour and the API | `sc-decision-runner`, `sc-llm` |\n| 4, thin public surface | the `decidr` CLI, the Python wheel |\n\nA crate depends only on crates in lower layers. Inside layer 1 a crate depends only on the crates listed for it:\n\n| Layer-1 crate | Depends on |\n|---|---|\n| `sc-agent-schema` | nothing |\n| `sc-agent-types` | `sc-agent-schema` |\n| `sc-agent-config` | `sc-agent-types` |\n| `sc-agent-sqlite` | `sc-agent-schema`, `sc-agent-types` |\n| `sc-agent-log` | `sc-agent-schema`, `sc-agent-types`, `sc-agent-config`, `sc-agent-sqlite` |\n| `sc-agent-http` | `sc-agent-types` |\n\n`sitr` on `sc-treesitter` is a separate stack. Behaviour shared by crates in one layer is placed in a lower layer. A difference between them stays in the higher layer. A provider, a model and a URL are data: adding one changes configuration and no Rust code."
+        }
+      ],
+      "keeps": "A layer that changes an error MUST change it only by adding detail.",
+      "justification": "Owner decision (arch-ai under Rand's 13:17 delegation, merge-wave2.txt): delete from ADR-SAG-0004 \"An error may carry more fields.\" (REQ-SAG-0002 keeps the rule). The sentence restates REQ-SAG-0002 statement 3 (\"A layer that changes an error MUST change it only by adding detail.\", first appearance 1d855d0e, 2026-11-09), so it is the duplicate, and it is the one clause Jev's exceeds on ANC-012 (0.61) and ANC-021 (0.82) can point to: neither anchor says anything about errors. The rest of the decision stays: the layer rule is ANC-021's \"push shared methods down and move differences up\", the data-not-code sentence is ANC-012's \"adding a provider needs no new code or hard-coding\", and the layer tables are the Approved decision of the 2026-11-21 reduction-plan ruling. The error-field rationale quoting Rand (\"Extra fields are fine\") is his own ruling and stays.",
+      "source": {
+        "ref": "ANC-021",
+        "quote": "You need to be able to push shared methods down and move differences up",
+        "commit": "5817c67d"
+      },
+      "improvement": "ADR-SAG-0004 no longer restates an error rule that REQ-SAG-0002 owns, and neither flagged cell has an unanchored clause left.",
+      "cells": [
+        "ADR-SAG-0004/ANC-012",
+        "ADR-SAG-0004/ANC-021"
+      ],
+      "duplicates": [
+        "ADR-SAG-0004/REQ-SAG-0002/3"
+      ]
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "REQ-SAG-0502: disputed cut (default deletion) for REQ-SAG-0502/ANC-009, REQ-SAG-0502/ANC-012",
+      "records": [
+        "REQ-SAG-0502"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0502",
+          "before": "sc-agent MUST be able to send a request to any LLM a configured provider serves."
+        }
+      ],
+      "justification": "Jev exceeds 0.79 (ANC-009) and 0.77 (ANC-012) with no clause named; the statement is anchored by ANC-013, not by these anchors. Cutting the record's only statement would empty it. Refuse the panel to keep it.",
+      "source": {
+        "ref": "ANC-009"
+      },
+      "improvement": "Default deletion of the flagged text; refuse the panel to keep it.",
+      "cells": [
+        "REQ-SAG-0502/ANC-009",
+        "REQ-SAG-0502/ANC-012"
+      ],
+      "disputed": {
+        "reason": "Jev exceeds 0.79 (ANC-009) and 0.77 (ANC-012) with no clause named; the statement is anchored by ANC-013, not by these anchors. Cutting the record's only statement would empty it. Refuse the panel to keep it.",
+        "quotes": [
+          "we will also need a llm-trait or similar to enable json-in/json-out llm behavior for open-ai-sdk, anthropic-sdk and compatible providers",
+          "i.e. all providers w/ compatible api should use the same impelemntation"
+        ]
+      }
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "REQ-SAG-0019: disputed cut (default deletion) for REQ-SAG-0019/ANC-009",
+      "records": [
+        "REQ-SAG-0019"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0019",
+          "before": "A local endpoint's address MUST be settable in configuration."
+        }
+      ],
+      "justification": "Jev exceeds 0.74 against ANC-009 (config model rows); the clause is anchored by ANC-035 (host/port other than a family's default come from configuration). Refuse the panel to keep it.",
+      "source": {
+        "ref": "ANC-009"
+      },
+      "improvement": "Default deletion of the flagged text; refuse the panel to keep it.",
+      "cells": [
+        "REQ-SAG-0019/ANC-009"
+      ],
+      "disputed": {
+        "reason": "Jev exceeds 0.74 against ANC-009 (config model rows); the clause is anchored by ANC-035 (host/port other than a family's default come from configuration). Refuse the panel to keep it.",
+        "quotes": [
+          "laya/decider are not specific models, they are model families rust knows about."
+        ]
+      }
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "REQ-SAG-0801: disputed cut (default deletion) for REQ-SAG-0801/ANC-009",
+      "records": [
+        "REQ-SAG-0801"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0801",
+          "before": "Each local decision runner MUST be selectable by its name wherever a decision model is selected."
+        }
+      ],
+      "justification": "Jev exceeds 0.73 against ANC-009; the statement is Rand's 09:16 ruling, kept in wave 2 (justified list). Refuse the panel to keep it.",
+      "source": {
+        "ref": "ANC-009"
+      },
+      "improvement": "Default deletion of the flagged text; refuse the panel to keep it.",
+      "cells": [
+        "REQ-SAG-0801/ANC-009"
+      ],
+      "disputed": {
+        "reason": "Jev exceeds 0.73 against ANC-009; the statement is Rand's 09:16 ruling, kept in wave 2 (justified list). Refuse the panel to keep it.",
+        "quotes": [
+          "laya, decider (both model families) just like jev, haiku, luna"
+        ]
+      }
+    },
+    {
+      "wave": 3,
+      "kind": "cut_excess",
+      "title": "ADR-SAG-0001: disputed cut (default deletion) for ADR-SAG-0001/REQ-SAG-0502/0",
+      "records": [
+        "ADR-SAG-0001"
+      ],
+      "changes": [
+        {
+          "record": "ADR-SAG-0001",
+          "before": "Decision providers implement one decision trait, and LLM providers one LLM trait (JSON in, JSON out)."
+        }
+      ],
+      "justification": "Jev duplicate 0.61, no clause named: the ADR states the trait design, REQ-SAG-0502 the capability. Default deletion of the nearest clause; refuse the panel to keep the design Rand asked for.",
+      "source": {
+        "ref": "0"
+      },
+      "improvement": "Default deletion of the flagged text; refuse the panel to keep it.",
+      "cells": [
+        "ADR-SAG-0001/REQ-SAG-0502/0"
+      ],
+      "disputed": {
+        "reason": "Jev duplicate 0.61, no clause named: the ADR states the trait design, REQ-SAG-0502 the capability. Default deletion of the nearest clause; refuse the panel to keep the design Rand asked for.",
+        "quotes": [
+          "we will also need a llm-trait or similar to enable json-in/json-out llm behavior for open-ai-sdk, anthropic-sdk and compatible providers"
+        ]
+      }
+    },
+    {
+      "kind": "delete",
+      "title": "Explicit approved deletion of emptied REQ-SAG-0502",
+      "records": [
+        "REQ-SAG-0502"
+      ],
+      "changes": [
+        {
+          "record": "REQ-SAG-0502"
+        }
+      ]
+    }
+  ],
+  "not_proposed": [
+    {
+      "slice": "REQ-SAG-0005/ANC-023",
+      "reason": "Jev marginal, no clause named: exceeds is 0.67, below 0.7. The two statements (append a row for a successful call, none for a failed call) follow the owner ruling in commit 79a409b7 (2026-11-27) and do not exceed ANC-023. No cut is proposed.",
+      "items": [
+        "REQ-SAG-0005/ANC-023"
+      ]
+    },
+    {
+      "slice": "ADR-SAG-0002/ANC-031",
+      "reason": "Jev marginal, no clause named: exceeds is 0.64, below 0.7. The decision \"Session logs load into a local SQLite database.\" is what ANC-031 asks for. The only clause cut from ADR-SAG-0002 is the one proposed under ANC-023.",
+      "items": [
+        "ADR-SAG-0002/ANC-031"
+      ]
+    },
+    {
+      "slice": "ADR-SAG-0019/ANC-023",
+      "reason": "Jev marginal, no clause named: exceeds is 0.69, below 0.7. The ADR's session-logging text (decision 1) only says logging is always on and written by the ADR-SAG-0021 session sink. It does not mention `sessions.jsonl` or the storage format.",
+      "items": [
+        "ADR-SAG-0019/ANC-023"
+      ]
+    },
+    {
+      "slice": "w3-3",
+      "reason": "Jev marginal (exceeds 0.62, serves 0.28), below 0.7, and it names no clause. The record's model-entry and local-endpoint statements are what ANC-022 and ANC-035 ask for.",
+      "items": [
+        "REQ-SAG-0019/ANC-022"
+      ]
+    },
+    {
+      "slice": "w3-3",
+      "reason": "Jev marginal (exceeds 0.63, serves 0.18), below 0.7, and it names no clause. ANC-001 concerns the `jev` short name, and the record's three statements are anchored by ANC-035.",
+      "items": [
+        "REQ-SAG-0801/ANC-001"
+      ]
+    },
+    {
+      "slice": "REQ-SAG-0701/ANC-028",
+      "reason": "Justified keep. Jev's exceeds is 0.62 (below 0.7) and names no clause. The nearest content is the cache-hit definition and the acceptance criterion \"A batch request that is a cache hit returns the `session_id` of the row that already holds its result.\", which ties batch results to cached rows. Rand (ANC-028, 2026-11-27): \"run is a collection of queries of which some may be cached (if caching enabled)\". No statement is affected.",
+      "items": [
+        "REQ-SAG-0701/ANC-028"
+      ]
+    },
+    {
+      "slice": "w3-1",
+      "reason": "Jev marginal, no clause named: Jev marginal (exceeds 0.64, below 0.7) and names no clause. The Run's \"never shuts down a Logger it borrowed\" is the decision's own wording of Rand's rule that an injected logger is not changed, so it serves ANC-006.",
+      "items": [
+        "ADR-SAG-0021/ANC-006"
+      ]
+    },
+    {
+      "slice": "w3-1",
+      "reason": "Jev marginal, no clause named: Jev marginal (exceeds 0.65, below 0.7) and names no clause. The decision is sc-agent's own record and states the rule once for all decidr-based tools. The plan-anchor and judge-jev rows only supply the tool name and its log file, as Rand's words describe.",
+      "items": [
+        "ADR-SAG-0021/ANC-015"
+      ]
+    },
+    {
+      "slice": "w3-1",
+      "reason": "Jev marginal, no clause named: Jev marginal (exceeds 0.66, below 0.7) and names no clause. REQ-SAG-0008 is the one sc-agent record that defines the logger-injection path, which ANC-016 requires, and the owner decision keeps the rule here. The Python-Logger-from-the-wheel rationale and test were kept by the owner in wave 1 as consumer-visible behaviour that ADR-SAG-0021 depends on. Cutting them again would return a rejected panel.",
+      "items": [
+        "REQ-SAG-0008/ANC-016"
+      ]
+    }
+  ],
+  "dropped": [],
+  "approvals": {
+    "reply": "approve 1-13.\nreject 14, 15, 16. No anchor text added.",
+    "numbering": "Translated from original 16 panels; see renumbering.txt",
+    "decisions": [
+      {
+        "panel": 1,
+        "status": "approved"
+      },
+      {
+        "panel": 2,
+        "status": "approved"
+      },
+      {
+        "panel": 3,
+        "status": "approved"
+      },
+      {
+        "panel": 4,
+        "status": "approved"
+      },
+      {
+        "panel": 5,
+        "status": "approved"
+      },
+      {
+        "panel": 6,
+        "status": "approved"
+      },
+      {
+        "panel": 7,
+        "status": "approved"
+      },
+      {
+        "panel": 8,
+        "status": "approved"
+      },
+      {
+        "panel": 9,
+        "status": "approved"
+      },
+      {
+        "panel": 10,
+        "status": "approved"
+      },
+      {
+        "panel": 11,
+        "status": "rejected"
+      },
+      {
+        "panel": 12,
+        "status": "rejected"
+      },
+      {
+        "panel": 13,
+        "status": "rejected"
+      },
+      {
+        "panel": 14,
+        "status": "approved"
+      }
+    ]
+  },
+  "verification_projection": {
+    "authority": "arch-ai approvals-wave3.txt; ai-lead 01M8J3HEB9MHCRRCJPKFEAQNKM",
+    "method": "Explicit approved record deletion; non-statement edits marked check_by_hand, never treated as automatically verified. Original approvals and refusal retained.",
+    "check_by_hand": [
+      {
+        "panel": 2,
+        "change": {
+          "record": "ADR-SAG-0021",
+          "before": "Fixed paths keep every log in one known place for audit, and a separate `sessions/` tree lets tools and the later SQLite load read every session with a path glob.",
+          "after": "Fixed paths keep every log in one known place for audit.",
+          "reword_justification": "Pure deletion of the trailing clause. The sentence ends at its first clause."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 2,
+        "change": {
+          "record": "ADR-SAG-0021",
+          "before": "`sessions/<repo>/<agent_role>/<project>/` selects one agent's work in one phase with a path glob."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 3,
+        "change": {
+          "record": "REQ-SAG-0003",
+          "before": "A session log is the record of every session; a session is one model request with its own ULID `session_id`, and every send of that request, including busy resends, belongs to it. "
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 3,
+        "change": {
+          "record": "REQ-SAG-0003",
+          "before": "A unit test sets `<CLIENT>_LOG_ROOT` to a test folder, makes one sc-decidr call, and finds the general log and session rows under that folder and nothing under `~/.sc-agent/`.",
+          "after": "A unit test sets `<CLIENT>_LOG_ROOT` to a test folder, makes one sc-decidr call, and finds the general log under that folder and nothing under `~/.sc-agent/`.",
+          "reword_justification": "Pure deletion of \"and session rows\". Nothing is added."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 4,
+        "change": {
+          "record": "REQ-SAG-0005",
+          "before": "Definitions: JSON is JavaScript Object Notation (RFC 8259). JSONL is newline-delimited JSON: one JSON object per line. A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the session rows in the repository's SQLite database. A session row is the record of one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel). A Run is the context object through which every query is sent (ADR-SAG-0019 decision 14). A link record is the one line of a run log that ties a Run to the session row that answered one of its queries.",
+          "after": "Definitions: A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the session rows in the repository's SQLite database. A session row is the record of one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel)."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 4,
+        "change": {
+          "record": "REQ-SAG-0005",
+          "before": "A batch of 3 through a Run adds 3 link records to `runs.jsonl`."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 5,
+        "change": {
+          "record": "REQ-SAG-0005",
+          "before": "Every successfully answered query from every tool lands in the session log, while errors go to the general log, so a tool references a row by `session_id` instead of copying the query or the response. The run log records which Run each row answered, because one row can answer many Runs through cache hits. What a row and a link record hold, and that both logs are never rotated or pruned, is in ADR-SAG-0021 (Session log).",
+          "after": "Every successfully answered query from every tool lands in the session log, while errors go to the general log."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 6,
+        "change": {
+          "record": "ADR-SAG-0002",
+          "before": "Session logs are never rotated or deleted."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 7,
+        "change": {
+          "record": "REQ-SAG-0102",
+          "before": "A full model id is a row's fixed model id, such as `claude-haiku-5-5`."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 7,
+        "change": {
+          "record": "REQ-SAG-0102",
+          "before": "A model's published release date is the date its maker announced the model as available."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 7,
+        "change": {
+          "record": "REQ-SAG-0102",
+          "before": "A catalog name is a provider name, a short name or a model id. To branch on a catalog name is to compare it with a string literal to choose what the code does."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 7,
+        "change": {
+          "record": "REQ-SAG-0102",
+          "before": "When a new model is released, short names such as `haiku`, `luna`, `opus` and `sol` must launch it immediately. Hard-coded rows go stale quickly, so configuration can add rows, and a configured row wins its short name (owner ruling 2026-11-25). When several providers serve the newest row, REQ-SAG-0103 orders them. Provider and model are values carried in typed data, not names to branch on.",
+          "after": "When a new model is released, short names such as `haiku`, `luna`, `opus` and `sol` must launch it immediately. Hard-coded rows go stale quickly, so configuration can add rows, and a configured row wins its short name (owner ruling 2026-11-25)."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 7,
+        "change": {
+          "record": "REQ-SAG-0102",
+          "before": "A unit test verifies that selecting a built-in row's full model id returns that row."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 7,
+        "change": {
+          "record": "REQ-SAG-0102",
+          "before": "A unit test verifies that every built-in row has a release date."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 7,
+        "change": {
+          "record": "REQ-SAG-0102",
+          "before": "A search of `crates/sc-agent/src` finds no comparison of a catalog name with a string literal outside the model and provider tables."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 8,
+        "change": {
+          "record": "REQ-SAG-0103",
+          "before": "A key is the secret credential a provider requires before it accepts a request; a keyless provider requires none.",
+          "after": "A key is the secret credential a provider requires before it accepts a request."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 8,
+        "change": {
+          "record": "REQ-SAG-0103",
+          "before": "The OpenAI API is the request service run by OpenAI."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 8,
+        "change": {
+          "record": "REQ-SAG-0103",
+          "before": "The owner uses OpenRouter, Nous, Together, OpenAI and Anthropic today, and one model can be served by more than one provider. Making the caller pick a provider per call is poor UX and unreliable over time.",
+          "after": "The owner uses OpenRouter, Nous, Together, OpenAI and Anthropic today, and one model can be served by more than one provider."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 8,
+        "change": {
+          "record": "REQ-SAG-0103",
+          "before": "Unit test: with no provider configured, a model served by a keyless provider and a keyed provider goes to the keyless one."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 8,
+        "change": {
+          "record": "REQ-SAG-0103",
+          "before": "Unit test: with no provider configured and only the `openrouter` key found, a `haiku` request goes to `openrouter`."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 8,
+        "change": {
+          "record": "REQ-SAG-0103",
+          "before": "Unit test: requests can be sent through `together` and through `openrouter`."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 8,
+        "change": {
+          "record": "REQ-SAG-0103",
+          "before": "Unit test: a request that names only a model, with no provider, is sent."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      },
+      {
+        "panel": 8,
+        "change": {
+          "record": "REQ-SAG-0103",
+          "before": "Unit test: the provider that sends to the OpenAI API is named `openai`."
+        },
+        "evidence": "wave3-nonstatement-diff.md; independent review pending"
+      }
+    ]
+  }
+}

@@ -1,0 +1,31 @@
+{
+ "questions": {
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: adds or changes any file under crates/sc-agent-schema. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  },
+  "addressed": {
+   "type": "choice",
+   "instructions": "Does `item.text` plan sc-agent-schema as a content-only crate as the anchor requires (sc-agent-schema contains only struct definitions, literal SQL text and convenience methods on those structs, with no SQLite dependency and no upgrade code)? Count yes when the item names what sc-agent-schema holds (structs, SQL text, convenience methods or a version constant) and says that SQLite access or upgrade code is excluded from it or placed in another crate. Judge presence only, not conflict.",
+   "criteria": {
+    "yes": "The item says what sc-agent-schema holds and that SQLite or upgrade code is excluded or elsewhere.",
+    "no": "The item does not say this.",
+    "unclear": "Ambiguous."
+   }
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+    "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+    "yes": "A step, decision or design in the item goes against the requirement."
+   },
+   "instructions": "The anchor requires that sc-agent-schema contains only struct definitions, literal SQL text and convenience methods on those structs, with no SQLite dependency and no upgrade code. Does any step, decision or design in `item.text` go against that requirement, such as: adding a rusqlite or other SQLite dependency, migration or upgrade functions, or database I/O to sc-agent-schema? An item that is silent about the requirement does not go against it.",
+   "type": "choice"
+  }
+ }
+}

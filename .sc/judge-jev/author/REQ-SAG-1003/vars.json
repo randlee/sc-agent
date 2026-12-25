@@ -1,0 +1,22 @@
+{
+  "id": "REQ-SAG-1003",
+  "title": "Fork a conversation from an earlier reply",
+  "status": "Draft",
+  "version": "0.1.0",
+  "created": "2026-12-01",
+  "last_updated": "2026-12-01",
+  "owner": "Rand Lee",
+  "definitions": "A reply is a model response identified by its session_id. A fork is an agent send with --fork and the session_id of an earlier reply.",
+  "must": [
+    "The --fork option MUST accept the session_id of any earlier reply.",
+    "A fork MUST start a new conversation with a new conversation_id."
+  ],
+  "rationale": "Forking lets a caller branch from an earlier reply.",
+  "acceptance_criteria": [
+    "Fork from an earlier reply that is not the last reply and verify that the command accepts its session_id.",
+    "Fork from an earlier reply and verify that the resulting conversation_id is new."
+  ],
+  "related": [
+    "REQ-SAG-1005"
+  ]
+}

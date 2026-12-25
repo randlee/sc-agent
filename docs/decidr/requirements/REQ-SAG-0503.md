@@ -45,5 +45,4 @@ Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
 **Related:**
 
-- REQ-SAG-0101
 - REQ-SAG-0102

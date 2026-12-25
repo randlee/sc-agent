@@ -1,0 +1,32 @@
+{
+ "questions": {
+  "addressed": {
+   "criteria": {
+    "no": "The requirement is absent from the item text.",
+    "unclear": "Something resembling the requirement appears, but whether it is the requirement cannot be determined.",
+    "yes": "The requirement is present in the item text, in any wording."
+   },
+   "instructions": "Is the specific requirement of `anchor.statement` present in `item.text`? The requirement is that sc-agent imposes no request input size limit of its own beyond the selected model's context. Examples of presence: 'no byte cap is added', 'requests up to the model context are sent', 'input is limited only by the model context'. Being about the same area, or doing the opposite, is not presence. The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear.",
+   "type": "choice"
+  },
+  "contradicted": {
+   "criteria": {
+    "no": "Doing the described work would not violate the requirement.",
+    "unclear": "Whether the described work would violate the requirement cannot be told from the text.",
+    "yes": "Doing the described work would violate the requirement."
+   },
+   "instructions": "Would doing what `item.text` describes violate the requirement that sc-agent imposes no request input size limit of its own beyond the selected model's context? Violations look like: adding a byte, character or token cap on request input below the model's context, rejecting or truncating large requests by sc-agent's own limit. Omitting the requirement, or describing unrelated work, is not a violation.",
+   "type": "choice"
+  },
+  "relevant": {
+   "type": "choice",
+   "instructions": "The anchor's scope is: adds or changes a request size check, a record size check or handling of an sc-observability size error. Does `item.text` plan that work?",
+   "criteria": {
+    "yes": "The item plans work the scope names.",
+    "no": "The item plans no work the scope names.",
+    "unclear": "The item text does not let one tell."
+   }
+  }
+ },
+ "digest": "9f9589e2538029cff1b1bf2a97e0459801aba48b59ef0aa745ed7704e8e01c41"
+}

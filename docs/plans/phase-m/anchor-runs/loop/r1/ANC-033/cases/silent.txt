@@ -1,0 +1,1 @@
+Add `--resume <session-id>` to reload a stored session from the session table and print its last turn. Add a test for an unknown session id.

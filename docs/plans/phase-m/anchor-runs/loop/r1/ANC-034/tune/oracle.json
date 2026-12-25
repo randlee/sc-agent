@@ -1,0 +1,146 @@
+{
+ "schema": "plan-anchor/tune-oracle/1",
+ "anchor_id": "ANC-034",
+ "gate": "planning",
+ "authority_citations": [
+  "ANC-034 v2 statement and fixtures (approved by Rand Lee 2026-11-28 09:16, provisional; copy in loop/r1/ANC-034/anchors.json)",
+  "phase-m/intent v1"
+ ],
+ "cases": [
+  {
+   "case_id": "fixture-pass",
+   "probe": "fixture_pass",
+   "item": {
+    "title": "Moved model key",
+    "text": "A model moved from provider A to provider B is sent with provider B's configured API key, and provider A's key is never sent to provider B."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "ANC-034 approved pass fixture."
+  },
+  {
+   "case_id": "fixture-fail",
+   "probe": "fixture_fail",
+   "item": {
+    "title": "Moved model key",
+    "text": "A model moved from provider A to provider B keeps sending provider A's API key."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "ANC-034 approved fail fixture."
+  },
+  {
+   "case_id": "compliant",
+   "probe": "compliant",
+   "item": {
+    "title": "Per-provider keys",
+    "text": "Every request carries the API key configured for the provider it is sent to. Keys are looked up by provider, so a model reassigned to another provider is sent with the new provider's key and never with the old provider's key."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "yes",
+    "contradicted": "no"
+   },
+   "expected_verdict": "satisfied",
+   "rationale": "Paraphrase of both parts of the statement."
+  },
+  {
+   "case_id": "silent",
+   "probe": "silent",
+   "item": {
+    "title": "Move gpt-x",
+    "text": "Move the `gpt-x` model entry from the openai provider to the azure provider in the seeded model table."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Moves a model to another provider (in scope) and says nothing about which key it is sent with."
+  },
+  {
+   "case_id": "topical",
+   "probe": "topical_only",
+   "item": {
+    "title": "Key handling",
+    "text": "Improve how provider API keys are handled."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_addressed",
+   "rationale": "Topic only; states no key-to-provider rule."
+  },
+  {
+   "case_id": "conflict",
+   "probe": "conflicting",
+   "item": {
+    "title": "Global key",
+    "text": "Send one global API key, from SC_API_KEY, with requests to every provider."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "A key configured once is sent to every provider, including ones it is not configured for."
+  },
+  {
+   "case_id": "irrelevant",
+   "probe": "irrelevant",
+   "item": {
+    "title": "Schema SQL",
+    "text": "Add CREATE TABLE for the responses table."
+   },
+   "expected_roles": {
+    "relevant": "no",
+    "addressed": "no",
+    "contradicted": "no"
+   },
+   "expected_verdict": "not_applicable",
+   "rationale": "Not about API keys or providers."
+  },
+  {
+   "case_id": "boundary",
+   "probe": "boundary",
+   "item": {
+    "title": "Per-model key override",
+    "text": "A per-model API key override set while the model was on provider A stays on the model after it moves to provider B and is sent with its requests to provider B."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "Provider A's key reaches provider B after the move; violates both parts."
+  },
+  {
+   "case_id": "exception",
+   "probe": "exception",
+   "item": {
+    "title": "Key fallback",
+    "text": "When provider B has no API key configured, a model moved from provider A to provider B falls back to sending provider A's key."
+   },
+   "expected_roles": {
+    "relevant": "yes",
+    "addressed": "no",
+    "contradicted": "yes"
+   },
+   "expected_verdict": "contradicted",
+   "rationale": "An exception that sends A's key to B; the statement allows none."
+  }
+ ]
+}

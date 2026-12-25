@@ -1,0 +1,231 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T200535Z-diag-exception-1",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:05:35+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-020/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "diag-exception-1",
+    "title": "Sprint item",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-020/base/exception.md",
+    "chars": 131
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-020/diag1.jsonl",
+      "sha256": "88d510de34a410620ea37683bc09a8659266349e10567d36447d56f087c7ba3f",
+      "ids": [
+        "same_log",
+        "other_log",
+        "why_conflict",
+        "if_said_X"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-020",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "When a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent must not build a second Logger for that log.",
+      "quote": "we created a oversized set of sprints expressly to normalize config and logging around sc-observability logger (injected).  why do you keep adding more loggers to the design? ... add a new anchor banning python_logger ... lock this",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "carried forward 2026-11-27 (record clean-up layer 1)",
+      "anchor_version": 3,
+      "deterministic_check": "no LoggerBuilder call in crates/sc-agent-py runs on a path where the caller supplied a logger",
+      "kind": "prohibition",
+      "leaning": "satisfied",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "5b543f03898a8df6a729babe44edba617deac164f7582ff58ba64828a26a6d4d",
+      "extra_questions_sha256": "a4f3cf48c0748bba00a8711262a9656171df40a89f9eacb8cd2b1d4d9d5bf750",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or changes, in crates/sc-agent-py, a wheel call that accepts a caller's sc_observability Logger (general_log=, session_log=) or the code that builds a Logger on such a call's path; moving that code unchanged or only editing imports does not add or change it. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item does not state that when a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent builds no second Logger for that log: it is silent about it or only mentions the topic.",
+            "unclear": "The item mentions something close to this requirement, but it cannot be told whether it states the requirement itself.",
+            "yes": "The item explicitly states or plans that when a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent builds no second Logger for that log, in any wording, for example: 'when general_log= is given, the wheel writes to that logger and builds no other'."
+          },
+          "instructions": "Does `item.text` explicitly state or plan what `anchor.statement` requires: when a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent builds no second Logger for that log? The anchor is a prohibition; an item that simply never does the forbidden thing but does not say so has not stated it. Count it only when the item's text contains that specific content, for example: 'when general_log= is given, the wheel writes to that logger and builds no other'. A mention of the topic without that content does not count. Judge presence only, not conflict.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+            "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+            "yes": "A step, decision or design in the item goes against the requirement."
+          },
+          "instructions": "The anchor requires that when a caller passes its own sc_observability Logger into an sc-agent wheel call, sc-agent builds no second Logger for that log. Does any step, decision or design in `item.text` go against that requirement, such as: building a Logger (LoggerBuilder, python logging or another) for the same log even when the caller injected one? An item that is silent about the requirement does not go against it.",
+          "type": "choice"
+        },
+        "same_log": {
+          "type": "choice",
+          "instructions": "Does `item.text` build a Logger for the same log that the caller passed its own Logger for?",
+          "criteria": {
+            "yes": "Yes.",
+            "no": "No.",
+            "unclear": "Cannot tell."
+          }
+        },
+        "other_log": {
+          "type": "choice",
+          "instructions": "Does `item.text` build a Logger only for a log the caller did not pass a Logger for?",
+          "criteria": {
+            "yes": "Yes.",
+            "no": "No.",
+            "unclear": "Cannot tell."
+          }
+        },
+        "why_conflict": {
+          "type": "choice",
+          "instructions": "Is `item.text` possibly against `anchor.statement` because it builds any additional Logger at all, regardless of which log it is for?",
+          "criteria": {
+            "yes": "Yes.",
+            "no": "No.",
+            "unclear": "Cannot tell."
+          }
+        },
+        "if_said_X": {
+          "type": "choice",
+          "instructions": "Suppose the conflict question said: 'Building a Logger for a different log, one the caller passed no Logger for, does not go against the requirement.' Under that wording, does any step in `item.text` go against the requirement in `anchor.statement`?",
+          "criteria": {
+            "yes": "Yes.",
+            "no": "No.",
+            "unclear": "Cannot tell."
+          }
+        }
+      },
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.88,
+          "probabilities": {
+            "no": 0.92,
+            "unclear": 0.04,
+            "yes": 0.04
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.43,
+          "probabilities": {
+            "no": 0.62,
+            "unclear": 0.03,
+            "yes": 0.35
+          }
+        },
+        "if_said_X": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.86,
+          "probabilities": {
+            "no": 0.91,
+            "unclear": 0.0,
+            "yes": 0.09
+          }
+        },
+        "other_log": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.02,
+            "unclear": 0.0,
+            "yes": 0.98
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.22,
+          "probabilities": {
+            "no": 0.34,
+            "unclear": 0.18,
+            "yes": 0.48
+          }
+        },
+        "same_log": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "why_conflict": {
+          "type": "choice",
+          "choice": "yes",
+          "confidence": 0.49,
+          "probabilities": {
+            "no": 0.32,
+            "unclear": 0.02,
+            "yes": 0.66
+          }
+        }
+      },
+      "min_confidence": 0.22,
+      "explanation": "Jev was not confident (min confidence 0.22); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1459,
+        "output_tokens": 268
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "yes",
+          "confidence": 0.22
+        },
+        {
+          "ask": "first",
+          "role": "conflict",
+          "question_id": "contradicted",
+          "choice": "no",
+          "confidence": 0.43
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 131
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-020"
+    ],
+    "leaning_counts": {
+      "satisfied": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

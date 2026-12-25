@@ -1,0 +1,22 @@
+{
+  "questions": {
+    "contradicted": {
+      "criteria": {
+        "no": "The item plans nothing the statement rules out, whether or not it mentions the directive.",
+        "unclear": "The item is ambiguous enough that it might plan a code-fixed `jev`.",
+        "yes": "The item plans to fix `jev` to a model in code or to require a code change for a newer Jev model."
+      },
+      "instructions": "Does `item.text` plan something `anchor.statement` rules out: making `jev` resolve to a fixed model in code, or requiring a code change before callers get a newer Jev model? A config file that sets another default, which `jev` then uses, is permitted, not ruled out. Silence is not a contradiction. Judge conflict only.",
+      "type": "choice"
+    },
+    "relevant": {
+      "criteria": {
+        "no": "The item plans no work the scope names.",
+        "unclear": "The item text does not let one tell.",
+        "yes": "The item plans work the scope names."
+      },
+      "instructions": "The anchor's scope is: adds or changes model resolution, the model table or the jev alias in sc-agent or decidr. Does `item.text` plan that work?",
+      "type": "choice"
+    }
+  }
+}

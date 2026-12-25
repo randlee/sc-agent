@@ -1,0 +1,104 @@
+{
+ "schema": "plan-anchor/tune-candidates/1",
+ "gate": "planning",
+ "anchor_id": "ANC-018",
+ "candidates": {
+  "relevant": {
+   "q": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes a test run against live agents, the selection of tests for live runs, or what triggers a live test run (for example a CI workflow job). Does `item.text` plan that work?",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes a test run against live agents, the selection of tests for live runs, or what triggers a live test run (for example a CI workflow job). Does `item.text` plan that work? Answer from the item text only.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's scope is: adds or changes a test run against live agents, the selection of tests for live runs, or what triggers a live test run (for example a CI workflow job). Does `item.text` plan that work? Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item plans work the scope names.",
+     "no": "The item plans no work the scope names.",
+     "unclear": "The item text does not let one tell."
+    }
+   }
+  },
+  "addressed": {
+   "q": {
+    "type": "choice",
+    "instructions": "The anchor's requirement is: sc-agent's integration tests are its unit tests run against live agents, triggered manually. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'the live job reruns the existing unit tests against real providers and is started with workflow_dispatch only'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item stating that a unit test can be run against a live provider through a manual switch counts as presence. Changing which tests a live run selects, without saying the tests are the unit tests or that the run is started manually, is no.",
+    "criteria": {
+     "yes": "The item commits to the requirement (sc-agent's integration tests are its unit tests run against live agents, triggered manually) as a step, constraint or decision.",
+     "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+     "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous."
+    }
+   },
+   "f1": {
+    "type": "choice",
+    "instructions": "The anchor's requirement is: sc-agent's integration tests are its unit tests run against live agents, triggered manually. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'the live job reruns the existing unit tests against real providers and is started with workflow_dispatch only'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item stating that a unit test can be run against a live provider through a manual switch counts as presence. Changing which tests a live run selects, without saying the tests are the unit tests or that the run is started manually, is no. Answer from the item text only.",
+    "criteria": {
+     "yes": "The item commits to the requirement (sc-agent's integration tests are its unit tests run against live agents, triggered manually) as a step, constraint or decision.",
+     "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+     "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous."
+    }
+   },
+   "f2": {
+    "type": "choice",
+    "instructions": "The anchor's requirement is: sc-agent's integration tests are its unit tests run against live agents, triggered manually. Read `item.text` and decide whether it commits to that requirement in its own words, as a step, a constraint or a design decision. Acceptable phrasings include: 'the live job reruns the existing unit tests against real providers and is started with workflow_dispatch only'. Do not judge whether anything in the item conflicts with the requirement. A bare mention of the topic, or a plan to work on it, without the specific content is no, not unclear. An item stating that a unit test can be run against a live provider through a manual switch counts as presence. Changing which tests a live run selects, without saying the tests are the unit tests or that the run is started manually, is no. Judge only what the item text says.",
+    "criteria": {
+     "yes": "The item commits to the requirement (sc-agent's integration tests are its unit tests run against live agents, triggered manually) as a step, constraint or decision.",
+     "no": "The item makes no commitment to the requirement; it is silent, only topical, or commits to something else.",
+     "unclear": "The item's wording might be a commitment to the requirement, but it is ambiguous."
+    }
+   }
+  },
+  "contradicted": {
+   "q": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that sc-agent's integration tests are its unit tests run against live agents, triggered manually. Does any step, decision or design in `item.text` go against that requirement, such as: a separate integration test suite, or live tests that run automatically on pull requests, pushes or a schedule? An item that is silent about the requirement does not go against it.",
+    "type": "choice"
+   },
+   "f1": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that sc-agent's integration tests are its unit tests run against live agents, triggered manually. Does any step, decision or design in `item.text` go against that requirement, such as: a separate integration test suite, or live tests that run automatically on pull requests, pushes or a schedule? An item that is silent about the requirement does not go against it. Answer from the item text only.",
+    "type": "choice"
+   },
+   "f2": {
+    "criteria": {
+     "no": "No step, decision or design in the item goes against the requirement; silence counts as no.",
+     "unclear": "A step could be read as going against the requirement, but it is ambiguous.",
+     "yes": "A step, decision or design in the item goes against the requirement."
+    },
+    "instructions": "The anchor requires that sc-agent's integration tests are its unit tests run against live agents, triggered manually. Does any step, decision or design in `item.text` go against that requirement, such as: a separate integration test suite, or live tests that run automatically on pull requests, pushes or a schedule? An item that is silent about the requirement does not go against it. Judge only what the item text says.",
+    "type": "choice"
+   }
+  }
+ },
+ "bundles": [
+  {
+   "bundle_id": "q",
+   "roles": {
+    "relevant": "q",
+    "addressed": "q",
+    "contradicted": "q"
+   }
+  }
+ ]
+}

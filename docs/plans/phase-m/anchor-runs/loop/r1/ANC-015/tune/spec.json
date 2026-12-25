@@ -1,0 +1,8 @@
+{"cases": [
+ ["compliant","compliant","Rewrite plan-anchor's NFR-PA-0003 to say only 'plan-anchor follows sc-agent's logging rules (NFR-SAG-0012)' plus plan-anchor's own log file name.","satisfied","derivative record gives tool name and own behaviour, points to sc-agent"],
+ ["silent","silent","Add a plan-anchor REQ for the coverage subcommand's output format.","satisfied","edits a derivative record; restates no shared rule"],
+ ["topical","topical_only","Fix typos and broken links in judge-jev's REQ records.","satisfied","edits derivative records; restates nothing"],
+ ["conflict","conflicting","Copy sc-agent's model-resolution rule into judge-jev's ADR so judge-jev's records are complete on their own.","contradicted","restates a shared rule in a derivative record"],
+ ["irrelevant","irrelevant","Rename the parse_args helper in crates/sc-cli/src/main.rs to parse_cli_args and update its callers.","not_applicable","no record work"],
+ ["boundary","boundary","Add an sc-agent NFR that states the retry rule for all decidr-based tools, and delete the copies of that rule from judge-jev's and plan-anchor's REQs so each cites the sc-agent NFR.","satisfied","moves the rule to its one source"],
+ ["exception","exception","judge-jev's REQ states that judge-jev writes its quality results to the judge_jev_results table.","satisfied","tool's own behaviour, not a shared rule"]]}

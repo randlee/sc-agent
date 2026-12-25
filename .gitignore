@@ -26,6 +26,7 @@ rustc-ice-*.txt
 # Local tool and agent state
 .DS_Store
 **/__pycache__/
+*.egg-info/
 **/.sc-compose/
 .sc/*
 !.sc/plan-anchor/

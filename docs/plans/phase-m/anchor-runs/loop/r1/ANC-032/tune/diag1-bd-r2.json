@@ -1,0 +1,184 @@
+{
+  "schema": "plan-anchoring/run/1",
+  "run_id": "plan-20261128T201356Z-boundary",
+  "gate": "plan",
+  "created_at": "2026-11-28T20:13:56+00:00",
+  "anchors_path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-032/tune/anchors.json",
+  "plan": "phase-m",
+  "item": {
+    "id": "boundary",
+    "title": "boundary",
+    "source": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-032/tune/item-boundary.md",
+    "chars": 83
+  },
+  "model_requested": "jev",
+  "model_answered": "jev-1.14.0",
+  "threshold": 0.6,
+  "dry_run": false,
+  "fixture": false,
+  "extra_questions": [
+    {
+      "path": "/Users/randlee/github/sc-agent-worktrees/integrate/phase-m/docs/plans/phase-m/anchor-runs/loop/r1/ANC-032/tune/diag1.jsonl",
+      "sha256": "abcf96ad7ea49becbec9567d6dc37dc5609758eca20c557eb8cb608321bdfe75",
+      "ids": [
+        "why_rel",
+        "cand_rel"
+      ]
+    }
+  ],
+  "results": [
+    {
+      "anchor_id": "ANC-032",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Each tool's tables carry their own schema version, independent of the core schema version; no table definition is in the wheel crate `sc-agent-py`.",
+      "quote": "Also schema is not encoded at individual wheel layer. Schema is versioned for app tables independently.",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-11-27",
+      "context": "phase-m planning session, 2026-11-27",
+      "anchor_version": 6,
+      "deterministic_check": "",
+      "kind": "directive",
+      "leaning": "not_applicable",
+      "question_set": {
+        "gate": "plan",
+        "version": 1,
+        "overridden": true
+      },
+      "questions_sha256": "871e8532e2e9bb894f1a5dd281c9d5e25e0f44141b81b485bfb17467dc4d7066",
+      "extra_questions_sha256": "6a6085b60e3eaac282f35f06ccefe9c7bdbe689c046f752f5b8620c0761f0ed2",
+      "questions": {
+        "relevant": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or edits CREATE TABLE or ALTER TABLE SQL, a migration, or a schema-version constant or column for a tool's tables (judge-jev, plan-anchor or another tool); states or changes how a tool's tables are versioned relative to the core schema version; adds or edits SQL, table definitions or schema-version code in crates/sc-agent-py. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        },
+        "addressed": {
+          "criteria": {
+            "no": "The item does not state that; it is silent on versioning, only topical, or commits to something else.",
+            "unclear": "The item's wording might state it, but it is ambiguous.",
+            "yes": "The item states that a tool's tables have their own schema version separate from the core schema version."
+          },
+          "instructions": "Requirement: each tool's tables carry their own schema version, independent of the core schema version, and no table definition is in sc-agent-py. Does `item.text` commit, in its own words, to giving a tool's tables a schema version separate from the core schema version (for example 'judge-jev's tables have their own schema version, separate from the core schema version')? Do not judge conflict. Mentioning the topic, or adding a table without saying how it is versioned, is no.",
+          "type": "choice"
+        },
+        "contradicted": {
+          "criteria": {
+            "no": "No step does that; silence or unrelated work counts as no.",
+            "unclear": "A step could be read that way, but it is ambiguous.",
+            "yes": "A step ties a tool's table version to the core version, or defines a table in sc-agent-py."
+          },
+          "instructions": "The anchor requires: each tool's tables carry their own schema version, independent of the core schema version; no table definition is in crates/sc-agent-py. Does any step in `item.text` go against this, for example versioning a tool's tables with the core schema version, dropping a tool's own version, or defining a table in sc-agent-py? Moving a table out of sc-agent-py does not go against it. Silence is not a conflict.",
+          "type": "choice"
+        },
+        "why_rel": {
+          "type": "choice",
+          "instructions": "`anchor.scope` lists kinds of change. Does `item.text` state how a tool's tables are versioned relative to the core schema version, or say where a tool's table definitions live? Name the passage in your reasoning.",
+          "criteria": {
+            "yes": "Yes.",
+            "no": "No.",
+            "unclear": "Cannot tell."
+          }
+        },
+        "cand_rel": {
+          "type": "choice",
+          "instructions": "The anchor's scope is: adds or edits CREATE TABLE or ALTER TABLE SQL, a migration, or a schema-version constant or column for a tool's tables (judge-jev, plan-anchor or another tool); states or changes how a tool's tables are versioned relative to the core schema version; adds or edits SQL, table definitions or schema-version code in crates/sc-agent-py. A change only to core tables or the core schema version, touching no tool's table and not crates/sc-agent-py, is out of scope. Does `item.text` plan that work?",
+          "criteria": {
+            "yes": "The item plans work the scope names.",
+            "no": "The item plans no work the scope names.",
+            "unclear": "The item text does not let one tell."
+          }
+        }
+      },
+      "verdict": "underspecified",
+      "answers": {
+        "addressed": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 1.0,
+          "probabilities": {
+            "no": 1.0,
+            "unclear": 0.0,
+            "yes": 0.0
+          }
+        },
+        "cand_rel": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.98,
+          "probabilities": {
+            "no": 0.99,
+            "unclear": 0.0,
+            "yes": 0.01
+          }
+        },
+        "contradicted": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.97,
+          "probabilities": {
+            "no": 0.98,
+            "unclear": 0.0,
+            "yes": 0.02
+          }
+        },
+        "relevant": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.53,
+          "probabilities": {
+            "no": 0.69,
+            "unclear": 0.02,
+            "yes": 0.29
+          }
+        },
+        "why_rel": {
+          "type": "choice",
+          "choice": "no",
+          "confidence": 0.83,
+          "probabilities": {
+            "no": 0.89,
+            "unclear": 0.02,
+            "yes": 0.09
+          }
+        }
+      },
+      "min_confidence": 0.53,
+      "explanation": "Jev was not confident (min confidence 0.53); the anchor or the bead may be underspecified.",
+      "usage": {
+        "input_tokens": 1312,
+        "output_tokens": 191
+      },
+      "low_questions": [
+        {
+          "ask": "first",
+          "role": "relevance",
+          "question_id": "relevant",
+          "choice": "no",
+          "confidence": 0.53
+        }
+      ],
+      "attempts": 1,
+      "item_chars_sent": 83
+    }
+  ],
+  "summary": {
+    "counts": {
+      "underspecified": 1
+    },
+    "failing": [
+      "ANC-032"
+    ],
+    "leaning_counts": {
+      "not_applicable": 1
+    },
+    "unstable": [],
+    "errors": [],
+    "excluded": [],
+    "pass": false
+  }
+}

@@ -1,0 +1,1 @@
+plan-anchor's production code uses the default logger; only its tests inject a logger.

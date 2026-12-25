@@ -1,0 +1,730 @@
+<section xmlns="http://www.w3.org/1999/xhtml" class="section unit unit-item" id="item-agt-m-11">
+  <div class="section-head">
+    <h2>agt-m-11 <span class="unit-title">m-11: consumer results and landing</span> <span class="status status-pass">PASS</span></h2>
+    <div class="section-actions" role="group" aria-label="Copy item data">
+      <button type="button" class="icon-button" title="Copy JSON" data-copy-text="{
+  &quot;changes&quot;: [
+    {
+      &quot;after_chars&quot;: 34,
+      &quot;before_chars&quot;: 29,
+      &quot;field&quot;: &quot;title&quot;
+    },
+    {
+      &quot;after_chars&quot;: 1431,
+      &quot;before_chars&quot;: 1093,
+      &quot;field&quot;: &quot;description&quot;
+    },
+    {
+      &quot;after_chars&quot;: 1230,
+      &quot;before_chars&quot;: 364,
+      &quot;field&quot;: &quot;acceptance_criteria&quot;
+    },
+    {
+      &quot;after_chars&quot;: 4097,
+      &quot;before_chars&quot;: 673,
+      &quot;field&quot;: &quot;design&quot;
+    }
+  ],
+  &quot;exclusions&quot;: [],
+  &quot;first&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-28T09:42:52+00:00&quot;,
+    &quot;excluded&quot;: [],
+    &quot;failing&quot;: [
+      &quot;ANC-018&quot;,
+      &quot;ANC-004&quot;,
+      &quot;ANC-006&quot;,
+      &quot;ANC-010&quot;,
+      &quot;ANC-011&quot;,
+      &quot;ANC-013&quot;,
+      &quot;ANC-015&quot;,
+      &quot;ANC-019&quot;,
+      &quot;ANC-020&quot;,
+      &quot;ANC-021&quot;,
+      &quot;ANC-025&quot;,
+      &quot;ANC-032&quot;
+    ],
+    &quot;pass&quot;: false,
+    &quot;run_id&quot;: &quot;plan-20261128T094252Z-agt-m-11&quot;,
+    &quot;score&quot;: &quot;1/14&quot;,
+    &quot;status&quot;: &quot;fail&quot;
+  },
+  &quot;id&quot;: &quot;agt-m-11&quot;,
+  &quot;last&quot;: {
+    &quot;created_at&quot;: &quot;2026-11-29T06:24:39+00:00&quot;,
+    &quot;excluded&quot;: [],
+    &quot;failing&quot;: [],
+    &quot;pass&quot;: true,
+    &quot;run_id&quot;: &quot;plan-20261129T062439Z-agt-m-11&quot;,
+    &quot;score&quot;: &quot;1/1&quot;,
+    &quot;status&quot;: &quot;pass&quot;
+  },
+  &quot;runs&quot;: 18,
+  &quot;status&quot;: &quot;pass&quot;,
+  &quot;text_note&quot;: &quot;&quot;,
+  &quot;text_source&quot;: &quot;bd&quot;,
+  &quot;title&quot;: &quot;m-11: consumer results and landing&quot;,
+  &quot;trail&quot;: [
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T09:42:52+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-018&quot;,
+        &quot;ANC-004&quot;,
+        &quot;ANC-006&quot;,
+        &quot;ANC-010&quot;,
+        &quot;ANC-011&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-019&quot;,
+        &quot;ANC-020&quot;,
+        &quot;ANC-021&quot;,
+        &quot;ANC-025&quot;,
+        &quot;ANC-032&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T094252Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;1/14&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T09:44:12+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-018&quot;,
+        &quot;ANC-019&quot;,
+        &quot;ANC-032&quot;,
+        &quot;ANC-004&quot;,
+        &quot;ANC-013&quot;,
+        &quot;ANC-015&quot;,
+        &quot;ANC-021&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T094412Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;2/10&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T09:54:50+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change the LLM trait or provider wire formats; agt-m-4 carries the shared implementations.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no table or schema definition; agt-m-8 carries session schema work.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-017&quot;,
+        &quot;ANC-018&quot;,
+        &quot;ANC-021&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T095450Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;1/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T09:58:13+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change the LLM trait or provider wire formats; agt-m-4 carries the shared implementations.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no table or schema definition; agt-m-8 carries session schema work.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-017&quot;,
+        &quot;ANC-018&quot;,
+        &quot;ANC-021&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T095813Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;1/5&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T10:01:20+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change the LLM trait or provider wire formats; agt-m-4 carries the shared implementations.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no table or schema definition; agt-m-8 carries session schema work.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-010&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-021&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T100120Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;2/6&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T10:14:32+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change the LLM trait or provider wire formats; agt-m-4 carries the shared implementations.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-017&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no test; it runs the existing tests against live agents, which ANC-018 covers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no code in any crate under crates/; it runs integration tests, lands the phase and moves the size limits to sc-lint.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no table or schema definition; agt-m-8 carries session schema work.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-020&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T101432Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;1/3&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T10:15:49+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change the LLM trait or provider wire formats; agt-m-4 carries the shared implementations.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-017&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no test; it runs the existing tests against live agents, which ANC-018 covers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no code in any crate and no injected-logger path; agt-m-6 carries the wheel logger wiring.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no code in any crate under crates/; it runs integration tests, lands the phase and moves the size limits to sc-lint.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no table or schema definition; agt-m-8 carries session schema work.&quot;
+        }
+      ],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261128T101549Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;1/2&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T16:41:37+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change the LLM trait or provider wire formats; agt-m-4 carries the shared implementations.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-017&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no test; it runs the existing tests against live agents, which ANC-018 covers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no code in any crate and no injected-logger path; agt-m-6 carries the wheel logger wiring.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no code in any crate under crates/; it runs integration tests, lands the phase and moves the size limits to sc-lint.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no table or schema definition; agt-m-8 carries session schema work.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-018&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T164137Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;0/2&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T17:19:21+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change the LLM trait or provider wire formats; agt-m-4 carries the shared implementations.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-017&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no test; it runs the existing tests against live agents, which ANC-018 covers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no code in any crate and no injected-logger path; agt-m-6 carries the wheel logger wiring.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no code in any crate under crates/; it runs integration tests, lands the phase and moves the size limits to sc-lint.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no table or schema definition; agt-m-8 carries session schema work.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-018&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T171921Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;0/2&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:03:22+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-010&quot;,
+          &quot;reason&quot;: &quot;no sprint in phase m carries this anchor; listed for the owner.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-013&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change the LLM trait or provider wire formats; agt-m-4 carries the shared implementations.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-017&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no test; it runs the existing tests against live agents, which ANC-018 covers.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-020&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no code in any crate and no injected-logger path; agt-m-6 carries the wheel logger wiring.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;m-11 adds or changes no code in any crate under crates/; it runs integration tests, lands the phase and moves the size limits to sc-lint.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-032&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no table or schema definition; agt-m-8 carries session schema work.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-026&quot;,
+        &quot;ANC-003&quot;,
+        &quot;ANC-008&quot;,
+        &quot;ANC-018&quot;,
+        &quot;ANC-022&quot;,
+        &quot;ANC-027&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T210322Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;2/9&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:09:35+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-026&quot;,
+        &quot;ANC-003&quot;,
+        &quot;ANC-018&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T210935Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;0/3&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:37:21+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-022&quot;,
+          &quot;reason&quot;: &quot;This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only consumer-derived result tables and references existing core sessions; it changes no core messages/responses schema or writer.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-005&quot;,
+        &quot;ANC-016&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-018&quot;,
+        &quot;ANC-030&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T213721Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;7/13&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:43:22+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-005&quot;,
+        &quot;ANC-016&quot;,
+        &quot;ANC-017&quot;,
+        &quot;ANC-018&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T214322Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;0/4&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T21:59:14+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+          &quot;reason&quot;: &quot;This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-017&quot;,
+          &quot;reason&quot;: &quot;This sprint edits external consumer Python tests and only runs existing sc-agent unit tests; it changes no test under this anchor&#x27;s sc-agent crate/test paths. The global no-flaky rule still applies.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-022&quot;,
+          &quot;reason&quot;: &quot;This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only consumer-derived result tables and references existing core sessions; it changes no core messages/responses schema or writer.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-016&quot;,
+        &quot;ANC-018&quot;,
+        &quot;ANC-030&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T215914Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;7/11&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T22:08:54+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [
+        &quot;ANC-016&quot;,
+        &quot;ANC-018&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T220854Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;0/2&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-28T22:27:25+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-004&quot;,
+          &quot;reason&quot;: &quot;This integration sprint does not change request input-size limits.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-005&quot;,
+          &quot;reason&quot;: &quot;This sprint changes consumer result storage and no default-logger construction/configuration in sc-agent; production calls use its existing default API.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-015&quot;,
+          &quot;reason&quot;: &quot;This integration sprint changes no cross-tool requirements or derivative-tool records.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-017&quot;,
+          &quot;reason&quot;: &quot;This sprint edits external consumer Python tests and only runs existing sc-agent unit tests; it changes no test under this anchor&#x27;s sc-agent crate/test paths. The global no-flaky rule still applies.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-019&quot;,
+          &quot;reason&quot;: &quot;requires-python is already &gt;=3.11 (crates/sc-agent-py/pyproject.toml:11); m-11 changes no Python version, check or matrix.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-022&quot;,
+          &quot;reason&quot;: &quot;This sprint migrates consumer result persistence and changes no provider/model seeds, catalog or configuration overlay behavior.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only consumer-derived result tables and references existing core sessions; it changes no core messages/responses schema or writer.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-006&quot;,
+        &quot;ANC-016&quot;,
+        &quot;ANC-018&quot;,
+        &quot;ANC-030&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261128T222725Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;7/12&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T06:03:02+00:00&quot;,
+      &quot;excluded&quot;: [
+        {
+          &quot;anchor_id&quot;: &quot;ANC-008&quot;,
+          &quot;reason&quot;: &quot;This sprint changes external consumer Python result templates/tests and lint configuration, not related parameter sets in sc-agent Rust code.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-021&quot;,
+          &quot;reason&quot;: &quot;The consumer result changes live in external Python tool template/test trees, not Rust crates under crates/; m-6 owns the sc-agent runtime crate changes.&quot;
+        },
+        {
+          &quot;anchor_id&quot;: &quot;ANC-027&quot;,
+          &quot;reason&quot;: &quot;This sprint changes only consumer-derived result tables and references existing core sessions; it changes no core messages/responses schema or writer.&quot;
+        }
+      ],
+      &quot;failing&quot;: [
+        &quot;ANC-023&quot;,
+        &quot;ANC-026&quot;
+      ],
+      &quot;pass&quot;: false,
+      &quot;run_id&quot;: &quot;plan-20261129T060302Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;5/7&quot;,
+      &quot;status&quot;: &quot;fail&quot;
+    },
+    {
+      &quot;created_at&quot;: &quot;2026-11-29T06:24:39+00:00&quot;,
+      &quot;excluded&quot;: [],
+      &quot;failing&quot;: [],
+      &quot;pass&quot;: true,
+      &quot;run_id&quot;: &quot;plan-20261129T062439Z-agt-m-11&quot;,
+      &quot;score&quot;: &quot;1/1&quot;,
+      &quot;status&quot;: &quot;pass&quot;
+    }
+  ],
+  &quot;url&quot;: &quot;&quot;
+}">{}</button>
+      <button type="button" class="icon-button" title="Copy Context" data-copy-text="Plan item agt-m-11: m-11: consumer results and landing
+Gate FAIL 1/14 -&gt; PASS 1/1 over 18 runs.
+Failing at first run: ANC-018, ANC-004, ANC-006, ANC-010, ANC-011, ANC-013, ANC-015, ANC-019, ANC-020, ANC-021, ANC-025, ANC-032.
+Failing now: none.
+Changed fields: title, description, acceptance_criteria, design.">&#x2398;</button>
+    </div>
+  </div>
+
+  <table class="gate">
+    <thead><tr><th scope="col">Planning gate</th><th scope="col">Result</th><th scope="col">Satisfied / applicable</th><th scope="col">Failing anchors</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">First run</th><td><span class="status status-fail">FAIL</span></td><td>1/14</td><td>ANC-018, ANC-004, ANC-006, ANC-010, ANC-011, ANC-013, ANC-015, ANC-019, ANC-020, ANC-021, ANC-025, ANC-032</td></tr>
+      <tr><th scope="row">Last run</th><td><span class="status status-pass">PASS</span></td><td>1/1</td><td></td></tr>
+    </tbody>
+  </table>
+
+  <details class="trail">
+    <summary>All 18 runs</summary>
+    <table>
+      <thead><tr><th scope="col">Run</th><th scope="col">Created</th><th scope="col">Result</th><th scope="col">Score</th><th scope="col">Failing</th></tr></thead>
+      <tbody>
+        <tr><td><code>plan-20261128T094252Z-agt-m-11</code></td><td>2026-11-28T09:42:52+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/14</td><td>ANC-018, ANC-004, ANC-006, ANC-010, ANC-011, ANC-013, ANC-015, ANC-019, ANC-020, ANC-021, ANC-025, ANC-032</td></tr>
+        <tr><td><code>plan-20261128T094412Z-agt-m-11</code></td><td>2026-11-28T09:44:12+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/10</td><td>ANC-018, ANC-019, ANC-032, ANC-004, ANC-013, ANC-015, ANC-021</td></tr>
+        <tr><td><code>plan-20261128T095450Z-agt-m-11</code></td><td>2026-11-28T09:54:50+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/5</td><td>ANC-017, ANC-018, ANC-021</td></tr>
+        <tr><td><code>plan-20261128T095813Z-agt-m-11</code></td><td>2026-11-28T09:58:13+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/5</td><td>ANC-017, ANC-018, ANC-021</td></tr>
+        <tr><td><code>plan-20261128T100120Z-agt-m-11</code></td><td>2026-11-28T10:01:20+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/6</td><td>ANC-010, ANC-017, ANC-021</td></tr>
+        <tr><td><code>plan-20261128T101432Z-agt-m-11</code></td><td>2026-11-28T10:14:32+00:00</td><td><span class="status status-fail">FAIL</span></td><td>1/3</td><td>ANC-020</td></tr>
+        <tr><td><code>plan-20261128T101549Z-agt-m-11</code></td><td>2026-11-28T10:15:49+00:00</td><td><span class="status status-pass">PASS</span></td><td>1/2</td><td></td></tr>
+        <tr><td><code>plan-20261128T164137Z-agt-m-11</code></td><td>2026-11-28T16:41:37+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/2</td><td>ANC-018</td></tr>
+        <tr><td><code>plan-20261128T171921Z-agt-m-11</code></td><td>2026-11-28T17:19:21+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/2</td><td>ANC-018</td></tr>
+        <tr><td><code>plan-20261128T210322Z-agt-m-11</code></td><td>2026-11-28T21:03:22+00:00</td><td><span class="status status-fail">FAIL</span></td><td>2/9</td><td>ANC-026, ANC-003, ANC-008, ANC-018, ANC-022, ANC-027</td></tr>
+        <tr><td><code>plan-20261128T210935Z-agt-m-11</code></td><td>2026-11-28T21:09:35+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/3</td><td>ANC-026, ANC-003, ANC-018</td></tr>
+        <tr><td><code>plan-20261128T213721Z-agt-m-11</code></td><td>2026-11-28T21:37:21+00:00</td><td><span class="status status-fail">FAIL</span></td><td>7/13</td><td>ANC-005, ANC-016, ANC-017, ANC-018, ANC-030</td></tr>
+        <tr><td><code>plan-20261128T214322Z-agt-m-11</code></td><td>2026-11-28T21:43:22+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/4</td><td>ANC-005, ANC-016, ANC-017, ANC-018</td></tr>
+        <tr><td><code>plan-20261128T215914Z-agt-m-11</code></td><td>2026-11-28T21:59:14+00:00</td><td><span class="status status-fail">FAIL</span></td><td>7/11</td><td>ANC-016, ANC-018, ANC-030</td></tr>
+        <tr><td><code>plan-20261128T220854Z-agt-m-11</code></td><td>2026-11-28T22:08:54+00:00</td><td><span class="status status-fail">FAIL</span></td><td>0/2</td><td>ANC-016, ANC-018</td></tr>
+        <tr><td><code>plan-20261128T222725Z-agt-m-11</code></td><td>2026-11-28T22:27:25+00:00</td><td><span class="status status-fail">FAIL</span></td><td>7/12</td><td>ANC-006, ANC-016, ANC-018, ANC-030</td></tr>
+        <tr><td><code>plan-20261129T060302Z-agt-m-11</code></td><td>2026-11-29T06:03:02+00:00</td><td><span class="status status-fail">FAIL</span></td><td>5/7</td><td>ANC-023, ANC-026</td></tr>
+        <tr><td><code>plan-20261129T062439Z-agt-m-11</code></td><td>2026-11-29T06:24:39+00:00</td><td><span class="status status-pass">PASS</span></td><td>1/1</td><td></td></tr>
+      </tbody>
+    </table>
+  </details>
+
+
+  <h3>Text: first judged to now</h3>
+  <p class="small">Source: bd</p>
+  <details open="open">
+    <summary>title</summary>
+    <div class="diff">m-11: <del>integration</del><ins>consumer results</ins> and landing</div>
+  </details>
+  <details>
+    <summary>description</summary>
+    <div class="diff"><div class="ch"><del>Nothing</del><ins>Migrate</ins> <del>is built. The phase is proven against its</del><ins>the</ins> two real consumers <del>before</del><ins>to</ins> <del>it</del><ins>the</ins> <del>reaches</del><ins>installed</ins> <del>develop.</del><ins>runtime and land the phase. Their result readers and writers change atomically in each tool; this is consumer integration, not deferred runtime wiring.</ins></div><div class="eq"></div><div class="eq">## Deliverables</div><div class="rm">- 1. M11-1 consumer and live-agent integration: apply the corresponding verbatim inventory/change section in design.</div><div class="rm">- 2. M11-2 landing and replacement closure: apply the corresponding verbatim inventory/change section in design.</div><div class="rm">- 3. M11-3 sc-lint limits and rewrite-gate removal: apply the corresponding verbatim inventory/change section in design.</div><div class="rm">- 4. M11-4 In the existing wheel job of .github/workflows/ci.yml, replace the rewrite.py invocation with the build/install prerequisites and direct execution of python -m unittest discover -s tests/contract -v and python crates/sc-agent-py/tests/loopback.py. Retain the still-required error, dependency and wheel-signature checks there without the deleted script or a new CI job (REQ-SAG-0008, REQ-SAG-0016, REQ-SAG-0018).</div><div class="rm">- </div><div class="rm">- This sprint’s wheel integration changes land at the layer-4 `sc-agent-py` consumer boundary (ADR-SAG-0004 v0.5.0), where consumers exercise the public wheel built from the lower layers; this sprint adds no crate.</div><div class="ad">+ 1. M11-1 Move judge-jev and plan-anchor authoritative derived results to their own independently versioned SQLite schemas using m-6 Database; reference core session IDs and never duplicate query/reply content. Core table definitions stay in sc-agent-schema: this sprint adds no CREATE TABLE, ALTER TABLE or CREATE INDEX for a core table. Its report queries are read-only SELECT statements passed as data.</div><div class="ad">+ 2. M11-2 Update source templates/installers, readers/reports, skills/references/prompts pointing at old result files, and existing consumer tests together; delete every backward-compatible result-file reader together with its tests/fixtures; make no generated-copy edits.</div><div class="ad">+ 3. M11-3 Run both consumer suites against the same installed wheel, and manually run the same sc-agent unit tests with live sends restricted to jev/haiku/luna.</div><div class="ad">+ 4. M11-4 Keep the required existing data-only/dependency/error/signature guards under the approved per-crate policy until an equivalent existing check replaces them. Preserve still-required wheel/error/dependency/signature CI checks; no new workflow or job.</div><div class="ad">+ 5. M11-5 Land only after actual consumer/public gates pass and close replaced j/k/l work through the existing workflow.</div></div>
+  </details>
+  <details>
+    <summary>acceptance_criteria</summary>
+    <div class="diff"><div class="eq">## Acceptance Criteria</div><div class="rm">- Both consumers&#x27; suites pass on the phase-m wheel; develop holds the phase-m crates; the gate script is gone and sc-lint carries the limits.</div><div class="rm">- </div><div class="ad">+ req:phase-m consumer result integration — both consumers read/write their derived results through independently versioned tool schemas in the shared repository DB, referencing core session rows without copied queries/replies or authoritative JSON/JSONL results. Both full consumer suites pass on the same wheel. Installed m-6 public contract checks remain green; the manual live unit-test run uses only jev/haiku/luna. No stale result-location instructions remain. Keep required existing guards under the approved per-crate policy; no limit raised to match output. Final phase closure requires runtime and consumer criteria, not structural validation alone.</div><div class="eq"></div><div class="eq">## Validation</div><div class="eq">- cargo test --workspace --all-features</div><div class="eq">- cargo fmt --check --all</div><div class="eq">- cargo clippy --workspace --all-targets --all-features -- -D warnings</div><div class="eq">- sc-lint lint sc-boundary --config sc-lint.toml</div><div class="ad">+ - python3 scripts/gate/rewrite.py while retained</div><div class="ad">+  Verify every app result has run_id and single-reply references have session_id, crosscheck reports rebuild through reader SQL without new model calls, and successful completion appears only after tool writes. Controlled tool upgrade/read tests prove current-only readers and atomic forward changes.</div></div>
+  </details>
+  <details>
+    <summary>design</summary>
+    <div class="diff"><div class="ch"><del>Rule</del><ins>Consume</ins> <del>(Rand):</del><ins>the</ins> <del>&quot;I</del><ins>already</ins> <del>don&#x27;t</del><ins>installed</ins> <del>normally</del><ins>m-6</ins> <del>merge</del><ins>Database binding; do not reimplement it or reopen runtime composition. Judge-jev&#x27;s writer is plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_judge.py.j2; plan-anchor&#x27;s is plugins/sc-plan-anchor/install/templates/skills/plan-anchoring/scripts/jev_judge.py.j2. Their owning tool modules hold only their own derived-result table SQL/version and result serialization; Core table definitions stay in sc-agent-schema. This sprint adds no CREATE TABLE, ALTER TABLE or CREATE INDEX for a core table; its report queries are read-only SELECT statements passed as data through the separate reader, pinned</ins> to <del>develop</del><ins>the</ins> <del>until</del><ins>expected</ins> <del>integration</del><ins>core</ins> <del>tests</del><ins>and tool versions. The SQLite adapter supplies transactions and owner-version/forward-step execution. Migrate their readers in the same unit; authoritative run references become database result IDs,</ins> with <del>judge-jev</del><ins>no</ins> <del>and</del><ins>backwards</ins> <del>plan</del><ins>result-file</ins> <del>anchor</del><ins>reader.</ins> <del>pass&quot;.</del><ins>Existing</ins> <del>Anchor:</del><ins>query/response</ins> <del>ANC-018.</del><ins>contents remain solely in core message/response rows.</ins></div><div class="eq"></div><div class="rm">- - judge-jev and plan-anchor installed against the phase-m wheel; their own suites run.</div><div class="rm">- - The live-agent run of sc-agent&#x27;s tests, triggered manually.</div><div class="rm">- - `integrate/phase-m` to develop; #569 closed as replaced; `agt-phase-j`, `agt-phase-k`, `agt-phase-l` closed as replaced.</div><div class="rm">- - sc-lint `line-counts` and `function-length` limits set from the measured crates; `scripts/gate/rewrite.py` deleted.</div><div class="ad">+ Use the approved per-crate reporting/limit policy. Keep remaining dependency/data/error/signature guards until an equivalent existing check replaces them; do not raise a limit to measured output. Boundary manifests replace only the old architecture/package checks they actually cover; keep dependency, data-only, error and installed-wheel signature checks until the existing lint/CI path proves equivalence. CLI documentation/version fixtures change only when the public contract changes, not to force green. Delete unassigned scripts/integration.py/docs/integration edits from the fence.</div><div class="eq"></div><div class="rm">- **Done when.** Both consumers&#x27; suites pass on the phase-m wheel; develop holds the phase-m crates; the gate script is gone and sc-lint carries the limits.</div><div class="ad">+ </div><div class="ad">+ </div><div class="ad">+ Both consumer source templates call the same installed sc-agent APIs for shared behavior; delete copied provider/configuration/logging/retry logic instead of copying or implementing it in either tool. Delete copied retry logic, including judge-jev’s fixture retry simulation, use the shared sc-agent retry policy for live calls, and retain only plan-anchor’s context-overflow resubmission when shortening is permitted because it sends a changed prompt to fit the model’s context. Only each tool&#x27;s own prompt/result processing and derived-table SQL stay local.</div><div class="ad">+ </div><div class="ad">+ Consumer production calls use sc-agent defaults and do not pass an injected logger; only consumer tests may inject their own logger, which sc-agent leaves unchanged without creating a second logger.</div><div class="ad">+ </div><div class="ad">+ Consumer test changes use controlled inputs and deterministic event outcomes; redesign any test relying on races, timing, sleeps, event-loop ordering or load.</div><div class="ad">+ </div><div class="ad">+ Both tools own their Python schema declarations and ordered forward steps. Use m-6 Database open/register_schema/execute/query, with no per-tool Rust crate. Each app result row carries run_id and session_id when it refers to one reply; crosscheck includes run/entry and packed-question associations. Tool-derived judgments/report metadata never copy core request or response bodies. Migrate every affected skill, reference, agent prompt and report reader in this same unit.</div><div class="ad">+ </div><div class="ad">+ Read reports through the separate SessionLogReader and version-pinned relational SQL, then the existing sc-compose renderer without model calls. Preserve run/entry order, empty runs and success/incomplete state from optional run end; ULID time means creation time. Use the existing cache index, entry primary key and the one reverse-lookup index; add no speculative filter index. Every tool schema reader understands only its written current version. Registration upgrades the store forward before any tool-row read; a missing path changes nothing, a failed step preserves that step&#x27;s previous version, and no compatibility reader/test is added. No implicit pre-1.0 drop/recreate fallback. The tool&#x27;s Python package supplies steps; schema contains no upgrade code and core mismatch still refuses before 1.0.</div><div class="ad">+ </div><div class="ad">+ Commit derived tool records before declaring successful command completion, so run_ends is written only on success; errors remain in the general log. Authoritative JSON/JSONL result files are removed rather than dual-written. Authored input documents/configuration remain sources, not duplicate query-result stores.</div></div>
+  </details>
+</section>
