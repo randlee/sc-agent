@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Use sc-config 0.5.2 from crates.io for configuration loading.
+
 ### Breaking
 
 - `sitr query` now takes a built-in name, `--query` or `--query-file` followed
