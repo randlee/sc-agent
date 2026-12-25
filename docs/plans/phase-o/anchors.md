@@ -19,7 +19,7 @@ Intent: `docs/plans/phase-o/intent.md`
 | ANC-011 | locked | Built-ins return whole definitions | 2026-12-24 |
 | ANC-012 | locked | C# grammar added | 2026-12-24 |
 | ANC-013 | locked | Go grammar added | 2026-12-24 |
-| ANC-014 | locked | sc-config upgraded to 0.7.2 | 2026-12-24 |
+| ANC-014 | locked | sc-config upgraded to 0.5.2 | 2026-12-24 |
 
 ## ANC-001
 
@@ -205,13 +205,13 @@ Deterministic check to pair with the development gate: test queries a Go source 
 
 ## ANC-014
 
-Anchor: `sc-agent-config` must depend on `sc-config` version 0.7.2 from crates.io, with no git dependency on `sc-runtime`.
+Anchor: `sc-agent-config` must depend on `sc-config` version 0.5.2 from crates.io, with no git dependency on `sc-runtime`.
 
 > can you add upgrade of sc-config to the phase we are planning?
 
-Said by Rand Lee, Said to ai-lead, who had reported that sc-agent-config pins sc-config to git tag sc-config-v0.4.0-rc.2 while the latest release is 0.7.2; ai-lead relayed the exact words. Rand approved this wording on 2026-12-24: 'anchor wording is approved'., 2026-12-24. Status: locked. Version 2.
+Said by Rand Lee, Said to ai-lead, who had reported that sc-agent-config pins sc-config to git tag sc-config-v0.4.0-rc.2 while the latest release is 0.7.2; ai-lead relayed the exact words. Rand approved this wording on 2026-12-24: 'anchor wording is approved'. On 2026-12-25 Rand answered 'yes' to changing the version to 0.5.2, because 0.6.0 and later change JSON key order, which the reply cache depends on., 2026-12-24. Status: locked. Version 3.
 
-Summary: sc-config upgraded to 0.7.2
+Summary: sc-config upgraded to 0.5.2
 
 Scope: changes the sc-config dependency in crates/sc-agent-config/Cargo.toml
 

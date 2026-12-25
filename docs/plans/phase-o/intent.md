@@ -20,7 +20,7 @@ Rand also said on 2026-12-24 what the queries are for:
 
 Definitions also include the comments before them. That is the architect's decision, not a request.
 
-The phase also upgrades `sc-config` to 0.7.2 from crates.io, at Rand's request on 2026-12-24: "can you add upgrade of sc-config to the phase we are planning?"
+The phase also upgrades `sc-config` to 0.5.2 from crates.io, at Rand's request on 2026-12-24: "can you add upgrade of sc-config to the phase we are planning?" The first plan said 0.7.2. Rand changed it to 0.5.2 on 2026-12-25, because later versions change the order of JSON keys, and the reply cache depends on that order.
 
 The phase is a hot-fix: one phase branch cut from `develop` and one PR back into `develop`.
 

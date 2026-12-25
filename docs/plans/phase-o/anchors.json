@@ -481,13 +481,13 @@
       "id": "ANC-014",
       "source_type": "ANC",
       "source_ref": null,
-      "statement": "`sc-agent-config` must depend on `sc-config` version 0.7.2 from crates.io, with no git dependency on `sc-runtime`.",
+      "statement": "`sc-agent-config` must depend on `sc-config` version 0.5.2 from crates.io, with no git dependency on `sc-runtime`.",
       "quote": "can you add upgrade of sc-config to the phase we are planning?",
       "kind": "directive",
       "stated_by": "Rand Lee",
       "stated_at": "2026-12-24",
-      "context": "Said to ai-lead, who had reported that sc-agent-config pins sc-config to git tag sc-config-v0.4.0-rc.2 while the latest release is 0.7.2; ai-lead relayed the exact words. Rand approved this wording on 2026-12-24: 'anchor wording is approved'.",
-      "summary": "sc-config upgraded to 0.7.2",
+      "context": "Said to ai-lead, who had reported that sc-agent-config pins sc-config to git tag sc-config-v0.4.0-rc.2 while the latest release is 0.7.2; ai-lead relayed the exact words. Rand approved this wording on 2026-12-24: 'anchor wording is approved'. On 2026-12-25 Rand answered 'yes' to changing the version to 0.5.2, because 0.6.0 and later change JSON key order, which the reply cache depends on.",
+      "summary": "sc-config upgraded to 0.5.2",
       "scope": "changes the sc-config dependency in crates/sc-agent-config/Cargo.toml",
       "deterministic_check": "read the sc-config source and version in Cargo.lock; grep finds no sc-runtime git URL in any Cargo.toml",
       "fixtures": {
@@ -495,7 +495,7 @@
         "fail": []
       },
       "question_overrides": {},
-      "version": 2,
+      "version": 3,
       "status": "locked",
       "promoted_to": null,
       "beads": {
@@ -514,6 +514,15 @@
           "event": "locked",
           "status": "locked",
           "reason": "Rand Lee, 2026-12-24: anchor wording is approved"
+        },
+        {
+          "at": "2026-12-25T08:11:04+00:00",
+          "event": "updated",
+          "fields": [
+            "statement",
+            "summary"
+          ],
+          "previous_statement": "`sc-agent-config` must depend on `sc-config` version 0.7.2 from crates.io, with no git dependency on `sc-runtime`."
         }
       ]
     }
