@@ -8,10 +8,12 @@ from pathlib import Path
 import pytest
 from test_fail_closed_probes import extract_run_block
 
-WORKFLOW = Path(__file__).resolve().parents[3] / ".github" / "workflows" / "pypi-publish.yml"
+WORKFLOW = (
+    Path(__file__).resolve().parents[3] / ".github" / "workflows" / "pypi-publish.yml"
+)
 TEST_COMMAND_TIMEOUT_SECONDS = 30
 
-# anchor -> (uploader executable the step calls, extra argv before the files)
+# workflow step anchor -> uploader executable that step calls
 STEPS = {
     "name: Publish manifest-declared wheels and sdists to PyPI\n": "maturin",
     "name: Publish manifest-declared wheels and sdists to PyPI with twine\n": "twine",
@@ -40,7 +42,7 @@ def run_step(
     log = tmp_path / "calls.log"
     fake = bin_dir / ("maturin" if tool == "maturin" else "python")
     body = (
-        '#!/usr/bin/env bash\n'
+        "#!/usr/bin/env bash\n"
         'echo "$*" >> "$UPLOAD_LOG"\n'
         'if [ -n "${REJECT:-}" ] && [[ "$*" == *"$REJECT"* ]]; then exit 1; fi\n'
     )
@@ -113,9 +115,7 @@ def test_package_names_are_matched_whole_not_by_prefix(
 
     assert result.returncode == 0, result.stdout + result.stderr
     assert len(calls) == 2
-    assert all(
-        ("sitr-0.5.3" in call) != ("sitr_extra-0.5.3" in call) for call in calls
-    )
+    assert all(("sitr-0.5.3" in call) != ("sitr_extra-0.5.3" in call) for call in calls)
 
 
 @pytest.mark.parametrize("anchor,tool", STEPS.items())
