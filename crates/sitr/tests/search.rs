@@ -6,6 +6,11 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 
 type TestResult<T> = Result<T, Box<dyn std::error::Error>>;
 
+/// A path found by walking a directory uses the separator of the platform.
+fn native(path: &str) -> String {
+    path.replace('/', std::path::MAIN_SEPARATOR_STR)
+}
+
 struct Sandbox(PathBuf);
 
 impl Sandbox {
@@ -101,7 +106,7 @@ fn infers_grammars_and_filters_files_and_directories() -> TestResult<()> {
     root.write("src/a.rs", "fn func() -> TestResult<()> {}")?;
     assert_eq!(
         root.paths(&["query", "functions", "src"])?,
-        ["src/a.rs", "src/b.py"]
+        [native("src/a.rs"), native("src/b.py")]
     );
     assert_eq!(
         root.paths(&["query", "structs", "src"])?,
@@ -116,7 +121,7 @@ fn infers_grammars_and_filters_files_and_directories() -> TestResult<()> {
             "src/b.py",
             "src"
         ])?,
-        ["src/a.rs"]
+        [native("src/a.rs")]
     );
     for (path, source, node) in [
         (
@@ -162,11 +167,11 @@ fn walks_in_path_order_and_uses_only_gitignore_rules() -> TestResult<()> {
     assert_eq!(
         root.paths(&["query", "structs", "tree/ignored.rs", "tree"])?,
         [
-            "tree/ignored.rs",
-            "tree/a.rs",
-            "tree/b.rs",
-            "tree/nested/c.rs",
-            "tree/nested.rs"
+            "tree/ignored.rs".to_owned(),
+            native("tree/a.rs"),
+            native("tree/b.rs"),
+            native("tree/nested/c.rs"),
+            native("tree/nested.rs")
         ]
     );
     Ok(())

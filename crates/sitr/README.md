@@ -20,8 +20,9 @@ sitr query --query-file search.scm --language rust src/
 The command infers languages from extensions. Directory searches skip hidden files,
 symbolic links and paths excluded by `.gitignore`. Use `--language` to filter
 mixed-language paths when supplying a custom query. Each JSON match includes the
-path, inclusive line range, text split into lines and named captures. Use
-`@item` to set the match span.
+path, inclusive line range, text split into lines and named captures. Paths
+found in a directory use the platform's path separator. Explicit file paths
+are returned as given. Use `@item` to set the match span.
 
 ## Write queries that survive code changes
 
