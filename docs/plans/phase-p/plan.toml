@@ -162,7 +162,7 @@ work = [
   "New homes of the /1 fields that /2 drops, accepted by jj-lead: item_id, anchor_id, candidate_id, repeat, questions_sha256 and attempts are columns of the results table; the request, answers, model_answered and raw_response are read from the session row by session_id. request_id joins a line to its request.",
   "Missing: jev-api.md for /2 in the same change. The site's crosscheck example rebuilds byte-identical, or is refreshed with a diff of intended changes only.",
   "Table changes run only as numbered upgrade steps. Every test uses its own temporary SC_AGENT_HOME.",
-  "Removed: the log reader and everything that reads /1 lines (phase-m ANC-002). Old logs stay on disk; the judge-jev release that wrote them can still read them.",
+  "Removed: the log reader and everything that reads /1 lines (phase-m ANC-002). Old logs stay on disk; the judge-jev release that wrote them can still read them. judge-jev's release notes say that 0.12.x reads pre-upgrade logs. jj-lead agreed (ATM 01MAQT2MG69BX9KEF0J14SVKA2).",
   "Missing: the installer pins the wheel version range, fails clearly when the wheel is missing, and a test compares the rendered client with the installed wheel's template.",
 ]
 
