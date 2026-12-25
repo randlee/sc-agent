@@ -26,7 +26,7 @@ anchors = ["ANC-002", "ANC-005", "ANC-006", "ANC-007"]
 work = [
   "Exists: the loopback test, private to sc-agent-types. Missing: public is_loopback_host, used by sc-agent-http and by the keyed-provider check in crates/sc-agent-root/src/planning.rs, so there is one loopback rule.",
   "Exists: SESSION_DB_PATH = .sc/sc-agent/sessions.sqlite3 (crates/sc-agent-schema/src/constants.rs:7), joined to the repository root (crates/sc-agent-root/src/lib.rs:109). Removed: that path. Missing: SESSION_DB_FILE, joined to the global folder.",
-  "Exists: the SC_AGENT_HOME, then ~/.sc-agent rule, inline in crates/sc-agent-config/src/lib.rs:278-283. Missing: public global_folder, extracted from it.",
+  "Exists: the SC_AGENT_HOME, then ~/.sc-agent rule, inline in crates/sc-agent-config/src/lib.rs:278-283. Missing: public global_folder, extracted from it. Its caller keeps the config-directory override (lines 278-279), which must not move the database.",
 ]
 
 [[tracks]]
@@ -40,8 +40,10 @@ needs = [
   { track = "p1-core", item = "sc_agent_config::global_folder and sc_agent_schema::SESSION_DB_FILE, used by store_path in src/decidr.rs" },
 ]
 work = [
-  "Removed since v0.4.1: module-level send, send_batch, Cancel and the logging names on sc_agent. Missing: them back, on the Run code path.",
+  "Removed since v0.4.1: module-level send, send_batch, digest, Cancel and the logging names on sc_agent. Missing: them back, on the Run code path.",
   "Removed since v0.4.1: the 0.4.1 consumer template's calls and the template tests (deleted in f2d0a53a). Missing: both back.",
+  "Exists: Run.send_batch raises when requests is not iterable or an item does not convert (src/decidr.rs:455-460). Missing: an error value, as REQ-SAG-0016 requires, there and in the module-level calls.",
+  "Not in this phase: sc_agent.agent (REQ-SAG-0817 and 0818, both Draft). Those parts stay unmet.",
   "Missing: Run.close() returning an envelope, so a failed close or log write reaches the caller.",
   "Exists: pyproject.toml name sc-agent, and version lookups by that name. Missing: sc-decidr.",
   "Exists: store_path (src/decidr.rs:518-523) joins the repository root. Missing: the global folder.",
