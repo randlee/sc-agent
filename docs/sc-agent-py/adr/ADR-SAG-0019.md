@@ -76,9 +76,9 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 11. **sitr is an optional, separate section of the consumer template.** It uses `sc_agent.sitr` only (ADR-SAG-0005, ADR-SAG-0021) and is kept separate from the decision call: extraction runs outside the decision path, and its output feeds the consumer's prompt authoring. In this phase one offline test shows extraction output reaching a dry-run request.
 
-14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
+14. **A run is a context object.** `sc_agent.decidr.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.decidr.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
-    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing; it reports a failure, with its id and message, through Python's unraisable hook. Code that must act on the failure calls `close()`. Constructing a `Run` with an invalid argument raises `TypeError`, because a constructor cannot return a result value; the generated module's `open_run` returns that error as a value.
+    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing; it reports a failure, with its id and message, through Python's unraisable hook. Code that must act on the failure calls `close()`. A `Run` built with an invalid argument value keeps the error, and every call on it returns that error (REQ-SAG-0002).
 
     `send` and `send_batch` accept `cache`, which replaces the Run's cache setting for that call. A consumer that repeats a request on purpose, to confirm an answer, sends it with `cache=False`.
 

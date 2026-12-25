@@ -56,7 +56,7 @@ Rand Lee, 2026-12-25, on where the database lives: “I thought there was one db
 
 **Proposed physical schema**
 
-Use `sessions.sqlite3` in the global folder of ADR-SAG-0020: `SC_AGENT_HOME` when it is set, else `~/.sc-agent`. An explicit configuration directory chooses configuration files only (ADR-SAG-0020, REQ-SAG-0019); neither it nor a log folder moves the database. Databases written to the earlier path, `<repository-root>/.sc/sc-agent/sessions.sqlite3`, are left as they are and are not read. The database has a cancellable five-second lock-wait limit per operation and foreign-key enforcement. The initial core version is `0.1.0`.
+Use `sessions.sqlite3` in the global folder of ADR-SAG-0020: `SC_AGENT_HOME` when it is nonempty, else `~/.sc-agent`. An explicit configuration directory chooses configuration files only (ADR-SAG-0020, REQ-SAG-0019); neither it nor a log folder moves the database. Databases written to the earlier path, `<repository-root>/.sc/sc-agent/sessions.sqlite3`, are left as they are and are not read. The database has a cancellable five-second lock-wait limit per operation and foreign-key enforcement. The initial core version is `0.1.0`.
 
 Five tables hold product data. `schema_versions` is a sixth physical table for version metadata only.
 

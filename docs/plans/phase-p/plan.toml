@@ -42,7 +42,7 @@ needs = [
 work = [
   "Removed since v0.4.1: module-level send, send_batch, digest, Cancel and the logging names on sc_agent. Missing: them back, on the Run code path.",
   "Removed since v0.4.1: the 0.4.1 consumer template's calls and the template tests (deleted in f2d0a53a). Missing: both back.",
-  "Exists: Run.send (src/decidr.rs:442) and Run.send_batch (455-460) raise when a request does not convert. Missing: an error value, as REQ-SAG-0016 requires, there and in the module-level calls. The Run constructor still raises TypeError, because a constructor cannot return an error value.",
+  "Exists: Run.send (src/decidr.rs:442) and Run.send_batch (455-460) raise when a request does not convert. Missing: an error value, as REQ-SAG-0016 requires, there and in the module-level calls. The Run constructor raises TypeError for an empty tool or a non-callable callback (327-332). Missing: those checks inside the block whose error the Run keeps and returns from every call.",
   "Missing: Run(cancel=), so a caller's Cancel stops the run (ADR-SAG-0019 decision 14).",
   "Not in this phase: sc_agent.agent (REQ-SAG-0817 and 0818, both Draft). Those parts stay unmet.",
   "Missing: Run.close() returning an envelope, so a failed close or log write reaches the caller.",

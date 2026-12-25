@@ -56,7 +56,7 @@ Existing files are not overwritten. Delete the temporary file after the run;
 never commit it. The exporter does not build wheels, run suites or render reports.
 
 For a candidate exposing the Run API, consumer checks select `haiku` or `luna`
-without `TYPESAFE_API_KEY`. Use `with sc_agent.Run(tool=..., model=..., project=...,
+without `TYPESAFE_API_KEY`. Use `with sc_agent.decidr.Run(tool=..., model=..., project=...,
 agent_role=...) as run` and inspect `run.sends_to(sc_agent.TYPESAFE)` for TypeSafe
 consent. Timeout and workers belong to that Run. Credential export accepts any
 keyed provider returned by `decidr models` and exits 2 before writing when none
