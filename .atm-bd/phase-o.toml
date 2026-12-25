@@ -1,0 +1,10 @@
+# Copied from atm-bd docs/atm-bd/phase-template.toml at da9ee97.
+phase = "o"
+team = "sc-ai"
+phase-lead = "ai-lead"
+root = "agt-phase-o"
+plan = "plans/phase-o/phase-o.jsonl"
+integration_branch = "phase-o"
+
+[plugin]
+profile = "hexide-bd-lite"
