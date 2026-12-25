@@ -47,7 +47,7 @@ work = [
   "Not in this phase: sc_agent.agent (REQ-SAG-0817 and 0818, both Draft). Those parts stay unmet.",
   "Missing: Run.close() returning an envelope, so a failed close or log write reaches the caller.",
   "Exists: pyproject.toml name sc-agent, and version lookups by that name. Missing: sc-decidr.",
-  "Exists: scripts/check_consumer_template.py:26 and tests/contract/test_template.py:33 look up the version of sc-agent; tests/contract/test_contract.py:45, 82, 2152 and 2496 expect the old database path. CI runs them. Missing: the new name and path, with SC_AGENT_HOME set to a temporary folder per test.",
+  "Exists: scripts/check_consumer_template.py:26 and tests/contract/test_template.py:33 look up the version of sc-agent; tests/contract/test_version_sync.py:63 does too; tests/contract/test_contract.py expects the old database path (45, 82, 2152, 2496) and the TypeErrors this track removes (385, 420, 1138-1139, 1203-1204). CI runs them. Missing: the new name and path, with SC_AGENT_HOME set to a temporary folder per test.",
   "Exists: store_path (src/decidr.rs:518-523) joins the repository root. Missing: the global folder.",
 ]
 
