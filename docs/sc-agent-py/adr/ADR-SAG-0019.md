@@ -1,9 +1,9 @@
 # Decision: The sc-agent wheel is the one Python decision harness: error values with a stored category, per-call limits and a generated consumer module
 
 **Status:** Approved  
-**Version:** 2.1.0  
+**Version:** 2.2.0  
 **Created:** 2026-11-14  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-14  
 
@@ -42,7 +42,7 @@ New with this ADR: REQ-SAG-0016 (typed error fields), REQ-SAG-0017 (categories),
 
 ### Context
 
-The sc-agent wheel (PyPI distribution `sc-agent`; ADR-SAG-0017) is the harness through which sc-agent's Python consumers reach decision models (Jev, decider, Laya, Haiku, Luna). The owner requires judge-jev, plan-anchor and every later consumer to integrate identically for errors, API keys, model selection, the injectable general logger and session logging, differing only in prompt authoring and result handling.
+The sc-agent wheel (PyPI distribution `sc-decidr`; ADR-SAG-0017) is the harness through which sc-agent's Python consumers reach decision models (Jev, decider, Laya, Haiku, Luna). The owner requires judge-jev, plan-anchor and every later consumer to integrate identically for errors, API keys, model selection, the injectable general logger and session logging, differing only in prompt authoring and result handling.
 
 The two existing consumers each rebuilt the wheel boundary, and the copies diverged: judge-jev pins an id list with a `JEV.UNMAPPED` fallback while plan-anchor matches message text (`"http 401"`); plan-anchor pins `provider="typesafe"`, disabling Haiku and Luna; both re-sort `send_batch` results; judge-jev refuses `--timeout` while plan-anchor calls the unreleased `timeout_secs`. Consumers had no category to branch on and no per-call worker count or timeout.
 
@@ -60,7 +60,9 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
    - Python results are typed values, not dicts.
    - sc-compose is an external render tool, not a wheel dependency; the template's front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.
 
-   **The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
+   **The lower-level API stays the contract.** `Run` (with `send`, `send_batch` and `close`), `Cancel`, `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush`, the tool-table surface of ADR-SAG-0023 (`database`, `reader`) and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
+
+   **The 0.4.1 calls stay.** `sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close, with the reply cache off. They are kept because code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818). A public name changes or goes only after its consumers have cleared it.
 
 2. **Typed error fields.** REQ-SAG-0016 defines the error value fields.
 
@@ -76,11 +78,17 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
-    `Run` accepts the named arguments `tool`, `model`, `project`, `agent_role`, `config_dir`, `general_log`, `timeout_secs`, `workers`, `base_url`, `sleep`, `keyring_lookup`, `tool_version`, `mode`, and `cache`. The injectable `base_url`, `sleep`, `keyring_lookup`, and `general_log` arguments allow tests to supply the corresponding effects.
+    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing.
+
+    `send` and `send_batch` accept `cache`, which replaces the Run's cache setting for that call. A consumer that repeats a request on purpose, to confirm an answer, sends it with `cache=False`.
+
+    `Run` accepts the named arguments `tool`, `model`, `project`, `agent_role`, `config_dir`, `general_log`, `timeout_secs`, `workers`, `base_url`, `sleep`, `keyring_lookup`, `tool_version`, `mode`, `cache` and `cancel`. The injectable `base_url`, `sleep`, `keyring_lookup`, and `general_log` arguments allow tests to supply the corresponding effects.
 
     For the wheel's `log()` event, the caller may set `level`, `target`, and `fields`. The wheel sets `service`, `identity`, `version`, and `timestamp`; a caller-supplied value for one of those four fields is refused with an error value.
 
 ### Rationale
+
+Owner ruling (2026-12-25), Rand Lee: "I would not expect public api changes unless they are discussed/cleared w/ consumers. I do expect @.atm-bd/hexide-bd-lite/roles/hexide-bd-architect.md principles to be followed through the entire stack from judge-jev/plan-anchor through the crates published by sc-agent".
 
 Two consumers rebuilt the boundary and diverged, so the boundary moves into the wheel and integration code is generated from one template. A stored category and the send count replace message parsing and pinned id lists, and per-run limits and position-tagged results remove consumer workarounds.
 
@@ -117,4 +125,4 @@ Two consumers rebuilt the boundary and diverged, so the boundary moves into the 
 
 ### Implementation
 
-The work lands on `rewrite/v1` and merges into `develop` in one PR; the tests are the acceptance criteria of REQ-SAG-0016, REQ-SAG-0017, REQ-SAG-0018, REQ-SAG-0702 and NFR-SAG-0003. Beyond the code: `CHANGELOG.md` (new) with "Breaking" and "Consumer migration" sections, the migration naming what judge-jev and plan-anchor delete (pinned id lists, `JEV.UNMAPPED`, message-text parsing, the `--timeout` refusal, the ignored `--max-workers`, the `provider="typesafe"` pin, result re-sorting, their retry loops and hand-written glue); the consumer template, `sc_agent/testing.py` and `sc_agent/__init__.pyi`; `floors.toml`; and the sc-agent wheel, with the decidr and sitr APIs, on PyPI; the PyPI `sc-decidr` distribution gets one final release that points to `sc-agent`. Consumer-repository changes are out of scope.
+The work lands on `rewrite/v1` and merges into `develop` in one PR; the tests are the acceptance criteria of REQ-SAG-0016, REQ-SAG-0017, REQ-SAG-0018, REQ-SAG-0702 and NFR-SAG-0003. Beyond the code: `CHANGELOG.md` (new) with "Breaking" and "Consumer migration" sections, the migration naming what judge-jev and plan-anchor delete (pinned id lists, `JEV.UNMAPPED`, message-text parsing, the `--timeout` refusal, the ignored `--max-workers`, the `provider="typesafe"` pin, result re-sorting, their retry loops and hand-written glue); the consumer template, `sc_agent/testing.py` and `sc_agent/__init__.pyi`; `floors.toml`; and the sc-agent wheel, with the decidr and sitr APIs, on PyPI as `sc-decidr`.

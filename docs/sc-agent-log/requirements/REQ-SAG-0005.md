@@ -1,9 +1,9 @@
 # Requirement: Session log rows and run links
 
 **Status:** Approved  
-**Version:** 0.8.2  
+**Version:** 0.9.0  
 **Created:** 2026-11-09  
-**Last Updated:** 2026-11-25  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: sc-agent is the crates and CLIs of this repository (REQ-SAG-0003). A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the session rows in the repository's SQLite database. A session row is the record of one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel). The general log is the diagnostic log of one entry point (REQ-SAG-0003). A run entry links a query to its session row; its `entry_seq` is the query's position in submission order within the run.
+Definitions: sc-agent is the crates and CLIs of this repository (REQ-SAG-0003). A query is one decision request sent through `send`, or one request of a `send_batch` call. A query's session log is the session rows in the computer's session database (ADR-SAG-0023). A session row is the record of one query whose model call succeeded and its result. A failed call is one that ends in an error (auth, busy, quota, network or cancel). The general log is the diagnostic log of one entry point (REQ-SAG-0003). A run entry links a query to its session row; its `entry_seq` is the query's position in submission order within the run.
 
 **MUST statements:**
 
