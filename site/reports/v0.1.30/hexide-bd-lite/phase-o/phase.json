@@ -1,0 +1,360 @@
+{
+ "phase": "o",
+ "pr": {
+  "url": "https://github.com/randlee/sc-agent/pull/743",
+  "number": "743"
+ },
+ "base": "158cdcceb08d002756ba849e502af4d54c4f3999",
+ "final": "366c4917649612aa3f8219fce88c9b10fe07ba7e",
+ "start": "2026-12-25 06:16 UTC",
+ "end": "2026-12-25 08:46 UTC",
+ "wall_h": 2.5,
+ "headline": {
+  "history": "unavailable: bd command failed: bd sql 'select id,status,assignee,min(commit_date) f,max(commit_date) l from dolt_history_issues where id in ('\"'\"'agt-phase-o'\"'\"','\"'\"'agt-phase-o-ph-s1-c1'\"'\"','\"'\"'agt-phase-o-ph-s1-c2'\"'\"','\"'\"'agt-phase-o-ph-s1-c3'\"'\"','\"'\"'agt-phase-o-ph-s2-c1'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-001'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-002'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-003'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-m1'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-m2'\"'\"','\"'\"'agt-phase-o-ph-s2-c2'\"'\"','\"'\"'agt-phase-o-ph-s2-c2-plan-scope-004'\"'\"','\"'\"'agt-phase-o-ph-s2-c2-plan-scope-m3'\"'\"','\"'\"'agt-phase-o-ph-s3-c1'\"'\"','\"'\"'agt-phase-o-ph-s4-c1'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-001'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-002'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-003'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-004'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-005'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-006'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-m1'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-m2'\"'\"','\"'\"'agt-phase-o-ph-s4-c2'\"'\"','\"'\"'agt-phase-o-ph-s4-c2-plan-crit-m3'\"'\"','\"'\"'agt-phase-o-ph-s5-c1'\"'\"','\"'\"'agt-phase-o-ph-s5-c2'\"'\"','\"'\"'agt-phase-o-ph-s5-c3'\"'\"','\"'\"'agt-phase-o-ph-s6-c1'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f001'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f002'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f003'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f004'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f005'\"'\"','\"'\"'agt-phase-o.1'\"'\"','\"'\"'agt-phase-o.10'\"'\"','\"'\"'agt-phase-o.11'\"'\"','\"'\"'agt-phase-o.12'\"'\"','\"'\"'agt-phase-o.13'\"'\"','\"'\"'agt-phase-o.14'\"'\"','\"'\"'agt-phase-o.15'\"'\"','\"'\"'agt-phase-o.16'\"'\"','\"'\"'agt-phase-o.17'\"'\"','\"'\"'agt-phase-o.18'\"'\"','\"'\"'agt-phase-o.19'\"'\"','\"'\"'agt-phase-o.2'\"'\"','\"'\"'agt-phase-o.20'\"'\"','\"'\"'agt-phase-o.21'\"'\"','\"'\"'agt-phase-o.22'\"'\"','\"'\"'agt-phase-o.23'\"'\"','\"'\"'agt-phase-o.24'\"'\"','\"'\"'agt-phase-o.25'\"'\"','\"'\"'agt-phase-o.26'\"'\"','\"'\"'agt-phase-o.27'\"'\"','\"'\"'agt-phase-o.28'\"'\"','\"'\"'agt-phase-o.29'\"'\"','\"'\"'agt-phase-o.3'\"'\"','\"'\"'agt-phase-o.30'\"'\"','\"'\"'agt-phase-o.31'\"'\"','\"'\"'agt-phase-o.32'\"'\"','\"'\"'agt-phase-o.33'\"'\"','\"'\"'agt-phase-o.34'\"'\"','\"'\"'agt-phase-o.35'\"'\"','\"'\"'agt-phase-o.36'\"'\"','\"'\"'agt-phase-o.37'\"'\"','\"'\"'agt-phase-o.38'\"'\"','\"'\"'agt-phase-o.39'\"'\"','\"'\"'agt-phase-o.4'\"'\"','\"'\"'agt-phase-o.40'\"'\"','\"'\"'agt-phase-o.41'\"'\"','\"'\"'agt-phase-o.5'\"'\"','\"'\"'agt-phase-o.6'\"'\"','\"'\"'agt-phase-o.7'\"'\"','\"'\"'agt-phase-o.8'\"'\"','\"'\"'agt-phase-o.9'\"'\"','\"'\"'agt-phase-o.allowlist'\"'\"','\"'\"'agt-phase-o.hardening'\"'\"','\"'\"'agt-phase-o.phase_end-architect_final_review'\"'\"','\"'\"'agt-phase-o.phase_end-complete_pr'\"'\"','\"'\"'agt-phase-o.phase_end-create_pr'\"'\"','\"'\"'agt-phase-o.phase_end-findings_audit'\"'\"','\"'\"'agt-phase-o.phase_end-fixes_re_review'\"'\"','\"'\"'agt-phase-o.phase_end-hexide_retrospective'\"'\"','\"'\"'agt-phase-o.phase_end-land_stack'\"'\"','\"'\"'agt-phase-o.phase_end-phase_review'\"'\"','\"'\"'agt-phase-o.phase_end-stop_phase'\"'\"','\"'\"'agt-phase-o.prototype'\"'\"','\"'\"'agt-phase-o.recheck'\"'\"','\"'\"'agt-phase-o.records'\"'\"','\"'\"'agt-phase-o.stack'\"'\"','\"'\"'agt-phase-o.waves-wave_1'\"'\"','\"'\"'agt-phase-o.waves-wave_1.wave_end-hexide_wave_report'\"'\"','\"'\"'agt-phase-o.waves-wave_1.wave_end-hexide_wave_review_1'\"'\"','\"'\"'agt-phase-o.waves-wave_1.wave_end-hexide_wave_triage'\"'\"','\"'\"'agt-phase-o.waves-wave_1.wave_end-quality_wave_review'\"'\"') group by id,status,assignee' --json: [mysql] 2026/12/25 00:46:44 packets.go:58 read tcp 127.0.0.1:58909->127.0.0.1:3308: i/o timeout. Run `bd sql 'select id,status,assignee,min(commit_date) f,max(commit_date) l from dolt_history_issues where id in ('\"'\"'agt-phase-o'\"'\"','\"'\"'agt-phase-o-ph-s1-c1'\"'\"','\"'\"'agt-phase-o-ph-s1-c2'\"'\"','\"'\"'agt-phase-o-ph-s1-c3'\"'\"','\"'\"'agt-phase-o-ph-s2-c1'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-001'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-002'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-003'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-m1'\"'\"','\"'\"'agt-phase-o-ph-s2-c1-plan-scope-m2'\"'\"','\"'\"'agt-phase-o-ph-s2-c2'\"'\"','\"'\"'agt-phase-o-ph-s2-c2-plan-scope-004'\"'\"','\"'\"'agt-phase-o-ph-s2-c2-plan-scope-m3'\"'\"','\"'\"'agt-phase-o-ph-s3-c1'\"'\"','\"'\"'agt-phase-o-ph-s4-c1'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-001'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-002'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-003'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-004'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-005'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-006'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-m1'\"'\"','\"'\"'agt-phase-o-ph-s4-c1-plan-crit-m2'\"'\"','\"'\"'agt-phase-o-ph-s4-c2'\"'\"','\"'\"'agt-phase-o-ph-s4-c2-plan-crit-m3'\"'\"','\"'\"'agt-phase-o-ph-s5-c1'\"'\"','\"'\"'agt-phase-o-ph-s5-c2'\"'\"','\"'\"'agt-phase-o-ph-s5-c3'\"'\"','\"'\"'agt-phase-o-ph-s6-c1'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f001'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f002'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f003'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f004'\"'\"','\"'\"'agt-phase-o-ph-s6-c1-cqa-f005'\"'\"','\"'\"'agt-phase-o.1'\"'\"','\"'\"'agt-phase-o.10'\"'\"','\"'\"'agt-phase-o.11'\"'\"','\"'\"'agt-phase-o.12'\"'\"','\"'\"'agt-phase-o.13'\"'\"','\"'\"'agt-phase-o.14'\"'\"','\"'\"'agt-phase-o.15'\"'\"','\"'\"'agt-phase-o.16'\"'\"','\"'\"'agt-phase-o.17'\"'\"','\"'\"'agt-phase-o.18'\"'\"','\"'\"'agt-phase-o.19'\"'\"','\"'\"'agt-phase-o.2'\"'\"','\"'\"'agt-phase-o.20'\"'\"','\"'\"'agt-phase-o.21'\"'\"','\"'\"'agt-phase-o.22'\"'\"','\"'\"'agt-phase-o.23'\"'\"','\"'\"'agt-phase-o.24'\"'\"','\"'\"'agt-phase-o.25'\"'\"','\"'\"'agt-phase-o.26'\"'\"','\"'\"'agt-phase-o.27'\"'\"','\"'\"'agt-phase-o.28'\"'\"','\"'\"'agt-phase-o.29'\"'\"','\"'\"'agt-phase-o.3'\"'\"','\"'\"'agt-phase-o.30'\"'\"','\"'\"'agt-phase-o.31'\"'\"','\"'\"'agt-phase-o.32'\"'\"','\"'\"'agt-phase-o.33'\"'\"','\"'\"'agt-phase-o.34'\"'\"','\"'\"'agt-phase-o.35'\"'\"','\"'\"'agt-phase-o.36'\"'\"','\"'\"'agt-phase-o.37'\"'\"','\"'\"'agt-phase-o.38'\"'\"','\"'\"'agt-phase-o.39'\"'\"','\"'\"'agt-phase-o.4'\"'\"','\"'\"'agt-phase-o.40'\"'\"','\"'\"'agt-phase-o.41'\"'\"','\"'\"'agt-phase-o.5'\"'\"','\"'\"'agt-phase-o.6'\"'\"','\"'\"'agt-phase-o.7'\"'\"','\"'\"'agt-phase-o.8'\"'\"','\"'\"'agt-phase-o.9'\"'\"','\"'\"'agt-phase-o.allowlist'\"'\"','\"'\"'agt-phase-o.hardening'\"'\"','\"'\"'agt-phase-o.phase_end-architect_final_review'\"'\"','\"'\"'agt-phase-o.phase_end-complete_pr'\"'\"','\"'\"'agt-phase-o.phase_end-create_pr'\"'\"','\"'\"'agt-phase-o.phase_end-findings_audit'\"'\"','\"'\"'agt-phase-o.phase_end-fixes_re_review'\"'\"','\"'\"'agt-phase-o.phase_end-hexide_retrospective'\"'\"','\"'\"'agt-phase-o.phase_end-land_stack'\"'\"','\"'\"'agt-phase-o.phase_end-phase_review'\"'\"','\"'\"'agt-phase-o.phase_end-stop_phase'\"'\"','\"'\"'agt-phase-o.prototype'\"'\"','\"'\"'agt-phase-o.recheck'\"'\"','\"'\"'agt-phase-o.records'\"'\"','\"'\"'agt-phase-o.stack'\"'\"','\"'\"'agt-phase-o.waves-wave_1'\"'\"','\"'\"'agt-phase-o.waves-wave_1.wave_end-hexide_wave_report'\"'\"','\"'\"'agt-phase-o.waves-wave_1.wave_end-hexide_wave_review_1'\"'\"','\"'\"'agt-phase-o.waves-wave_1.wave_end-hexide_wave_triage'\"'\"','\"'\"'agt-phase-o.waves-wave_1.wave_end-quality_wave_review'\"'\"') group by id,status,assignee' --json` in the repo; check bd is on PATH and the phase beads db opens.",
+  "prod_base": 6060,
+  "prod_final": 6255,
+  "prod_delta": 195,
+  "dev_hours": 1.9,
+  "findings": 4,
+  "fixed": 2,
+  "fix_beads": 2
+ },
+ "deliverables": [],
+ "notes": {
+  "Any query": "delivered",
+  "Useful answers": "delivered",
+  "Many files at once": "delivered",
+  "Discoverable": "delivered",
+  "Wider built-ins": "delivered, with C# and Go added",
+  "Nothing breaks": "delivered: the Python query() output is unchanged; the CLI and queries() changes are breaking, accepted by Rand",
+  "sc-config upgrade": "delivered at 0.5.2"
+ },
+ "agents": [
+  {
+   "agent": "sai",
+   "dev_h": 1.9
+  }
+ ],
+ "waves": [],
+ "points": [
+  "base",
+  "w1",
+  "final"
+ ],
+ "crates": [
+  {
+   "crate": "decidr",
+   "limit": "",
+   "sizes": [
+    204,
+    204,
+    204
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent",
+   "limit": "",
+   "sizes": [
+    0,
+    0,
+    0
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-config",
+   "limit": "",
+   "sizes": [
+    541,
+    541,
+    541
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-http",
+   "limit": "",
+   "sizes": [
+    219,
+    219,
+    219
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-log",
+   "limit": "",
+   "sizes": [
+    339,
+    339,
+    339
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-py",
+   "limit": "",
+   "sizes": [
+    860,
+    860,
+    860
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-root",
+   "limit": "",
+   "sizes": [
+    809,
+    809,
+    809
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-schema",
+   "limit": "",
+   "sizes": [
+    291,
+    291,
+    291
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-sqlite",
+   "limit": "",
+   "sizes": [
+    635,
+    635,
+    635
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-types",
+   "limit": "",
+   "sizes": [
+    1169,
+    1169,
+    1169
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-anthropic",
+   "limit": "",
+   "sizes": [
+    55,
+    55,
+    55
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-decision-runner",
+   "limit": "",
+   "sizes": [
+    410,
+    410,
+    410
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-decision-systemone",
+   "limit": "",
+   "sizes": [
+    39,
+    39,
+    39
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-llm",
+   "limit": "",
+   "sizes": [
+    185,
+    185,
+    185
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-openai",
+   "limit": "",
+   "sizes": [
+    53,
+    53,
+    53
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-treesitter",
+   "limit": "",
+   "sizes": [
+    84,
+    165,
+    165
+   ],
+   "delta": 81
+  },
+  {
+   "crate": "sitr",
+   "limit": "",
+   "sizes": [
+    167,
+    281,
+    281
+   ],
+   "delta": 114
+  }
+ ],
+ "totals": [
+  6060,
+  6255,
+  6255
+ ],
+ "growth": [
+  {
+   "crate": "decidr",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-config",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-http",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-log",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-py",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-root",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-schema",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-sqlite",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-types",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-anthropic",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-decision-runner",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-decision-systemone",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-llm",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-openai",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-treesitter",
+   "delta": 81,
+   "top_growth": "agt-phase-o.1 (+81)",
+   "top_title": "o-1: structural search in the sitr command line"
+  },
+  {
+   "crate": "sitr",
+   "delta": 114,
+   "top_growth": "agt-phase-o.1 (+114)",
+   "top_title": "o-1: structural search in the sitr command line"
+  }
+ ],
+ "reviewers": [
+  {
+   "reviewer": "quality-mgr",
+   "findings": 3,
+   "fixed": 1,
+   "declined": 2,
+   "duplicate": 0,
+   "decline_rate": "67%"
+  },
+  {
+   "reviewer": "PR",
+   "findings": 1,
+   "fixed": 1,
+   "declined": 0,
+   "duplicate": 0,
+   "decline_rate": "0%"
+  }
+ ],
+ "repeats": [],
+ "verify": {
+  "fix touches file": 2
+ },
+ "caused": [
+  {
+   "bead": "agt-phase-o.1",
+   "findings": 3,
+   "title": "o-1: structural search in the sitr command line"
+  },
+  {
+   "bead": "agt-phase-o.36",
+   "findings": 1,
+   "title": "o-1 fix: format two Python test files so CI's ruff check passes"
+  }
+ ],
+ "phase_report": "unavailable: atm task history --team sc-ai --events --json --limit 10000: bounded mailbox reader request failed: variant=storage stage=reader_lane error_code=ATM_MAILBOX_WRITE_FAILED\n  Recovery: Repair mailbox access or wait for the competing operation, then retry. (remedy: run `atm task history --team sc-ai --events --json --limit 10000` by hand and fix the error it reports)"
+}

@@ -1,0 +1,9 @@
+{
+  "Any query": "delivered",
+  "Useful answers": "delivered",
+  "Many files at once": "delivered",
+  "Discoverable": "delivered",
+  "Wider built-ins": "delivered, with C# and Go added",
+  "Nothing breaks": "delivered: the Python query() output is unchanged; the CLI and queries() changes are breaking, accepted by Rand",
+  "sc-config upgrade": "delivered at 0.5.2"
+}

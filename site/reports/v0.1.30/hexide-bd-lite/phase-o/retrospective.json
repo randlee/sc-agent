@@ -1,0 +1,46 @@
+{
+  "reviewer": "hexide-bd-architect arch-at",
+  "mode": "retrospective",
+  "scope": [
+    "crates/sc-treesitter",
+    "crates/sitr",
+    "crates/sc-agent-config"
+  ],
+  "frozen_head": "366c4917649612aa3f8219fce88c9b10fe07ba7e",
+  "crates": [
+    {
+      "crate": "sitr",
+      "lines": 281,
+      "limit": 300
+    },
+    {
+      "crate": "sc-treesitter",
+      "lines": 165,
+      "limit": 180
+    },
+    {
+      "crate": "sc-agent-config",
+      "lines": 541,
+      "limit": 550
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "The code went well and the plan did not. sai delivered the sprint inside its budget (195 production lines against 229), and the Hexide review and the phase-end review found nothing wrong in the program. All four corrections after planning came from gaps in the architect's plan, and running things found them, not reading: CI, the workspace tests and Windows. The plan had been through hardening, three rechecks and a PR review by then. Those reviews did pay for themselves on the built-in queries, where they found definitions and fields that were silently missing. The process cost was high for one sprint: about 30 planning findings, and dev started only after Rand asked why it had not.",
+  "retrospective": {
+    "went_sideways": "1) Dev waited for the plan PR although nothing in the sprint needed it. 2) The plan chose sc-config 0.7.2 after testing it only inside sc-agent-config. It turns on serde_json's preserve_order for the whole workspace, which changes the reply cache key. sai met it as a failing test, and the version moved to 0.5.2. 3) The plan left out the pinned ruff gate, error_id_coverage.rs and the path separator on Windows; each cost a fix or a blocked report. 4) REQ-SAG-0304 was approved and merged before it passed Jev, so its rewording is still open.",
+    "helped": "The architect's prototype gave sai exact code to start from. Comparing the built-in queries with plain queries on real files found silent losses in C# record structs and C unions that sample tests had missed. Keeping one shared run() behind query() and matches() left the Python output that judge-jev reads unchanged. Running CI on Windows caught what no reviewer had.",
+    "real_issues": "The reply cache key depends on JSON key order (request_digest in crates/sc-agent-types/src/lib.rs), so any dependency that turns on preserve_order would change it. The exact sc-config pin and the phase's acceptance check guard against that now, but no test in the repository does. Reported to Rand; no code planned.",
+    "recommendations": "Copy the gate list from the CI workflow into the sprint. Push the prototype through CI on every platform before the plan is final. Test a dependency upgrade on the whole workspace with all features. Start dev as soon as the design is settled, and let the plan PR merge beside it. Judge records with Jev before asking the owner to approve their wording.",
+    "cancelled": [],
+    "beads": [
+      {
+        "repo": "/Users/randlee/github/hexide-bd",
+        "ids": [
+          "hxd-dzcj",
+          "hxd-v0x9"
+        ]
+      }
+    ]
+  }
+}
