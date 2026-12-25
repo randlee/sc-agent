@@ -1,0 +1,515 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "phase-o",
+  "intent_ref": "docs/plans/phase-o/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-001",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "`sitr query` must print one record per match with the fields `path`, `lines` as [start, end], `text` as a list of strings, and `captures`.",
+      "quote": "I would expect that a query would return a struct[]/tuple[] w/ file path (either absolute or relative to base), line # span [start,end] or [start,length], and string[] of text/content.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Rand asked for this shape as a recommendation, then confirmed the final schema (decision 3). Rand approved locking it with 'Yes' on 2026-12-23.",
+      "summary": "CLI result schema per match",
+      "scope": "changes the output of the sitr query command",
+      "deterministic_check": "CLI test asserts the exact JSON of one match",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:04+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-002",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "`sitr query` must infer the language of each file from its extension, with `--language` as an optional filter.",
+      "quote": "What does —language signify?  Is *.rs or *.py or *.cs not signify language already?",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Rand questioned the flag, then confirmed decision 6. Rand approved locking it with 'Yes' on 2026-12-23.",
+      "summary": "Language comes from the file extension",
+      "scope": "adds or changes sitr query arguments or language lookup",
+      "deterministic_check": "CLI test runs a query on .rs, .py and .c files without --language",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:04+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-003",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The `sitr query` command must accept any tree-sitter query whose matches have a capture, as text through `--query` or from a file through `--query-file`.",
+      "quote": "Confirm",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Rand replied 'Confirm' to the numbered list of eight decisions; this is decision 1 (amend REQ-SAG-0303). Rand approved locking it with 'Yes' on 2026-12-23. The limit to queries whose matches have a capture was put to Rand as a decision; Rand answered 'ok, finalize the plan' on 2026-12-24.",
+      "summary": "CLI runs any tree-sitter query",
+      "scope": "adds or changes sitr query arguments, or edits REQ-SAG-0303",
+      "deterministic_check": "CLI tests run a query that is not built in, through each option",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 2,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:05+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "at": "2026-12-25T00:25:57+00:00",
+          "event": "updated",
+          "fields": [
+            "statement"
+          ],
+          "previous_statement": "The `sitr query` command must accept any tree-sitter query, as text through `--query` or from a file through `--query-file`."
+        }
+      ]
+    },
+    {
+      "id": "ANC-004",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The output of the Python function `query()` in the `sitr` package must not change in this phase.",
+      "quote": "Confirm",
+      "kind": "prohibition",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Rand replied 'Confirm' to the numbered list of eight decisions; this is decision 4. Rand approved locking it with 'Yes' on 2026-12-23.",
+      "summary": "Python query() output unchanged",
+      "scope": "touches crates/sitr/src/python.rs or sc_treesitter::query",
+      "deterministic_check": "existing query() tests pass with their assertions unedited",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:05+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-005",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The Python function `queries()` must return the name, description and query text of each built-in query.",
+      "quote": "Confirm",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Rand replied 'Confirm' to the numbered list of eight decisions; this is decision 5. Rand approved locking it with 'Yes' on 2026-12-23.",
+      "summary": "queries() describes each built-in",
+      "scope": "changes queries() in sc-treesitter or its Python binding",
+      "deterministic_check": "wheel test asserts the three fields on every entry",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:05+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-006",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "`sitr query` must search a directory argument recursively and skip the files that `.gitignore` excludes, using the `ignore` crate.",
+      "quote": "Confirm",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Rand replied 'Confirm' to the numbered list of eight decisions; this is decision 7. Rand approved locking it with 'Yes' on 2026-12-23.",
+      "summary": "Directory search skips gitignored files",
+      "scope": "adds directory search or the ignore dependency to crates/sitr",
+      "deterministic_check": "test with an ignored file in a temporary git directory",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:05+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-007",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "`sc-treesitter` must support C through the `tree-sitter-c` grammar for the extensions `.c` and `.h`.",
+      "quote": "Confirm",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Rand replied 'Confirm' to the numbered list of eight decisions; this is decision 8; Rand had asked \"What is different w/ c?\" Rand approved locking it with 'Yes' on 2026-12-23.",
+      "summary": "C grammar added",
+      "scope": "adds a grammar or language to crates/sc-treesitter",
+      "deterministic_check": "test queries a C source file",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:05+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-008",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The phase must not add a C# grammar to any crate.",
+      "quote": "Confirm",
+      "kind": "prohibition",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Rand replied 'Confirm' to the numbered list of eight decisions; this is decision 8. Rand approved locking it with 'Yes' on 2026-12-23.",
+      "summary": "C# left for a later phase",
+      "scope": "adds a grammar or language to crates/sc-treesitter",
+      "deterministic_check": "grep: no tree-sitter-c-sharp in any Cargo.toml",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 2,
+      "status": "retired",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:05+00:00",
+          "event": "created",
+          "status": "locked"
+        },
+        {
+          "at": "2026-12-25T00:24:52+00:00",
+          "event": "retired",
+          "replaced_by": "ANC-012",
+          "reason": "Rand Lee, 2026-12-24: we should add c# (and go if it doesn't take too much effort)"
+        }
+      ]
+    },
+    {
+      "id": "ANC-009",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The `sc-lint.toml` size limits are 300 for `sitr` and 180 for `sc-treesitter`, with `crates/sc-treesitter/src/constants.rs` excluded from the count.",
+      "quote": "There should be a 10%-20% margin",
+      "kind": "structural",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Rand pointed to the planning margin rule, then confirmed decision 2 with these numbers. Rand approved locking it with 'Yes' on 2026-12-23.",
+      "summary": "Crate size limits 300 and 180",
+      "scope": "edits sc-lint.toml",
+      "deterministic_check": "read the limits and exclusion in sc-lint.toml; the size gate passes",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:05+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-010",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The phase must land as one pull request from its phase branch into `develop`, with no integrate branch.",
+      "quote": "it can be a hotfix if the changes are straitforward",
+      "kind": "structural",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-23",
+      "context": "Phase request; the changes were then judged straightforward. Rand approved locking it with 'Yes' on 2026-12-23.",
+      "summary": "Hot-fix: one PR into develop",
+      "scope": "sets the branch or PR base of a bead",
+      "deterministic_check": "the phase has one code PR and its base is develop",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-24T05:54:05+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-011",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The built-in queries for Rust and C# structs and enums and for Python classes must return the whole definition, including its attributes or decorators.",
+      "quote": "i.e. query should be able to extract a struct, enum are the main things we want so the rust/python code can be displayed on a html page for users to approve/lock down.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-24",
+      "context": "Said about the trus app, which shows definitions to approvers. Rand approved the plan that holds it with 'ok, finalize the plan' on 2026-12-24.",
+      "summary": "Built-ins return whole definitions",
+      "scope": "adds or changes a built-in query for structs, enums or classes",
+      "deterministic_check": "test compares the text of a definition with attributes, for each language",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 2,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T00:24:52+00:00",
+          "event": "created",
+          "status": "proposed"
+        },
+        {
+          "at": "2026-12-25T00:26:18+00:00",
+          "event": "locked",
+          "status": "locked",
+          "reason": "Rand Lee, 2026-12-24: ok, finalize the plan"
+        }
+      ]
+    },
+    {
+      "id": "ANC-012",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "`sc-treesitter` must support C# through the `tree-sitter-c-sharp` grammar for the extension `.cs`.",
+      "quote": "we should add c# (and go if it doesn't take too much effort)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-24",
+      "context": "Said while reviewing the phase-o overview; replaces ANC-008. Rand approved the plan that holds it with 'ok, finalize the plan' on 2026-12-24.",
+      "summary": "C# grammar added",
+      "scope": "adds a grammar or language to crates/sc-treesitter",
+      "deterministic_check": "test queries a C# source file",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 2,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T00:25:24+00:00",
+          "event": "created",
+          "status": "proposed"
+        },
+        {
+          "at": "2026-12-25T00:26:18+00:00",
+          "event": "locked",
+          "status": "locked",
+          "reason": "Rand Lee, 2026-12-24: ok, finalize the plan"
+        }
+      ]
+    },
+    {
+      "id": "ANC-013",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "`sc-treesitter` must support Go through the `tree-sitter-go` grammar for the extension `.go`.",
+      "quote": "we should add c# (and go if it doesn't take too much effort)",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-24",
+      "context": "Said with the C# request; measured effort is one table row and one dependency. Rand approved the plan that holds it with 'ok, finalize the plan' on 2026-12-24.",
+      "summary": "Go grammar added",
+      "scope": "adds a grammar or language to crates/sc-treesitter",
+      "deterministic_check": "test queries a Go source file",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 2,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T00:25:24+00:00",
+          "event": "created",
+          "status": "proposed"
+        },
+        {
+          "at": "2026-12-25T00:26:18+00:00",
+          "event": "locked",
+          "status": "locked",
+          "reason": "Rand Lee, 2026-12-24: ok, finalize the plan"
+        }
+      ]
+    },
+    {
+      "id": "ANC-014",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "`sc-agent-config` must depend on `sc-config` version 0.7.2 from crates.io, with no git dependency on `sc-runtime`.",
+      "quote": "can you add upgrade of sc-config to the phase we are planning?",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-24",
+      "context": "Said to ai-lead, who had reported that sc-agent-config pins sc-config to git tag sc-config-v0.4.0-rc.2 while the latest release is 0.7.2; ai-lead relayed the exact words. Awaiting Rand's approval of this wording.",
+      "summary": "sc-config upgraded to 0.7.2",
+      "scope": "changes the sc-config dependency in crates/sc-agent-config/Cargo.toml",
+      "deterministic_check": "read the sc-config source and version in Cargo.lock; grep finds no sc-runtime git URL in any Cargo.toml",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "proposed",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T00:31:56+00:00",
+          "event": "created",
+          "status": "proposed"
+        }
+      ]
+    }
+  ]
+}
