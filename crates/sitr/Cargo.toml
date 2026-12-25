@@ -8,7 +8,7 @@ repository.workspace = true
 homepage.workspace = true
 authors.workspace = true
 publish = true
-description = "Command-line tree-sitter syntax queries for Python and Rust."
+description = "Command-line tree-sitter syntax queries for C, C#, Go, Python and Rust."
 readme = "README.md"
 
 [lib]
@@ -27,6 +27,7 @@ sc-agent-types.workspace = true
 sc-agent-log.workspace = true
 sc-treesitter.workspace = true
 serde_json.workspace = true
+ignore = "0.4"
 clap = { version = "4", features = ["derive"] }
 [lints]
 workspace = true
