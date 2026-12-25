@@ -145,6 +145,7 @@ work = [
   "Exists: six commands that open a log and send without a run (open_run_log calls in S/jev_judge.py.j2). Missing: one Run per command, uncached repeats, rows written to the tables. A cancelled batch is reported as cancelled and prints no partial verdict.",
   "Missing: judge-jev's fixtures that the reply rules refuse, corrected in judge-jev; the rules are not loosened. The list goes to jj-lead before this track is assigned.",
   "Removed: the committed copy of the client. It is rendered at install.",
+  "Removed: every general_log argument in the scripts outside tests (S/jev_judge.py.j2:1044, 2561, 2954); the client's default Logger is used (phase-m ANC-016).",
 ]
 
 [[tracks]]
