@@ -11,6 +11,15 @@ Phase o closes the gaps in `sitr` reported in issues #738 and #739, so an agent 
 
 C# and Go are added as languages too, and the built-in queries for structs, enums and classes return the whole definition, attributes included, so that a page can show it to an approver. Added on 2026-12-24 at Rand's request: "we should add c# (and go if it doesn't take too much effort)".
 
+Rand also said on 2026-12-24 what the queries are for:
+
+- Approval pages: "query should be able to extract a struct, enum are the main things we want so the rust/python code can be displayed on a html page for users to approve/lock down."
+- Comparing types: "we will also be comparing the same types in rust, python, c#, c". This is why C and C# get member queries too.
+- Functions: "I would want similar behavior for methods", and later "methods is not immediate concern, but we will need that for judge-jev". Issue #738 already asks for function queries.
+- Tracking: "what I want is to identify code accurately for long term tracking". This is why the README gets a section on queries that keep working.
+
+Definitions also include the comments before them. That is the architect's decision, not a request.
+
 The phase also upgrades `sc-config` to 0.7.2 from crates.io, at Rand's request on 2026-12-24: "can you add upgrade of sc-config to the phase we are planning?"
 
 The phase is a hot-fix: one phase branch cut from `develop` and one PR back into `develop`.

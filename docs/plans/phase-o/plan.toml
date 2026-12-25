@@ -12,6 +12,6 @@ ceiling = "conservative"
 
 [[sprints]]
 id = "agt-phase-o.1"
-modules = ["sc-treesitter", "sitr"]
-records = ["REQ-SAG-0002", "REQ-SAG-0003", "REQ-SAG-0009", "REQ-SAG-0301", "REQ-SAG-0303", "REQ-SAG-0304", "ADR-SAG-0004", "ADR-SAG-0005", "ADR-SAG-0019", "ADR-SAG-0020", "ADR-SAG-0021"]
+modules = ["sc-agent-config", "sc-treesitter", "sitr"]
+records = ["REQ-SAG-0002", "REQ-SAG-0003", "REQ-SAG-0009", "REQ-SAG-0010", "REQ-SAG-0013", "REQ-SAG-0019", "REQ-SAG-0020", "REQ-SAG-0135", "REQ-SAG-0301", "REQ-SAG-0303", "REQ-SAG-0304", "ADR-SAG-0004", "ADR-SAG-0005", "ADR-SAG-0019", "ADR-SAG-0020", "ADR-SAG-0021"]
 anchors = ["ANC-001", "ANC-002", "ANC-003", "ANC-004", "ANC-005", "ANC-006", "ANC-007", "ANC-009", "ANC-010", "ANC-011", "ANC-012", "ANC-013", "ANC-014"]
