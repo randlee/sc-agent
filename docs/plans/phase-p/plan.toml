@@ -117,6 +117,7 @@ work = [
   "Exists: Run.send and Run.send_batch without a cache argument (src/decidr.rs:442-449). Missing: cache=None on both.",
   "Exists: a template that sends through module-level calls. Missing: open_run, close_run, open_store and sends through a Run, with real run_id and session_id on result lines.",
   "Removed: template code the wheel or crates already provide.",
+  "Kept rule: every decision call sits in the rendered client (REQ-SAG-0018). p2-jj-send and p2-pa-send each add the scan test for their own repository.",
 ]
 
 [[tracks]]
@@ -178,6 +179,7 @@ needs = [
 ]
 work = [
   "Exists: report, coverage and diff load run files (change_report.load_runs). Missing: the same reads from the tables, across repos and phases.",
+  "Missing: the client is rendered at install and its committed copy removed; the installer pins the wheel version range, and a test compares the rendered client with the installed wheel's template.",
 ]
 
 [[tracks]]

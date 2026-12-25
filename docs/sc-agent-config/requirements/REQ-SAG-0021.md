@@ -1,9 +1,9 @@
 # Requirement: The project/phase setting is required and shared
 
 **Status:** Approved  
-**Version:** 0.3.0  
+**Version:** 0.3.1  
 **Created:** 2026-11-18  
-**Last Updated:** 2026-11-22  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -31,7 +31,7 @@ Definitions: The project/phase is the name of the project or phase a session bel
 
 ### Rationale
 
-Agents work by phase, so sessions are grouped by project/phase. A default would merge sessions of different phases into one file.
+Agents work by phase, so sessions are grouped by project/phase. A default would merge sessions of different phases under one name.
 
 Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 

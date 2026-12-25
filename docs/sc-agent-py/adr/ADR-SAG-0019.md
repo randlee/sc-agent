@@ -60,7 +60,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
    - Python results are typed values, not dicts.
    - sc-compose is an external render tool, not a wheel dependency; the template's front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.
 
-   **The lower-level API stays the contract.** `Run` (with `send`, `send_batch` and `close`), `Cancel`, `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush`, the tool-table surface of ADR-SAG-0023 (`database`, `reader`) and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
+   **The lower-level API stays the contract.** `Run` (with `send`, `send_batch` and `close`), the module-level `send` and `send_batch`, `Cancel`, `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush`, the tool-table surface of ADR-SAG-0023 (`database`, `reader`) and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
 
    **The 0.4.1 calls stay.** `sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close, with the reply cache off. They are kept because code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818). A public name changes or goes only after its consumers have cleared it.
 
