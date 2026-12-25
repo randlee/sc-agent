@@ -2706,10 +2706,12 @@ def test_release_workflow_enforces_python_release_invariants() -> None:
     assert "MATURIN_PYPI_TOKEN: ${{ secrets.PYPI_API_TOKEN }}" in pypi_text
     assert "secrets.TEST_PYPI_TOKEN" not in pypi_text
     assert "secrets.PYPI_TOKEN" not in pypi_text
+    # One upload per package, so a rejected package cannot block the others.
     assert (
-        'maturin upload --repository "${PYPI_REPOSITORY}" --non-interactive --skip-existing dist/*.whl dist/*.tar.gz'
+        'maturin upload --repository "${PYPI_REPOSITORY}" --non-interactive --skip-existing "${files[@]}"'
         in pypi_text
     )
+    assert "--skip-existing dist/*.whl dist/*.tar.gz" not in pypi_text
 
 
 def test_release_preflight_requires_each_standardized_secret() -> None:
@@ -4186,7 +4188,7 @@ def test_pypi_workflows_branch_uploads_on_the_declared_build_system() -> None:
         in pypi_text
     )
     assert (
-        'python -m twine upload --repository "${PYPI_REPOSITORY}" --skip-existing dist/*.whl dist/*.tar.gz'
+        'python -m twine upload --repository "${PYPI_REPOSITORY}" --skip-existing "${files[@]}"'
         in pypi_text
     )
     assert "TWINE_USERNAME: __token__" in pypi_text

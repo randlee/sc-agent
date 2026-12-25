@@ -108,24 +108,108 @@ jobs:
         env:
           MATURIN_NON_INTERACTIVE: '1'
           MATURIN_PYPI_TOKEN: ${{ secrets.TEST_PYPI_API_TOKEN }}
-        run: maturin upload --repository "${PYPI_REPOSITORY}" --non-interactive --skip-existing dist/*.whl dist/*.tar.gz
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          pkgs="$(for f in dist/*.whl dist/*.tar.gz; do b="${f##*/}"; echo "${b%%-*}"; done | sort -u)"
+          if [ -z "${pkgs}" ]; then
+            echo "no Python distributions found in dist/" >&2
+            exit 1
+          fi
+          failed=""
+          for pkg in ${pkgs}; do
+            files=(dist/"${pkg}"-*.whl dist/"${pkg}"-*.tar.gz)
+            echo "::group::upload ${pkg} (${#files[@]} files)"
+            if ! maturin upload --repository "${PYPI_REPOSITORY}" --non-interactive --skip-existing "${files[@]}"; then
+              failed="${failed} ${pkg}"
+              echo "::error::PyPI upload failed for ${pkg}"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "${failed}" ]; then
+            echo "upload failed for:${failed}" >&2
+            exit 1
+          fi
       - name: Publish manifest-declared wheels and sdists to PyPI
         if: ${{ inputs.target == 'production' && needs.verify-release.outputs.python_upload_tool == 'maturin' }}
         env:
           MATURIN_NON_INTERACTIVE: '1'
           MATURIN_PYPI_TOKEN: ${{ secrets.PYPI_API_TOKEN }}
-        run: maturin upload --repository "${PYPI_REPOSITORY}" --non-interactive --skip-existing dist/*.whl dist/*.tar.gz
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          pkgs="$(for f in dist/*.whl dist/*.tar.gz; do b="${f##*/}"; echo "${b%%-*}"; done | sort -u)"
+          if [ -z "${pkgs}" ]; then
+            echo "no Python distributions found in dist/" >&2
+            exit 1
+          fi
+          failed=""
+          for pkg in ${pkgs}; do
+            files=(dist/"${pkg}"-*.whl dist/"${pkg}"-*.tar.gz)
+            echo "::group::upload ${pkg} (${#files[@]} files)"
+            if ! maturin upload --repository "${PYPI_REPOSITORY}" --non-interactive --skip-existing "${files[@]}"; then
+              failed="${failed} ${pkg}"
+              echo "::error::PyPI upload failed for ${pkg}"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "${failed}" ]; then
+            echo "upload failed for:${failed}" >&2
+            exit 1
+          fi
       - name: Publish manifest-declared wheels and sdists to TestPyPI with twine
         if: ${{ inputs.target == 'testpypi' && needs.verify-release.outputs.python_upload_tool == 'twine' }}
         env:
           TWINE_NON_INTERACTIVE: '1'
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.TEST_PYPI_API_TOKEN }}
-        run: python -m twine upload --repository "${PYPI_REPOSITORY}" --skip-existing dist/*.whl dist/*.tar.gz
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          pkgs="$(for f in dist/*.whl dist/*.tar.gz; do b="${f##*/}"; echo "${b%%-*}"; done | sort -u)"
+          if [ -z "${pkgs}" ]; then
+            echo "no Python distributions found in dist/" >&2
+            exit 1
+          fi
+          failed=""
+          for pkg in ${pkgs}; do
+            files=(dist/"${pkg}"-*.whl dist/"${pkg}"-*.tar.gz)
+            echo "::group::upload ${pkg} (${#files[@]} files)"
+            if ! python -m twine upload --repository "${PYPI_REPOSITORY}" --skip-existing "${files[@]}"; then
+              failed="${failed} ${pkg}"
+              echo "::error::PyPI upload failed for ${pkg}"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "${failed}" ]; then
+            echo "upload failed for:${failed}" >&2
+            exit 1
+          fi
       - name: Publish manifest-declared wheels and sdists to PyPI with twine
         if: ${{ inputs.target == 'production' && needs.verify-release.outputs.python_upload_tool == 'twine' }}
         env:
           TWINE_NON_INTERACTIVE: '1'
           TWINE_USERNAME: __token__
           TWINE_PASSWORD: ${{ secrets.PYPI_API_TOKEN }}
-        run: python -m twine upload --repository "${PYPI_REPOSITORY}" --skip-existing dist/*.whl dist/*.tar.gz
+        run: |
+          set -uo pipefail
+          shopt -s nullglob
+          pkgs="$(for f in dist/*.whl dist/*.tar.gz; do b="${f##*/}"; echo "${b%%-*}"; done | sort -u)"
+          if [ -z "${pkgs}" ]; then
+            echo "no Python distributions found in dist/" >&2
+            exit 1
+          fi
+          failed=""
+          for pkg in ${pkgs}; do
+            files=(dist/"${pkg}"-*.whl dist/"${pkg}"-*.tar.gz)
+            echo "::group::upload ${pkg} (${#files[@]} files)"
+            if ! python -m twine upload --repository "${PYPI_REPOSITORY}" --skip-existing "${files[@]}"; then
+              failed="${failed} ${pkg}"
+              echo "::error::PyPI upload failed for ${pkg}"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "${failed}" ]; then
+            echo "upload failed for:${failed}" >&2
+            exit 1
+          fi
