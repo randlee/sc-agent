@@ -2144,7 +2144,8 @@ class Cli(Isolated):
             )
             self.assertEqual(got.returncode, 0, got.stderr)
             self.assertEqual(
-                [item["text"] for item in json.loads(got.stdout)["value"]], [["1"], ["_"]]
+                [item["text"] for item in json.loads(got.stdout)["value"]],
+                [["1"], ["_"]],
             )
             self.assertTrue((Path(folder) / "logs/sitr.log.jsonl").is_file())
             self.assertFalse(
@@ -2404,7 +2405,9 @@ class Cli(Isolated):
         self.assertEqual(json.loads(got.stdout)["value"][0]["text"], [pattern])
         log = (root / "logs/sitr.log.jsonl").read_text()
         rows = [json.loads(line) for line in log.splitlines()]
-        self.assertEqual([row["fields"] for row in rows if row["action"] == "sitr.result"], [{}])
+        self.assertEqual(
+            [row["fields"] for row in rows if row["action"] == "sitr.result"], [{}]
+        )
         self.assertNotIn(pattern, log)
 
     def test_send_and_doctor(self):

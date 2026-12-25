@@ -18,7 +18,9 @@ class SitrWheelTest(unittest.TestCase):
             else:
                 self.assertTrue(listed["value"])
             for entry in listed["value"]:
-                self.assertEqual(set(entry), {"language", "name", "description", "query"})
+                self.assertEqual(
+                    set(entry), {"language", "name", "description", "query"}
+                )
                 self.assertEqual(entry["language"], language)
                 for field in ("name", "description", "query"):
                     self.assertTrue(entry[field])
@@ -26,13 +28,20 @@ class SitrWheelTest(unittest.TestCase):
     def test_additional_grammars(self):
         for language, source, query, expected in (
             ("c", "struct Thing { int n; };", "(type_identifier) @name", "Thing"),
-            ("csharp", "struct Thing {}", "(struct_declaration name: (_) @name)", "Thing"),
+            (
+                "csharp",
+                "struct Thing {}",
+                "(struct_declaration name: (_) @name)",
+                "Thing",
+            ),
             ("go", "package example", "(package_identifier) @name", "example"),
         ):
             with self.subTest(language=language):
                 result = sitr.query(language, source, query)
                 self.assertTrue(result["ok"], result)
-                self.assertEqual([capture["text"] for capture in result["value"]], [expected])
+                self.assertEqual(
+                    [capture["text"] for capture in result["value"]], [expected]
+                )
 
     def test_query_and_run(self):
         source = "def example():\n    pass\n"
