@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>phase-o hexide report</title>
+  <style type="text/css">
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 24px; color: #1f2937; background: #ffffff; line-height: 1.5; }
+    @media (prefers-color-scheme: dark) { body { background: #0b1220; color: #e5e7eb; } .section { background: #111827; border-color: #1f2937; } th, td { border-color: #1f2937 !important; } thead th, code { background: #1f2937; } a { color: #93c5fd; } }
+    header { border-bottom: 1px solid #e5e7eb; padding-bottom: 16px; margin-bottom: 20px; }
+    .subtitle, .fragment-source { color: #6b7280; }
+    .status { font-weight: 700; padding: 2px 8px; border-radius: 999px; font-size: 0.8em; border: 1px solid transparent; }
+    .status-info { color: #1e40af; background: #dbeafe; border-color: #3b82f6; }
+    .status-fail { color: #991b1b; background: #fee2e2; border-color: #ef4444; }
+    .section { border: 1px solid #e5e7eb; border-radius: 10px; padding: 16px; margin-top: 16px; }
+    .section-head { display: flex; justify-content: space-between; gap: 12px; }
+    .section-head h2 { margin: 0; font-size: 1.15rem; }
+    .section-summary { font-style: italic; }
+    .icon-button { width: 30px; height: 30px; border-radius: 999px; border: 1px solid #cbd5e1; background: transparent; color: inherit; cursor: pointer; }
+    table { border-collapse: collapse; width: 100%; margin: 10px 0; display: block; overflow-x: auto; }
+    th, td { border: 1px solid #e5e7eb; padding: 6px 10px; text-align: left; vertical-align: top; font-size: 0.9rem; }
+    code { background: #f3f4f6; padding: 1px 4px; border-radius: 4px; }
+    .finding { border-top: 1px dashed #e5e7eb; padding-top: 10px; margin-top: 10px; }
+    dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 12px; }
+    dt { font-weight: 600; }
+    dd { margin: 0; }
+    .cards { display: flex; flex-wrap: wrap; gap: 12px; margin: 12px 0; }
+    .card { border: 1px solid #e5e7eb; border-radius: 10px; padding: 10px 14px; min-width: 180px; color: #6b7280; font-size: 0.85rem; }
+    .big { font-size: 1.6rem; font-weight: 700; color: inherit; }
+    td.over { color: #991b1b; font-weight: 700; }
+    .bar-dev { fill: #3b82f6; background: #3b82f6; } .bar-fix { fill: #f59e0b; background: #f59e0b; } .bar-review { fill: #8b5cf6; background: #8b5cf6; }
+    .bar-qa { fill: #10b981; background: #10b981; } .bar-triage { fill: #ef4444; background: #ef4444; } .bar-land { fill: #6b7280; background: #6b7280; } .bar-decision { fill: #ec4899; background: #ec4899; }
+    .legend span { color: #fff; padding: 1px 6px; border-radius: 4px; font-size: 0.75rem; margin-right: 4px; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>phase-o hexide report</h1>
+  </header>
+  <section class="section summary">
+    <h2>Phase o: what got done</h2>
+    <p><strong>Phase PR:</strong> <a href="https://github.com/randlee/sc-agent/pull/743">#743</a> (integrate/phase-o &rarr; develop)</p>
+    <div class="cards">
+      <div class="card"><div class="big">195</div>production lines (6060 &rarr; 6255, sc-lint)</div>
+      <div class="card"><div class="big">1.9 h</div>agent dev/fix time</div>
+<p>history unavailable: blocked hours omitted</p>      <div class="card"><div class="big">2.5 h</div>wall time (2026-12-25 06:16 UTC &rarr; 2026-12-25 08:46 UTC)</div>
+      <div class="card"><div class="big">2 / 4</div>findings fixed, in 2 fix beads</div>
+    </div>
+    <h3>Notes</h3>
+    <ul>
+      <li><strong>Any query:</strong> delivered</li>
+      <li><strong>Discoverable:</strong> delivered</li>
+      <li><strong>Many files at once:</strong> delivered</li>
+      <li><strong>Nothing breaks:</strong> delivered: the Python query() output is unchanged; the CLI and queries() changes are breaking, accepted by Rand</li>
+      <li><strong>Useful answers:</strong> delivered</li>
+      <li><strong>Wider built-ins:</strong> delivered, with C# and Go added</li>
+      <li><strong>sc-config upgrade:</strong> delivered at 0.5.2</li>
+    </ul>
+    <table>
+      <thead><tr><th scope="col">Item</th><th scope="col">Wave</th><th scope="col">What</th><th scope="col">Status</th></tr></thead>
+      <tbody>
+      </tbody>
+    </table>
+    <p class="subtitle">Base <code>158cdcceb08d002756ba849e502af4d54c4f3999</code> &rarr; final <code>366c4917649612aa3f8219fce88c9b10fe07ba7e</code>.</p>
+  </section>
+
+  <section class="section">
+    <h2>Cost and time</h2>
+    <table>
+      <thead><tr><th scope="col">Wave</th><th scope="col">Delivers</th><th scope="col">Start (UTC)</th><th scope="col">End (UTC)</th><th scope="col">Wall h</th><th scope="col">Dev/fix agent h</th><th scope="col">Freeze &rarr; triage h</th><th scope="col">Blocked h</th></tr></thead>
+      <tbody>
+      </tbody>
+    </table>
+    <table>
+      <thead><tr><th scope="col">sai</th></tr></thead>
+      <tbody><tr><td>1.9 h</td></tr></tbody>
+    </table>
+<p>Phase report unavailable: atm task history --team sc-ai --events --json --limit 10000: bounded mailbox reader request failed: variant=storage stage=reader_lane error_code=ATM_MAILBOX_WRITE_FAILED
+  Recovery: Repair mailbox access or wait for the competing operation, then retry. (remedy: run `atm task history --team sc-ai --events --json --limit 10000` by hand and fix the error it reports)</p>  </section>
+
+  <section class="section">
+    <h2>Crate size (sc-lint production lines)</h2>
+    <table>
+      <thead><tr><th scope="col">Crate</th><th scope="col">Limit</th><th scope="col">base</th><th scope="col">w1</th><th scope="col">final</th><th scope="col">&Delta;</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">decidr</th><td></td><td>204</td><td>204</td><td>204</td><td>0</td></tr>
+        <tr><th scope="row">sc-agent</th><td></td><td>0</td><td>0</td><td>0</td><td>0</td></tr>
+        <tr><th scope="row">sc-agent-config</th><td></td><td>541</td><td>541</td><td>541</td><td>0</td></tr>
+        <tr><th scope="row">sc-agent-http</th><td></td><td>219</td><td>219</td><td>219</td><td>0</td></tr>
+        <tr><th scope="row">sc-agent-log</th><td></td><td>339</td><td>339</td><td>339</td><td>0</td></tr>
+        <tr><th scope="row">sc-agent-py</th><td></td><td>860</td><td>860</td><td>860</td><td>0</td></tr>
+        <tr><th scope="row">sc-agent-root</th><td></td><td>809</td><td>809</td><td>809</td><td>0</td></tr>
+        <tr><th scope="row">sc-agent-schema</th><td></td><td>291</td><td>291</td><td>291</td><td>0</td></tr>
+        <tr><th scope="row">sc-agent-sqlite</th><td></td><td>635</td><td>635</td><td>635</td><td>0</td></tr>
+        <tr><th scope="row">sc-agent-types</th><td></td><td>1169</td><td>1169</td><td>1169</td><td>0</td></tr>
+        <tr><th scope="row">sc-anthropic</th><td></td><td>55</td><td>55</td><td>55</td><td>0</td></tr>
+        <tr><th scope="row">sc-decision-runner</th><td></td><td>410</td><td>410</td><td>410</td><td>0</td></tr>
+        <tr><th scope="row">sc-decision-systemone</th><td></td><td>39</td><td>39</td><td>39</td><td>0</td></tr>
+        <tr><th scope="row">sc-llm</th><td></td><td>185</td><td>185</td><td>185</td><td>0</td></tr>
+        <tr><th scope="row">sc-openai</th><td></td><td>53</td><td>53</td><td>53</td><td>0</td></tr>
+        <tr><th scope="row">sc-treesitter</th><td></td><td>84</td><td>165</td><td>165</td><td>81</td></tr>
+        <tr><th scope="row">sitr</th><td></td><td>167</td><td>281</td><td>281</td><td>114</td></tr>
+        <tr><th scope="row">total</th><td></td><td>6060</td><td>6255</td><td>6255</td><td>195</td></tr>
+      </tbody>
+    </table>
+    <h3>Where growth came from (src lines added by bead, base &rarr; final)</h3>
+    <table>
+      <thead><tr><th scope="col">Crate</th><th scope="col">Net &Delta;</th><th scope="col">Largest additions</th><th scope="col">Top bead</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">decidr</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-agent</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-agent-config</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-agent-http</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-agent-log</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-agent-py</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-agent-root</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-agent-schema</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-agent-sqlite</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-agent-types</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-anthropic</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-decision-runner</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-decision-systemone</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-llm</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-openai</th><td>0</td><td></td><td></td></tr>
+        <tr><th scope="row">sc-treesitter</th><td>81</td><td>agt-phase-o.1 (+81)</td><td>o-1: structural search in the sitr command line</td></tr>
+        <tr><th scope="row">sitr</th><td>114</td><td>agt-phase-o.1 (+114)</td><td>o-1: structural search in the sitr command line</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <section class="section">
+    <h2>Review signal</h2>
+    <table>
+      <thead><tr><th scope="col">Reviewer / check family</th><th scope="col">Findings</th><th scope="col">Fixed</th><th scope="col">Declined</th><th scope="col">Duplicate</th><th scope="col">Decline rate</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">quality-mgr</th><td>3</td><td>1</td><td>2</td><td>0</td><td>67%</td></tr>
+        <tr><th scope="row">PR</th><td>1</td><td>1</td><td>0</td><td>0</td><td>0%</td></tr>
+      </tbody>
+    </table>
+    <h3>Which beads produced findings (git blame of each finding's first line at its frozen head)</h3>
+    <table>
+      <thead><tr><th scope="col">Bead</th><th scope="col">Findings</th><th scope="col">Bead title</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">agt-phase-o.1</th><td>3</td><td>o-1: structural search in the sitr command line</td></tr>
+        <tr><th scope="row">agt-phase-o.36</th><td>1</td><td>o-1 fix: format two Python test files so CI&#x27;s ruff check passes</td></tr>
+      </tbody>
+    </table>
+    <p>Fix check: 2 fix touches file (a fix commit that does not touch the finding's file is usually a records or docs change, or a fix that landed elsewhere).</p>
+    <details><summary>Repeat findings (0): the same file and lines flagged again in a later wave</summary>
+    <table>
+      <thead><tr><th scope="col">File</th><th scope="col">First</th><th scope="col">Again</th></tr></thead>
+      <tbody>
+      </tbody>
+    </table>
+    </details>
+  </section>
+  <h2>Wave panels</h2>
+  <table>
+    <thead><tr><th scope="col">Panel</th><th scope="col">Findings / rulings</th><th scope="col">Fixed</th><th scope="col">Declined</th><th scope="col">Duplicate</th><th scope="col">Decision</th><th scope="col">Open</th><th scope="col">Fix beads</th><th scope="col">Net line delta</th><th scope="col">Crates over limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row"><a href="hexide-wave-1-report.html">wave-1 hexide-bd-architect arch-at</a></th><td>4</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>2</td><td>15</td><td></td></tr>
+      <tr><th scope="row"><a href="#panel-002">phase hexide-bd-architect arch-at</a></th><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td>0</td><td></td><td>0</td><td></td></tr>
+    </tbody>
+  </table>
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-001">
+  <div class="section-head">
+    <h2>hexide-bd-architect arch-at <span class="status status-info">triage</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-architect arch-at&quot;,&quot;mode&quot;:&quot;triage&quot;,&quot;scope&quot;:[&quot;crates/sc-treesitter&quot;,&quot;crates/sitr&quot;,&quot;crates/sc-agent-config&quot;],&quot;frozen_head&quot;:&quot;48df0a2cefc6743a5d6a32084f9cce8aae514b18&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;sitr&quot;,&quot;lines&quot;:281,&quot;limit&quot;:300},{&quot;crate&quot;:&quot;sc-treesitter&quot;,&quot;lines&quot;:165,&quot;limit&quot;:180},{&quot;crate&quot;:&quot;sc-agent-config&quot;,&quot;lines&quot;:541,&quot;limit&quot;:550}],&quot;findings&quot;:[{&quot;id&quot;:&quot;agt-phase-o.37&quot;,&quot;severity&quot;:&quot;important&quot;,&quot;location&quot;:&quot;crates/sitr/tests/test_wheel.py:21&quot;,&quot;summary&quot;:&quot;The pinned ruff check fails on two Python test files&quot;,&quot;net_line_delta&quot;:12},{&quot;id&quot;:&quot;agt-phase-o.38&quot;,&quot;severity&quot;:&quot;blocking&quot;,&quot;location&quot;:&quot;crates/sitr/tests/search.rs:102&quot;,&quot;summary&quot;:&quot;Two search tests expect / but sitr prints the platform&#x27;s separator, so Windows CI fails&quot;,&quot;net_line_delta&quot;:3},{&quot;id&quot;:&quot;agt-phase-o.39&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/sc-treesitter/tests/query.rs:31&quot;,&quot;summary&quot;:&quot;A queries() test checks the count of Python queries, not their names&quot;,&quot;net_line_delta&quot;:0},{&quot;id&quot;:&quot;agt-phase-o.40&quot;,&quot;severity&quot;:&quot;minor&quot;,&quot;location&quot;:&quot;crates/sitr/src/search.rs:17&quot;,&quot;summary&quot;:&quot;language_of is a small adapter; the walk error may not name the failing entry&quot;,&quot;net_line_delta&quot;:0}],&quot;net_line_delta&quot;:15,&quot;triage&quot;:[{&quot;finding&quot;:&quot;agt-phase-o.37&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;reason&quot;:&quot;CI must be green to land; same defect as .36, fixed at 7ecb9f82 with layout changes only&quot;,&quot;fix_bead&quot;:&quot;agt-phase-o.36&quot;},{&quot;finding&quot;:&quot;agt-phase-o.38&quot;,&quot;call&quot;:&quot;fix&quot;,&quot;reason&quot;:&quot;search.rs:102 and :162 block landing; native paths are right, so the tests change and the program does not&quot;,&quot;fix_bead&quot;:&quot;agt-phase-o.41&quot;},{&quot;finding&quot;:&quot;agt-phase-o.39&quot;,&quot;call&quot;:&quot;declined&quot;,&quot;reason&quot;:&quot;crates/sc-treesitter/tests/matches.rs:94-116 pins every built-in by language and name, and the total count&quot;},{&quot;finding&quot;:&quot;agt-phase-o.40&quot;,&quot;call&quot;:&quot;declined&quot;,&quot;reason&quot;:&quot;search.rs:17 needs no change; the error from search.rs:42 names the entry, checked on an unreadable subdirectory&quot;}],&quot;overages&quot;:[],&quot;limit_changes&quot;:[],&quot;summary&quot;:&quot;finding|call|fix bead|reason\nagt-phase-o.37|fix|agt-phase-o.36|CI must be green to land; same defect as .36, fixed at 7ecb9f82 with layout changes only\nagt-phase-o.38|fix|agt-phase-o.41|search.rs:102 and :162 block landing; native paths are right, so the tests change and the program does not\nagt-phase-o.39|declined|-|crates/sc-treesitter/tests/matches.rs:94-116 pins every built-in by language and name, and the total count\nagt-phase-o.40|declined|-|search.rs:17 needs no change; the error from search.rs:42 names the entry, checked on an unreadable subdirectory\n\nDecider for every finding: arch-at, triage bead agt-phase-o.waves-wave_1.wave_end-hexide_wave_triage.\n\nCounts, wave 1 and phase so far: 4 findings triaged, 2 fix calls, 2 distinct fix beads, 1 finding per fix bead. The two fixes have different causes and were found in different reviews, so they were not grouped.\n\nWave row: net production lines +195 (sitr 167 to 281, sc-treesitter 84 to 165) against a line_budget sum of 229 (agt-phase-o.1 229, .36 0, .41 0). .41 landed later, at 366c4917.\nDev questions about contract or design: 1 (agt-phase-o.35, sai blocked on a file outside the sprint&#x27;s paths and on a test that sc-config 0.7.2 broke).\n\nRemoval accounting: no removal findings, so there are no rows. The Hexide review reported none.\n\nEvaluation: the code is within budget, and the Hexide review found nothing in it. Every correction this wave traces to the plan, which is mine. It left out the pinned ruff gate, the error_id_coverage.rs file and the path separator, and it first chose sc-config 0.7.2, which changes the reply cache key. CI on Windows and sai&#x27;s workspace test run found what the plan reviews missed. Checking the plan&#x27;s gate list against ci.yml, and trying the prototype on every CI platform, would have caught three of the four.\n\nDiscrepancies:\n- agt-phase-o.41 hangs under the phase root, not a wave 2. A wave beyond the plan needs Rand&#x27;s OK, and this fix changes only a test file and a README line. It blocks phase_end-land_stack.\n- Findings closed during planning (agt-phase-o.2 to .33) have no triage_reason metadata; their reasons are in the close text.\n- Not verified at this head: tests that run after sitr&#x27;s search tests on Windows, because cargo stopped there. ai-qa did not run the Python API directly, the Linux-only path test or the full C# corpus; the first two rest on green CI jobs.&quot;}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>48df0a2cefc6743a5d6a32084f9cce8aae514b18</code> · scope crates/sc-treesitter, crates/sitr, crates/sc-agent-config · net line delta 15</p>
+  <p class="section-summary">finding|call|fix bead|reason
+agt-phase-o.37|fix|agt-phase-o.36|CI must be green to land; same defect as .36, fixed at 7ecb9f82 with layout changes only
+agt-phase-o.38|fix|agt-phase-o.41|search.rs:102 and :162 block landing; native paths are right, so the tests change and the program does not
+agt-phase-o.39|declined|-|crates/sc-treesitter/tests/matches.rs:94-116 pins every built-in by language and name, and the total count
+agt-phase-o.40|declined|-|search.rs:17 needs no change; the error from search.rs:42 names the entry, checked on an unreadable subdirectory
+
+Decider for every finding: arch-at, triage bead agt-phase-o.waves-wave_1.wave_end-hexide_wave_triage.
+
+Counts, wave 1 and phase so far: 4 findings triaged, 2 fix calls, 2 distinct fix beads, 1 finding per fix bead. The two fixes have different causes and were found in different reviews, so they were not grouped.
+
+Wave row: net production lines +195 (sitr 167 to 281, sc-treesitter 84 to 165) against a line_budget sum of 229 (agt-phase-o.1 229, .36 0, .41 0). .41 landed later, at 366c4917.
+Dev questions about contract or design: 1 (agt-phase-o.35, sai blocked on a file outside the sprint&#x27;s paths and on a test that sc-config 0.7.2 broke).
+
+Removal accounting: no removal findings, so there are no rows. The Hexide review reported none.
+
+Evaluation: the code is within budget, and the Hexide review found nothing in it. Every correction this wave traces to the plan, which is mine. It left out the pinned ruff gate, the error_id_coverage.rs file and the path separator, and it first chose sc-config 0.7.2, which changes the reply cache key. CI on Windows and sai&#x27;s workspace test run found what the plan reviews missed. Checking the plan&#x27;s gate list against ci.yml, and trying the prototype on every CI platform, would have caught three of the four.
+
+Discrepancies:
+- agt-phase-o.41 hangs under the phase root, not a wave 2. A wave beyond the plan needs Rand&#x27;s OK, and this fix changes only a test file and a README line. It blocks phase_end-land_stack.
+- Findings closed during planning (agt-phase-o.2 to .33) have no triage_reason metadata; their reasons are in the close text.
+- Not verified at this head: tests that run after sitr&#x27;s search tests on Windows, because cargo stopped there. ai-qa did not run the Python API directly, the Linux-only path test or the full C# corpus; the first two rest on green CI jobs.</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">sitr</th><td>281</td><td>300</td></tr>
+      <tr><th scope="row">sc-treesitter</th><td>165</td><td>180</td></tr>
+      <tr><th scope="row">sc-agent-config</th><td>541</td><td>550</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">agt-phase-o.37</th><td>important</td><td><code>crates/sitr/tests/test_wheel.py:21</code></td><td>The pinned ruff check fails on two Python test files</td><td>12</td><td>open</td></tr>
+      <tr><th scope="row">agt-phase-o.38</th><td>blocking</td><td><code>crates/sitr/tests/search.rs:102</code></td><td>Two search tests expect / but sitr prints the platform&#x27;s separator, so Windows CI fails</td><td>3</td><td>open</td></tr>
+      <tr><th scope="row">agt-phase-o.39</th><td>minor</td><td><code>crates/sc-treesitter/tests/query.rs:31</code></td><td>A queries() test checks the count of Python queries, not their names</td><td>0</td><td>open</td></tr>
+      <tr><th scope="row">agt-phase-o.40</th><td>minor</td><td><code>crates/sitr/src/search.rs:17</code></td><td>language_of is a small adapter; the walk error may not name the failing entry</td><td>0</td><td>open</td></tr>
+    </tbody>
+  </table>
+  <h3>Triage</h3>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Call</th><th scope="col">Fix bead</th><th scope="col">Reason</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">agt-phase-o.37</th><td>fix</td><td>agt-phase-o.36</td><td>CI must be green to land; same defect as .36, fixed at 7ecb9f82 with layout changes only</td></tr>
+      <tr><th scope="row">agt-phase-o.38</th><td>fix</td><td>agt-phase-o.41</td><td>search.rs:102 and :162 block landing; native paths are right, so the tests change and the program does not</td></tr>
+      <tr><th scope="row">agt-phase-o.39</th><td>declined</td><td></td><td>crates/sc-treesitter/tests/matches.rs:94-116 pins every built-in by language and name, and the total count</td></tr>
+      <tr><th scope="row">agt-phase-o.40</th><td>declined</td><td></td><td>search.rs:17 needs no change; the error from search.rs:42 names the entry, checked on an unreadable subdirectory</td></tr>
+    </tbody>
+  </table>
+</section>
+<section xmlns="http://www.w3.org/1999/xhtml" class="section" id="panel-002">
+  <div class="section-head">
+    <h2>hexide-bd-architect arch-at <span class="status status-info">retrospective</span></h2>
+    <div class="section-actions"><button type="button" class="icon-button" title="Copy JSON" data-copy-text="{&quot;reviewer&quot;:&quot;hexide-bd-architect arch-at&quot;,&quot;mode&quot;:&quot;retrospective&quot;,&quot;scope&quot;:[&quot;crates/sc-treesitter&quot;,&quot;crates/sitr&quot;,&quot;crates/sc-agent-config&quot;],&quot;frozen_head&quot;:&quot;366c4917649612aa3f8219fce88c9b10fe07ba7e&quot;,&quot;crates&quot;:[{&quot;crate&quot;:&quot;sitr&quot;,&quot;lines&quot;:281,&quot;limit&quot;:300},{&quot;crate&quot;:&quot;sc-treesitter&quot;,&quot;lines&quot;:165,&quot;limit&quot;:180},{&quot;crate&quot;:&quot;sc-agent-config&quot;,&quot;lines&quot;:541,&quot;limit&quot;:550}],&quot;findings&quot;:[],&quot;net_line_delta&quot;:0,&quot;summary&quot;:&quot;The code went well and the plan did not. sai delivered the sprint inside its budget (195 production lines against 229), and the Hexide review and the phase-end review found nothing wrong in the program. All four corrections after planning came from gaps in the architect&#x27;s plan, and running things found them, not reading: CI, the workspace tests and Windows. The plan had been through hardening, three rechecks and a PR review by then. Those reviews did pay for themselves on the built-in queries, where they found definitions and fields that were silently missing. The process cost was high for one sprint: about 30 planning findings, and dev started only after Rand asked why it had not.&quot;,&quot;retrospective&quot;:{&quot;went_sideways&quot;:&quot;1) Dev waited for the plan PR although nothing in the sprint needed it. 2) The plan chose sc-config 0.7.2 after testing it only inside sc-agent-config. It turns on serde_json&#x27;s preserve_order for the whole workspace, which changes the reply cache key. sai met it as a failing test, and the version moved to 0.5.2. 3) The plan left out the pinned ruff gate, error_id_coverage.rs and the path separator on Windows; each cost a fix or a blocked report. 4) REQ-SAG-0304 was approved and merged before it passed Jev, so its rewording is still open.&quot;,&quot;helped&quot;:&quot;The architect&#x27;s prototype gave sai exact code to start from. Comparing the built-in queries with plain queries on real files found silent losses in C# record structs and C unions that sample tests had missed. Keeping one shared run() behind query() and matches() left the Python output that judge-jev reads unchanged. Running CI on Windows caught what no reviewer had.&quot;,&quot;real_issues&quot;:&quot;The reply cache key depends on JSON key order (request_digest in crates/sc-agent-types/src/lib.rs), so any dependency that turns on preserve_order would change it. The exact sc-config pin and the phase&#x27;s acceptance check guard against that now, but no test in the repository does. Reported to Rand; no code planned.&quot;,&quot;recommendations&quot;:&quot;Copy the gate list from the CI workflow into the sprint. Push the prototype through CI on every platform before the plan is final. Test a dependency upgrade on the whole workspace with all features. Start dev as soon as the design is settled, and let the plan PR merge beside it. Judge records with Jev before asking the owner to approve their wording.&quot;,&quot;cancelled&quot;:[],&quot;beads&quot;:[{&quot;repo&quot;:&quot;/Users/randlee/github/hexide-bd&quot;,&quot;ids&quot;:[&quot;hxd-dzcj&quot;,&quot;hxd-v0x9&quot;]}]}}">{}</button></div>
+  </div>
+  <p class="fragment-source">Head <code>366c4917649612aa3f8219fce88c9b10fe07ba7e</code> · scope crates/sc-treesitter, crates/sitr, crates/sc-agent-config · net line delta 0</p>
+  <p class="section-summary">The code went well and the plan did not. sai delivered the sprint inside its budget (195 production lines against 229), and the Hexide review and the phase-end review found nothing wrong in the program. All four corrections after planning came from gaps in the architect&#x27;s plan, and running things found them, not reading: CI, the workspace tests and Windows. The plan had been through hardening, three rechecks and a PR review by then. Those reviews did pay for themselves on the built-in queries, where they found definitions and fields that were silently missing. The process cost was high for one sprint: about 30 planning findings, and dev started only after Rand asked why it had not.</p>
+  <table>
+    <thead><tr><th scope="col">Crate</th><th scope="col">Lines</th><th scope="col">Limit</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">sitr</th><td>281</td><td>300</td></tr>
+      <tr><th scope="row">sc-treesitter</th><td>165</td><td>180</td></tr>
+      <tr><th scope="row">sc-agent-config</th><td>541</td><td>550</td></tr>
+    </tbody>
+  </table>
+  <table>
+    <thead><tr><th scope="col">Finding</th><th scope="col">Severity</th><th scope="col">Location</th><th scope="col">Summary</th><th scope="col">Net lines</th><th scope="col">Outcome</th></tr></thead>
+    <tbody>
+      <tr><td colspan="6">No findings.</td></tr>
+    </tbody>
+  </table>
+  <dl>
+    <dt>What went sideways</dt><dd>1) Dev waited for the plan PR although nothing in the sprint needed it. 2) The plan chose sc-config 0.7.2 after testing it only inside sc-agent-config. It turns on serde_json&#x27;s preserve_order for the whole workspace, which changes the reply cache key. sai met it as a failing test, and the version moved to 0.5.2. 3) The plan left out the pinned ruff gate, error_id_coverage.rs and the path separator on Windows; each cost a fix or a blocked report. 4) REQ-SAG-0304 was approved and merged before it passed Jev, so its rewording is still open.</dd>
+    <dt>Techniques that helped</dt><dd>The architect&#x27;s prototype gave sai exact code to start from. Comparing the built-in queries with plain queries on real files found silent losses in C# record structs and C unions that sample tests had missed. Keeping one shared run() behind query() and matches() left the Python output that judge-jev reads unchanged. Running CI on Windows caught what no reviewer had.</dd>
+    <dt>Real issues</dt><dd>The reply cache key depends on JSON key order (request_digest in crates/sc-agent-types/src/lib.rs), so any dependency that turns on preserve_order would change it. The exact sc-config pin and the phase&#x27;s acceptance check guard against that now, but no test in the repository does. Reported to Rand; no code planned.</dd>
+    <dt>Recommendations for next time</dt><dd>Copy the gate list from the CI workflow into the sprint. Push the prototype through CI on every platform before the plan is final. Test a dependency upgrade on the whole workspace with all features. Start dev as soon as the design is settled, and let the plan PR merge beside it. Judge records with Jev before asking the owner to approve their wording.</dd>
+    <dt>Cancelled beads</dt><dd><ul></ul></dd>
+    <dt>Process-improvement beads</dt><dd>hxd-dzcj, hxd-v0x9 (/Users/randlee/github/hexide-bd)</dd>
+  </dl>
+</section>
+  <script>
+    document.addEventListener("click", async function (event) {
+      var button = event.target.closest("[data-copy-text]");
+      if (!button) return;
+      try { await navigator.clipboard.writeText(button.getAttribute("data-copy-text") || ""); button.setAttribute("title", "Copied"); }
+      catch (err) { button.setAttribute("title", "Copy failed"); }
+    });
+  </script>
+</body>
+</html>
