@@ -56,11 +56,11 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
    - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.
    - model selectors are Run arguments.
-   - A result line holds only the generic result fields; session data stays in the session row. The module reads session rows only through `sc_agent.session_rows`.
+   - A result line holds only the generic result fields; session data stays in the session row. The module reads session rows only through the reader of `sc_agent.decidr`.
    - Python results are typed values, not dicts.
    - sc-compose is an external render tool, not a wheel dependency; the template's front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.
 
-   **The lower-level API stays the contract.** `Run` (with `send`, `send_batch` and `close`), the module-level `send` and `send_batch`, `Cancel`, `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush`, the tool-table surface of ADR-SAG-0023 (`database`, `reader`) and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
+   **The lower-level API stays the contract.** The public names are those of `sc_agent.decidr` (among them `Run` with `send`, `send_batch` and `close`, `provider_keys`, `TYPESAFE`, the answer types, and the `database` and `reader` surface of ADR-SAG-0023), those of `sc_agent.sitr`, and the names on `sc_agent` that REQ-SAG-0818 lists, and the generated code uses only them and the standard library.
 
    **The 0.4.1 calls stay.** `sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close, with the reply cache off. They are kept because code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818). A public name changes or goes only after its consumers have cleared it.
 
@@ -78,7 +78,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
-    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing.
+    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing; it reports a failure, with its id and message, through Python's unraisable hook. Code that must act on the failure calls `close()`. Constructing a `Run` with an invalid argument raises `TypeError`, because a constructor cannot return a result value; the generated module's `open_run` returns that error as a value.
 
     `send` and `send_batch` accept `cache`, which replaces the Run's cache setting for that call. A consumer that repeats a request on purpose, to confirm an answer, sends it with `cache=False`.
 

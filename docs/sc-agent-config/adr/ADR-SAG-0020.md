@@ -1,9 +1,9 @@
 # Decision: Configuration has a shared scope and one scope per CLI, each global and per worktree
 
 **Status:** Approved  
-**Version:** 0.7.0  
+**Version:** 0.7.1  
 **Created:** 2026-11-18  
-**Last Updated:** 2026-12-03  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-18  
 
@@ -44,7 +44,7 @@ Configuration has two kinds of scope and two locations.
 
 - The shared scope is the file `sc-agent.json`. It holds shared defaults for configuration-reading CLIs: the project/phase (ADR-SAG-0021), worker count, and optional local-runner settings. A CLI file may override those defaults.
 - Each CLI that reads configuration has its own scope, the file `<cli>.json` named after the CLI: `decidr.json`, and the same pattern for every CLI added later. `sitr` reads no configuration.
-- The global location is `~/.sc-agent/`, the user's home directory joined with `.sc-agent` on every platform, or the folder named by nonempty `SC_AGENT_HOME`. An explicit configuration directory takes precedence.
+- The global location is `~/.sc-agent/`, the user's home directory joined with `.sc-agent` on every platform, or the folder named by nonempty `SC_AGENT_HOME`. An explicit configuration directory takes precedence for configuration files. It does not move the session database (ADR-SAG-0023).
 - The local location is `<worktree>/.sc/sc-agent/`, where `<worktree>` is the root of the git work tree the CLI runs in. It holds the same file names with the same keys.
 
 The CLIs and the files each one reads are these:
