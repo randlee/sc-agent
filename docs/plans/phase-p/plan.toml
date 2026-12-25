@@ -1,0 +1,198 @@
+phase = "p"
+phase-lead = "ai-lead"
+architect = "arch-at"
+mode = "waves"
+base = "develop"
+integration_branch = "integrate/phase-p"
+root = "agt-phase-p"
+reduce = []
+
+[review]
+ceiling = "aggressive"
+
+# Evidence is at develop 47750b56 unless a repository or tag is named.
+# `needs` names the item used. Tracks without `needs` start at once. Owned paths never intersect within a wave.
+# Consumer paths S/ are the skill's scripts folder in each consumer's install templates.
+
+# ---- Wave 1: restore ----
+
+[[tracks]]
+id = "p1-core"
+wave = 1
+modules = ["sc-agent-types", "sc-agent-schema", "sc-agent-http", "sc-agent-config", "sc-agent-root"]
+owned_paths = ["crates/sc-agent-types/", "crates/sc-agent-schema/", "crates/sc-agent-http/", "crates/sc-agent-config/", "crates/sc-agent-root/"]
+record_folders = ["docs/sc-agent-config/requirements", "docs/adr", "docs/sc-agent-log/requirements"]
+anchors = ["ANC-002", "ANC-005", "ANC-006", "ANC-007"]
+work = [
+  "Exists: the loopback test, private to sc-agent-types. Missing: public is_loopback_host, used by sc-agent-http and by the keyed-provider check in crates/sc-agent-root/src/planning.rs, so there is one loopback rule.",
+  "Exists: SESSION_DB_PATH = .sc/sc-agent/sessions.sqlite3 (crates/sc-agent-schema/src/constants.rs:7), joined to the repository root (crates/sc-agent-root/src/lib.rs:109). Removed: that path. Missing: SESSION_DB_FILE, joined to the global folder.",
+  "Exists: the SC_AGENT_HOME, then ~/.sc-agent rule, inline in crates/sc-agent-config/src/lib.rs:278-283. Missing: public global_folder, extracted from it.",
+]
+
+[[tracks]]
+id = "p1-wheel"
+wave = 1
+modules = ["sc-agent-py"]
+owned_paths = ["crates/sc-agent-py/"]
+record_folders = ["docs/sc-agent-py/requirements", "docs/sc-agent-py/adr", "docs/requirements"]
+anchors = ["ANC-001", "ANC-002", "ANC-003", "ANC-005", "ANC-006"]
+needs = [
+  { track = "p1-core", item = "sc_agent_config::global_folder and sc_agent_schema::SESSION_DB_FILE, used by store_path in src/decidr.rs" },
+]
+work = [
+  "Removed since v0.4.1: module-level send, send_batch, Cancel and the logging names on sc_agent. Missing: them back, on the Run code path.",
+  "Removed since v0.4.1: the 0.4.1 consumer template's calls and the template tests (deleted in f2d0a53a). Missing: both back.",
+  "Missing: Run.close() returning an envelope, so a failed close or log write reaches the caller.",
+  "Exists: pyproject.toml name sc-agent, and version lookups by that name. Missing: sc-decidr.",
+  "Exists: store_path (src/decidr.rs:518-523) joins the repository root. Missing: the global folder.",
+]
+
+[[tracks]]
+id = "p1-release"
+wave = 1
+modules = ["release"]
+owned_paths = ["release/", "README.md", "CHANGELOG.md", "docs/development/sc-publish.md", ".github/workflows/", "sc-lint.toml"]
+record_folders = ["docs/adr"]
+anchors = ["ANC-001"]
+work = [
+  "Exists: python_packages and python_distributions sc-agent, built from crates/sc-agent-py (release/publish-artifacts.toml:210-242). Missing: the name sc-decidr on both.",
+  "Exists: the sc-decidr-moved placeholder package (release/pypi/sc-decidr, publish-artifacts.toml:224-252). Removed: it holds the name the real wheel needs.",
+  "Kit-owned files change through release/sc-publish-consumer-input.json and the pinned installer only (ADR-SAG-0018).",
+  "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 965, approved by Rand on 2026-12-25.",
+]
+
+[[tracks]]
+id = "p1-decidr-cli"
+wave = 1
+modules = ["decidr"]
+owned_paths = ["crates/decidr/tests/"]
+record_folders = ["docs/decidr/requirements"]
+anchors = ["ANC-002"]
+work = [
+  "Exists: crates/decidr/tests/cli.rs with a local server. Missing: a test of the output fields judge-jev's walking-decidr-trees skill reads (.ok, .value.answers, .value.model).",
+]
+
+[[tracks]]
+id = "p1-prerelease"
+wave = 1
+modules = ["release"]
+owned_paths = []
+record_folders = []
+anchors = ["ANC-001", "ANC-002", "ANC-003"]
+needs = [
+  { track = "p1-core", item = "the merged crates" },
+  { track = "p1-wheel", item = "the sc-decidr wheel" },
+  { track = "p1-release", item = "the release manifest that builds it for six platforms" },
+  { track = "p1-decidr-cli", item = "the passing CLI output test" },
+]
+work = [
+  "Publish the GitHub prerelease after both written clearances. judge-jev cleared all nine differences (ATM 01MAQRG2NM9R6RCT2EYF0SV067); plan-anchor's is open (agt-phase-p.1).",
+  "Open one version-pin PR in each consumer; its own CI must pass with no other change.",
+]
+
+# ---- Wave 2: thin client ----
+
+[[tracks]]
+id = "p2-runner"
+wave = 2
+modules = ["sc-decision-runner"]
+owned_paths = ["crates/sc-decision-runner/"]
+record_folders = ["docs/sc-decision-runner/requirements"]
+anchors = ["ANC-005", "ANC-006"]
+work = [
+  "Exists: the cache switch is per run (parts.cache, crates/sc-decision-runner/src/lib.rs:275). Missing: a per-call value, because plan-anchor's confirmation re-asks inside one command.",
+]
+
+[[tracks]]
+id = "p2-wheel"
+wave = 2
+modules = ["sc-agent-py"]
+owned_paths = ["crates/sc-agent-py/", "CHANGELOG.md", "sc-lint.toml"]
+record_folders = ["docs/sc-agent-py/requirements", "docs/sc-agent-py/adr"]
+anchors = ["ANC-005", "ANC-006", "ANC-007"]
+needs = [
+  { track = "p2-runner", item = "the per-call cache argument of send and send_batch" },
+]
+work = [
+  "Exists: Run.send and Run.send_batch without a cache argument (src/decidr.rs:442-449). Missing: cache=None on both.",
+  "Exists: a template that sends through module-level calls. Missing: open_run, close_run, open_store and sends through a Run, with real run_id and session_id on result lines.",
+  "Removed: template code the wheel or crates already provide.",
+]
+
+[[tracks]]
+id = "p2-jj-send"
+wave = 2
+modules = ["judge-jev"]
+owned_paths = ["judge-jev: S/decidr_client.py.j2", "judge-jev: S/jev_judge.py.j2", "judge-jev: S/jev_implements.py.j2", "judge-jev: S/jev_gate.py.j2"]
+record_folders = ["judge-jev: docs/adr"]
+anchors = ["ANC-005", "ANC-006", "ANC-007"]
+needs = [
+  { track = "p2-wheel", item = "the consumer template's open_run, call_result and call_batch_results" },
+  { track = "p2-jj-store", item = "the insert functions of the judge-jev tables" },
+]
+work = [
+  "Exists: six commands that open a log and send without a run (open_run_log calls in S/jev_judge.py.j2). Missing: one Run per command, uncached repeats, rows written to the tables.",
+  "Removed: the committed copy of the client. It is rendered at install.",
+]
+
+[[tracks]]
+id = "p2-jj-store"
+wave = 2
+modules = ["judge-jev"]
+owned_paths = ["judge-jev: S/jev_store.py.j2 (new)", "judge-jev: S/jev_runs.py.j2", "judge-jev: S/jev_ports.py.j2", "judge-jev: scripts/gen_install_data.py", "judge-jev: references and SKILL.md"]
+record_folders = ["judge-jev: docs/adr"]
+anchors = ["ANC-006", "ANC-007"]
+needs = [
+  { track = "p2-wheel", item = "open_store and the reader" },
+]
+work = [
+  "Exists: results are log events, read back from ~/.sc-agent/logs/judge-jev.log.jsonl (S/jev_runs.py.j2:265-283). Missing: versioned tables and a reader over them.",
+  "Kept: the log reader, for old runs only, when the caller passes the log file. No import. jj-lead's condition, 2026-12-25.",
+  "Missing: the installer pins the wheel version range, fails clearly when the wheel is missing, and a test compares the rendered client with the installed wheel's template.",
+]
+
+[[tracks]]
+id = "p2-pa-send"
+wave = 2
+modules = ["plan-anchor"]
+owned_paths = ["plan-anchor: S/decidr_client.py.j2", "plan-anchor: S/jev_judge.py.j2"]
+record_folders = ["plan-anchor: docs/requirements.md, docs/architecture.md"]
+anchors = ["ANC-005", "ANC-006", "ANC-007"]
+needs = [
+  { track = "p2-wheel", item = "the consumer template's open_run, call_result and call_batch_results" },
+  { track = "p2-pa-store", item = "the insert functions of the plan-anchor tables" },
+]
+work = [
+  "Exists: call_jev and write_run (S/jev_judge.py.j2:1657, 2159) write one JSON file per run. Removed: the files. Missing: one Run per command, uncached confirmation and repeats, rows written to the tables.",
+]
+
+[[tracks]]
+id = "p2-pa-store"
+wave = 2
+modules = ["plan-anchor"]
+owned_paths = ["plan-anchor: S/anchor_store.py.j2 (new)", "plan-anchor: S/change_report.py.j2", "plan-anchor: scripts/gen_install_data.py", "plan-anchor: references and SKILL.md"]
+record_folders = ["plan-anchor: docs/requirements.md, docs/architecture.md"]
+anchors = ["ANC-006", "ANC-007"]
+needs = [
+  { track = "p2-wheel", item = "open_store and the reader" },
+]
+work = [
+  "Exists: report, coverage and diff load run files (change_report.load_runs). Missing: the same reads from the tables, across repos and phases.",
+]
+
+[[tracks]]
+id = "p2-signoff"
+wave = 2
+modules = ["release"]
+owned_paths = []
+record_folders = []
+anchors = ["ANC-003", "ANC-004"]
+needs = [
+  { track = "p2-wheel", item = "the second prerelease's wheel" },
+  { track = "p2-jj-send", item = "judge-jev on the new client" },
+  { track = "p2-pa-send", item = "plan-anchor on the new client" },
+]
+work = [
+  "Publish the second prerelease. Each consumer's CI passes on it, Rand attends one live run each, and each lead approves in writing.",
+  "A later fix that changes the wheel means a new prerelease and new approvals.",
+]
