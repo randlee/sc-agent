@@ -1,0 +1,136 @@
+{
+  "candidate": {
+    "id": "REQ-SAG-0304",
+    "version": "0.1.1",
+    "file": "docs/sc-treesitter/requirements/REQ-SAG-0304.md",
+    "sha256": "aadeade3bbdda9c31831bb53bf37abff38d0234b1c29309b5f6ffb36fb25e133"
+  },
+  "index_sha256": "4aba1503bf1a5b823db0349a5a39caf85b7ae20c69ad2dcfe6f65ec2e26e1f2e",
+  "method": "Read by arch-at: the MUST statements of every requirement and the decision text of every ADR. No Jev crosscheck was run.",
+  "complete": true,
+  "compared": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+  ],
+  "related": [
+    {
+      "record": "REQ-SAG-0303",
+      "shared": "`sitr` query surface",
+      "finding": "none",
+      "evidence": "0303 covers the Python API, `languages`, `queries` and `--version`; its rationale leaves what the CLI `query` subcommand accepts and prints to 0304."
+    },
+    {
+      "record": "REQ-SAG-0301",
+      "shared": "`sc-treesitter`",
+      "finding": "none",
+      "evidence": "0301 limits dependencies and agent code; 0304 is about CLI output."
+    },
+    {
+      "record": "REQ-SAG-0002",
+      "shared": "public API and CLI results",
+      "finding": "none",
+      "evidence": "0002 governs errors; 0304 governs what is printed for a match."
+    },
+    {
+      "record": "REQ-SAG-0003",
+      "shared": "`sitr` CLI",
+      "finding": "none",
+      "evidence": "0003 places the general log; 0304 says nothing about logs."
+    },
+    {
+      "record": "REQ-SAG-0009",
+      "shared": "`sc-treesitter`",
+      "finding": "none",
+      "evidence": "0009 requires use without tokio; 0304 sets no runtime."
+    },
+    {
+      "record": "REQ-SAG-0816",
+      "shared": "`sitr` binary name",
+      "finding": "none",
+      "evidence": "0816 names the binary `sitr`; 0304 uses that name."
+    },
+    {
+      "record": "ADR-SAG-0004",
+      "shared": "`sitr` output",
+      "finding": "none",
+      "evidence": "The shared result envelope can carry the path, line range and text."
+    },
+    {
+      "record": "ADR-SAG-0005",
+      "shared": "`sitr` crate",
+      "finding": "none",
+      "evidence": "The decision puts the CLI in its own crate over `sc-treesitter`; 0304 fits that."
+    },
+    {
+      "record": "ADR-SAG-0020",
+      "shared": "`sitr` CLI",
+      "finding": "none",
+      "evidence": "`sitr` reads no configuration; 0304 needs none."
+    },
+    {
+      "record": "ADR-SAG-0021",
+      "shared": "`sitr` CLI",
+      "finding": "none",
+      "evidence": "The decision sets logger ownership and log paths; 0304 does not touch them."
+    }
+  ],
+  "findings": []
+}
