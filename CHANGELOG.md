@@ -38,12 +38,6 @@
   a Run's `timeout_secs`. Configuration files that still set it are rejected.
 - The seed `decider_4b` and `decider_2b` model rows are removed; configure a
   local decider provider and model rows instead.
-- `sc-treesitter` public functions now return its own `Error` type instead of `sc_agent::Error`.
-
-- `RunArgs`, `Runner`, `ModelEntry`, `KeyringError`, `key`, `workers`,
-  `PROVIDERS`, `Provider`, `Wire`, and `TYPESAFE` moved from `sc_agent` to
-  `sc_agent_config` without re-exports. Add a direct `sc-agent-config`
-  dependency to use these items, including `RunArgs` with `Run::new`.
 - Decision calls use one Rust/Python `Run` per command. Python exports native
   `Run` and `Logger` classes, `TYPESAFE` and `provider_keys()`.
 - Removed the Python `provider=` argument and CLI `--provider`; select
