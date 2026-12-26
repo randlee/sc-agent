@@ -1572,7 +1572,7 @@ mod tests {
                 "session_id": "S1", "request_sha256": "sha", "model_requested": "haiku",
                 "model_answered": null, "provider": "anthropic", "repo": "repo",
                 "project": "proj", "agent_role": "role", "tool": "decidr",
-                "tool_version": "0.5.2", "usage_json": null, "result_json": {"ok": true}
+                "tool_version": "0.6.0", "usage_json": null, "result_json": {"ok": true}
             }}
         })
     }
