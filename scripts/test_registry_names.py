@@ -9,6 +9,7 @@ import unittest
 
 # 1 Dec 2026 registry check: crates.io decidr, sitr and sc-agent are ours.
 # PyPI sitr and sc-decidr are ours, and sc-agent was free.
+# The Python wheel publishes as sc-decidr; nothing publishes sc-agent to PyPI.
 # Bring additions to this list to Rand for a naming decision.
 # Append-only: never remove or edit an entry; each addition needs Rand's sign-off.
 TAKEN_NAMES = (

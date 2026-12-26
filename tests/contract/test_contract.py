@@ -42,7 +42,7 @@ ANSWER = {
     },
 }
 INTERRUPT_CHILD = os.environ.get("SC_INTERRUPT_CHILD") == "1"
-SESSION_DATABASE = ".sc/sc-agent/sessions.sqlite3"  # ADR-SAG-0023
+SESSION_DATABASE = "sessions.sqlite3"  # in SC_AGENT_HOME, one per computer
 SESSION_SQL = (
     "SELECT r.session_id, r.repo, r.project, r.agent_role, r.result_json, m.request_json "
     "FROM responses r JOIN messages m ON m.request_sha256 = r.request_sha256 ORDER BY r.insert_seq"
@@ -113,6 +113,11 @@ def session_diagnostics(root):
         return stored_sessions(root)
     except AssertionError as error:
         return f"unreadable: {error}"
+
+
+# REQ-SAG-0601 holdoffs live as long as the process, keyed by endpoint, so no two
+# test servers may share one, even after the first server has closed its port.
+USED_PORTS = set()
 
 
 class IPv6ThreadingHTTPServer(ThreadingHTTPServer):
@@ -200,7 +205,13 @@ def server(replies, respond=None, host="127.0.0.1", handled=None, errors=None):
             if handled is not None:
                 handled.set()  # The handler thread has recorded any error by now.
 
-    http = ObservedServer((host, 0), Handler)
+    http, spares = ObservedServer((host, 0), Handler), []
+    while http.server_port in USED_PORTS:
+        spares.append(http)
+        http = ObservedServer((host, 0), Handler)
+    USED_PORTS.add(http.server_port)
+    for spare in spares:
+        spare.server_close()
     thread = threading.Thread(target=http.serve_forever, daemon=True)
     thread.start()
     try:
@@ -332,21 +343,237 @@ class Wheel(Isolated):
             self.assertIn("log.write", detail["message"])
             self.assertIn("log.flush", detail["message"])
 
-    def test_repeated_run_exit_reports_close_failure_to_unraisable_hook(self):
-        events = []
+    def test_an_ended_run_refuses_to_send(self):
+        lines = []
+        with (
+            server([]) as (url, received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
+        ):
+            configure_fake_provider(self.directory.name, url)
+            for injected in (False, True):
+                logger = self.api.logger("decidr")["value"] if injected else None
+                run = self.api.Run(
+                    tool="decidr",
+                    model="fake-model",
+                    project="contract",
+                    agent_role="contract",
+                    config_dir=self.directory.name,
+                    general_log=logger,
+                )
+                self.assertEqual(run.close(), {"ok": True, "value": None})
+                for call in (
+                    lambda: run.send(REQUEST),
+                    lambda: run.send_batch(
+                        [REQUEST], on_result=lambda _, line: lines.append(line)
+                    ),
+                ):
+                    with self.subTest(injected=injected):
+                        detail = self.error(call())
+                        self.assertEqual(detail["id"], "sc_agent.run_ended")
+                        self.assertEqual(detail["category"], "validation")
+        self.assertEqual(received, [])
+        self.assertEqual(lines, [])
+        reader = self.api.reader()["value"]
+        for table in ("responses", "run_entries"):
+            stored = reader.query(f"SELECT COUNT(*) FROM {table}")
+            self.assertEqual(stored, {"ok": True, "value": [[0]]})
+
+    def test_close_is_idempotent_and_ends_the_run(self):
         run = self.api.Run(
             tool="decidr",
             project="contract",
             agent_role="contract",
             config_dir=self.directory.name,
         )
+        run_id = run.run_id["value"]
+        events = []
         with patch.object(sys, "unraisablehook", events.append):
+            self.assertEqual(run.close(), {"ok": True, "value": None})
+            self.assertEqual(run.close(), {"ok": True, "value": None})
             self.assertFalse(run.__exit__(None, None, None))
-            self.assertFalse(run.__exit__(None, None, None))
-        self.assertEqual(len(events), 1)
-        self.assertEqual(events[0].object["ok"], False)
-        self.assertEqual(events[0].object["error"]["id"], "log.flush")
-        self.assertIn("log.flush", str(events[0].exc_value))
+        self.assertEqual(events, [])
+        self.assertTrue(self.api.reader()["value"].run(run_id)["value"].ended)
+
+    def test_a_failure_to_end_a_run_is_returned(self):
+        package = importlib.import_module("sc_agent")
+        options = {
+            "model": "fake-model",
+            "project": "contract",
+            "agent_role": "contract",
+            "config_dir": self.directory.name,
+        }
+        # A trigger in the real store makes writing the run end fail.
+        store = self.api.database()["value"]
+        trigger = store.execute(
+            "CREATE TRIGGER refuse_run_end BEFORE INSERT ON run_ends "
+            "BEGIN SELECT RAISE(ABORT, 'controlled run end refusal'); END"
+        )
+        self.assertTrue(trigger["ok"], trigger)
+        with (
+            server([(200, {}, ANSWER)] * 3) as (url, received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
+        ):
+            configure_fake_provider(self.directory.name, url)
+            run = self.api.Run(tool="decidr", **options)
+            self.assertTrue(run.send(REQUEST)["ok"])
+            closed = run.close()
+            self.assertEqual(self.error(closed)["id"], "run.close")
+            self.assertIn("controlled run end refusal", self.error(closed)["message"])
+            self.assertEqual(run.close(), closed)
+            events = []
+            with patch.object(sys, "unraisablehook", events.append):
+                self.assertFalse(run.__exit__(None, None, None))
+            self.assertEqual([event.object for event in events], [closed])
+
+            sent = package.send(REQUEST, **options)
+            self.assertEqual(self.error(sent)["id"], closed["error"]["id"])
+            self.assertIn("controlled run end refusal", sent["error"]["message"])
+            lines = []
+            batch = package.send_batch(
+                [REQUEST],
+                on_result=lambda index, line: lines.append(line),
+                **options,
+            )
+            self.assertEqual(self.error(batch)["id"], closed["error"]["id"])
+            self.assertEqual([line["ok"] for line in lines], [True])
+        self.assertEqual(len(received), 3)
+
+    def test_run_uses_its_own_timeout_and_worker_count(self):
+        barrier = threading.Barrier(2, timeout=10)
+
+        def hold_both(_body):
+            barrier.wait()
+            return (200, {}, ANSWER)
+
+        options = dict(tool="decidr", model="fake-model", project="contract",
+                       agent_role="contract", config_dir=self.directory.name, cache=False)
+        with (server([], respond=hold_both) as (url, received),
+              patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"})):
+            configure_fake_provider(self.directory.name, url)
+            run = self.api.Run(workers=2, **options)
+            result = run.send_batch([REQUEST, REQUEST])
+            self.assertTrue(result["ok"], result)
+            self.assertTrue(run.close()["ok"])
+            self.assertEqual(len(received), 2)
+
+        release = threading.Event()
+        def hold_reply(_body):
+            release.wait()
+            return None
+
+        with (server([], respond=hold_reply) as (url, received),
+              patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"})):
+            configure_fake_provider(self.directory.name, url)
+            run = self.api.Run(timeout_secs=1, **options)
+            try:
+                result = run.send(REQUEST)
+                self.assertEqual(self.error(result)["id"], "http.network")
+                self.assertIn("timeout", result["error"]["message"].lower())
+            finally:
+                release.set()
+                run.close()
+            self.assertTrue(received)
+
+    def test_the_log_root_is_not_the_home_folder(self):
+        package = importlib.import_module("sc_agent")
+        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as logroot:
+            with (server([(200, {}, ANSWER)]) as (url, _),
+                  patch.dict(os.environ, {"SC_AGENT_HOME": home, "DECIDR_LOG_ROOT": logroot,
+                                          "FAKE_PROVIDER_KEY": "contract-secret"})):
+                configure_fake_provider(self.directory.name, url)
+                result = package.send(REQUEST, model="fake-model", project="contract",
+                                      agent_role="contract", config_dir=self.directory.name)
+                self.assertTrue(result["ok"], result)
+            self.assertTrue((Path(logroot) / "logs/decidr.log.jsonl").is_file())
+            self.assertFalse((Path(home) / "logs/decidr.log.jsonl").exists())
+
+    def test_one_shot_calls_are_not_cached_unless_the_caller_asks(self):
+        package = importlib.import_module("sc_agent")
+        options = {
+            "model": "fake-model",
+            "project": "contract",
+            "agent_role": "contract",
+            "config_dir": self.directory.name,
+        }
+        with (
+            server([(200, {}, ANSWER)] * 2) as (url, received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
+        ):
+            configure_fake_provider(self.directory.name, url)
+            for _ in range(2):
+                self.assertTrue(package.send(REQUEST, **options)["ok"])
+            self.assertEqual(len(received), 2)
+            self.assertTrue(package.send(REQUEST, cache=True, **options)["ok"])
+        self.assertEqual(len(received), 2)
+
+    def test_one_shot_calls_pass_the_callers_run_options_to_the_run(self):
+        package = importlib.import_module("sc_agent")
+        given = {"tool": "other-tool", "tool_version": "9.9.9", "mode": "custom"}
+        with (
+            server([(200, {}, ANSWER)] * 2) as (url, received),
+            patch.dict(
+                os.environ,
+                {
+                    "FAKE_PROVIDER_KEY": "contract-secret",
+                    "OTHER_TOOL_LOG_ROOT": self.directory.name,
+                },
+            ),
+        ):
+            # The shared layer, which every tool name reads.
+            configure_fake_provider(self.directory.name, url, filename="sc-agent.json")
+            options = {
+                "model": "fake-model",
+                "project": "contract",
+                "agent_role": "contract",
+                "config_dir": self.directory.name,
+                "workers": 1,
+                **given,
+            }
+            sent = package.send(REQUEST, **options)
+            self.assertTrue(sent["ok"], sent)
+            sent = package.send_batch([REQUEST], **options)
+            self.assertTrue(sent["ok"], sent)
+        self.assertEqual(len(received), 2)
+        reader = self.api.reader()["value"]
+        for sql, row in (
+            ("SELECT tool, tool_version FROM responses", ["other-tool", "9.9.9"]),
+            ("SELECT tool, mode FROM runs", ["other-tool", "custom"]),
+        ):
+            with self.subTest(sql=sql):
+                stored = reader.query(sql)
+                self.assertTrue(stored["ok"], stored)
+                self.assertEqual(stored["value"], [row] * 2)
+
+    def test_one_shot_calls_return_an_unknown_keyword_as_a_value(self):
+        package = importlib.import_module("sc_agent")
+        for call, argument in (
+            (package.send, REQUEST),
+            (package.send_batch, [REQUEST]),
+        ):
+            for keyword in ("provider", "bogus"):
+                with self.subTest(function=call.__name__, keyword=keyword):
+                    detail = self.error(
+                        call(argument, agent_role="contract", **{keyword: "x"})
+                    )
+                    self.assertEqual(detail["id"], "sc_agent.invalid_option")
+                    self.assertIn(keyword, detail["message"])
+        rows = [
+            json.loads(line)
+            for line in (Path(self.directory.name) / "logs/decidr.log.jsonl")
+            .read_text()
+            .splitlines()
+        ]
+        self.assertEqual(
+            sum(row["fields"].get("id") == "sc_agent.invalid_option" for row in rows),
+            4,
+        )
+        for invalid in ({"general_log": object()}, {"tool": 42}, {"tool": ""}):
+            with self.subTest(invalid=invalid):
+                detail = self.error(
+                    package.send(REQUEST, agent_role="contract", bogus="x", **invalid)
+                )
+                self.assertEqual(detail["id"], "sc_agent.invalid_option")
+                self.assertIn("bogus", detail["message"])
 
     def test_run_cancel_from_on_result_cancels_the_rest(self):
         with (
@@ -382,7 +609,6 @@ class Wheel(Isolated):
     def test_run_identity_and_method_misuse_raise_type_error(self):
         for options, message in (
             ({}, "tool|agent_role"),
-            ({"tool": "", "agent_role": "contract"}, "tool"),
             ({"tool": False, "agent_role": "contract"}, "str"),
             ({"general_log": None}, "tool|agent_role"),
         ):
@@ -413,11 +639,38 @@ class Wheel(Isolated):
         with self.assertRaisesRegex(TypeError, "provider"):
             self.api.Run(tool="decidr", agent_role="contract", provider="openai")
 
+    def test_a_refused_run_returns_its_setup_error_from_every_call(self):
+        for options, identifier, message in (
+            ({"tool": ""}, "config.invalid", "application name"),
+            (
+                {"tool": "decidr", "sleep": 42},
+                "sc_agent.invalid_option",
+                "callback must be callable",
+            ),
+            (
+                {"tool": "decidr", "keyring_lookup": 42},
+                "sc_agent.invalid_option",
+                "callback must be callable",
+            ),
+        ):
+            with self.subTest(options=options):
+                run = self.api.Run(
+                    agent_role="contract", config_dir=self.directory.name, **options
+                )
+                for result in (
+                    run.send(REQUEST),
+                    run.send_batch([REQUEST]),
+                    run.run_id,
+                    run.close(),
+                ):
+                    detail = self.error(result)
+                    self.assertEqual(detail["id"], identifier)
+                    self.assertIn(message, detail["message"])
+
     def test_run_identity_misuse_does_not_write_to_an_injected_logger(self):
         logger = self.api.logger("decidr")["value"]
         for options, message in (
             ({}, "tool|agent_role"),
-            ({"tool": "", "agent_role": "contract"}, "tool"),
             ({"tool": False, "agent_role": "contract"}, "str"),
         ):
             with (
@@ -623,6 +876,7 @@ class Wheel(Isolated):
                 "__init__",
                 "__enter__",
                 "__exit__",
+                "close",
                 "run_id",
                 "sends_to",
                 "cancel",
@@ -630,6 +884,39 @@ class Wheel(Isolated):
                 "send_batch",
             },
         )
+
+    def test_stubs_declare_the_keywords_the_wheel_accepts(self):
+        import ast
+
+        package = importlib.import_module("sc_agent")
+        source = (Path(package.__file__).parent / "_native.pyi").read_text()
+        body = ast.parse(source).body
+        declared = {
+            node.name: [arg.arg for arg in node.args.kwonlyargs]
+            for node in body
+            if isinstance(node, ast.FunctionDef)
+        }
+        run = next(
+            node
+            for node in body
+            if isinstance(node, ast.ClassDef) and node.name == "Run"
+        )
+        options = next(
+            {arg.arg for arg in node.args.kwonlyargs}
+            for node in run.body
+            if isinstance(node, ast.FunctionDef) and node.name == "__init__"
+        )
+        # The one-shot calls declare every Run option.
+        self.assertEqual(set(declared["send"]), options)
+        self.assertEqual(set(declared["send_batch"]), options | {"on_result"})
+        # Every declared keyword is accepted: the wheel would name a refused one.
+        for name, argument in (("send", REQUEST), ("send_batch", [REQUEST])):
+            for keyword in declared[name]:
+                with self.subTest(function=name, keyword=keyword):
+                    result = getattr(package, name)(argument, **{keyword: None})
+                    self.assertNotIn(
+                        "unexpected keyword", self.error(result)["message"]
+                    )
 
     def test_sc_agent_home_supplies_wheel_config_and_project(self):
         root = Path(self.directory.name)
@@ -653,9 +940,98 @@ class Wheel(Isolated):
                 got = run_2.send(REQUEST)
         self.assertTrue(got["ok"], got)
         self.assertEqual(len(received), 1)
-        rows = stored_sessions(root)
+        rows = stored_sessions(user)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["project"], "from-home")
+
+    def check_bad_requests(self, send_batch):
+        def failing():
+            yield REQUEST
+            raise ValueError("controlled iteration failure")
+
+        for requests, extra, message in (
+            (7, {}, "iterable"),
+            ([REQUEST, 7], {}, "Request"),
+            (failing(), {}, "controlled iteration failure"),
+            ([REQUEST], {"on_result": 7}, "callable"),
+        ):
+            with self.subTest(message=message):
+                detail = self.error(send_batch(requests, **extra))
+                self.assertEqual(detail["id"], "sc_agent.invalid_option")
+                self.assertIn(message, detail["message"])
+
+    def test_run_send_batch_returns_bad_requests_as_values(self):
+        with self.api.Run(
+            tool="decidr",
+            project="contract",
+            agent_role="contract",
+            config_dir=self.directory.name,
+        ) as run:
+            self.check_bad_requests(run.send_batch)
+
+    def test_one_shot_send_batch_returns_bad_requests_as_values(self):
+        package = importlib.import_module("sc_agent")
+        options = {
+            "project": "contract",
+            "agent_role": "contract",
+            "config_dir": self.directory.name,
+        }
+        self.check_bad_requests(
+            lambda requests, **extra: package.send_batch(requests, **extra, **options)
+        )
+
+    def test_run_send_returns_a_wrong_typed_request_as_a_value(self):
+        with self.api.Run(
+            tool="decidr",
+            project="contract",
+            agent_role="contract",
+            config_dir=self.directory.name,
+        ) as run:
+            detail = self.error(run.send(7))
+        self.assertEqual(detail["id"], "sc_agent.invalid_option")
+        self.assertIn("Request", detail["message"])
+
+    def test_one_shot_send_returns_a_constructor_refusal_as_a_value(self):
+        package = importlib.import_module("sc_agent")
+        detail = self.error(
+            package.send(REQUEST, agent_role="contract", sleep="not callable")
+        )
+        self.assertEqual(detail["id"], "sc_agent.invalid_option")
+        self.assertIn("callback must be callable", detail["message"])
+
+    def test_one_shot_send_returns_a_wrong_typed_request_as_a_value(self):
+        package = importlib.import_module("sc_agent")
+        detail = self.error(
+            package.send(7, agent_role="contract", config_dir=self.directory.name)
+        )
+        self.assertEqual(detail["id"], "sc_agent.invalid_option")
+
+    def test_config_dir_does_not_move_the_database(self):
+        root = Path(self.directory.name)
+        config, home = root / "config", root / "home"
+        config.mkdir()
+        with (
+            server([(200, {}, ANSWER)]) as (url, received),
+            patch.dict(
+                os.environ,
+                {"SC_AGENT_HOME": str(home), "FAKE_PROVIDER_KEY": "contract-secret"},
+            ),
+        ):
+            configure_fake_provider(config, url)
+            with self.api.Run(
+                tool="decidr",
+                model="fake-model",
+                project="contract",
+                agent_role="contract",
+                config_dir=str(config),
+            ) as run:
+                self.assertTrue(run.send(REQUEST)["ok"])
+            default = self.api.reader()["value"].query(
+                "SELECT session_id FROM responses"
+            )
+        self.assertEqual(len(default["value"]), 1, default)
+        self.assertTrue((home / SESSION_DATABASE).is_file())
+        self.assertEqual(list(config.rglob("*.sqlite3")), [])
 
     def test_bad_call_signatures_return_errors(self):
         run = self.api.Run(
@@ -731,11 +1107,13 @@ class Wheel(Isolated):
             detail = self.error(value)
             self.assertEqual(detail["id"], "decision.request_parse")
             self.assertIn("log.flush", detail["message"])
-        for function, message in (
-            (run.send, "Request"),
-            (run.send_batch, "iterable"),
-            (run.sends_to, "str"),
-        ):
+        self.assertEqual(
+            self.error(run.send_batch(None))["id"], "sc_agent.invalid_option"
+        )
+        detail = self.error(run.send(None))
+        self.assertEqual(detail["id"], "sc_agent.invalid_option")
+        self.assertIn("log.flush", detail["message"])
+        for function, message in ((run.sends_to, "str"),):
             with self.assertRaisesRegex(TypeError, message):
                 function(None)
 
@@ -834,6 +1212,7 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                     "GIT_CEILING_DIRECTORIES": str(
                         Path(self.directory.name).parent.resolve()
                     ),
+                    "SC_AGENT_HOME": folder,
                     "DECIDR_LOG_ROOT": folder,
                     "SITR_LOG_ROOT": folder,
                 }
@@ -1135,17 +1514,17 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
             tool="decidr", agent_role="contract", config_dir=self.directory.name
         ) as run:
             for function, args in (
-                (run.send, (None,)),
-                (run.send_batch, (None,)),
                 (self.api.digest, (None,)),
                 (self.api.logger, (None,)),
                 (self.api.log, (None, None)),
             ):
                 with self.subTest(function=function.__name__):
-                    with self.assertRaisesRegex(
-                        TypeError, "argument|Request|iterable|str|dict"
-                    ):
+                    with self.assertRaisesRegex(TypeError, "argument|str|dict"):
                         function(*args)
+            for send in (run.send, run.send_batch):
+                self.assertEqual(
+                    self.error(send(None))["id"], "sc_agent.invalid_option"
+                )
         self.error(self.sitr.languages(general_log=42))
         self.error(self.sitr.query(None, None, None))
 
@@ -1200,8 +1579,6 @@ for identity in ("decision.request_parse", "decidr.invalid_request_timeout", "de
                 tool="decidr", workers=workers, agent_role="contract"
             ) as run_20:
                 self.error(run_20.send_batch([]))
-        with self.assertRaisesRegex(TypeError, "callable"):
-            self.api.Run(tool="decidr", sleep=42, agent_role="contract")
 
     def test_typed_answers(self):
         cases = (
@@ -2113,6 +2490,7 @@ class Cli(Isolated):
                         Path(self.directory.name).parent.resolve()
                     ),
                     "DECIDR_LOG_ROOT": self.directory.name,
+                    "SC_AGENT_HOME": self.directory.name,
                 },
                 cwd=self.directory.name,
                 text=True,
@@ -2133,6 +2511,7 @@ class Cli(Isolated):
                     Path(self.directory.name).parent.resolve()
                 ),
                 "SITR_LOG_ROOT": folder,
+                "SC_AGENT_HOME": folder,
             }
             got = subprocess.run(
                 [str(binary), "query", "match-arms", str(source)],
@@ -2444,6 +2823,7 @@ class Cli(Isolated):
             env = {
                 "PATH": os.defpath,
                 "DECIDR_LOG_ROOT": folder,
+                "SC_AGENT_HOME": folder,
                 "GIT_CEILING_DIRECTORIES": str(Path(folder).parent.resolve()),
             }
             doctor = subprocess.run(
@@ -2508,6 +2888,7 @@ class Cli(Isolated):
                         Path(self.directory.name).parent.resolve()
                     ),
                     "DECIDR_LOG_ROOT": folder,
+                    "SC_AGENT_HOME": folder,
                 },
                 cwd=folder,
                 text=True,
@@ -2576,6 +2957,7 @@ class Cli(Isolated):
                     env = {
                         "PATH": os.defpath,
                         "DECIDR_LOG_ROOT": folder,
+                        "SC_AGENT_HOME": folder,
                         "GIT_CEILING_DIRECTORIES": str(Path(folder).parent.resolve()),
                     }
                     try:
