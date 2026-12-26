@@ -1,0 +1,438 @@
+{
+ "reviewer": "hexide-bd-architect arch-at",
+ "mode": "triage",
+ "scope": [
+  "crates/sc-agent-types",
+  "crates/sc-agent-config",
+  "crates/sc-agent-http",
+  "crates/sc-agent-root",
+  "crates/sc-agent-schema",
+  "crates/sc-agent-sqlite",
+  "crates/sc-decision-runner",
+  "crates/sc-llm",
+  "crates/sc-agent-py"
+ ],
+ "frozen_head": "4b1d8082c919407493491d0d4fd55baf159c7354",
+ "crates": [
+  {
+   "crate": "sc-agent-types",
+   "lines": 1169,
+   "limit": 1180
+  },
+  {
+   "crate": "sc-agent-config",
+   "lines": 545,
+   "limit": 550
+  },
+  {
+   "crate": "sc-agent-http",
+   "lines": 213,
+   "limit": 220
+  },
+  {
+   "crate": "sc-agent-root",
+   "lines": 821,
+   "limit": 850
+  },
+  {
+   "crate": "sc-agent-schema",
+   "lines": 292,
+   "limit": 300
+  },
+  {
+   "crate": "sc-agent-sqlite",
+   "lines": 636,
+   "limit": 640
+  },
+  {
+   "crate": "sc-decision-runner",
+   "lines": 411,
+   "limit": 460
+  },
+  {
+   "crate": "sc-llm",
+   "lines": 186,
+   "limit": 220
+  },
+  {
+   "crate": "sc-agent-py",
+   "lines": 974,
+   "limit": 1005
+  }
+ ],
+ "findings": [
+  {
+   "id": "agt-phase-p.38",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/python/sc_agent/__init__.pyi:1",
+   "summary": "The sc_agent stub drops 0.4.1's Envelope and Request",
+   "net_line_delta": 2
+  },
+  {
+   "id": "agt-phase-p.39",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/src/decidr.rs:283",
+   "summary": "Cancel with extra arguments raises TypeError, not an error value",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-p.40",
+   "severity": "important",
+   "location": "crates/sc-agent-py/src/decidr.rs:318",
+   "summary": "PyRun::with repeats the body of with_run",
+   "net_line_delta": -11
+  },
+  {
+   "id": "agt-phase-p.41",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/src/decidr.rs:779",
+   "summary": "database and reader share an opening sequence",
+   "net_line_delta": -10
+  },
+  {
+   "id": "agt-phase-p.42",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/src/decidr.rs:882",
+   "summary": "Reader::session and run pass the same wrap closure",
+   "net_line_delta": -10
+  },
+  {
+   "id": "agt-phase-p.43",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/src/decidr.rs:228",
+   "summary": "unended could be one line",
+   "net_line_delta": -3
+  },
+  {
+   "id": "agt-phase-p.44",
+   "severity": "important",
+   "location": "crates/sc-llm/src/lib.rs:30",
+   "summary": "valid_identity is defined twice and runs on every request",
+   "net_line_delta": -16
+  },
+  {
+   "id": "agt-phase-p.45",
+   "severity": "important",
+   "location": "crates/sc-llm/src/lib.rs:75",
+   "summary": "The close body is defined twice",
+   "net_line_delta": -12
+  },
+  {
+   "id": "agt-phase-p.46",
+   "severity": "minor",
+   "location": "crates/sc-llm/src/lib.rs:108",
+   "summary": "The cache lookup and its key are written twice",
+   "net_line_delta": -8
+  },
+  {
+   "id": "agt-phase-p.47",
+   "severity": "minor",
+   "location": "crates/sc-decision-runner/src/lib.rs:292",
+   "summary": "Setting attempts on an error is written three times",
+   "net_line_delta": -6
+  },
+  {
+   "id": "agt-phase-p.48",
+   "severity": "important",
+   "location": "crates/sc-agent-types/src/lib.rs:1238",
+   "summary": "Send and retry code lives in the types crate",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-p.49",
+   "severity": "minor",
+   "location": "crates/sc-agent-types/src/lib.rs:796",
+   "summary": "A question's criteria names are derived twice",
+   "net_line_delta": -8
+  },
+  {
+   "id": "agt-phase-p.50",
+   "severity": "minor",
+   "location": "crates/sc-agent-types/src/lib.rs:1346",
+   "summary": "SQLite row decoding sits in the types crate",
+   "net_line_delta": -9
+  },
+  {
+   "id": "agt-phase-p.51",
+   "severity": "minor",
+   "location": "crates/sc-agent-config/src/lib.rs:374",
+   "summary": "The proxy setting is checked in config and in http",
+   "net_line_delta": -17
+  },
+  {
+   "id": "agt-phase-p.52",
+   "severity": "minor",
+   "location": "crates/sc-agent-sqlite/src/lib.rs:75",
+   "summary": "detail repeats contextual",
+   "net_line_delta": -5
+  },
+  {
+   "id": "agt-phase-p.53",
+   "severity": "minor",
+   "location": "crates/sc-agent-sqlite/src/lib.rs:435",
+   "summary": "A hand-written transaction where rusqlite has one",
+   "net_line_delta": -5
+  },
+  {
+   "id": "agt-phase-p.54",
+   "severity": "minor",
+   "location": "crates/sc-decision-runner/src/lib.rs:82",
+   "summary": "Zero workers are checked again after config",
+   "net_line_delta": -3
+  },
+  {
+   "id": "agt-phase-p.55",
+   "severity": "minor",
+   "location": "crates/sc-agent-root/src/planning.rs:42",
+   "summary": "Seed and configured model rows are merged twice",
+   "net_line_delta": -5
+  },
+  {
+   "id": "agt-phase-p.56",
+   "severity": "minor",
+   "location": "crates/sc-agent-schema/src/python.rs:22",
+   "summary": "Hand-written getters where the getters! macro serves",
+   "net_line_delta": -5
+  },
+  {
+   "id": "agt-phase-p.57",
+   "severity": "minor",
+   "location": "crates/sc-agent-http/src/lib.rs:189",
+   "summary": "Two URL host parsers decide where a key may go",
+   "net_line_delta": -1
+  },
+  {
+   "id": "agt-phase-p.58",
+   "severity": "minor",
+   "location": "crates/sc-llm/src/lib.rs:20",
+   "summary": "sc-llm has no user in the workspace",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-p.59",
+   "severity": "minor",
+   "location": "crates/sc-agent-root/src/planning.rs:263",
+   "summary": "timeout_secs is passed to configuration as a flag",
+   "net_line_delta": -3
+  },
+  {
+   "id": "agt-phase-p.30",
+   "severity": "blocking",
+   "location": "tests/contract/test_contract.py:445",
+   "summary": "CI's Python format check fails",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-p.31",
+   "severity": "blocking",
+   "location": "CHANGELOG.md:19",
+   "summary": "The Rust heading sits in the middle of the Breaking list",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-p.32",
+   "severity": "important",
+   "location": "tests/contract/test_contract.py:1381",
+   "summary": "No test sends through a loopback base_url with a keyed provider",
+   "net_line_delta": 25
+  },
+  {
+   "id": "agt-phase-p.33",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/src/decidr.rs:228",
+   "summary": "close() during a send can record the run end too early",
+   "net_line_delta": 10
+  },
+  {
+   "id": "agt-phase-p.34",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/python/sc_agent/templates/consumer.py.j2:503",
+   "summary": "request_cap has no test",
+   "net_line_delta": 12
+  },
+  {
+   "id": "agt-phase-p.35",
+   "severity": "minor",
+   "location": "crates/sc-decision-runner/src/tests.rs:52",
+   "summary": "MemoryLog keeps provider keys in a second list",
+   "net_line_delta": -6
+  },
+  {
+   "id": "agt-phase-p.36",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/src/decidr.rs:252",
+   "summary": "succeeded may duplicate an accessor in sc_agent_types",
+   "net_line_delta": -3
+  },
+  {
+   "id": "agt-phase-p.37",
+   "severity": "minor",
+   "location": "tests/contract/test_contract.py:459",
+   "summary": "The timeout test is slow and one check depends on load",
+   "net_line_delta": 0
+  }
+ ],
+ "net_line_delta": -97,
+ "triage": [
+  {
+   "finding": "agt-phase-p.38",
+   "call": "fix",
+   "reason": "0.4.1's __init__.pyi exported both names and jj-lead had not cleared the difference (ANC-003)",
+   "fix_bead": "agt-phase-p.waves-wave_1.wave-p1_stub"
+  },
+  {
+   "finding": "agt-phase-p.39",
+   "call": "declined",
+   "reason": "Cleared as difference f by jj-lead for both apps (ATM 01MAQRG2NM9R6RCT2EYF0SV067, 01MAR734FKYYS48VJ4V3RHW43Y); listed in CHANGELOG.md"
+  },
+  {
+   "finding": "agt-phase-p.40",
+   "call": "fix",
+   "reason": "with can call with_run with f(live).map(Ok); every path checked, same results and one log entry per failure",
+   "fix_bead": "agt-phase-p.waves-wave_2.wave-p2_dedupe"
+  },
+  {
+   "finding": "agt-phase-p.41",
+   "call": "declined",
+   "reason": "decidr.rs:776 and :898: the proposed helper needs about as many lines as the two bodies lose; the reviewer gave no net count"
+  },
+  {
+   "finding": "agt-phase-p.42",
+   "call": "fix",
+   "reason": "decidr.rs:882 and :892 are typed's only callers and pass the same closure, so the parameter is not needed",
+   "fix_bead": "agt-phase-p.waves-wave_2.wave-p2_dedupe"
+  },
+  {
+   "finding": "agt-phase-p.43",
+   "call": "declined",
+   "reason": "decidr.rs:228: the replacement puts the same match on one line; it removes no logic"
+  },
+  {
+   "finding": "agt-phase-p.44",
+   "call": "decision",
+   "reason": "sc-llm:30 and runner:44 are older than phase p; moving the check changes when the error is returned"
+  },
+  {
+   "finding": "agt-phase-p.45",
+   "call": "decision",
+   "reason": "sc-llm:75 and runner:101 are older than phase p; best changed together with agt-phase-p.33"
+  },
+  {
+   "finding": "agt-phase-p.46",
+   "call": "decision",
+   "reason": "sc-llm:108 and runner:275 already differed only by crate before phase p; phase p added the same provider field to both"
+  },
+  {
+   "finding": "agt-phase-p.47",
+   "call": "decision",
+   "reason": "runner:57, runner:292 and types:1199 are older than phase p and behave the same"
+  },
+  {
+   "finding": "agt-phase-p.48",
+   "call": "declined",
+   "reason": "ADR-SAG-0004 places behaviour shared by one layer's crates in a lower layer, so types:1238 follows it; the move changes no behaviour and needs two limits changed"
+  },
+  {
+   "finding": "agt-phase-p.49",
+   "call": "decision",
+   "reason": "types:796 and validation.rs:58 agree today and are older than phase p; the most useful item of the later cleanup"
+  },
+  {
+   "finding": "agt-phase-p.50",
+   "call": "decision",
+   "reason": "types:1346 is older than phase p; the proposed SQL change needs checking against stored rows first"
+  },
+  {
+   "finding": "agt-phase-p.51",
+   "call": "declined",
+   "reason": "REQ-SAG-0013 wants an invalid setting refused with the setting's name; config:374 does that at load and http:196 does not name it"
+  },
+  {
+   "finding": "agt-phase-p.52",
+   "call": "decision",
+   "reason": "sqlite:75 is older than phase p; the change may add a cause to the error JSON, which needs checking"
+  },
+  {
+   "finding": "agt-phase-p.53",
+   "call": "decision",
+   "reason": "sqlite:435 is older than phase p; the replacement also changes how a failed rollback is reported and is untested"
+  },
+  {
+   "finding": "agt-phase-p.54",
+   "call": "decision",
+   "reason": "runner:82 can go only by changing the public field RuntimeParts.workers, a Rust API change no app needs now"
+  },
+  {
+   "finding": "agt-phase-p.55",
+   "call": "decision",
+   "reason": "planning.rs:42 and config:511 are older than phase p; the two orders differ until sorted, so the change needs a test"
+  },
+  {
+   "finding": "agt-phase-p.56",
+   "call": "decision",
+   "reason": "python.rs:22 is older than phase p; the change only saves lines"
+  },
+  {
+   "finding": "agt-phase-p.57",
+   "call": "declined",
+   "reason": "Compared on 24.4 million URLs: types:327 never allows a key to a remote plain-http host; http:189 uses the sender's own parser and should stay"
+  },
+  {
+   "finding": "agt-phase-p.58",
+   "call": "declined",
+   "reason": "Rand (25 Dec): sc-agent will include the agent SDK and CLI launching; agt-phase-n.llm.8 covers the missing agent.not_last_turn check"
+  },
+  {
+   "finding": "agt-phase-p.59",
+   "call": "decision",
+   "reason": "planning.rs:263 is older than phase p; whether sc-config reports undeclared flags is not checked"
+  },
+  {
+   "finding": "agt-phase-p.30",
+   "call": "fix",
+   "reason": "test_contract.py:445 is not in ruff 0.17.6 layout; CI must be green before the prerelease",
+   "fix_bead": "agt-phase-p.waves-wave_1.wave-p1_qafix"
+  },
+  {
+   "finding": "agt-phase-p.31",
+   "call": "fix",
+   "reason": "CHANGELOG.md:19 makes Python and CLI changes read as Rust ones; two older Rust bullets move too",
+   "fix_bead": "agt-phase-p.waves-wave_1.wave-p1_qafix"
+  },
+  {
+   "finding": "agt-phase-p.32",
+   "call": "fix",
+   "reason": "REQ-SAG-0815 acceptance criterion 3 has no test; planning.rs:770 checks only the selection",
+   "fix_bead": "agt-phase-p.waves-wave_1.wave-p1_qafix"
+  },
+  {
+   "finding": "agt-phase-p.33",
+   "call": "decision",
+   "reason": "decidr.rs:228: neither app closes a Run while it sends; the fix belongs in the runner, which wave 2 takes to 455 of 460"
+  },
+  {
+   "finding": "agt-phase-p.34",
+   "call": "declined",
+   "reason": "p2-wheel removes request_cap from consumer.py.j2:491, and the test would go with it"
+  },
+  {
+   "finding": "agt-phase-p.35",
+   "call": "declined",
+   "reason": "tests.rs:52: six lines of test code, no behaviour at stake"
+  },
+  {
+   "finding": "agt-phase-p.36",
+   "call": "declined",
+   "reason": "sc_agent_types has no such accessor; decidr.rs:252 would need a new public function there"
+  },
+  {
+   "finding": "agt-phase-p.37",
+   "call": "fix",
+   "reason": "test_contract.py:459 takes 21 of the suite's 44 seconds in CI and asserts that the request arrived in time",
+   "fix_bead": "agt-phase-p.waves-wave_1.wave-p1_qafix"
+  }
+ ],
+ "overages": [],
+ "limit_changes": [],
+ "summary": "finding|call|fix bead|reason\nagt-phase-p.38|fix|p1_stub|0.4.1's __init__.pyi exported both names and jj-lead had not cleared the difference (ANC-003)\nagt-phase-p.39|declined|-|Cleared as difference f by jj-lead for both apps (ATM 01MAQRG2NM9R6RCT2EYF0SV067, 01MAR734FKYYS48VJ4V3RHW43Y); listed in CHANGELOG.md\nagt-phase-p.40|fix|p2_dedupe|with can call with_run with f(live).map(Ok); every path checked, same results and one log entry per failure\nagt-phase-p.41|declined|-|decidr.rs:776 and :898: the proposed helper needs about as many lines as the two bodies lose; the reviewer gave no net count\nagt-phase-p.42|fix|p2_dedupe|decidr.rs:882 and :892 are typed's only callers and pass the same closure, so the parameter is not needed\nagt-phase-p.43|declined|-|decidr.rs:228: the replacement puts the same match on one line; it removes no logic\nagt-phase-p.44|decision|-|sc-llm:30 and runner:44 are older than phase p; moving the check changes when the error is returned\nagt-phase-p.45|decision|-|sc-llm:75 and runner:101 are older than phase p; best changed together with agt-phase-p.33\nagt-phase-p.46|decision|-|sc-llm:108 and runner:275 already differed only by crate before phase p; phase p added the same provider field to both\nagt-phase-p.47|decision|-|runner:57, runner:292 and types:1199 are older than phase p and behave the same\nagt-phase-p.48|declined|-|ADR-SAG-0004 places behaviour shared by one layer's crates in a lower layer, so types:1238 follows it; the move changes no behaviour and needs two limits changed\nagt-phase-p.49|decision|-|types:796 and validation.rs:58 agree today and are older than phase p; the most useful item of the later cleanup\nagt-phase-p.50|decision|-|types:1346 is older than phase p; the proposed SQL change needs checking against stored rows first\nagt-phase-p.51|declined|-|REQ-SAG-0013 wants an invalid setting refused with the setting's name; config:374 does that at load and http:196 does not name it\nagt-phase-p.52|decision|-|sqlite:75 is older than phase p; the change may add a cause to the error JSON, which needs checking\nagt-phase-p.53|decision|-|sqlite:435 is older than phase p; the replacement also changes how a failed rollback is reported and is untested\nagt-phase-p.54|decision|-|runner:82 can go only by changing the public field RuntimeParts.workers, a Rust API change no app needs now\nagt-phase-p.55|decision|-|planning.rs:42 and config:511 are older than phase p; the two orders differ until sorted, so the change needs a test\nagt-phase-p.56|decision|-|python.rs:22 is older than phase p; the change only saves lines\nagt-phase-p.57|declined|-|Compared on 24.4 million URLs: types:327 never allows a key to a remote plain-http host; http:189 uses the sender's own parser and should stay\nagt-phase-p.58|declined|-|Rand (25 Dec): sc-agent will include the agent SDK and CLI launching; agt-phase-n.llm.8 covers the missing agent.not_last_turn check\nagt-phase-p.59|decision|-|planning.rs:263 is older than phase p; whether sc-config reports undeclared flags is not checked\nagt-phase-p.30|fix|p1_qafix|test_contract.py:445 is not in ruff 0.17.6 layout; CI must be green before the prerelease\nagt-phase-p.31|fix|p1_qafix|CHANGELOG.md:19 makes Python and CLI changes read as Rust ones; two older Rust bullets move too\nagt-phase-p.32|fix|p1_qafix|REQ-SAG-0815 acceptance criterion 3 has no test; planning.rs:770 checks only the selection\nagt-phase-p.33|decision|-|decidr.rs:228: neither app closes a Run while it sends; the fix belongs in the runner, which wave 2 takes to 455 of 460\nagt-phase-p.34|declined|-|p2-wheel removes request_cap from consumer.py.j2:491, and the test would go with it\nagt-phase-p.35|declined|-|tests.rs:52: six lines of test code, no behaviour at stake\nagt-phase-p.36|declined|-|sc_agent_types has no such accessor; decidr.rs:252 would need a new public function there\nagt-phase-p.37|fix|p1_qafix|test_contract.py:459 takes 21 of the suite's 44 seconds in CI and asserts that the request arrived in time\n\nDecider for every finding: arch-at, triage bead agt-phase-p.waves-wave_1.wave_end-hexide_wave_triage.\n\nCounts, wave 1 and phase so far: 30 findings triaged: 7 fix, 13 decision (deferred), 10 declined. 3 distinct fix beads, 2.3 findings per fix bead. Deferred findings carry the label phase-q-carry; all but agt-phase-p.33 are collected in agt-o9676.\n\nWave row: net production lines +128 (sc-agent-py +114, sc-agent-root +12, sc-agent-config +4, sc-agent-http -6, and +1 each in sc-agent-schema, sc-agent-sqlite, sc-decision-runner and sc-llm) against a line_budget sum of 200 (p1_core 22, p1_wheel 178, the others 0, p1_link included). Counts are from crate_size_report.py at 21cb3fbf's code and at fd45d6f6; the later fixes changed no production Rust.\nDev questions about contract or design: 1 (tai's budget question, caused by my wrong figure of 132 in the bead).\n\nRemoval accounting (reviewers' estimates; nothing has landed in wave 1; the pending sc-agent-py lines belong to p2_dedupe in wave 2; the 6 lines in MemoryLog are test code):\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| sc-agent-config | 17 | 0 | 17 | 0 | 0 |\n| sc-agent-http | 1 | 0 | 1 | 0 | 0 |\n| sc-agent-py | 37 | 0 | 16 | 0 | 21 |\n| sc-agent-root | 8 | 0 | 0 | 0 | 8 |\n| sc-agent-schema | 5 | 0 | 0 | 0 | 5 |\n| sc-agent-sqlite | 10 | 0 | 0 | 0 | 10 |\n| sc-agent-types | 317 | 0 | 300 | 0 | 17 |\n| sc-decision-runner | 15 | 0 | 6 | 0 | 9 |\n| sc-llm | 36 | 0 | 0 | 0 | 36 |\n\nEvaluation: the restored wheel is within its limits and its reviews found no product bug in it that blocks. Both blockers were a file layout and the order of the release notes. After the first ai-qa PASS (b3d98a0b), arch-at found a release defect that no review or CI check had caught: the macOS arm64 programs of v0.5.1 and v0.5.2 need a Python 3.15 framework, and sitr 0.5.2 does not start on a Mac without it. The release build selected every workspace crate, so the Python features were on for both programs. p1_link fixes it with one default-members line and a test that runs in CI. It has no finding bead, so the finding counts above leave it out. v0.5.1, v0.5.2 and the Homebrew formula keep the defect until the next full release. The first Hexide review read eight crates as a diff only, although its bead asked for all of them; the full read then found only older code. The reviewer's fix for the two URL host parsers pointed the wrong way: it would have replaced the sender's own parser with a hand-written copy. A test on 24.4 million URLs showed no key leak.\n\nDiscrepancies:\n- p1_stub, p1_qafix and p1_link are in wave 1, not wave 2. The plan says fixes the prerelease needs land first (wave-1.md, p1-prerelease).\n- p1_stub, p1_qafix, p1_link and p2_dedupe were made with bd create, not with sc-compose, so they have no sc_compose_graph. atm-bd verify passes.\n- p1_qafix was reopened once: at 453a7c88 two changelog bullets appeared twice, and ai-qa had passed it. Fixed at b3d98a0b.\n- arch-at first told ai-lead and ai-publisher that b3d98a0b was ready for the prerelease, and withdrew that when the macOS defect was found.\n- Findings closed during planning (agt-phase-p.6 to .26) have no triage_reason metadata; their reasons are in the close text.\n- At 4b1d8082 ai-qa passed the wave and all 12 CI checks succeeded; arch-at read the check results. The release-mode macOS link check is lai's; arch-at checked a debug build of the same change. The macOS x86_64 archives were not checked.\n- Not verified: the replacement code for the deferred findings was not checked line by line. The full read did not cover test files or all of the error-id table."
+}

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.0
+
 - The macOS `decidr` and `sitr` programs no longer require Python to be installed.
 - Use sc-config 0.5.2 from crates.io for configuration loading.
 - The Python wheel publishes on PyPI as `sc-decidr` again, imported as
