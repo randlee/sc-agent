@@ -1,6 +1,6 @@
 # Intent - phase-p
 
-Rand confirmed this intent, the seven anchors and five decisions on 2026-12-25: "Yes." The decisions: one session database shared by all worktrees (later the same day: one per computer); old result files stay out of the database for now; a key may be sent to an address on the same machine (REQ-SAG-0815 changes); the `sc-agent-py` line limit rises from 900 to 965 for wave 1; Rand attends one live run per consumer at sign-off.
+Rand confirmed this intent, the seven anchors and five decisions on 2026-12-25: "Yes." The decisions: one session database shared by all worktrees (later the same day: one per computer); old result files stay out of the database for now; a key may be sent to an address on the same machine (REQ-SAG-0815 changes); the `sc-agent-py` line limit rises from 900 to 965 for wave 1 (later the same day: 1005, and `sc-decision-runner` from 410 to 460); Rand attends one live run per consumer at sign-off.
 
 Storage, 2026-12-25: the database is the working store, one per computer at `~/.sc-agent/sessions.sqlite3`. Rand: "I have no cross phase or cross repo analysis available" and "the only difference if fike path". Rand on durability: "When we upgrade to sc-runtime, we can sync to Postgres/sql". So this phase builds no export, import or backup. Neither consumer writes JSON or JSONL result files after wave 2 (phase-m ANC-031: "I want all the 'results' from plan-anchor, judge-jev or any other app to save data to SQLite."). Files already committed are left alone.
 
@@ -11,7 +11,7 @@ Rand asked for it on 2026-12-25: "I want a plan put together to get this restore
 - Same wheel: `sc-decidr` is built from sc-agent again and is the decidr wheel for these two consumers.
 - Same calls: code written for 0.4.1 runs on the new wheel. The newer `Run` API stays as an addition.
 - No silent changes: a public difference from 0.4.1 is either restored or cleared with both consumers before the prerelease.
-- Real sign-off (proposed): each consumer passes its own CI on the prerelease, completes one live run that Rand attends, and its lead approves in writing.
+- Real sign-off: each consumer passes its own CI on the prerelease, completes one live run that Rand attends, and is approved in writing. jj-lead signs for both consumers. Rand also makes one real judge-jev call on the first prerelease. (Rand, 2026-12-25: "yes to all".)
 
 ## Preliminary plan
 
@@ -36,6 +36,7 @@ Phase-m's locked anchors still bind, read with Rand's decisions of 2026-12-25:
 - phase-m ANC-023 and ANC-031 say "the repository's SQLite database". It is now the computer's one database.
 - phase-m ANC-034 (a key goes only to its own provider) stands. The one exception is an address on the same machine (REQ-SAG-0815).
 - phase-m ANC-025 (what `sc-agent-schema` holds): `SESSION_DB_FILE` replaces the constant `SESSION_DB_PATH` where it already is; nothing new is added to that crate.
+- phase-m ANC-028 (the cache key is the request hash and the model): the lookup now also matches the provider, because one model can be served by several (Rand, 2026-12-25). The hash itself does not change.
 - phase-m ANC-010 (no copied logic): what both consumers need goes in the shared template or the wheel. Each consumer's own test of its install is one assertion: only the rendered client imports `sc_agent`, or the rendered client equals the installed wheel's template.
 - phase-m ANC-016: the generated client opens the wheel's default Logger (ADR-SAG-0021). The consumers' scripts pass no Logger of their own; only their tests do.
 

@@ -19,8 +19,8 @@ ceiling = "aggressive"
 [[tracks]]
 id = "p1-core"
 wave = 1
-modules = ["sc-agent-types", "sc-agent-schema", "sc-agent-http", "sc-agent-config", "sc-agent-root"]
-owned_paths = ["crates/sc-agent-types/", "crates/sc-agent-schema/", "crates/sc-agent-http/", "crates/sc-agent-config/", "crates/sc-agent-root/"]
+modules = ["sc-agent-types", "sc-agent-schema", "sc-agent-http", "sc-agent-config", "sc-agent-root", "sc-agent-sqlite", "sc-decision-runner", "sc-llm"]
+owned_paths = ["crates/sc-agent-types/", "crates/sc-agent-schema/", "crates/sc-agent-http/", "crates/sc-agent-config/", "crates/sc-agent-root/", "crates/sc-agent-sqlite/", "crates/sc-decision-runner/", "crates/sc-llm/"]
 record_folders = ["docs/sc-agent-config/requirements", "docs/adr", "docs/sc-agent-log/requirements"]
 anchors = ["ANC-002", "ANC-005", "ANC-006", "ANC-007"]
 work = [
@@ -28,6 +28,7 @@ work = [
   "Exists: SESSION_DB_PATH = .sc/sc-agent/sessions.sqlite3 (crates/sc-agent-schema/src/constants.rs:7), joined to the repository root (crates/sc-agent-root/src/lib.rs:109). Removed: that path. Missing: SESSION_DB_FILE, joined to the global folder.",
   "Exists: Holdoffs, created per Run in runtime (crates/sc-agent-root/src/lib.rs:134). Missing: one per process, as in 0.4.1. Each one-shot call opens its own Run, so today a busy endpoint does not hold off the next call (REQ-SAG-0601).",
   "Exists: the SC_AGENT_HOME, then ~/.sc-agent rule, inline in crates/sc-agent-config/src/lib.rs:278-283. Missing: public global_folder, extracted from it. Its caller keeps the config-directory override (lines 278-279), which must not move the database.",
+  "Exists: the cache lookup matches request_sha256 and model_requested (LOOKUP_CACHED_SQL, crates/sc-agent-schema/src/constants.rs). Missing: it also matches the existing responses.provider column, so one provider's reply is never returned for another (Rand 2026-12-25, agt-phase-p.4; ADR-SAG-0023). No table change.",
   "Missing: one public function in sc-agent-root that gives the session database path, used by runtime and the wheel, and one that opens the reader.",
 ]
 
@@ -55,7 +56,7 @@ work = [
   "Exists: scripts/check_consumer_template.py:26 and tests/contract/test_template.py:33 look up the version of sc-agent; tests/contract/test_version_sync.py:63 does too; tests/contract/test_contract.py expects the old database path (45, 82, 2152, 2496) and the TypeErrors this track removes (385, 420, 1138-1139, 1203-1204). Outside sitr and the module-level send calls, arguments that the Python signature rejects still raise TypeError before the call runs (386, 1010-1011, 1140-1142), as ADR-SAG-0019 decision 14 says; those tests stay. CI runs them. Missing: the new name and path, with SC_AGENT_HOME set to a temporary folder per test.",
   "Exists: store_path (src/decidr.rs:518-523) joins the repository root, and reader() opens sc-agent-sqlite itself. Removed: both. Missing: the path and the reader from sc-agent-root.",
   "Exists: a Run that has ended still sends. Missing: send and send_batch return an error value and send nothing.",
-  "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 965, approved by Rand on 2026-12-25; the review fixes need 1005 (agt-phase-p.5, waits for Rand).",
+  "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 1005, approved by Rand on 2026-12-25 (agt-phase-p.5).",
 ]
 
 [[tracks]]
@@ -69,7 +70,7 @@ work = [
   "Exists: python_packages and python_distributions sc-agent, built from crates/sc-agent-py (release/publish-artifacts.toml:210-242). Missing: the name sc-decidr on both.",
   "Exists: the sc-decidr-moved placeholder package (release/pypi/sc-decidr, publish-artifacts.toml:224-252). Removed: it holds the name the real wheel needs.",
   "Kit-owned files change through release/sc-publish-consumer-input.json and the pinned installer only (ADR-SAG-0018). Only release/publish-artifacts.toml is taken from its output: 39 other kit files already differ from the pinned revision on develop, which is a separate issue.",
-  "Missing: release notes in CHANGELOG.md for every remaining difference from 0.4.1 (a to k). They include the step a user takes when a checkout's origin is a local folder (point origin at its real URL; no code changes), and that a test which opens a Run must set SC_AGENT_HOME to a temporary folder, because the cache key does not include the server address.",
+  "Missing: release notes in CHANGELOG.md for every remaining difference from 0.4.1 (a to k). They include the step a user takes when a checkout's origin is a local folder (point origin at its real URL; no code changes), and that a test which opens a Run must set SC_AGENT_HOME to a temporary folder, because a local test server standing in for a provider is recorded under that provider's name.",
 ]
 
 [[tracks]]
@@ -97,7 +98,7 @@ needs = [
   { track = "p1-decidr-cli", item = "the passing CLI output test" },
 ]
 work = [
-  "Publish the GitHub prerelease after both written clearances. judge-jev cleared differences a to k, except j (the cache key), which waits for Rand (agt-phase-p.4) (ATM 01MAQRG2NM9R6RCT2EYF0SV067, 01MAQSFX34GRZECK6Q2TCTXNKE, 01MAQSHR8SXBSN8KQ750AD3RX1); plan-anchor's is open (agt-phase-p.1).",
+  "Publish the GitHub prerelease after both written clearances. judge-jev cleared differences a to k, except j (the cache key), which Rand decided on 2026-12-25 (agt-phase-p.4) and jj-lead has yet to clear (ATM 01MAQRG2NM9R6RCT2EYF0SV067, 01MAQSFX34GRZECK6Q2TCTXNKE, 01MAQSHR8SXBSN8KQ750AD3RX1); plan-anchor's is open; jj-lead signs for it (agt-phase-p.1).",
   "Open one version-pin PR in each consumer; its own CI must pass with no other change.",
 ]
 
@@ -113,7 +114,7 @@ anchors = ["ANC-005", "ANC-006"]
 work = [
   "Exists: the cache switch is per run (parts.cache, crates/sc-decision-runner/src/lib.rs:275). Missing: a per-call value, because plan-anchor's confirmation re-asks inside one command.",
   "Exists: the answer rules for provider replies (crates/sc-decision-runner/src/validation.rs). Missing: public check_answers, which applies the same rules to a fixture's answers and types them, so the client template no longer has its own copy.",
-  "Exists: sc-decision-runner = 410 (sc-lint.toml). Missing: 460, once Rand approves (agt-phase-p.5). This track lands first in the wave, so it owns the file.",
+  "Exists: sc-decision-runner = 410 (sc-lint.toml). Missing: 460, approved by Rand on 2026-12-25 (agt-phase-p.5). This track lands first in the wave, so it owns the file.",
 ]
 
 [[tracks]]
