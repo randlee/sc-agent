@@ -42,7 +42,7 @@ Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0023, REQ-SAG-0007, REQ-SAG-0201, R
 
 ## p2-wheel
 
-Modules `sc-agent-py`, `sc-agent-log`, `decidr`, plus `sc-lint.toml`. Prototype fd9c09b0, +64 -20 production lines; budget 74. Crate totals: sc-agent-py 1008, sc-agent-log 344 of 350, decidr 204 of 210. The template is 605 lines, from 673; it does not count toward the limit.
+Modules `sc-agent-py`, `sc-agent-log`, `decidr`, plus `sc-lint.toml`. Prototype e44a781d, +64 -20 production lines; budget 74. Crate totals: sc-agent-py 1008, sc-agent-log 344 of 350, decidr 204 of 210. The template is 621 lines, from 673; it does not count toward the limit.
 
 ```rust
 // sc-agent-log: `root` is new. None keeps the working directory; decidr and doctor pass None.
@@ -98,7 +98,7 @@ Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, R
 
 ## p2-jj
 
-Repository `judge-jev`, one sprint. Prototype f2d78fd on `scratch/phase-p-wave-2` in judge-jev, one commit on develop 42f9474. Version 0.13.0. Added lines: production 979 (budget 1125), tests 1967; removed: production 1901, tests 2891.
+Repository `judge-jev`, one sprint. Prototype e42bc80 on `scratch/phase-p-wave-2` in judge-jev, two commits on develop 42f9474. The sprint sets version 0.13.0; the prototype still says 0.12.15. Added lines: production 1018 (budget 1170), tests 2165; removed: production 1920, tests 2890.
 
 - Tables, owned by judge-jev, version 0.1.0:
 
@@ -136,9 +136,12 @@ def quality_results(run_id) -> Result[tuple, ClientError]: ...  # (results, sess
 | `jev_gate.py` with runs that share a session | `INPUT.RUN_REPEATED`, exit 2, naming `--no-cache` |
 | A run read back that is unknown, of another command, failed or changed | `INPUT.RUN_MISSING`, `INPUT.RUN_COMMAND`, `INPUT.RUN_FAILED`, `INPUT.RUN_MISMATCH` |
 | Interrupt | A run row with status `canceled`, no verdict printed, exit 130 |
-| A run row or a close that fails after another error | The first error is the result, with the second one in its data |
+| A run row or a close that fails after another error | The first error is the result, with the later ones in `data.causes` |
+| Answers of a `batch` that arrive at the same time | Counted and printed one at a time, under a lock. No test covers the lock |
 | `crosscheck_report.py` | Takes run_ids and an index, not result files. It still saves its sources in the bundle |
 | Dry run or fixture run | No rows. `batch --dry-run` lines hold the composed `request`, from the template's `result_line` (REQ-JEV-0208) |
+| `drift --dry-run` | Each `requests[]` entry also holds the composed `request`; on develop it lacks the model and the state (REQ-JEV-0208) |
+| A list or an `__error__` object in an `implements` answers file | `DECIDR.RESPONSE_INVALID`, exit 2; the documented form never allowed them |
 | `--help` without the wheel | Works, for every script and subcommand. Any other command: `DEPENDENCY.SC_DECIDR`, exit 2 |
 | Output | `batch` prints each line as its answer arrives. `quality`, `drift` and `compare-definition` print `n of N done` on stderr only when stderr is a terminal |
 
@@ -162,7 +165,7 @@ Records: ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, R
 
 ## p2-pa
 
-Repository `plan-anchor`, one sprint. Prototype b3a066f on `scratch/phase-p-wave-2` in plan-anchor, one commit on b2d3674. Added lines: production 1052 (budget 1210), tests 1173; removed: production 1710, tests 1418. Version 0.17.0.
+Repository `plan-anchor`, one sprint. Prototype 8004c97 on `scratch/phase-p-wave-2` in plan-anchor, four commits on b2d3674. Added lines: production 1053 (budget 1210), tests 1233; removed: production 1715, tests 1419. Version 0.17.0.
 
 - Base: plan-anchor develop with PR #183 merged (sc-compose >=1.10.1). The PR and the prototype both change `install.py`, `change_report.py.j2`, `build-examples.py`, `test_install.py`, `SKILL.md.j2`, `installation-and-troubleshooting.md.j2` and `README.md`. PR #184 names the real-wheel credential test that this sprint removes; the one that lands second reconciles them.
 - Tables, owned by plan-anchor, version 0.1.0:
@@ -199,12 +202,14 @@ def finished_run(store, run_id, command) -> Result[dict, ClientError]: ...
 | Confirming question near the threshold | Asked again with `cache=False` |
 | Interrupt | A run row with status `canceled`, no result rows, no verdict printed, exit 130 |
 | Dry run or fixture run | No rows. `batch` and `bead-batch` dry-run lines hold the composed `request`, from the template's `result_line` (REQ-PA-0083) |
+| `tournament --dry-run` | `data.requests` lists each composed request with its id, redacted, in place of a count (REQ-PA-0083). No request file is written |
+| `__error__` in an answers file of `judge`, `check-fixtures`, `dedupe` or `rubric` | Refused as malformed, `DECIDR.RESPONSE_INVALID`, exit 2. The batch commands, `tournament` and `trace` keep it, as documented |
 | `--help` without the wheel | Works, for every subcommand. Any other command: `DEPENDENCY.SC_DECIDR`, exit 2 |
 | `batch`, `bead-batch` | Result lines on stdout after all calls; `n of N done` on stderr only when stderr is a terminal; otherwise stderr holds only the error envelope |
 | Triage answers from a fixture | Checked with `check_answers` and their real questions |
 | Unknown run_id | `RUNS.NONE` |
 | `coverage` with exclusions in a file without `plan`, several phases named | `VALIDATION.INPUT`; add `plan` |
-| `coverage` with exclusions and runs of several repositories | `VALIDATION.INPUT`; name one with `--repo`. The prototype stops only when `--repo` is missing; the sprint must also stop when `--repo` names several, with a test |
+| `coverage` with exclusions and runs of several repositories | `VALIDATION.INPUT`; name exactly one with `--repo` |
 | `change_report` without `plan`, and the folder name finds no runs | `RUNS.NONE`, naming the guess |
 | `change_report` when several repositories have runs in a phase of that name | Stops and names them; `--repo` chooses |
 
