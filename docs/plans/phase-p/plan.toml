@@ -64,7 +64,7 @@ work = [
   "Exists: python_packages and python_distributions sc-agent, built from crates/sc-agent-py (release/publish-artifacts.toml:210-242). Missing: the name sc-decidr on both.",
   "Exists: the sc-decidr-moved placeholder package (release/pypi/sc-decidr, publish-artifacts.toml:224-252). Removed: it holds the name the real wheel needs.",
   "Kit-owned files change through release/sc-publish-consumer-input.json and the pinned installer only (ADR-SAG-0018). Only release/publish-artifacts.toml is taken from its output: 39 other kit files already differ from the pinned revision on develop, which is a separate issue.",
-  "Missing: release notes in CHANGELOG.md for every remaining difference from 0.4.1 (a to k). They include the fix for a checkout whose origin is a local folder, and that a test which opens a Run must set SC_AGENT_HOME to a temporary folder, because the cache key does not include the server address.",
+  "Missing: release notes in CHANGELOG.md for every remaining difference from 0.4.1 (a to k). They include the step a user takes when a checkout's origin is a local folder (point origin at its real URL; no code changes), and that a test which opens a Run must set SC_AGENT_HOME to a temporary folder, because the cache key does not include the server address.",
   "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 965, approved by Rand on 2026-12-25.",
 ]
 
@@ -162,7 +162,7 @@ needs = [
 work = [
   "Exists: results are log events, read back from ~/.sc-agent/logs/judge-jev.log.jsonl (S/jev_runs.py.j2:265-283). Missing: versioned tables and a reader over them.",
   "New homes of the /1 fields that /2 drops, accepted by jj-lead: item_id, anchor_id, candidate_id, repeat, questions_sha256 and attempts are columns of the results table; the request, answers, model_answered and raw_response are read from the session row by session_id. request_id joins a line to its request.",
-  "Exists: ADR-JEV-0007 lists the 14 result-line fields. Missing: a pointer to ADR-SAG-0019 decision 1 in their place, because a rule for every decidr tool lives only in sc-agent's records (phase-m ANC-015). judge-jev must agree.",
+  "Exists: ADR-JEV-0007 lists the 14 result-line fields. Missing: a pointer to ADR-SAG-0019 decision 1 in their place, because a rule for every decidr tool lives only in sc-agent's records (phase-m ANC-015). jj-lead agreed (ATM 01MAQTEYMGZW1FP3CMNMSXVQZ7).",
   "Missing: jev-api.md, docs/cli.md, crosscheck.md, README and test_jev_batch.py for /2 in the same change. The site's crosscheck example rebuilds byte-identical, or is refreshed with a diff of intended changes only.",
   "Table changes run only as numbered upgrade steps. Every test uses its own temporary SC_AGENT_HOME.",
   "Removed: the log reader and everything that reads /1 lines (phase-m ANC-002). Old logs stay on disk; the judge-jev release that wrote them can still read them. judge-jev's release notes say that 0.12.x reads pre-upgrade logs. jj-lead agreed (ATM 01MAQT2MG69BX9KEF0J14SVKA2).",
