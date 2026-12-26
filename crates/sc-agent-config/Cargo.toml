@@ -16,7 +16,7 @@ serde.workspace = true
 serde_json.workspace = true
 sc-observability.workspace = true
 sc-config = "=0.5.2"
-sc-agent-types = { path = "../sc-agent-types", version = "0.5.2" }
+sc-agent-types = { path = "../sc-agent-types", version = "0.5.3" }
 
 [lints]
 workspace = true
