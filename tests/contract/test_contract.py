@@ -1,6 +1,7 @@
 """Product contracts. Only loopback HTTP, controlled synchronization and temporary files."""
 
 import importlib
+import inspect
 import io
 import _thread
 import signal
@@ -321,6 +322,25 @@ class Wheel(Isolated):
             timeout=10,
         )
         self.assertIn(f"Installed user docs: {docs / 'README.md'}", completed.stdout)
+
+    def test_run_call_signatures_keep_timeout_and_workers_on_the_run(self):
+        run = self.api.Run(
+            tool="decidr",
+            project="contract",
+            agent_role="contract",
+            config_dir=self.directory.name,
+            timeout_secs=10,
+            workers=2,
+        )
+        try:
+            for call in (run.send, run.send_batch):
+                with self.subTest(call=call.__name__):
+                    parameters = inspect.signature(call).parameters
+                    self.assertIn("cache", parameters)
+                    self.assertNotIn("timeout_secs", parameters)
+                    self.assertNotIn("workers", parameters)
+        finally:
+            self.assertTrue(run.close()["ok"])
 
     def test_run_sends_through_loopback_and_closes(self):
         with (

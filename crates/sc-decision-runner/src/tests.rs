@@ -13,6 +13,20 @@ use std::{
 
 type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
+#[test]
+fn per_call_signatures_accept_cache_but_not_timeout_or_workers() {
+    let _: fn(&Run, &Value) -> Result<Value, Error> = Run::send;
+    let _: fn(&Run, &Value, Option<bool>) -> Result<Value, Error> = Run::send_with;
+    let _: fn(&Run, &[Value], &(dyn Fn(usize, &Value) + Sync)) -> Result<Value, Error> =
+        Run::send_batch;
+    let _: fn(
+        &Run,
+        &[Value],
+        &(dyn Fn(usize, &Value) + Sync),
+        Option<bool>,
+    ) -> Result<Value, Error> = Run::send_batch_with;
+}
+
 #[derive(Clone, Debug)]
 struct Row {
     session: String,
