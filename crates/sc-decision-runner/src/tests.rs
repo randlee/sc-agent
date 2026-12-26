@@ -15,16 +15,12 @@ type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
 #[test]
 fn per_call_signatures_accept_cache_but_not_timeout_or_workers() {
+    type Callback = dyn Fn(usize, &Value) + Sync;
+    type SendResult = Result<Value, Error>;
     let _: fn(&Run, &Value) -> Result<Value, Error> = Run::send;
     let _: fn(&Run, &Value, Option<bool>) -> Result<Value, Error> = Run::send_with;
-    let _: fn(&Run, &[Value], &(dyn Fn(usize, &Value) + Sync)) -> Result<Value, Error> =
-        Run::send_batch;
-    let _: fn(
-        &Run,
-        &[Value],
-        &(dyn Fn(usize, &Value) + Sync),
-        Option<bool>,
-    ) -> Result<Value, Error> = Run::send_batch_with;
+    let _: fn(&Run, &[Value], &Callback) -> Result<Value, Error> = Run::send_batch;
+    let _: fn(&Run, &[Value], &Callback, Option<bool>) -> SendResult = Run::send_batch_with;
 }
 
 #[derive(Clone, Debug)]
