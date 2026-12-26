@@ -5,7 +5,7 @@ Each consumer command opens one `Run`, sends through one shared client template,
 - Prototype: branch `scratch/phase-p-wave-2-cut`, one commit each for p2-runner and p2-wheel.
 - Order: p2-runner, p2-wheel, then p2-jj and p2-pa, each one sprint in its own repository. They do not wait for each other. p2-signoff is last.
 - Budgets count added production lines at 110% to 120% of the prototype.
-- `sc-lint.toml` belongs to p2-wheel: `sc-agent-py` 1020, waiting for Rand (agt-phase-p.14). p2-wheel cannot land before that. It also waits for the record texts of agt-phase-p.16.
+- `sc-lint.toml` belongs to p2-wheel: `sc-agent-py` 1020, approved by Rand on 2026-12-25 (agt-phase-p.14). The record texts of agt-phase-p.16 are approved and in ADR-SAG-0019 and REQ-SAG-0004. p2-wheel waits for two more sentences (agt-phase-p.28).
 
 ## p2-runner
 
@@ -27,7 +27,7 @@ pub fn check_answers(questions: &Value, answers: &Value) -> Result<BTreeMap<Stri
 impl RunPlan { pub fn project(&self) -> Result<&str, Error>; }
 ```
 
-Only if Rand approves agt-phase-p.15: `SC_AGENT_OFFLINE=1` is added in this sprint, about 10 lines in `sc-agent-root`, with the record text, its test and the budget set in that bead. It is a public addition, so jj-lead clears it for both consumers first. Without the approval, nothing is built, so the decision does not block this sprint. An approval that comes after this sprint closes gets its own bead.
+Rand approved an offline switch on 2026-12-25 (agt-phase-p.15): `SC_AGENT_OFFLINE=1`, about 10 lines in `sc-agent-root`, with its test and budget as that bead says. It is built only after Rand approves the text of its MUST statement and jj-lead clears it for both consumers. It does not block this sprint. If both come before this sprint closes, it goes into this sprint; later, it gets its own bead.
 
 `send` and `send_batch` keep their signatures and call the new functions with `None`, so the `decidr` command and the wheel build unchanged until p2-wheel lands.
 
@@ -44,7 +44,7 @@ Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0020, ADR-SAG-0021, ADR-SAG-0023, R
 
 ## p2-wheel
 
-Modules `sc-agent-py`, `sc-agent-log`, `decidr`, plus `sc-lint.toml`. Prototype e44a781d, +64 -20 production lines over the three crates; budget 74. Crate totals: sc-agent-py 1008 of the proposed 1020 (969 after wave 1), sc-agent-log 344 of 350 (339 after wave 1), decidr 204 of 210. The template is 621 lines, from 673; it does not count toward the limit.
+Modules `sc-agent-py`, `sc-agent-log`, `decidr`, plus `sc-lint.toml`. Prototype e44a781d, +64 -20 production lines over the three crates; budget 74. Crate totals: sc-agent-py 1008 of 1020 (969 after wave 1), sc-agent-log 344 of 350 (339 after wave 1), decidr 204 of 210. The template is 621 lines, from 673; it does not count toward the limit.
 
 ```rust
 // sc-agent-log: `root` is new. None keeps the working directory; decidr and doctor pass None.

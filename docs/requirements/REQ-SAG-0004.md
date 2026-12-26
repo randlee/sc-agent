@@ -1,9 +1,9 @@
 # Requirement: Session log identity: repo, agent role, project and tool
 
 **Status:** Approved  
-**Version:** 0.6.0  
+**Version:** 0.6.1  
 **Created:** 2026-11-09  
-**Last Updated:** 2026-11-24  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: sc-agent is the Rust core that sends decision requests and writes session logs. A session row is a row of a session log (REQ-SAG-0005). A query's identity is the repository it ran in, its project (REQ-SAG-0021), its agent role, and the name and released version of the program that sent it (ADR-SAG-0021, Session identity). A session row's identity is its `session_id`, which identifies the session, and the identity of the query it records. An identity is valid when every part is present and the project and agent role are slugs. A git repository's origin name is `<host>/<owner>/<repo>` taken from its `origin` URL, with no URL scheme and no `.git` suffix. An agent role is the agent or app making the request (ADR-SAG-0021). A generated consumer client is the Python module a consumer renders from the sc-decidr wheel's template, and its product name is the client-name constant it carries, such as `plan-anchor`. In `local/<host>/<folder-name>`, `<host>` is the output of `hostname` and `<folder-name>` is the name of the working directory. A slug is lowercase text using only `a-z`, `0-9`, `.`, `_` and `-`. To refuse a query is to return an error for it without making a model call or writing a session row.
+Definitions: sc-agent is the Rust core that sends decision requests and writes session logs. A session row is a row of a session log (REQ-SAG-0005). A query's identity is the repository of the folder its caller names, or of the working directory when none is named, its project (REQ-SAG-0021), its agent role, and the name and released version of the program that sent it (ADR-SAG-0021, Session identity). A session row's identity is its `session_id`, which identifies the session, and the identity of the query it records. An identity is valid when every part is present and the project and agent role are slugs. A git repository's origin name is `<host>/<owner>/<repo>` taken from its `origin` URL, with no URL scheme and no `.git` suffix. An agent role is the agent or app making the request (ADR-SAG-0021). A generated consumer client is the Python module a consumer renders from the sc-decidr wheel's template, and its product name is the client-name constant it carries, such as `plan-anchor`. In `local/<host>/<folder-name>`, `<host>` is the output of `hostname` and `<folder-name>` is the name of that folder. A slug is lowercase text using only `a-z`, `0-9`, `.`, `_` and `-`. To refuse a query is to return an error for it without making a model call or writing a session row.
 
 **MUST statements:**
 

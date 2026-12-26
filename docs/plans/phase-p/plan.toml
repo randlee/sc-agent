@@ -57,7 +57,7 @@ work = [
   "Exists: pyproject.toml name sc-agent, and version lookups by that name. Missing: sc-decidr.",
   "Exists: scripts/check_consumer_template.py:26 and tests/contract/test_template.py:33 look up the version of sc-agent; tests/contract/test_version_sync.py:63 does too; tests/contract/test_contract.py expects the old database path (45, 82, 2152, 2496) and the TypeErrors this track removes (385, 420, 1138-1139, 1203-1204). Outside sitr and the module-level send calls, arguments that the Python signature rejects still raise TypeError before the call runs (386, 1010-1011, 1140-1142), as ADR-SAG-0019 decision 14 says; those tests stay. CI runs them. Missing: the new name and path, with SC_AGENT_HOME set to a temporary folder per test.",
   "Exists: store_path (src/decidr.rs:518-523) joins the repository root, and reader() opens sc-agent-sqlite itself. Removed: both. Missing: the path and the reader from sc-agent-root.",
-  "Exists: a Run that has ended still sends. Missing: send and send_batch return an error value and send nothing (record sentence waits for Rand, agt-phase-p.27).",
+  "Exists: a Run that has ended still sends. Missing: send and send_batch return an error value and send nothing (ADR-SAG-0019 decision 14, agt-phase-p.27).",
   "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 1005, approved by Rand on 2026-12-25 (agt-phase-p.5).",
   "Exists: sc-decision-runner = 410 (sc-lint.toml), already full. Missing: 460, approved with it. It lands in wave 1 because the provider match adds a line there; the rest is for p2-runner.",
 ]
@@ -69,11 +69,14 @@ modules = ["release"]
 owned_paths = ["release/", "README.md", "CHANGELOG.md", "docs/development/sc-publish.md", ".github/workflows/"]
 record_folders = ["docs/adr"]
 anchors = ["ANC-001"]
+needs = [
+  { track = "p1-wheel", item = "the pyproject name sc-decidr, which validate-manifest and sc-publish-dry-run.sh read" },
+]
 work = [
   "Exists: python_packages and python_distributions sc-agent, built from crates/sc-agent-py (release/publish-artifacts.toml:210-242). Missing: the name sc-decidr on both.",
   "Exists: the sc-decidr-moved placeholder package (release/pypi/sc-decidr, publish-artifacts.toml:224-252). Removed: it holds the name the real wheel needs.",
   "Kit-owned files change through release/sc-publish-consumer-input.json and the pinned installer only (ADR-SAG-0018). Only release/publish-artifacts.toml is taken from its output: 39 other kit files already differ from the pinned revision on develop, which is a separate issue.",
-  "Missing: release notes in CHANGELOG.md for every remaining difference from 0.4.1 (a to k). They include the step a user takes when a checkout's origin is a local folder (point origin at its real URL; no code changes), and that a test which opens a Run must set SC_AGENT_HOME to a temporary folder, because a local test server standing in for a provider is recorded under that provider's name.",
+  "Missing: release notes in CHANGELOG.md for every remaining difference from 0.4.1 (a to n). They include the step a user takes when a checkout's origin is a local folder (point origin at its real URL; no code changes), and that a test which opens a Run must set SC_AGENT_HOME to a temporary folder, because a local test server standing in for a provider is recorded under that provider's name.",
 ]
 
 [[tracks]]
@@ -135,10 +138,10 @@ work = [
   "Exists: Run.send and Run.send_batch without a cache argument (src/decidr.rs:442-449). Missing: cache=None on both.",
   "Exists: a template that sends through module-level calls. Missing: open_run, close_run, open_store and sends through a Run, with real run_id and session_id on result lines.",
   "Removed: template code the wheel or crates already provide: the answer classes, typed_answer and the fixture answer checks.",
-  "Missing: jev-batch-result/2 lines with the 14 fields of ADR-SAG-0019 decision 1; a dry-run line has a 15th, the composed request (REQ-JEV-0208, REQ-PA-0083; waits for Rand, agt-phase-p.16), their schema as package data (sc_agent/templates/jev-batch-result.schema.json), and sessions_for(session_ids) over the reader: the answers, the request and the answering model of each session.",
+  "Missing: jev-batch-result/2 lines with the 14 fields of ADR-SAG-0019 decision 1; a dry-run line has a 15th, the composed request (REQ-JEV-0208, REQ-PA-0083; agt-phase-p.16), their schema as package data (sc_agent/templates/jev-batch-result.schema.json), and sessions_for(session_ids) over the reader: the answers, the request and the answering model of each session.",
   "Missing: Run.identity, the repo and project the Run records, so consumers derive neither name themselves.",
-  "Exists: the repository of the working directory (crates/sc-agent-log/src/lib.rs, repository). Missing: Run(repository_root=), passed by open_run, so a command started elsewhere records the repository it was given (jj-lead, ATM 01MAR734FKYYS48VJ4V3RHW43Y; waits for Rand, agt-phase-p.16).",
-  "Exists: sc-agent-py = 1005 (sc-lint.toml, from wave 1). Missing: 1020, waiting for Rand (agt-phase-p.14).",
+  "Exists: the repository of the working directory (crates/sc-agent-log/src/lib.rs, repository). Missing: Run(repository_root=), passed by open_run, so a command started elsewhere records the repository it was given (jj-lead, ATM 01MAR734FKYYS48VJ4V3RHW43Y; agt-phase-p.16).",
+  "Exists: sc-agent-py = 1005 (sc-lint.toml, from wave 1). Missing: 1020, approved by Rand on 2026-12-25 (agt-phase-p.14).",
   "Missing: a tool_version render variable, supplied by scripts/check_consumer_template.py too; and CI running crates/sc-agent-py/tests/test_client_run.py.",
   "Kept rule: every decision call sits in the rendered client (REQ-SAG-0018). p2-jj and p2-pa each add the scan test for their own repository.",
 ]
