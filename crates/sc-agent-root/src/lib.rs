@@ -9,11 +9,18 @@ mod doctor;
 pub use doctor::doctor;
 use sc_agent_http::sender;
 use sc_agent_types::{
-    Cancel, Decision, Error, Holdoffs, Llm, Repository, Resolved, ResolvedMemo, RunIdentity,
-    RuntimeParts, SendEffects, Wire,
+    Cancel, Decision, Error, Holdoffs, Llm, Resolved, ResolvedMemo, RunIdentity, RuntimeParts,
+    SendEffects, SessionLogReader, Wire,
 };
 use sc_observability::v2::Logger;
-use std::sync::Arc;
+use std::{
+    ffi::OsString,
+    path::PathBuf,
+    sync::{Arc, LazyLock},
+};
+
+/// REQ-SAG-0601: one not-before time per endpoint for the whole process, shared by every run.
+static HOLDOFFS: LazyLock<Arc<Holdoffs>> = LazyLock::new(Arc::default);
 
 /// A decision run and the resources needed by its owning surface.
 pub struct DecisionRun {
@@ -34,16 +41,9 @@ pub fn decision_run(
     logger: Option<Arc<Logger>>,
     configure: impl FnOnce(SendEffects) -> SendEffects,
 ) -> Result<DecisionRun, Error> {
-    let repository = input.repository;
     let tool = input.args.tool.clone();
     let plan = plan_run(input)?;
-    let mut parts = runtime(
-        plan.clone(),
-        repository,
-        cancel,
-        |api| Ok(api.decision),
-        keyring,
-    )?;
+    let mut parts = runtime(plan.clone(), cancel, |api| Ok(api.decision), keyring)?;
     parts.effects = configure(parts.effects);
     let owned = logger.is_none();
     let logger = match logger {
@@ -92,21 +92,47 @@ pub fn api(wire: Wire) -> Api {
     }
 }
 
-/// Assembles the runtime. The provider, key, project and API are resolved on first use.
+/// The session database: `sessions.sqlite3` in `folder`, else in the global folder of
+/// `environment`.
 ///
 /// # Errors
-/// Returns an error if the repository's session log cannot be opened. The runtime's
+/// Returns an error if no folder is given and `environment` names none.
+pub fn session_database(
+    folder: Option<PathBuf>,
+    environment: &[(OsString, OsString)],
+) -> Result<PathBuf, Error> {
+    let folder = folder.map_or_else(|| sc_agent_config::global_folder(environment), Ok)?;
+    Ok(folder.join(sc_agent_schema::SESSION_DB_FILE))
+}
+
+/// A read-only session log over the database of `session_database`.
+///
+/// # Errors
+/// Returns an error if the database path is unknown or it cannot be opened read-only.
+pub fn session_reader(
+    folder: Option<PathBuf>,
+    environment: &[(OsString, OsString)],
+) -> Result<Arc<dyn SessionLogReader>, Error> {
+    sc_agent_sqlite::session_reader(&session_database(folder, environment)?)
+}
+
+/// Assembles the runtime. The provider, key, project and API are resolved on first use.
+///
+/// The session database is `sessions.sqlite3` in the global folder of the plan's environment
+/// (`sc_agent_config::global_folder`), whatever the repository or configuration directory.
+///
+/// # Errors
+/// Returns an error if that folder is unknown or the session log cannot be opened. The runtime's
 /// resolver returns errors from provider selection or from `pick`.
 pub fn runtime<P: ?Sized + 'static>(
     plan: RunPlan,
-    repository: &Repository,
     cancel: &Arc<Cancel>,
     pick: fn(Api) -> Result<Box<P>, Error>,
     keyring: Arc<KeyringFn>,
 ) -> Result<RuntimeParts<P>, Error> {
     let effects = SendEffects::standard(sender(cancel, plan.proxy())?, cancel.clone());
-    let session =
-        sc_agent_sqlite::session_log(&repository.root.join(sc_agent_schema::SESSION_DB_PATH))?;
+    let database = session_database(None, plan.environment())?;
+    let session = sc_agent_sqlite::session_log(&database)?;
     let resolve = {
         let plan = plan.clone();
         Arc::new(move || {
@@ -131,7 +157,7 @@ pub fn runtime<P: ?Sized + 'static>(
             tool_version: plan.tool_version,
             mode: plan.mode,
         },
-        holdoffs: Arc::new(Holdoffs::default()),
+        holdoffs: Arc::clone(&HOLDOFFS),
         workers: plan.workers,
         cache: plan.cache,
         new_id: Arc::new(|| ulid::Ulid::new().to_string()),
@@ -141,8 +167,8 @@ pub fn runtime<P: ?Sized + 'static>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use sc_agent_types::{Method, error};
-    use std::{fs, path::PathBuf};
+    use sc_agent_types::{Method, Repository, error};
+    use std::fs;
 
     #[test]
     fn api_selects_the_decision_and_llm_for_each_wire() {
@@ -203,7 +229,10 @@ mod tests {
             root: dir.0.clone(),
             identity: "test-repository".into(),
         };
-        let environment = vec![("SC_ROOT_TEST_LOG_ROOT".into(), dir.0.as_os_str().to_owned())];
+        let environment = vec![
+            ("SC_ROOT_TEST_LOG_ROOT".into(), dir.0.as_os_str().to_owned()),
+            ("SC_AGENT_HOME".into(), dir.0.as_os_str().to_owned()),
+        ];
         let plan = plan_run(PlanInput {
             args: RunArgs {
                 tool: "sc-root-test".into(),
@@ -221,7 +250,6 @@ mod tests {
         })?;
         let parts = runtime(
             plan,
-            &repository,
             &Arc::new(Cancel::default()),
             |api| {
                 api.llm
@@ -237,6 +265,42 @@ mod tests {
                 ..
             })
         ));
+        Ok(())
+    }
+
+    #[test]
+    fn runtimes_share_one_holdoff_map() -> Result<(), Box<dyn std::error::Error>> {
+        let root = std::env::temp_dir().join(format!("sc-agent-root-{}", ulid::Ulid::new()));
+        fs::create_dir(&root)?;
+        let dir = TestDir(root);
+        fs::write(dir.0.join("sc-agent.json"), "{}")?;
+        let repository = Repository {
+            root: dir.0.clone(),
+            identity: "test-repository".into(),
+        };
+        let environment = vec![("SC_AGENT_HOME".into(), dir.0.as_os_str().to_owned())];
+        let plan = plan_run(PlanInput {
+            args: RunArgs {
+                tool: "sc-root-test".into(),
+                agent_role: "tester".into(),
+                model: Some("laya".into()),
+                project: Some("test-project".into()),
+                config_dir: Some(dir.0.clone()),
+                ..RunArgs::default()
+            },
+            repository: &repository,
+            tool_version: "test".into(),
+            mode: "send".into(),
+            environment: environment.clone(),
+            cache: None,
+        })?;
+        let assemble = || {
+            let cancel = Arc::new(Cancel::default());
+            let lookup = keyring(environment.clone(), &cancel);
+            runtime(plan.clone(), &cancel, |api| Ok(api.decision), lookup)
+        };
+
+        assert!(Arc::ptr_eq(&assemble()?.holdoffs, &assemble()?.holdoffs));
         Ok(())
     }
 
@@ -268,10 +332,13 @@ mod tests {
             repository: &repository,
             tool_version: "test".into(),
             mode: "send".into(),
-            environment: vec![(
-                "SC_ROOT_TEST_LOG_ROOT".into(),
-                dir.0.clone().into_os_string(),
-            )],
+            environment: vec![
+                (
+                    "SC_ROOT_TEST_LOG_ROOT".into(),
+                    dir.0.clone().into_os_string(),
+                ),
+                ("SC_AGENT_HOME".into(), dir.0.join("home").into_os_string()),
+            ],
             cache: None,
         })?;
         let called = Arc::new(AtomicBool::new(false));
@@ -282,10 +349,14 @@ mod tests {
             Ok::<_, KeyringError>("injected-secret".into())
         });
         let cancel = Arc::new(Cancel::default());
-        let parts = runtime(plan, &repository, &cancel, |api| Ok(api.decision), keyring)?;
+        let parts = runtime(plan, &cancel, |api| Ok(api.decision), keyring)?;
 
         (parts.resolve)()?;
         assert!(called.load(Ordering::SeqCst));
+        // One database per computer: neither the repository nor `config_dir` moves it.
+        assert!(dir.0.join("home/sessions.sqlite3").is_file());
+        assert!(!dir.0.join("sessions.sqlite3").exists());
+        assert!(!dir.0.join(".sc").exists());
         Ok(())
     }
 }

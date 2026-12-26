@@ -325,7 +325,7 @@ fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer
         io::{Read, Write},
         net::TcpListener,
     };
-    const ANSWER: &str = r#"{"answers":{"q":{"type":"noul","noul":0.5}}}"#;
+    const ANSWER: &str = r#"{"model":"loop-answered","answers":{"q":{"type":"noul","noul":0.5}}}"#;
     let root = fresh_temp_dir("sc-agent-decidr-loopback")?;
     let _cleanup = Cleanup(root.clone());
     let listener = TcpListener::bind("127.0.0.1:0")?;
@@ -425,6 +425,7 @@ fn send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer
     let envelope: serde_json::Value = serde_json::from_str(stdout.trim())?;
     assert_eq!(envelope["ok"], true, "{stdout}");
     assert_eq!(envelope["value"]["answers"]["q"]["noul"], 0.5, "{stdout}");
+    assert_eq!(envelope["value"]["model"], "loop-answered", "{stdout}");
     assert!(!stdout.contains("sk-loop-marker"));
     Ok(())
 }

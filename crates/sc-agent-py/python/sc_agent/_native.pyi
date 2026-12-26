@@ -3,7 +3,8 @@
 Every function returns a result value, never raises: {"ok": True, "value": ...} or
 {"ok": False, "error": {"id", "message", "action", "category", ...}}.
 Python binding error IDs use the sc_agent.* prefix.
-The public Run and Logger classes are re-exported by sc_agent.decidr.
+The public Run and Logger classes are re-exported by sc_agent.decidr; Cancel, send, send_batch,
+digest, flush, log and logger by sc_agent.
 """
 
 from collections.abc import Callable, Iterable
@@ -31,6 +32,50 @@ def digest(
 
 class Logger: ...
 
+class Cancel:
+    def __init__(self) -> None: ...
+    def cancel(self) -> Envelope: ...
+
+def send(
+    request: Request,
+    *,
+    tool: str = "decidr",
+    model: str | None = None,
+    project: str | None = None,
+    agent_role: str | None = None,
+    config_dir: str | None = None,
+    general_log: Logger | None = None,
+    timeout_secs: float | None = None,
+    workers: int | None = None,
+    cancel: Cancel | None = None,
+    base_url: str | None = None,
+    sleep: Callable[[float], object] | None = None,
+    keyring_lookup: Callable[[str], str] | None = None,
+    tool_version: str | None = None,
+    mode: str | None = None,
+    cache: bool = False,
+) -> Envelope: ...
+def send_batch(
+    requests: Iterable[Request],
+    *,
+    tool: str = "decidr",
+    model: str | None = None,
+    project: str | None = None,
+    agent_role: str | None = None,
+    config_dir: str | None = None,
+    general_log: Logger | None = None,
+    timeout_secs: float | None = None,
+    workers: int | None = None,
+    on_result: Callable[[int, Envelope], object] | None = None,
+    cancel: Cancel | None = None,
+    base_url: str | None = None,
+    sleep: Callable[[float], object] | None = None,
+    keyring_lookup: Callable[[str], str] | None = None,
+    tool_version: str | None = None,
+    mode: str | None = None,
+    cache: bool = False,
+) -> Envelope: ...
+
 class Run:
     def __init__(
         self,
@@ -49,11 +94,13 @@ class Run:
         tool_version: str | None = None,
         mode: str | None = None,
         cache: bool | None = None,
+        cancel: Cancel | None = None,
     ) -> None: ...
     def __enter__(self) -> Self: ...
     def __exit__(
         self, kind: object, value: object, traceback: object
     ) -> Literal[False]: ...
+    def close(self) -> Envelope: ...
     @property
     def run_id(self) -> Envelope: ...
     def sends_to(self, provider: str) -> Envelope: ...

@@ -232,6 +232,24 @@ pub fn project_flags(project: Option<&str>) -> serde_json::Map<String, Value> {
         .collect()
 }
 
+/// The user's global sc-agent folder (ADR-SAG-0020), from the caller's environment snapshot:
+/// `SC_AGENT_HOME` when nonempty, else `.sc-agent` in `HOME` (`USERPROFILE` on Windows).
+///
+/// # Errors
+/// Returns `config.home` when the snapshot specifies neither.
+pub fn global_folder(environment: &[(OsString, OsString)]) -> Result<PathBuf, Error> {
+    let variable = |variable: &str| {
+        environment
+            .iter()
+            .find(|(name, value)| name == variable && !value.is_empty())
+            .map(|(_, value)| PathBuf::from(value))
+    };
+    let home = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+    variable("SC_AGENT_HOME")
+        .or_else(|| variable(home).map(|path| path.join(".sc-agent")))
+        .ok_or_else(|| error("config.home", "Home directory unavailable"))
+}
+
 fn config_with_flags(
     tool: &str,
     local: Option<&Path>,
@@ -268,18 +286,10 @@ fn config_with_flags(
     let product = AppName::new(tool).map_err(config_error)?;
     let context = StandardContext::new(family, vec![product], variables);
     // The file report includes absent layers, which sc-config's provenance omits.
-    let variable = |variable: &str| {
-        environment
-            .iter()
-            .find(|(name, value)| name == variable && !value.is_empty())
-            .map(|(_, value)| PathBuf::from(value))
+    let global = match global {
+        Some(global) => global.to_path_buf(),
+        None => global_folder(environment)?,
     };
-    let home = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
-    let global = global
-        .map(Path::to_path_buf)
-        .or_else(|| variable("SC_AGENT_HOME"))
-        .or_else(|| variable(home).map(|path| path.join(".sc-agent")))
-        .ok_or_else(|| error("config.home", "Home directory unavailable"))?;
     let accepted = || schema.iter().map(|d| d.key.split('.').collect::<Vec<_>>());
     let file = |path| FileSource::new(path).optional().accepts(accepted());
     let paths = |folder: &Path| {
@@ -844,6 +854,27 @@ mod config_tests {
         assert!(!failure.to_string().contains("bad-secret"));
         Ok(())
     }
+    #[test]
+    fn global_folder_prefers_sc_agent_home_then_the_user_home() -> Test {
+        let home = if cfg!(windows) { "USERPROFILE" } else { "HOME" };
+        let pairs = |relocated: &str, user: &str| -> Vec<(OsString, OsString)> {
+            vec![
+                ("SC_AGENT_HOME".into(), relocated.into()),
+                (home.into(), user.into()),
+            ]
+        };
+        assert_eq!(
+            global_folder(&pairs("moved", "user"))?,
+            PathBuf::from("moved")
+        );
+        assert_eq!(
+            global_folder(&pairs("", "user"))?,
+            PathBuf::from("user").join(".sc-agent")
+        );
+        assert!(global_folder(&pairs("", "")).is_err());
+        Ok(())
+    }
+
     #[test]
     fn tool_project_environment_overrides_file_and_flag_overrides_environment() -> Test {
         let root = TempRoot::new()?;

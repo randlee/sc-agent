@@ -157,6 +157,7 @@ fn round_trip_with_and_without_optional_columns() -> Test {
             CacheKey {
                 request_sha256: &RequestDigest("d1".into()),
                 model_requested: "m",
+                provider: "p",
             },
             &cancel,
         )?
@@ -167,6 +168,7 @@ fn round_trip_with_and_without_optional_columns() -> Test {
             CacheKey {
                 request_sha256: &RequestDigest("d1".into()),
                 model_requested: "m2",
+                provider: "p",
             },
             &cancel,
         )?
@@ -188,6 +190,7 @@ fn cached_response_preserves_json_null_usage_and_rejects_invalid_json() -> Test 
     let key = || CacheKey {
         request_sha256: &digest,
         model_requested: "m",
+        provider: "p",
     };
     let row = log
         .lookup_cached(key(), &cancel)?
@@ -221,6 +224,7 @@ fn cache_lookup_picks_greatest_insert_seq() -> Test {
     let key = |model| CacheKey {
         request_sha256: &digest,
         model_requested: model,
+        provider: "p",
     };
     let hit = log.lookup_cached(key("m"), &cancel)?.ok_or("no hit")?;
     assert_eq!(hit.row.session_id, SessionId("s-second".into()));
@@ -472,5 +476,38 @@ fn version_changed_between_check_and_query_is_not_observed() -> Test {
             )
             .is_err()
     );
+    Ok(())
+}
+
+#[test]
+fn cache_lookup_returns_only_the_requested_providers_row() -> Test {
+    let store = Store::new();
+    let log = session_log(&store.file())?;
+    let cancel = Cancel::default();
+    log.record_run(&run("run1", "t"), &cancel)?;
+    for (provider, session, seq) in [("first", "s-first", 1), ("second", "s-second", 2)] {
+        let mut row = response(session, "d1", "m", "t", false);
+        row.provider = provider.into();
+        log.record_success(
+            SuccessfulQuery {
+                request: &message("d1"),
+                response: &row,
+                entry: &entry("run1", seq, "d1", session, false),
+            },
+            &cancel,
+        )?;
+    }
+    let digest = RequestDigest("d1".into());
+    let key = |provider| CacheKey {
+        request_sha256: &digest,
+        model_requested: "m",
+        provider,
+    };
+    for (provider, session) in [("first", "s-first"), ("second", "s-second")] {
+        let hit = log.lookup_cached(key(provider), &cancel)?.ok_or("no hit")?;
+        assert_eq!(hit.row.session_id, SessionId(session.into()));
+        assert_eq!(hit.row.provider, provider);
+    }
+    assert!(log.lookup_cached(key("third"), &cancel)?.is_none());
     Ok(())
 }

@@ -2,7 +2,7 @@
 requires = ["maturin>=1.8,<2"]
 build-backend = "maturin"
 [project]
-name = "sc-agent"
+name = "sc-decidr"
 license = "MIT"
 license-files = ["LICENSE"]
 description = "The sc-agent Python API: decision requests, cancellation, logging and tree-sitter syntax queries through sc_agent.decidr and sc_agent.sitr."

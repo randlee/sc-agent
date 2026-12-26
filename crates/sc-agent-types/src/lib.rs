@@ -314,7 +314,7 @@ impl AuthTemplate {
 
 /// Whether a URL host is a loopback IP address or localhost.
 #[must_use]
-fn is_loopback_host(host: &str) -> bool {
+pub fn is_loopback_host(host: &str) -> bool {
     host.eq_ignore_ascii_case("localhost")
         || host
             .trim_matches(['[', ']'])
