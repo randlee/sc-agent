@@ -15,7 +15,7 @@ import ast
 import unittest
 from contextlib import nullcontext, chdir
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 import sc_agent
 from sc_agent import decidr
@@ -193,6 +193,13 @@ class UnexpectedSitrAccess:
 
 
 class RenderedWheelLoopback(unittest.TestCase):
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        environment = patch.dict(os.environ, {"SC_AGENT_HOME": home.name})
+        environment.start()
+        self.addCleanup(environment.stop)
+
     @classmethod
     def setUpClass(cls):
         package = importlib.resources.files("sc_agent")
@@ -243,6 +250,15 @@ class RenderedWheelLoopback(unittest.TestCase):
             "timeout_secs": 5,
         }
 
+    def open_run(self, client, options, **more):
+        opened = client.open_run("loopback", **options, **more)
+        self.assertTrue(opened["ok"], opened)
+        return opened["value"]
+
+    def close_run(self, client, run):
+        closed = client.close_run(run)
+        self.assertTrue(closed["ok"], closed)
+
     def test_client_default_and_injected_logger_owns_every_call(self):
         with tempfile.TemporaryDirectory() as temporary:
             for injected in (False, True):
@@ -291,20 +307,22 @@ class RenderedWheelLoopback(unittest.TestCase):
                             allow_local_runner(client.CLIENT_NAME, root),
                             patch.dict(os.environ, env, clear=True),
                             patch.object(
-                                sc_agent, "logger", wraps=sc_agent.logger
+                                decidr, "logger", wraps=decidr.logger
                             ) as create,
                             chdir(root),
                         ):
                             self.config(root, runner.address)
                             handle = (
-                                sc_agent.logger("consumer-test")["value"]
+                                decidr.logger("consumer-test")["value"]
                                 if injected
                                 else None
                             )
-                            result = client.call_result(
-                                REQUEST, **self.call_options(client, root, handle)
+                            run = self.open_run(
+                                client, self.call_options(client, root, handle)
                             )
+                            result = client.call_result(run, REQUEST)
                             self.assertTrue(result["ok"], result)
+                            self.close_run(client, run)
                             if client.CLIENT_NAME == "judge-jev":
                                 self.assertTrue(
                                     client.extract(
@@ -367,28 +385,38 @@ class RenderedWheelLoopback(unittest.TestCase):
                         self.assertEqual(rows[0]["project"], "phase-i-loopback")
 
     def test_rendered_modules_only_reference_the_permitted_api(self):
-        allowed = {
-            "send",
-            "send_batch",
-            "digest",
-            "logger",
-            "log",
-            "flush",
-            "Cancel",
-            "sitr",
-        }
+        public = set(decidr.__all__)
         with tempfile.TemporaryDirectory() as folder:
             for path in render_consumers(Path(folder)):
+                tree = ast.parse(path.read_text())
+                imported = {}
+                for node in ast.walk(tree):
+                    if isinstance(node, ast.ImportFrom):
+                        imported.setdefault(node.module, set()).update(
+                            alias.name for alias in node.names
+                        )
+                    elif isinstance(node, ast.Import):
+                        for alias in node.names:
+                            self.assertNotIn("sc_agent", alias.name)
+                self.assertEqual(
+                    imported.pop("sc_agent"),
+                    {"decidr", "sitr"}
+                    if path.stem == "judge_jev_client"
+                    else {"decidr"},
+                )
+                self.assertLessEqual(imported.pop("sc_agent.decidr"), public)
+                self.assertFalse(
+                    [name for name in imported if str(name).startswith("sc_agent")]
+                )
                 refs = {
                     node.attr
-                    for node in ast.walk(ast.parse(path.read_text()))
+                    for node in ast.walk(tree)
                     if isinstance(node, ast.Attribute)
                     and isinstance(node.value, ast.Name)
-                    and node.value.id == "sc_agent"
+                    and node.value.id == "decidr"
                 }
                 self.assertTrue(refs)
-                self.assertLessEqual(refs, allowed)
-                self.assertEqual("sitr" in refs, path.stem == "judge_jev_client")
+                self.assertLessEqual(refs, public)
 
     def test_logger_rejects_a_non_string_name(self):
         with self.assertRaisesRegex(TypeError, r"None.*not an instance of 'str'"):
@@ -399,17 +427,28 @@ class RenderedWheelLoopback(unittest.TestCase):
             for client in self.load_clients(Path(folder)):
                 client._logger_handle = None
                 log = Path(folder) / client.CLIENT_NAME
-                original = sc_agent.logger
-                with patch.dict(os.environ, {"DECIDR_LOG_ROOT": str(log)}):
-                    result = client._logger(
-                        lambda _name: original("bad logger name"), None
-                    )
+                env_name = client.CLIENT_NAME.upper().replace("-", "_") + "_LOG_ROOT"
+                original = decidr.logger
+                with (
+                    patch.dict(os.environ, {env_name: str(log)}),
+                    patch.object(
+                        decidr,
+                        "logger",
+                        side_effect=lambda _name, *, tool: original(
+                            "bad logger name", tool=tool
+                        ),
+                    ),
+                ):
+                    result = client._logger(None)
                 self.assertFalse(result["ok"])
                 self.assertEqual(result["error"]["id"], "log.invalid_slug")
                 self.assertIsNone(client._logger_handle)
-                events = (log / "logs/decidr.log.jsonl").read_text().splitlines()
+                written = log / "logs" / f"{client.CLIENT_NAME}.log.jsonl"
                 self.assertEqual(
-                    [json.loads(line)["fields"]["id"] for line in events],
+                    [
+                        json.loads(line)["fields"]["id"]
+                        for line in written.read_text().splitlines()
+                    ],
                     ["log.invalid_slug"],
                 )
 
@@ -434,8 +473,8 @@ class RenderedWheelLoopback(unittest.TestCase):
                     def __exit__(self, *_):
                         mutex.release()
 
-                def create(name):
-                    calls.append(name)
+                def create(name, *, tool):
+                    calls.append((name, tool))
                     if len(calls) > 1:
                         events.put("unexpected factory")
                         release.set()
@@ -450,7 +489,7 @@ class RenderedWheelLoopback(unittest.TestCase):
 
                 def invoke():
                     try:
-                        results.append(client._logger(create, None))
+                        results.append(client._logger(None))
                     except BaseException as exc:
                         errors.append(exc)
                     finally:
@@ -468,6 +507,8 @@ class RenderedWheelLoopback(unittest.TestCase):
                             f"for {client.CLIENT_NAME}; calls={calls!r}; errors={errors!r}"
                         )
 
+                factory = patch.object(decidr, "logger", side_effect=create)
+                factory.start()
                 try:
                     threads[0].start()
                     self.assertEqual(next_event("entered"), "entered")
@@ -478,13 +519,14 @@ class RenderedWheelLoopback(unittest.TestCase):
                     for thread in threads:
                         if thread.ident is not None:
                             thread.join(timeout=15)
+                    factory.stop()
                     self.assertFalse(
                         [thread.name for thread in threads if thread.is_alive()],
                         f"logger join backstop expired for {client.CLIENT_NAME}; "
                         f"calls={calls!r}; errors={errors!r}",
                     )
                 self.assertFalse(errors, errors)
-                self.assertEqual(calls, [client.CLIENT_NAME])
+                self.assertEqual(calls, [(client.CLIENT_NAME, client.CLIENT_NAME)])
                 self.assertEqual(len(results), 2)
                 self.assertIs(results[0]["value"], results[1]["value"])
 
@@ -529,14 +571,16 @@ class RenderedWheelLoopback(unittest.TestCase):
                         logger = sc_agent.logger("consumer-test")
                         self.assertTrue(logger["ok"], logger)
                         options = self.call_options(client, root, logger["value"])
-                        success = client.call_result(REQUEST, **options)
+                        run = self.open_run(client, options)
+                        success = client.call_result(run, REQUEST)
                         self.assertTrue(success["ok"], success)
                         self.assertEqual(success["value"]["q"].noul, 0.75)
                         failure = client.call_result(
+                            run,
                             {**REQUEST, "state": "unauthorized"},
                             category_codes={"auth": "TEST.AUTH"},
-                            **options,
                         )
+                        self.close_run(client, run)
                         self.assertFalse(failure["ok"])
                         self.assertEqual(failure["error"].code, "TEST.AUTH")
                         self.assertEqual(
@@ -557,6 +601,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                         self.assertEqual(
                             callable(getattr(client, "extract", None)),
                             client.CLIENT_NAME == "judge-jev",
+                        )
+                        self.assertEqual(
+                            hasattr(client, "sitr"), client.CLIENT_NAME == "judge-jev"
                         )
                         self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
@@ -627,10 +674,12 @@ class RenderedWheelLoopback(unittest.TestCase):
                     },
                 }
                 # The local runner is the dry-run decision endpoint; no remote provider is contacted.
-                result = client.call_result(
-                    request, **self.call_options(client, root, logger["value"])
+                run = self.open_run(
+                    client, self.call_options(client, root, logger["value"])
                 )
+                result = client.call_result(run, request)
                 self.assertTrue(result["ok"], result)
+                self.close_run(client, run)
                 self.assertEqual(
                     runner.received,
                     [("/v1/systemone", {**request, "model": "laya:en"})],
@@ -647,7 +696,7 @@ class RenderedWheelLoopback(unittest.TestCase):
                     )
                 self.assertTrue(sc_agent.flush(logger["value"])["ok"])
 
-    def test_keyboard_interrupt_cancels_the_passed_cancel(self):
+    def test_keyboard_interrupt_cancels_only_the_current_run(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
             client = self.load_clients(root)[0]
@@ -679,13 +728,10 @@ class RenderedWheelLoopback(unittest.TestCase):
                 def interrupt_after_first_result(_result):
                     raise KeyboardInterrupt
 
-                cancel = sc_agent.Cancel()
+                options = self.call_options(client, root, logger["value"])
+                run = self.open_run(client, options, workers=1)
                 batch = client.call_batch_results(
-                    [REQUEST] * 3,
-                    cancel=cancel,
-                    workers=1,
-                    on_result=interrupt_after_first_result,
-                    **self.call_options(client, root, logger["value"]),
+                    run, [REQUEST] * 3, on_result=interrupt_after_first_result
                 )
                 self.assertEqual(
                     runner.received,
@@ -700,18 +746,15 @@ class RenderedWheelLoopback(unittest.TestCase):
                     ["CANCELED", "CANCELED"],
                 )
 
-                refused = client.call_result(
-                    REQUEST,
-                    cancel=cancel,
-                    **self.call_options(client, root, logger["value"]),
-                )
+                refused = client.call_result(run, REQUEST)
                 self.assertFalse(refused["ok"], refused)
                 self.assertEqual(refused["error"].code, "CANCELED")
+                self.close_run(client, run)
                 later_request = {**REQUEST, "state": "later-run"}
-                later = client.call_result(
-                    later_request, **self.call_options(client, root, logger["value"])
-                )
+                run = self.open_run(client, options)
+                later = client.call_result(run, later_request)
                 self.assertTrue(later["ok"], later)
+                self.close_run(client, run)
                 self.assertEqual(len(runner.received), 2)
                 self.assertEqual(
                     runner.received[1],
@@ -754,30 +797,25 @@ class RenderedWheelLoopback(unittest.TestCase):
                     (client.call_batch_results, "send_batch"),
                 ):
                     with self.subTest(native_call=native_call):
-                        cancel = sc_agent.Cancel()
-                        with patch.object(
-                            sc_agent, native_call, side_effect=KeyboardInterrupt
-                        ):
-                            if native_call == "send":
-                                result = method(REQUEST, cancel=cancel, **options)
-                                self.assertFalse(result["ok"], result)
-                                self.assertEqual(result["error"].code, "CANCELED")
-                            else:
-                                result = method([REQUEST], cancel=cancel, **options)
-                                self.assertEqual(result, {"ok": True, "value": []})
-
-                        probe = sc_agent.send(
-                            REQUEST,
-                            model="loopback",
-                            project="phase-i-loopback",
-                            agent_role=client.CLIENT_NAME,
-                            config_dir=str(root),
-                            general_log=logger["value"],
-                            timeout_secs=5,
-                            cancel=cancel,
+                        real = self.open_run(client, options)
+                        interrupted = MagicMock()
+                        interrupted.run_id = real.run_id
+                        interrupted.cancel.side_effect = real.cancel
+                        getattr(
+                            interrupted, native_call
+                        ).side_effect = KeyboardInterrupt
+                        result = method(
+                            interrupted,
+                            REQUEST if native_call == "send" else [REQUEST],
                         )
+                        self.assertFalse(result["ok"], result)
+                        self.assertEqual(result["error"].code, "CANCELED")
+                        interrupted.cancel.assert_called_once()
+
+                        probe = real.send(REQUEST)
                         self.assertFalse(probe["ok"], probe)
                         self.assertEqual(probe["error"]["id"], "decision.cancelled")
+                        self.close_run(client, real)
 
                 self.assertEqual(
                     runner.received,

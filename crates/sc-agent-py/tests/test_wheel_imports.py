@@ -12,6 +12,13 @@ from unittest.mock import patch
 
 
 class WheelImports(unittest.TestCase):
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        environment = patch.dict(os.environ, {"SC_AGENT_HOME": home.name})
+        environment.start()
+        self.addCleanup(environment.stop)
+
     def test_stub_reexports_request_and_envelope(self):
         from importlib.resources import files
 
@@ -82,14 +89,14 @@ from sc_agent.decidr import (
     NoulAnswer, Reader, ResponseRow, Run, RunEntryRecord, RunEntryRow, RunRecord,
     RunRow, ScoreAnswer, SessionRecord, TYPESAFE, categories, database, digest,
     flush, log, logger, provider_keys, reader,
-    typed_answer,
+    check_answers, typed_answer,
 )
 assert set(decidr.__all__) == {
     "Bounds", "BoxAnswer", "CategoryInfo", "ChoiceAnswer", "Database", "Logger",
     "MessageRow", "NoulAnswer", "Reader", "ResponseRow", "Run", "RunEntryRecord",
     "RunEntryRow", "RunRecord", "RunRow", "ScoreAnswer", "SessionRecord", "TYPESAFE",
     "categories", "database", "digest", "flush", "log", "logger",
-    "provider_keys", "reader", "typed_answer",
+    "provider_keys", "reader", "check_answers", "typed_answer",
 }
 """,
             ],
