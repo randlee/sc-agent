@@ -57,6 +57,7 @@ work = [
   "Exists: store_path (src/decidr.rs:518-523) joins the repository root, and reader() opens sc-agent-sqlite itself. Removed: both. Missing: the path and the reader from sc-agent-root.",
   "Exists: a Run that has ended still sends. Missing: send and send_batch return an error value and send nothing.",
   "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 1005, approved by Rand on 2026-12-25 (agt-phase-p.5).",
+  "Exists: sc-decision-runner = 410 (sc-lint.toml), already full. Missing: 460, approved with it. It lands in wave 1 because the provider match adds a line there; the rest is for p2-runner.",
 ]
 
 [[tracks]]
@@ -108,13 +109,12 @@ work = [
 id = "p2-runner"
 wave = 2
 modules = ["sc-decision-runner"]
-owned_paths = ["crates/sc-decision-runner/", "sc-lint.toml"]
+owned_paths = ["crates/sc-decision-runner/"]
 record_folders = ["docs/sc-decision-runner/requirements"]
 anchors = ["ANC-005", "ANC-006"]
 work = [
   "Exists: the cache switch is per run (parts.cache, crates/sc-decision-runner/src/lib.rs:275). Missing: a per-call value, because plan-anchor's confirmation re-asks inside one command.",
   "Exists: the answer rules for provider replies (crates/sc-decision-runner/src/validation.rs). Missing: public check_answers, which applies the same rules to a fixture's answers and types them, so the client template no longer has its own copy.",
-  "Exists: sc-decision-runner = 410 (sc-lint.toml). Missing: 460, approved by Rand on 2026-12-25 (agt-phase-p.5). This track lands first in the wave, so it owns the file.",
 ]
 
 [[tracks]]
