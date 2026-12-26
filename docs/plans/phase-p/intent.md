@@ -36,6 +36,7 @@ Phase-m's locked anchors still bind, read with Rand's decisions of 2026-12-25:
 - phase-m ANC-023 and ANC-031 say "the repository's SQLite database". It is now the computer's one database.
 - phase-m ANC-034 (a key goes only to its own provider) stands. The one exception is an address on the same machine (REQ-SAG-0815).
 - phase-m ANC-025 (what `sc-agent-schema` holds): `SESSION_DB_FILE` replaces the constant `SESSION_DB_PATH` where it already is; nothing new is added to that crate.
+- phase-m ANC-010 (no copied logic): what both consumers need goes in the shared template or the wheel. Each consumer's own test of its install is one assertion: only the rendered client imports `sc_agent`, or the rendered client equals the installed wheel's template.
 - phase-m ANC-016: the generated client opens the wheel's default Logger (ADR-SAG-0021). The consumers' scripts pass no Logger of their own; only their tests do.
 
 Not in this phase: publishing to PyPI, a `sc-agent-py` package, the agent SDK, and launching CLI harnesses.

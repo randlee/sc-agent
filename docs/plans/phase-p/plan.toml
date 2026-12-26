@@ -26,6 +26,7 @@ anchors = ["ANC-002", "ANC-005", "ANC-006", "ANC-007"]
 work = [
   "Exists: the loopback test, private to sc-agent-types. Missing: public is_loopback_host, used by sc-agent-http and by the keyed-provider check in crates/sc-agent-root/src/planning.rs, so there is one loopback rule.",
   "Exists: SESSION_DB_PATH = .sc/sc-agent/sessions.sqlite3 (crates/sc-agent-schema/src/constants.rs:7), joined to the repository root (crates/sc-agent-root/src/lib.rs:109). Removed: that path. Missing: SESSION_DB_FILE, joined to the global folder.",
+  "Exists: Holdoffs, created per Run in runtime (crates/sc-agent-root/src/lib.rs:134). Missing: one per process, as in 0.4.1. Each one-shot call opens its own Run, so today a busy endpoint does not hold off the next call (REQ-SAG-0601).",
   "Exists: the SC_AGENT_HOME, then ~/.sc-agent rule, inline in crates/sc-agent-config/src/lib.rs:278-283. Missing: public global_folder, extracted from it. Its caller keeps the config-directory override (lines 278-279), which must not move the database.",
 ]
 
@@ -43,6 +44,7 @@ work = [
   "Removed since v0.4.1: module-level send, send_batch, digest, Cancel and the logging names on sc_agent. Missing: them back, on the Run code path.",
   "Removed since v0.4.1: the 0.4.1 consumer template's calls and the template tests (deleted in f2d0a53a). Missing: both back.",
   "Exists: Run.send (src/decidr.rs:442) and Run.send_batch (455-460) raise when a request does not convert. Missing: an error value, as REQ-SAG-0016 requires, there and in the module-level calls. A batch with an item that is not a request returns one error for the whole call and sends nothing, as 0.4.1 did; REQ-SAG-0701 covers requests that fail when sent. The Run constructor raises TypeError for an empty tool or a non-callable callback (327-332). Missing: those checks inside the block whose error the Run keeps and returns from every call.",
+  "Changed: tests/contract/test_contract.py:735-740 expects a TypeError from Run.send(None) and Run.send_batch(None); both now return an error value. provider= is an unknown keyword (difference e, cleared by judge-jev).",
   "Missing: Run(cancel=), so a caller's Cancel stops the run (ADR-SAG-0019 decision 14).",
   "Missing: the module-level calls pass every Run option through to Run. tool defaults to decidr and cache to False; a value the caller gives is never replaced. The module-level calls accept any keyword and return an unknown one as an error value (ADR-SAG-0019 decision 1).",
   "Exists: a comment in scripts/test_registry_names.py about the PyPI names. Missing: that the wheel publishes as sc-decidr. The names list itself does not change.",
@@ -153,7 +155,7 @@ work = [
 id = "p2-jj-store"
 wave = 2
 modules = ["judge-jev"]
-owned_paths = ["judge-jev: S/jev_store.py.j2 (new)", "judge-jev: S/jev_runs.py.j2", "judge-jev: S/jev_ports.py.j2", "judge-jev: scripts/gen_install_data.py", "judge-jev: references and SKILL.md"]
+owned_paths = ["judge-jev: S/jev_store.py.j2 (new)", "judge-jev: S/jev_runs.py.j2", "judge-jev: S/jev_ports.py.j2", "judge-jev: scripts/gen_install_data.py", "judge-jev: references and SKILL.md", "judge-jev: docs/cli.md, README.md", "judge-jev: tests/sc-judge-jev/ except test_decision_calls.py and the tests of p2-jj-send's scripts"]
 record_folders = ["judge-jev: docs/adr"]
 anchors = ["ANC-006", "ANC-007"]
 needs = [
@@ -165,7 +167,7 @@ work = [
   "Exists: ADR-JEV-0007 lists the 14 result-line fields. Missing: a pointer to ADR-SAG-0019 decision 1 in their place, because a rule for every decidr tool lives only in sc-agent's records (phase-m ANC-015). jj-lead agreed (ATM 01MAQTEYMGZW1FP3CMNMSXVQZ7).",
   "Missing: jev-api.md, docs/cli.md, crosscheck.md, README and test_jev_batch.py for /2 in the same change. The site's crosscheck example rebuilds byte-identical, or is refreshed with a diff of intended changes only.",
   "Table changes run only as numbered upgrade steps. Every test uses its own temporary SC_AGENT_HOME.",
-  "Removed: the log reader and everything that reads /1 lines (phase-m ANC-002). Old logs stay on disk; the judge-jev release that wrote them can still read them. judge-jev's release notes say that 0.12.x reads pre-upgrade logs. jj-lead agreed (ATM 01MAQT2MG69BX9KEF0J14SVKA2).",
+  "Removed: the log reader, everything that reads /1 lines, and their tests (phase-m ANC-002, ANC-003). Old logs stay on disk; the judge-jev release that wrote them can still read them. judge-jev's release notes say that 0.12.x reads pre-upgrade logs. jj-lead agreed (ATM 01MAQT2MG69BX9KEF0J14SVKA2).",
   "Missing: the installer pins the wheel version range, fails clearly when the wheel is missing, and a test compares the rendered client with the installed wheel's template.",
 ]
 
@@ -189,14 +191,14 @@ work = [
 id = "p2-pa-store"
 wave = 2
 modules = ["plan-anchor"]
-owned_paths = ["plan-anchor: S/anchor_store.py.j2 (new)", "plan-anchor: S/change_report.py.j2", "plan-anchor: scripts/gen_install_data.py", "plan-anchor: references and SKILL.md"]
+owned_paths = ["plan-anchor: S/anchor_store.py.j2 (new)", "plan-anchor: S/change_report.py.j2", "plan-anchor: scripts/gen_install_data.py", "plan-anchor: references and SKILL.md", "plan-anchor: tests/sc-plan-anchor/test_change_report.py"]
 record_folders = ["plan-anchor: docs/requirements.md, docs/architecture.md"]
 anchors = ["ANC-006", "ANC-007"]
 needs = [
   { track = "p2-wheel", item = "open_store and the reader" },
 ]
 work = [
-  "Exists: report, coverage and diff load run files (change_report.load_runs). Missing: the same reads from the tables, across repos and phases.",
+  "Exists: report, coverage and diff load run files (change_report.load_runs). Missing: the same reads from the tables, across repos and phases. Removed: load_runs and its tests (phase-m ANC-003).",
   "Missing: the client is rendered at install and its committed copy removed; the installer pins the wheel version range, and a test compares the rendered client with the installed wheel's template.",
 ]
 
