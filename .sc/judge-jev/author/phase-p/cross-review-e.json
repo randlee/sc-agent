@@ -1,0 +1,350 @@
+{
+ "index_sha256": "d511e3532e534a173aef2eb0cd8b07b34317e6fb9afe377bc7c8e7b1c9641172",
+ "method": "Local reading by one reviewer: the title, statements, definitions, context, decision, rationale, consequences, alternatives and acceptance criteria of all 61 imported records were read, and each candidate was compared with the other 60 and, for ADR-SAG-0019, with its own text. The phase plan was read only to learn what the changed sentences intend. A script checked every quote against the named section of the index. No provider call was made.",
+ "live_crosscheck": false,
+ "candidates": [
+  {
+   "id": "REQ-SAG-0004",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "repository_root, Run.identity, tool"
+    },
+    {
+     "id": "ADR-SAG-0020",
+     "shared": "local folder, project"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "session identity, agent role"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "repo, project, agent_role, tool columns"
+    },
+    {
+     "id": "REQ-SAG-0003",
+     "shared": "client name"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "session rows"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "generated client"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "work tree, project layers"
+    },
+    {
+     "id": "REQ-SAG-0021",
+     "shared": "project"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "project resolution"
+    },
+    {
+     "id": "REQ-SAG-0401",
+     "shared": "repository-root .env"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "gap",
+     "records": [
+      "ADR-SAG-0019",
+      "REQ-SAG-0004",
+      "ADR-SAG-0020",
+      "REQ-SAG-0019",
+      "REQ-SAG-0401"
+     ],
+     "concern": "The changed REQ-SAG-0004 takes the recorded repository from the folder the caller names, and ADR-SAG-0019 adds `repository_root` without saying what it does. The configuration records still take the local layers, which can set `project`, from the work tree the program runs in, and REQ-SAG-0401 does not say which repository's `.env` is meant. Read literally, a Run started in repository A with `repository_root` B records B's repository with A's local project. Before the change both came from the working directory. The phase plan (docs/plans/phase-p/wave-2.md, `repository_root` given) intends the local configuration, `.env` and recorded repository to come from the named path, but no record says so.",
+     "evidence": "REQ-SAG-0004 (Definitions): \"A query's identity is the repository of the folder its caller names, or of the working directory when none is named\" | ADR-SAG-0019 (Decision 14): \"`cache`, `cancel` and `repository_root`.\" | ADR-SAG-0020 (Decision): \"where `<worktree>` is the root of the git work tree the CLI runs in.\" | REQ-SAG-0019 (Definitions): \"`<worktree>` is the root of the git work tree containing the folder the CLI runs in.\" | REQ-SAG-0401 (Definitions): \"then the repository-root `.env` file\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "State in ADR-SAG-0019 decision 14 that `repository_root` is the folder REQ-SAG-0004 calls the one the caller names, and that the local configuration folder and the repository-root `.env` also come from it; make ADR-SAG-0020 and REQ-SAG-0019 define `<worktree>` for a Run given that argument. Add a REQ-SAG-0004 criterion for a named folder that is not the working directory.",
+     "status": "open",
+     "concern_short": "Whether a named folder also decides the local configuration and `.env`",
+     "resolution": "Needs one more sentence, which is Rand's decision `agt-phase-p.28`. It blocks p2-wheel, not wave 1."
+    },
+    {
+     "kind": "gap",
+     "records": [
+      "REQ-SAG-0004",
+      "ADR-SAG-0021",
+      "ADR-SAG-0019"
+     ],
+     "concern": "Already listed for ADR-SAG-0021 in cross-review-c.json (deferred to the owner); repeated for this record's completeness. REQ-SAG-0004 refers to a 'Session identity' part of ADR-SAG-0021 that does not exist. The changed definition keeps the reference. ADR-SAG-0019 decision 14 now also has `repository_root`, but still does not say who sets each part or where a refusal is raised.",
+     "evidence": "REQ-SAG-0004 (Definitions): \"the name and released version of the program that sent it (ADR-SAG-0021, Session identity)\" | REQ-SAG-0004 (Rationale): \"Who sets each part, and where a refusal is raised, is carried by ADR-SAG-0021 (Session identity) and ADR-SAG-0019 decision 14.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Put those rules in one record and correct the reference.",
+     "status": "deferred",
+     "concern_short": "A reference to a part of ADR-SAG-0021 that does not exist",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    },
+    {
+     "kind": "overlap",
+     "records": [
+      "REQ-SAG-0004",
+      "REQ-SAG-0021"
+     ],
+     "concern": "Already listed for REQ-SAG-0021 in cross-review-b.json (deferred to the owner); repeated for this record's completeness. Both records require refusal of a query with no project, and neither says which owns the rule. The change does not alter this.",
+     "evidence": "REQ-SAG-0004 (Statement 2): \"sc-agent MUST refuse every query whose identity is not valid.\" | REQ-SAG-0021 (Statement 4): \"A session with no project/phase MUST be refused with an error.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Let one record own the refusal and the other refer to it.",
+     "status": "deferred",
+     "concern_short": "Refusal without a project is stated twice",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "ADR-SAG-0019",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "REQ-SAG-0004",
+     "shared": "repository of the named folder"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "send_batch results, not a decision request"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "project resolution at first send"
+    },
+    {
+     "id": "ADR-SAG-0020",
+     "shared": "local folder"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "local folder"
+    },
+    {
+     "id": "REQ-SAG-0401",
+     "shared": "repository-root .env"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "run ends, stored identity"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "no row for a failed call"
+    },
+    {
+     "id": "REQ-SAG-0002",
+     "shared": "result values"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "error values"
+    },
+    {
+     "id": "REQ-SAG-0901",
+     "shared": "answer rules for check_answers"
+    },
+    {
+     "id": "REQ-SAG-0201",
+     "shared": "answer types"
+    },
+    {
+     "id": "REQ-SAG-0818",
+     "shared": "public names"
+    },
+    {
+     "id": "REQ-SAG-0021",
+     "shared": "project"
+    },
+    {
+     "id": "REQ-SAG-0011",
+     "shared": "one result per request after an interrupt"
+    },
+    {
+     "id": "REQ-SAG-0702",
+     "shared": "Run overrides"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "consumer module"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "gap",
+     "records": [
+      "ADR-SAG-0019",
+      "REQ-SAG-0004",
+      "ADR-SAG-0020",
+      "REQ-SAG-0019",
+      "REQ-SAG-0401"
+     ],
+     "concern": "The changed REQ-SAG-0004 takes the recorded repository from the folder the caller names, and ADR-SAG-0019 adds `repository_root` without saying what it does. The configuration records still take the local layers, which can set `project`, from the work tree the program runs in, and REQ-SAG-0401 does not say which repository's `.env` is meant. Read literally, a Run started in repository A with `repository_root` B records B's repository with A's local project. Before the change both came from the working directory. The phase plan (docs/plans/phase-p/wave-2.md, `repository_root` given) intends the local configuration, `.env` and recorded repository to come from the named path, but no record says so.",
+     "evidence": "REQ-SAG-0004 (Definitions): \"A query's identity is the repository of the folder its caller names, or of the working directory when none is named\" | ADR-SAG-0019 (Decision 14): \"`cache`, `cancel` and `repository_root`.\" | ADR-SAG-0020 (Decision): \"where `<worktree>` is the root of the git work tree the CLI runs in.\" | REQ-SAG-0019 (Definitions): \"`<worktree>` is the root of the git work tree containing the folder the CLI runs in.\" | REQ-SAG-0401 (Definitions): \"then the repository-root `.env` file\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "State in ADR-SAG-0019 decision 14 that `repository_root` is the folder REQ-SAG-0004 calls the one the caller names, and that the local configuration folder and the repository-root `.env` also come from it; make ADR-SAG-0020 and REQ-SAG-0019 define `<worktree>` for a Run given that argument. Add a REQ-SAG-0004 criterion for a named folder that is not the working directory.",
+     "status": "open",
+     "concern_short": "Whether a named folder also decides the local configuration and `.env`",
+     "resolution": "Needs one more sentence, which is Rand's decision `agt-phase-p.28`. It blocks p2-wheel, not wave 1."
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "ADR-SAG-0019",
+      "REQ-SAG-0701"
+     ],
+     "concern": "Two changed sentences return one error value for a whole batch. On an ended Run, a batch of valid requests gets one error value, while REQ-SAG-0701 requires each failed request to have its own error result with its session ULID and input position. In a batch with one item that is not a request, the valid requests are not sent, while REQ-SAG-0701 requires the requests of a batch to run; it defines such an item but gives no rule for it. ADR-SAG-0019 decision 8 also promises one result per request without this exception. An older sentence, that a Run built with an invalid value returns that error on every call, has the same effect; the two new cases are from this change.",
+     "evidence": "ADR-SAG-0019 (Decision 14): \"After the Run has ended, send and send_batch send nothing and return an error value.\" | ADR-SAG-0019 (Decision 14): \"When an item of a send_batch call is not a decision request, the call sends nothing and returns one error value.\" | ADR-SAG-0019 (Decision 8): \"**`send_batch` returns one result per request** (REQ-SAG-0701)\" | REQ-SAG-0701 (Definitions): \"In a Python call, an item that is not a JSON object is not a decision request.\" | REQ-SAG-0701 (Statement 1): \"`sc-agent`'s `send_batch` MUST run the requests of one batch in parallel across workers.\" | REQ-SAG-0701 (Statement 6): \"A failed request MUST be returned as that request's error result.\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "Add to REQ-SAG-0701 that a call refused before any request is taken (an ended or invalid Run, or an item that is not a decision request) returns one error value and sends nothing, and that the per-request rules apply to an accepted batch. Have decision 8 say the same or point to it.",
+     "status": "open",
+     "concern_short": "One error for a refused batch, or one result per request",
+     "resolution": "Needs one more sentence, which is Rand's decision `agt-phase-p.28`. It blocks p2-wheel, not wave 1."
+    },
+    {
+     "kind": "gap",
+     "records": [
+      "ADR-SAG-0019",
+      "REQ-SAG-0103"
+     ],
+     "concern": "Low severity. `Run.identity` returns the project the Run records and has no before-first-send limit; it also answers after the Run has ended, so it can be read on a Run that never sent. REQ-SAG-0103 fixes project resolution at the first send. No record says that reading the identity resolves the project earlier, or that the later send uses the same value.",
+     "evidence": "ADR-SAG-0019 (Decision 14): \"`Run.identity` returns the repository and project the Run records with each response, as a result value; it reads no key and also answers after the Run has ended.\" | REQ-SAG-0103 (Statement 2): \"At the first send of a run, sc-agent MUST resolve the project.\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "Say in REQ-SAG-0103 that the project is resolved once, at the first send or the first read of `Run.identity`, whichever comes first.",
+     "status": "declined",
+     "concern_short": "When a Run's project is resolved if its identity is read first",
+     "resolution": "Declined: no conflict. The project is fixed when the Run is created, and `Run.identity` and every send read that same value. REQ-SAG-0103 does not forbid reading it before the first send."
+    }
+   ]
+  }
+ ]
+}
