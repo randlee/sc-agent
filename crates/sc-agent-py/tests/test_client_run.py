@@ -16,7 +16,7 @@ import unittest
 from contextlib import chdir
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import jsonschema
 from sc_agent import decidr
@@ -201,6 +201,62 @@ class ClientRun(unittest.TestCase):
 
     def rows(self, sql, *parameters):
         return self.value(self.store().query(sql, list(parameters)))
+
+    def test_selected_auth_error_cancels_only_when_requested(self):
+        failure = {
+            "ok": False,
+            "error": {"id": "auth", "category": "auth", "message": "refused"},
+        }
+        run = Mock()
+        run.run_id = {"value": "test-run"}
+        run.send.return_value = failure
+        result = self.client.call_result(run, {}, abort_on=frozenset({"auth"}))
+        self.assertEqual(result["error"].code, "AUTH.CREDENTIALS")
+        run.cancel.assert_called_once_with()
+        run.cancel.reset_mock()
+        result = self.client.call_result(run, {})
+        self.assertEqual(result["error"].code, "AUTH.CREDENTIALS")
+        run.cancel.assert_not_called()
+
+    def test_batch_maps_errors_cancels_and_forwards_callbacks(self):
+        auth = {
+            "ok": False,
+            "error": {"id": "auth", "category": "auth", "message": "refused"},
+        }
+        other = {
+            "ok": False,
+            "error": {"id": "other", "category": "other", "message": "other"},
+        }
+        run = Mock()
+        run.run_id = {"value": "test-run"}
+
+        def send_batch(requests, *, on_result, cache):
+            self.assertEqual(requests, [{"n": 0}, {"n": 1}])
+            on_result(1, auth)
+            on_result(0, other)
+            return {
+                "ok": True,
+                "value": [{"index": 0, "result": other}, {"index": 1, "result": auth}],
+            }
+
+        run.send_batch.side_effect = send_batch
+        seen = []
+        result = self.client.call_batch_results(
+            run,
+            [{"n": 0}, {"n": 1}],
+            abort_on=frozenset({"auth"}),
+            on_result=seen.append,
+        )
+        self.assertTrue(result["ok"], result)
+        self.assertEqual(
+            [(row["position"], row["error"].code) for row in seen],
+            [(1, "AUTH.CREDENTIALS"), (0, "DECIDR.ERROR")],
+        )
+        self.assertEqual(
+            [(row["position"], row["error"].code) for row in result["value"]],
+            [(0, "DECIDR.ERROR"), (1, "AUTH.CREDENTIALS")],
+        )
+        run.cancel.assert_called_once_with()
 
     def test_one_run_row_per_command(self):
         run = self.value(self.open_run("quality"))

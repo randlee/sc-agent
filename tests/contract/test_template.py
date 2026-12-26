@@ -9,7 +9,7 @@ import sys
 import tempfile
 import types
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 import sc_agent
 from sc_agent import decidr
@@ -93,11 +93,36 @@ class RenderedClient(unittest.TestCase):
                         failed = client.decode_result(value)
                         self.assertFalse(failed["ok"])
                         self.assertEqual(failed["error"].code, "DECIDR.INVALID_RESULT")
-                    for abort in (None, 42, [{}], {"unknown"}):
-                        # Refused before the Run is used.
-                        result = client.call_result(None, "{}", abort_on=abort)
-                        self.assertFalse(result["ok"])
-                        self.assertEqual(result["error"].code, "DECIDR.INVALID_OPTION")
+                    for abort in (None, 42, [{}], {"unknown"}, {"quota"}):
+                        for call, request in (
+                            (client.call_result, "{}"),
+                            (client.call_batch_results, ["{}"]),
+                        ):
+                            with self.subTest(call=call.__name__, abort=abort):
+                                result = call(None, request, abort_on=abort)
+                                self.assertFalse(result["ok"])
+                                self.assertEqual(
+                                    result["error"].code, "DECIDR.INVALID_OPTION"
+                                )
+                    run = Mock()
+                    run.run_id = {"value": "test-run"}
+                    for category, codes, expected in (
+                        ("unmapped", None, "DECIDR.ERROR"),
+                        ("auth", None, client.DECIDR_CATEGORY_CODES["auth"]),
+                        ("auth", {"auth": "CUSTOM.AUTH"}, "CUSTOM.AUTH"),
+                    ):
+                        with self.subTest(category=category, codes=codes):
+                            run.send.return_value = {
+                                "ok": False,
+                                "error": {
+                                    "id": "refused",
+                                    "category": category,
+                                    "message": "refused",
+                                },
+                            }
+                            result = client.call_result(run, {}, category_codes=codes)
+                            self.assertFalse(result["ok"])
+                            self.assertEqual(result["error"].code, expected)
                     for value in (object(), None, "x"):
                         error = client.from_tool_error(value)
                         self.assertIsInstance(error, client.ClientError)
