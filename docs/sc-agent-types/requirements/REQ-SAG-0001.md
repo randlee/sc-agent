@@ -1,9 +1,9 @@
 # Requirement: Created ids are ULIDs
 
 **Status:** Approved  
-**Version:** 0.1.1  
+**Version:** 0.1.2  
 **Created:** 2026-11-09  
-**Last Updated:** 2026-11-24  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: sc-agent is the crates and CLIs of this repository (REQ-SAG-0003). A session log is the session rows in the repository's SQLite database (REQ-SAG-0005). An id is any identifier sc-agent generates, such as a session id or a send id. ULID is the 26-character Crockford base32 Universally Unique Lexicographically Sortable Identifier. UUID means universally unique identifier. API means application programming interface.
+Definitions: sc-agent is the crates and CLIs of this repository (REQ-SAG-0003). A session log is the session rows in the computer's session database (REQ-SAG-0005). An id is any identifier sc-agent generates, such as a session id or a send id. ULID is the 26-character Crockford base32 Universally Unique Lexicographically Sortable Identifier. UUID means universally unique identifier. API means application programming interface.
 
 **MUST statements:**
 

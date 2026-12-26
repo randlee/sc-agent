@@ -1,15 +1,15 @@
-# Decision: The sc-agent wheel is the one Python decision harness: error values with a stored category, per-call limits and a generated consumer module
+# Decision: The sc-decidr wheel is the one Python decision harness: error values with a stored category, per-run limits and a generated consumer module
 
 **Status:** Approved  
-**Version:** 2.1.0  
+**Version:** 2.2.0  
 **Created:** 2026-11-14  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-14  
 
 ---
 
-## ADR-SAG-0019: The sc-agent wheel is the one Python decision harness
+## ADR-SAG-0019: The sc-decidr wheel is the one Python decision harness
 
 **Status:** Approved  
 
@@ -42,7 +42,7 @@ New with this ADR: REQ-SAG-0016 (typed error fields), REQ-SAG-0017 (categories),
 
 ### Context
 
-The sc-agent wheel (PyPI distribution `sc-agent`; ADR-SAG-0017) is the harness through which sc-agent's Python consumers reach decision models (Jev, decider, Laya, Haiku, Luna). The owner requires judge-jev, plan-anchor and every later consumer to integrate identically for errors, API keys, model selection, the injectable general logger and session logging, differing only in prompt authoring and result handling.
+The sc-decidr wheel (import name `sc_agent`; ADR-SAG-0017) is the harness through which sc-agent's Python consumers reach decision models (Jev, decider, Laya, Haiku, Luna). The owner requires judge-jev, plan-anchor and every later consumer to integrate identically for errors, API keys, model selection, the injectable general logger and session logging, differing only in prompt authoring and result handling.
 
 The two existing consumers each rebuilt the wheel boundary, and the copies diverged: judge-jev pins an id list with a `JEV.UNMAPPED` fallback while plan-anchor matches message text (`"http 401"`); plan-anchor pins `provider="typesafe"`, disabling Haiku and Luna; both re-sort `send_batch` results; judge-jev refuses `--timeout` while plan-anchor calls the unreleased `timeout_secs`. Consumers had no category to branch on and no per-call worker count or timeout.
 
@@ -50,17 +50,19 @@ The two existing consumers each rebuilt the wheel boundary, and the copies diver
 
 The wheel is the one consumer boundary. Decision numbers are stable; there is no decision 3.
 
-1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in the sc-agent wheel: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent's session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.
+1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in the sc-decidr wheel: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent's session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.
 
    **The integration artifact is a generated module** (REQ-SAG-0018); the wheel moves to maturin's mixed layout and `import sc_agent` is unchanged.
 
    - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.
    - model selectors are Run arguments.
-   - A result line holds only the generic result fields; session data stays in the session row. The module reads session rows only through `sc_agent.session_rows`.
-   - Python results are typed values, not dicts.
+   - A result line (`jev-batch-result/2`) holds only the generic result fields: `schema`, `tool`, `tool_version`, `run_id`, `session_id`, `request_id`, `project`, `agent_role`, `threshold`, `verdict`, `min_confidence`, `leaning`, `ok` and `error`. `run_id` and `session_id` lead to the stored rows; the request and the answers stay in the session row. The module reads session rows only through the reader of `sc_agent.decidr`.
+   - Answers and stored rows are typed values, not dicts. Each call returns them in a result envelope, a dict with `ok` and `value` or `error`, as in 0.4.1.
    - sc-compose is an external render tool, not a wheel dependency; the template's front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.
 
-   **The lower-level API stays the contract.** `Run` (with `send` and `send_batch`), `session_rows`, `provider_keys`, `TYPESAFE`, `digest`, `logger`, `log`, `flush` and `sc_agent.sitr` are public, and the generated code uses only them and the standard library.
+   **The lower-level API stays the contract.** The public names are those of `sc_agent.decidr` (among them `Run` with `send`, `send_batch` and `close`, `provider_keys`, `TYPESAFE`, the answer types, and the `database` and `reader` surface of ADR-SAG-0023), those of `sc_agent.sitr`, and the names on `sc_agent` that REQ-SAG-0818 lists, and the generated code uses only them and the standard library.
+
+   **The 0.4.1 calls stay.** `sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close. They take the arguments of that Run, with two defaults of their own: the reply cache is off unless the caller passes `cache`, and a caller that gives no `tool` is recorded as `decidr`, with the wheel's version: the wheel is then the program that sent the query (REQ-SAG-0004), and `agent_role` still names the consumer. They accept any keyword and return an unknown one, or a bad value, as an error value, as 0.4.1 did. `provider=` is now an unknown one: the model configuration names the provider, a difference its consumers must clear. They are kept so that code written for `sc-decidr` 0.4.1 still runs (REQ-SAG-0818), except for differences its consumers have cleared, such as `provider=` and a remote `base_url` for a provider with a key (REQ-SAG-0815). A public name changes or goes only after its consumers have cleared it.
 
 2. **Typed error fields.** REQ-SAG-0016 defines the error value fields.
 
@@ -74,13 +76,19 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 11. **sitr is an optional, separate section of the consumer template.** It uses `sc_agent.sitr` only (ADR-SAG-0005, ADR-SAG-0021) and is kept separate from the decision call: extraction runs outside the decision path, and its output feeds the consumer's prompt authoring. In this phase one offline test shows extraction output reaching a dry-run request.
 
-14. **A run is a context object.** `sc_agent.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
+14. **A run is a context object.** `sc_agent.decidr.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.decidr.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
-    `Run` accepts the named arguments `tool`, `model`, `project`, `agent_role`, `config_dir`, `general_log`, `timeout_secs`, `workers`, `base_url`, `sleep`, `keyring_lookup`, `tool_version`, `mode`, and `cache`. The injectable `base_url`, `sleep`, `keyring_lookup`, and `general_log` arguments allow tests to supply the corresponding effects.
+    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing; it reports a failure, with its id and message, through Python's unraisable hook. Code that must act on the failure calls `close()`. A `Run` built with an invalid argument value keeps the error, and every call on it returns that error (REQ-SAG-0002). An argument that the Python signature rejects, because it is unknown, missing or of the wrong type, raises `TypeError` before the call runs, so REQ-SAG-0002 and REQ-SAG-0016 do not cover it. Two groups return it as an error value instead: the `sc_agent.sitr` functions, and `sc_agent.send` and `sc_agent.send_batch` as decision 1 says. The request itself is checked inside the call, so `Run.send` and `Run.send_batch` return an error value for something that is not a request.
+
+    `send` and `send_batch` accept `cache`, which replaces the Run's cache setting for that call. A consumer that repeats a request on purpose, to confirm an answer, sends it with `cache=False`.
+
+    `Run` accepts the named arguments `tool`, `model`, `project`, `agent_role`, `config_dir`, `general_log`, `timeout_secs`, `workers`, `base_url`, `sleep`, `keyring_lookup`, `tool_version`, `mode`, `cache` and `cancel`. The injectable `base_url`, `sleep`, `keyring_lookup`, and `general_log` arguments allow tests to supply the corresponding effects.
 
     For the wheel's `log()` event, the caller may set `level`, `target`, and `fields`. The wheel sets `service`, `identity`, `version`, and `timestamp`; a caller-supplied value for one of those four fields is refused with an error value.
 
 ### Rationale
+
+Owner ruling (2026-12-25), Rand Lee: "I would not expect public api changes unless they are discussed/cleared w/ consumers. I do expect @.atm-bd/hexide-bd-lite/roles/hexide-bd-architect.md principles to be followed through the entire stack from judge-jev/plan-anchor through the crates published by sc-agent".
 
 Two consumers rebuilt the boundary and diverged, so the boundary moves into the wheel and integration code is generated from one template. A stored category and the send count replace message parsing and pinned id lists, and per-run limits and position-tagged results remove consumer workarounds.
 
@@ -117,4 +125,4 @@ Two consumers rebuilt the boundary and diverged, so the boundary moves into the 
 
 ### Implementation
 
-The work lands on `rewrite/v1` and merges into `develop` in one PR; the tests are the acceptance criteria of REQ-SAG-0016, REQ-SAG-0017, REQ-SAG-0018, REQ-SAG-0702 and NFR-SAG-0003. Beyond the code: `CHANGELOG.md` (new) with "Breaking" and "Consumer migration" sections, the migration naming what judge-jev and plan-anchor delete (pinned id lists, `JEV.UNMAPPED`, message-text parsing, the `--timeout` refusal, the ignored `--max-workers`, the `provider="typesafe"` pin, result re-sorting, their retry loops and hand-written glue); the consumer template, `sc_agent/testing.py` and `sc_agent/__init__.pyi`; `floors.toml`; and the sc-agent wheel, with the decidr and sitr APIs, on PyPI; the PyPI `sc-decidr` distribution gets one final release that points to `sc-agent`. Consumer-repository changes are out of scope.
+The work lands on `rewrite/v1` and merges into `develop` in one PR; the tests are the acceptance criteria of REQ-SAG-0016, REQ-SAG-0017, REQ-SAG-0018, REQ-SAG-0702 and NFR-SAG-0003. Beyond the code: `CHANGELOG.md` (new) with "Breaking" and "Consumer migration" sections, the migration naming what judge-jev and plan-anchor delete (pinned id lists, `JEV.UNMAPPED`, message-text parsing, the `--timeout` refusal, the ignored `--max-workers`, the `provider="typesafe"` pin, result re-sorting, their retry loops and hand-written glue); the consumer template and `sc_agent/__init__.pyi`; `floors.toml`; and the sc-decidr wheel, with the decidr and sitr APIs, on PyPI as `sc-decidr`.

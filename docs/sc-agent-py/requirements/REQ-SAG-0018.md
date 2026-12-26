@@ -1,9 +1,9 @@
 # Requirement: Python consumers integrate through one generated module rendered from a template shipped in the sc-decidr wheel
 
 **Status:** Approved  
-**Version:** 1.8.0  
+**Version:** 1.9.0  
 **Created:** 2026-11-14  
-**Last Updated:** 2026-11-25  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -20,7 +20,7 @@ Definitions (how the template is built: ADR-SAG-0019 decision 1):
 - The consumer template is `sc_agent/templates/consumer.py.j2`. A consumer module is the Python file a consumer renders from it.
 - The sc-decidr wheel is the Python wheel that ships the `sc_agent` package.
 - Prompt authoring is building the text sent to the model. Result processing is handling the returned results and decision trees. Consumer logic is prompt authoring together with result processing.
-- A decision call is a Run's `send` or `send_batch`.
+- A decision call is a Run's `send` or `send_batch`, or the module-level `sc_agent.send` or `sc_agent.send_batch`.
 
 **MUST statements:**
 
@@ -34,6 +34,8 @@ Definitions (how the template is built: ADR-SAG-0019 decision 1):
 ### Rationale
 
 The owner requires every Python consumer to integrate identically, for errors, API keys, model selection, logging and session logging, and to differ only in prompt authoring and in processing results and decision trees. A hand-copied recipe already diverged between two consumers (ADR-SAG-0019, Context); one shipped template removes that divergence. Shipping the template in the wheel makes its version the installed wheel's version.
+
+Owner ruling (2026-12-25), Rand Lee: "I would not expect public api changes unless they are discussed/cleared w/ consumers." The module-level calls of `sc-decidr` 0.4.1 are therefore decision calls again.
 
 ### Success Criteria
 

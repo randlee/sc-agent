@@ -1,0 +1,942 @@
+{
+ "index_sha256": "2c5136b24fd17e9bd291cd83cdb02a9734954eb7c5023d391b860542371b99d8",
+ "method": "Read the text of all 61 records from the index (statements, definitions, decisions, rationale, consequences and acceptance criteria) and compared each candidate with the other 60; the related_documents fields were not reviewed. Every quoted clause was checked by script against the named index field. predates_this_branch was checked by finding the clauses in the records on origin/develop. The REQ-SAG-0003/REQ-SAG-0019 finding is listed under both candidates.",
+ "live_crosscheck": false,
+ "candidates": [
+  {
+   "id": "ADR-SAG-0020",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "project/phase; ~/.sc-agent"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "global folder, SC_AGENT_HOME, config directory"
+    },
+    {
+     "id": "ADR-SAG-0004",
+     "shared": "configuration as data; sc-agent-config"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "config_dir, workers, project"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "nine layers, file names, global folder, doctor"
+    },
+    {
+     "id": "REQ-SAG-0020",
+     "shared": "environment variable names"
+    },
+    {
+     "id": "REQ-SAG-0021",
+     "shared": "project setting, SC_PROJECT"
+    },
+    {
+     "id": "REQ-SAG-0003",
+     "shared": "~/.sc-agent, sitr"
+    },
+    {
+     "id": "REQ-SAG-0013",
+     "shared": "workers"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "model rows"
+    },
+    {
+     "id": "REQ-SAG-0102",
+     "shared": "configured model rows"
+    },
+    {
+     "id": "REQ-SAG-0135",
+     "shared": "repository-local configuration"
+    },
+    {
+     "id": "REQ-SAG-0621",
+     "shared": "proxy setting, local configuration"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "workers"
+    },
+    {
+     "id": "REQ-SAG-0702",
+     "shared": "worker count override"
+    },
+    {
+     "id": "REQ-SAG-0801",
+     "shared": "local runner address"
+    },
+    {
+     "id": "REQ-SAG-0813",
+     "shared": "configuration adds providers"
+    },
+    {
+     "id": "REQ-SAG-0814",
+     "shared": "local model configuration"
+    },
+    {
+     "id": "REQ-SAG-0816",
+     "shared": "agent CLI name"
+    },
+    {
+     "id": "REQ-SAG-0503",
+     "shared": "decidr doctor"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "ADR-SAG-0020",
+      "REQ-SAG-0135"
+     ],
+     "concern": "A provider endpoint set in a worktree file. ADR-SAG-0020 lets the local layers win for any setting and names no exception; REQ-SAG-0135 forbids using an endpoint set there.",
+     "evidence": "ADR-SAG-0020 decision.text: \"A setting is looked up in nine layers, and the first layer that sets it wins\" | ADR-SAG-0020 consequences.positive.1: \"A worktree can override any setting without editing the user's global files.\" | REQ-SAG-0135 requirement_statement.statements.0.text: \"sc-agent MUST NOT use a provider endpoint that repository-local configuration sets.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "State in ADR-SAG-0020 that provider endpoints and credential-variable names are set only in global layers, citing REQ-SAG-0135. The later owner ruling (Q26) governs.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "ADR-SAG-0020",
+      "REQ-SAG-0621"
+     ],
+     "concern": "The `proxy` setting in a worktree file. ADR-SAG-0020 lets a worktree override any setting; REQ-SAG-0621 makes a local file with that key an error.",
+     "evidence": "ADR-SAG-0020 consequences.positive.1: \"A worktree can override any setting without editing the user's global files.\" | REQ-SAG-0621 requirement_statement.text: \"`sc-agent` refuses a repository-local configuration file that has a top-level `proxy` key\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Same edit to ADR-SAG-0020 as for REQ-SAG-0135: list `proxy` among the global-only settings.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "ADR-SAG-0023",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0020",
+     "shared": "global folder, SC_AGENT_HOME, config directory"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "session sink, session database"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "Run, database and reader, cache"
+    },
+    {
+     "id": "ADR-SAG-0004",
+     "shared": "schema, types and sqlite crates"
+    },
+    {
+     "id": "REQ-SAG-0001",
+     "shared": "ULIDs"
+    },
+    {
+     "id": "REQ-SAG-0004",
+     "shared": "identity columns"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "session rows, entry_seq, failed calls"
+    },
+    {
+     "id": "REQ-SAG-0010",
+     "shared": "lock wait without sleep"
+    },
+    {
+     "id": "REQ-SAG-0011",
+     "shared": "rows stored before an interrupt"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "session rows, error values"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "global folder, cache setting"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "provider and model"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "cache hit, session_id, batch order"
+    },
+    {
+     "id": "REQ-SAG-1001",
+     "shared": "core schema version and tables"
+    },
+    {
+     "id": "REQ-SAG-1002",
+     "shared": "session replies"
+    },
+    {
+     "id": "REQ-SAG-1003",
+     "shared": "earlier replies"
+    },
+    {
+     "id": "REQ-SAG-1004",
+     "shared": "stored request and answer"
+    },
+    {
+     "id": "REQ-SAG-1005",
+     "shared": "turn references"
+    },
+    {
+     "id": "REQ-SAG-1006",
+     "shared": "turn rows"
+    },
+    {
+     "id": "REQ-SAG-0003",
+     "shared": "log folder does not move the database"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "ADR-SAG-0023",
+      "REQ-SAG-1001"
+     ],
+     "concern": "Forward upgrade of the core schema before 1.0. ADR-SAG-0023 rejects a core version mismatch and has no core upgrade steps; REQ-SAG-1001 (Draft) requires a core upgrade 0.1.0 to 0.2.0.",
+     "evidence": "ADR-SAG-0023 decision.text: \"Core registration has no upgrade steps before 1.0 and rejects a mismatch; schema contains no upgrade code\" | REQ-SAG-1001 requirement_statement.statements.1.text: \"The core schema MUST support a forward upgrade from version 0.1.0 to version 0.2.0.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Owner decides whether the core may upgrade forward before 1.0. If yes, revise ADR-SAG-0023 before REQ-SAG-1001 is accepted; if no, drop that statement and its acceptance criterion from the draft. REQ-SAG-1001 is not phase-p work.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "ADR-SAG-0023",
+      "REQ-SAG-0016"
+     ],
+     "concern": "Whether a session row can carry an error value. REQ-SAG-0016 names session rows as carriers of the error object; ADR-SAG-0023 stores only successful replies.",
+     "evidence": "ADR-SAG-0023 decision.text: \"Failed calls go to the general log and create no session row\" | REQ-SAG-0016 requirement_statement.text: \"An error value is the `error` object that the CLI, the Python binding, session rows and result lines carry.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Remove \"session rows\" from the REQ-SAG-0016 definition.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0019",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0020",
+     "shared": "nine layers, file names, doctor"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "global folder, cache"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "log root"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "config_dir, cache default"
+    },
+    {
+     "id": "REQ-SAG-0003",
+     "shared": "files written by a CLI, ~/.sc-agent"
+    },
+    {
+     "id": "REQ-SAG-0013",
+     "shared": "setting validation"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "typed error"
+    },
+    {
+     "id": "REQ-SAG-0020",
+     "shared": "environment layer"
+    },
+    {
+     "id": "REQ-SAG-0021",
+     "shared": "project setting"
+    },
+    {
+     "id": "REQ-SAG-0102",
+     "shared": "model rows, release date"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "provider and model rows"
+    },
+    {
+     "id": "REQ-SAG-0135",
+     "shared": "local configuration, endpoints"
+    },
+    {
+     "id": "REQ-SAG-0401",
+     "shared": "credential variables"
+    },
+    {
+     "id": "REQ-SAG-0503",
+     "shared": "decidr doctor"
+    },
+    {
+     "id": "REQ-SAG-0621",
+     "shared": "proxy key in configuration files"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "workers"
+    },
+    {
+     "id": "REQ-SAG-0702",
+     "shared": "configured values and overrides"
+    },
+    {
+     "id": "REQ-SAG-0801",
+     "shared": "local runner address"
+    },
+    {
+     "id": "REQ-SAG-0813",
+     "shared": "load errors for providers"
+    },
+    {
+     "id": "REQ-SAG-0814",
+     "shared": "local model on another computer"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0019",
+      "REQ-SAG-0621"
+     ],
+     "concern": "The `proxy` key in the local shared or CLI file. By REQ-SAG-0019's definition a default held by `sc-agent.json` is a shared setting that each file must accept; REQ-SAG-0621 allows `proxy` in any global file and refuses it in a local one.",
+     "evidence": "REQ-SAG-0019 requirement_statement.statements.1.text: \"Each configuration file MUST accept the shared settings.\" | REQ-SAG-0621 requirement_statement.text: \"The `proxy` setting is the top-level `proxy` key of global configuration\" | REQ-SAG-0621 requirement_statement.text: \"`sc-agent` refuses a repository-local configuration file that has a top-level `proxy` key\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Exclude global-only settings (REQ-SAG-0621) from the shared settings that a local file must accept.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0019",
+      "REQ-SAG-0503"
+     ],
+     "concern": "Whether `decidr doctor` contacts a provider. REQ-SAG-0503 needs each provider's models endpoint; a REQ-SAG-0019 acceptance criterion requires that doctor make no provider call at all. The REQ-SAG-0019 statement itself (no model request) is compatible.",
+     "evidence": "REQ-SAG-0019 success_criteria.acceptance_criteria.16.text: \"`decidr doctor` run through its Rust entry point with a provider stub that fails on any request completes without calling the stub.\" | REQ-SAG-0503 requirement_statement.text: \"A provider's model list is what the provider's models endpoint returns.\" | REQ-SAG-0503 requirement_statement.statements.0.text: \"`decidr doctor` MUST compare each configured provider's model list with the catalog.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Narrow the REQ-SAG-0019 criterion to a stub that fails on any model request, so a models-list request is allowed.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0019",
+      "REQ-SAG-0102"
+     ],
+     "concern": "A model entry that omits `released`. REQ-SAG-0019 makes the field conditional and requires every entry to add a row; REQ-SAG-0102 requires a date on every row and a load failure without one.",
+     "evidence": "REQ-SAG-0019 requirement_statement.statements.8.text: \"A model entry MUST add one row to the model table.\" | REQ-SAG-0019 requirement_statement.statements.9.text: \"When a model entry supplies `released`, its value MUST be a date in `YYYY-MM-DD` format.\" | REQ-SAG-0102 success_criteria.acceptance_criteria.2.text: \"A unit test verifies that a model row with no release date fails to load.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Owner decides whether `released` is required. If required, say so in REQ-SAG-0019; if optional, revise REQ-SAG-0102 to say how an undated row is ordered.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0003",
+      "REQ-SAG-0019"
+     ],
+     "concern": "General log of a `decidr doctor` run. REQ-SAG-0003 has no exception for doctor, so read literally a doctor run writes the log file that REQ-SAG-0019 forbids. Lower certainty: REQ-SAG-0003 may intend only the location.",
+     "evidence": "REQ-SAG-0003 requirement_statement.statements.0.text: \"With no Logger injected, each CLI MUST write its general log to `~/.sc-agent/logs/<cli>.log.jsonl`.\" | REQ-SAG-0003 success_criteria.acceptance_criteria.0.text: \"A CLI run of decidr with nothing configured writes `~/.sc-agent/logs/decidr.log.jsonl`.\" | REQ-SAG-0019 requirement_statement.statements.21.text: \"`<cli> doctor` MUST NOT write a file.\" | REQ-SAG-0019 success_criteria.acceptance_criteria.17.text: \"`decidr doctor` run in an empty temporary home and work tree leaves both directory listings unchanged.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Exempt `<cli> doctor` in REQ-SAG-0003, or name a sending command in its first two acceptance criteria.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0021",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "REQ-SAG-0004",
+     "shared": "project part of identity, refusal"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "session row"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "layers, missing setting"
+    },
+    {
+     "id": "REQ-SAG-0020",
+     "shared": "environment values"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "project resolved at first send"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "typed error"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "project argument of Run and send"
+    },
+    {
+     "id": "ADR-SAG-0020",
+     "shared": "project in the shared file, SC_PROJECT"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "project/phase never guessed"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "project column"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "overlap",
+     "records": [
+      "REQ-SAG-0021",
+      "REQ-SAG-0004"
+     ],
+     "concern": "Refusal of a query with no project is required twice: error, nothing sent, no row. Neither record says which owns it.",
+     "evidence": "REQ-SAG-0021 requirement_statement.statements.3.text: \"A session with no project/phase MUST be refused with an error.\" | REQ-SAG-0021 requirement_statement.statements.4.text: \"When no project layer sets `project`, a session write MUST NOT send a session.\" | REQ-SAG-0021 requirement_statement.statements.5.text: \"When no project layer sets `project`, a session write MUST NOT write a session.\" | REQ-SAG-0004 requirement_statement.text: \"An identity is valid when every part is present\" | REQ-SAG-0004 requirement_statement.text: \"To refuse a query is to return an error for it without making a model call or writing a session row.\" | REQ-SAG-0004 requirement_statement.statements.1.text: \"sc-agent MUST refuse every query whose identity is not valid.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Name REQ-SAG-0004 as owner of the refusal and let REQ-SAG-0021 own resolution and the absence of a default, or have REQ-SAG-0021 cite it explicitly. The texts agree, so no behaviour changes.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0003",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "log root and general log paths"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "generated client, Logger"
+    },
+    {
+     "id": "ADR-SAG-0020",
+     "shared": "~/.sc-agent, environment names"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "log folder and session database"
+    },
+    {
+     "id": "REQ-SAG-0004",
+     "shared": "agent_role as client name"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "general log"
+    },
+    {
+     "id": "REQ-SAG-0008",
+     "shared": "Logger injection and path"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "generated client"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "files written by doctor"
+    },
+    {
+     "id": "REQ-SAG-0020",
+     "shared": "DECIDR_LOG_ROOT"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0003",
+      "REQ-SAG-0019"
+     ],
+     "concern": "General log of a `decidr doctor` run. REQ-SAG-0003 has no exception for doctor, so read literally a doctor run writes the log file that REQ-SAG-0019 forbids. Lower certainty: REQ-SAG-0003 may intend only the location.",
+     "evidence": "REQ-SAG-0003 requirement_statement.statements.0.text: \"With no Logger injected, each CLI MUST write its general log to `~/.sc-agent/logs/<cli>.log.jsonl`.\" | REQ-SAG-0003 success_criteria.acceptance_criteria.0.text: \"A CLI run of decidr with nothing configured writes `~/.sc-agent/logs/decidr.log.jsonl`.\" | REQ-SAG-0019 requirement_statement.statements.21.text: \"`<cli> doctor` MUST NOT write a file.\" | REQ-SAG-0019 success_criteria.acceptance_criteria.17.text: \"`decidr doctor` run in an empty temporary home and work tree leaves both directory listings unchanged.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Exempt `<cli> doctor` in REQ-SAG-0003, or name a sending command in its first two acceptance criteria.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0005",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "session database, entry_seq, failed calls"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "session log and general log"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "Run, session logging"
+    },
+    {
+     "id": "REQ-SAG-0001",
+     "shared": "session log definition"
+    },
+    {
+     "id": "REQ-SAG-0003",
+     "shared": "general log"
+    },
+    {
+     "id": "REQ-SAG-0004",
+     "shared": "session row identity"
+    },
+    {
+     "id": "REQ-SAG-0011",
+     "shared": "rows after an interrupt"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "session rows and errors"
+    },
+    {
+     "id": "REQ-SAG-0021",
+     "shared": "session write"
+    },
+    {
+     "id": "REQ-SAG-0601",
+     "shared": "busy resends make one row"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "session row, cache hit, failed request"
+    },
+    {
+     "id": "REQ-SAG-0901",
+     "shared": "schema mismatch is an error"
+    },
+    {
+     "id": "REQ-SAG-1004",
+     "shared": "decidr session"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0005",
+      "REQ-SAG-0016"
+     ],
+     "concern": "Same stale definition: REQ-SAG-0005 forbids a session row for a failed call, so no session row can carry an error value.",
+     "evidence": "REQ-SAG-0005 requirement_statement.statements.3.text: \"sc-agent MUST NOT append a session row for a failed call.\" | REQ-SAG-0016 requirement_statement.text: \"An error value is the `error` object that the CLI, the Python binding, session rows and result lines carry.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Remove \"session rows\" from the REQ-SAG-0016 definition.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  }
+ ]
+}

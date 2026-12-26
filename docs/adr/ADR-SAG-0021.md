@@ -1,15 +1,15 @@
-# Decision: One sc-observability Logger per process, owned by the entry point; general logs and session logs in separate trees
+# Decision: One sc-observability Logger per process, owned by the entry point; general logs and the session database are kept apart
 
 **Status:** Approved  
-**Version:** 0.10.0  
+**Version:** 0.11.0  
 **Created:** 2026-11-18  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-19  
 
 ---
 
-## ADR-SAG-0021: One sc-observability Logger per process, owned by the entry point; general logs and session logs in separate trees
+## ADR-SAG-0021: One sc-observability Logger per process, owned by the entry point; general logs and the session database are kept apart
 
 **Status:** Approved  
 
@@ -29,7 +29,7 @@
 
 ### Context
 
-sc-agent logs through sc-observability. The `decidr` CLI, the `sitr` CLI and the sc-agent wheel already link the sc-observability crate. Two kinds of log exist: the general log (diagnostics, searched for issues) and session logs (the long-term record of every successful model query and its response, written to the SQLite database in ADR-SAG-0023 for later analysis).
+sc-agent logs through sc-observability. The `decidr` CLI, the `sitr` CLI and the sc-decidr wheel already link the sc-observability crate. Two kinds of log exist: the general log (diagnostics, searched for issues) and session logs (the long-term record of every successful model query and its response, written to the SQLite database in ADR-SAG-0023 for later analysis).
 
 **Problem Statement:**
 
@@ -37,7 +37,7 @@ Every general-log record of a process must reach one Logger that the process's e
 
 ### Decision
 
-**One Logger per process, owned by the entry point.** The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client. The entry point obtains one sc-observability `Logger`, keeps it for the life of the process and gives it to each Run it creates (ADR-SAG-0019 decision 14); the Run passes it to every decision call, flushes it after each call and on exit, and never shuts down a Logger it borrowed. The generated client has no close operation. Library code never forwards records to Python `logging`.
+**One Logger per process, owned by the entry point.** The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client. The entry point obtains one sc-observability `Logger`, keeps it for the life of the process and gives it to each Run it creates (ADR-SAG-0019 decision 14); the Run passes it to every decision call, flushes it after each call and on exit, and never shuts down a Logger it borrowed. The generated client never closes the Logger; closing a Run (ADR-SAG-0019 decision 14) leaves the Logger open. A Python program without a generated client may call `sc_agent.send` or `sc_agent.send_batch` directly, as 0.4.1 allowed; when it passes no `general_log`, the call opens the Logger of its `tool` and closes it before it returns. Library code never forwards records to Python `logging`.
 
 **The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-agent calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.
 
@@ -54,24 +54,24 @@ Every general-log record of a process must reach one Logger that the process's e
 
 A wheel is not an entry point and has no row (REQ-SAG-0008).
 
-**sitr from Python.** A process that calls both the decision API and sitr imports sitr as `sc_agent.sitr` from the sc-agent wheel, so it has one Logger. The standalone `sitr` wheel (ADR-SAG-0005) shares nothing at runtime with the sc-agent wheel and serves processes that use sitr alone. Every entry point has a row and every cell is filled. The table is updated when an entry point is added.
+**sitr from Python.** A process that calls both the decision API and sitr imports sitr as `sc_agent.sitr` from the sc-decidr wheel, so it has one Logger. The standalone `sitr` wheel (ADR-SAG-0005) shares nothing at runtime with the sc-decidr wheel and serves processes that use sitr alone. Every entry point has a row and every cell is filled. The table is updated when an entry point is added.
 
 **Key Principles:**
 
 - One process, one general Logger, one queue, owned by the entry point; session rows and link records go through sc-agent's session sink, never the general Logger.
-- Session logs and general logs are never written to the same folder tree.
+- General logs are written under the `logs` folder. The session database (ADR-SAG-0023) is one file outside that folder.
 - A session is never filed under a guessed project/phase.
 
 ### Rationale
 
-The entry point is the only code that knows the process's lifetime, so it is the only correct owner of the Logger: it obtains the Logger before the first general-log record and flushes after each call. Exposing the crate's own Logger from the wheel keeps one copy and one queue in the process and needs no Python package. Fixed paths keep every log in one known place for audit. The session log is the record of every successful Jev query from every tool, so it cannot be turned off and is never rotated; it stays small enough because `project` changes over time.
+The entry point is the only code that knows the process's lifetime, so it is the only correct owner of the Logger: it obtains the Logger before the first general-log record and flushes after each call. Exposing the crate's own Logger from the wheel keeps one copy and one queue in the process and needs no Python package. Fixed paths keep every log in one known place for audit. The session log is the record of every successful Jev query from every tool, so it cannot be turned off and is never rotated. ADR-SAG-0023 keeps its rows indefinitely, in one database per computer.
 
 ### Consequences
 
 **Positive:**
 
 - Each process has one Logger and one queue, so no record crosses a bridge or is duplicated.
-- Every log lands at a fixed path under `~/.sc-agent`, so an audit finds it without configuration.
+- Without configuration, every general log is under `~/.sc-agent/logs/` and the session database is `~/.sc-agent/sessions.sqlite3`, so an audit finds both.
 
 **Negative:**
 
@@ -103,7 +103,7 @@ Several owners of one file handle; records are lost or duplicated on interrupt. 
 
 **Description:**
 
-Ship sitr only in its own Python wheel, with no `sc_agent.sitr` in the sc-agent wheel.
+Ship sitr only in its own Python wheel, with no `sc_agent.sitr` in the sc-decidr wheel.
 
 **Why Rejected:**
 

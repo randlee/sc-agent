@@ -1,15 +1,15 @@
-# Decision: sitr's Python API is built into the sc-agent wheel and a standalone sitr wheel; sitr is its own crate
+# Decision: sitr's Python API is built into the sc-decidr wheel and a standalone sitr wheel; sitr is its own crate
 
 **Status:** Approved  
-**Version:** 0.5.0  
+**Version:** 0.5.1  
 **Created:** 2026-11-09  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-09  
 
 ---
 
-## ADR-SAG-0005: sitr's Python API is built into the sc-agent wheel and a standalone sitr wheel; sitr is its own crate
+## ADR-SAG-0005: sitr's Python API is built into the sc-decidr wheel and a standalone sitr wheel; sitr is its own crate
 
 **Status:** Approved  
 
@@ -34,7 +34,7 @@ The Python bindings and the CLI need PyO3 and clap, but a Rust caller of the lib
 
 ### Decision
 
-`sc-agent-py`, the crate that builds the sc-agent wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. The `sitr` crate also builds a standalone `sitr` wheel whose extension module is `sitr._sitr`; that wheel shares nothing at runtime with the sc-agent wheel. `sc-treesitter` has no PyO3 and no clap.
+`sc-agent-py`, the crate that builds the sc-decidr wheel, depends on `sc-treesitter` and exposes the sitr Python API as `sc_agent.sitr`; there is no `sc-treesitter-py` crate (ADR-SAG-0021). The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`. The `sitr` crate also builds a standalone `sitr` wheel whose extension module is `sitr._sitr`; that wheel shares nothing at runtime with the sc-decidr wheel. `sc-treesitter` has no PyO3 and no clap.
 
 **Key Principles:**
 
@@ -43,7 +43,7 @@ The Python bindings and the CLI need PyO3 and clap, but a Rust caller of the lib
 
 ### Rationale
 
-Keeping PyO3 in `sc-agent-py` and clap in `sitr` keeps the library's dependency set small; building the sitr API into the sc-agent wheel gives a Python process one copy of sc-observability and one Logger for decidr and sitr calls (ADR-SAG-0021).
+Keeping PyO3 in `sc-agent-py` and clap in `sitr` keeps the library's dependency set small; building the sitr API into the sc-decidr wheel gives a Python process one copy of sc-observability and one Logger for decidr and sitr calls (ADR-SAG-0021).
 
 Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
@@ -57,7 +57,7 @@ Owner ruling 2026-12-02 01:31, Rand Lee: "We are building sitr wheel." A Python 
 
 **Negative:**
 
-- Installing the sc-agent wheel always installs both the decidr and sitr APIs.
+- Installing the sc-decidr wheel always installs both the decidr and sitr APIs.
 - The standalone `sitr` wheel carries its own copy of sc-observability, so a process that loads both wheels has two copies.
 
 ### Alternatives Considered

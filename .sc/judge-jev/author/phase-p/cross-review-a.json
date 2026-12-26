@@ -1,0 +1,631 @@
+{
+ "index_sha256": "2c5136b24fd17e9bd291cd83cdb02a9734954eb7c5023d391b860542371b99d8",
+ "method": "Local reading of the full imported text of all 61 records (every text field), then comparison of each candidate with the other 60 by obligation and condition. The branch diff against origin/develop and the phase-p plan were used only for the age of a clause and for context. No Jev or crosscheck call was made. A script checked every quote against the named section of the index. Findings that concern two candidates are listed under both.",
+ "live_crosscheck": false,
+ "candidates": [
+  {
+   "id": "ADR-SAG-0005",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0004",
+     "shared": "crate layers; sitr as its own root"
+    },
+    {
+     "id": "ADR-SAG-0017",
+     "shared": "standalone sitr wheel on PyPI"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "sc_agent.sitr"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "two wheels, one Logger per process; agrees"
+    },
+    {
+     "id": "REQ-SAG-0301",
+     "shared": "sc-treesitter dependencies"
+    },
+    {
+     "id": "REQ-SAG-0303",
+     "shared": "sitr Python API and CLI"
+    },
+    {
+     "id": "REQ-SAG-0816",
+     "shared": "sitr package name"
+    },
+    {
+     "id": "REQ-SAG-0817",
+     "shared": "shared wheel contents; the standalone wheel is an addition"
+    },
+    {
+     "id": "REQ-SAG-0818",
+     "shared": "sc_agent.sitr; earlier finding re-checked"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "ADR-SAG-0005",
+      "REQ-SAG-0816"
+     ],
+     "concern": "Rust package name of the sitr product: `sitr` or `sc-sitr`. One package cannot have both names.",
+     "evidence": "ADR-SAG-0005, decision.text: 'The `sitr` binary is its own crate, `sitr`, over `sc-treesitter`.' | REQ-SAG-0816, requirement_statement.statements: 'Each product X MUST have the Rust package name `sc-X`.' | REQ-SAG-0816, success_criteria.acceptance_criteria: '`sc-sitr` builds `sitr`'",
+     "predates_this_branch": true,
+     "proposed_resolution": "Owner decides the package name. REQ-SAG-0816 is Draft and ADR-SAG-0005 is Approved; the tree has package `sitr`. Either REQ-SAG-0816 is deferred or changed, or ADR-SAG-0005 (and the ADR-SAG-0004 mention of `sitr`) takes `sc-sitr`.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "ADR-SAG-0017",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0005",
+     "shared": "standalone sitr wheel"
+    },
+    {
+     "id": "ADR-SAG-0018",
+     "shared": "release kit and consumer input"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "wheel and import name"
+    },
+    {
+     "id": "REQ-SAG-0816",
+     "shared": "binary names; the agent binary is outside the Phase A release scope"
+    },
+    {
+     "id": "REQ-SAG-0817",
+     "shared": "PyPI name; wheel contents, where the ADR lists only decidr and sitr for the Phase A first release"
+    },
+    {
+     "id": "REQ-SAG-0818",
+     "shared": "import name sc_agent"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "overlap",
+     "records": [
+      "ADR-SAG-0017",
+      "REQ-SAG-0817"
+     ],
+     "concern": "Both state the wheel's PyPI name as a rule, and neither names the other as owner. Minor: the texts agree today, but the rename on this branch had to be made in both.",
+     "evidence": "ADR-SAG-0017, decision.key_principles: 'The PyPI distribution name is **sc-decidr**.' | REQ-SAG-0817, requirement_statement.statements: 'The wheel’s PyPI name MUST be `sc-decidr`.'",
+     "predates_this_branch": true,
+     "proposed_resolution": "State the owner: keep the obligation in REQ-SAG-0817 and have ADR-SAG-0017 cite it, or record that the ADR decides and the REQ makes it testable.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0817",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0005",
+     "shared": "shared and standalone wheels"
+    },
+    {
+     "id": "ADR-SAG-0017",
+     "shared": "PyPI name and wheel contents"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "wheel on PyPI as sc-decidr"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "sc-decidr and standalone sitr wheels"
+    },
+    {
+     "id": "NFR-SAG-0003",
+     "shared": "sc-decidr wheel metadata"
+    },
+    {
+     "id": "REQ-SAG-0008",
+     "shared": "wheel definition"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "wheel definition"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "wheel definition"
+    },
+    {
+     "id": "REQ-SAG-0816",
+     "shared": "product names"
+    },
+    {
+     "id": "REQ-SAG-0818",
+     "shared": "submodules of the wheel"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "overlap",
+     "records": [
+      "ADR-SAG-0017",
+      "REQ-SAG-0817"
+     ],
+     "concern": "Both state the wheel's PyPI name as a rule, and neither names the other as owner. Minor: the texts agree today, but the rename on this branch had to be made in both.",
+     "evidence": "ADR-SAG-0017, decision.key_principles: 'The PyPI distribution name is **sc-decidr**.' | REQ-SAG-0817, requirement_statement.statements: 'The wheel’s PyPI name MUST be `sc-decidr`.'",
+     "predates_this_branch": true,
+     "proposed_resolution": "State the owner: keep the obligation in REQ-SAG-0817 and have ADR-SAG-0017 cite it, or record that the ADR decides and the REQ makes it testable.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0818",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0005",
+     "shared": "sc_agent.sitr"
+    },
+    {
+     "id": "ADR-SAG-0017",
+     "shared": "import name"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "0.4.1 calls and public names"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "sc_agent.sitr and the exposed Logger"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "sc_agent.send"
+    },
+    {
+     "id": "REQ-SAG-0008",
+     "shared": "Logger from the wheel"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "module-level send and send_batch"
+    },
+    {
+     "id": "REQ-SAG-0021",
+     "shared": "sc_agent module"
+    },
+    {
+     "id": "REQ-SAG-0303",
+     "shared": "sc_agent.sitr"
+    },
+    {
+     "id": "REQ-SAG-0702",
+     "shared": "sc_agent.decidr.Run"
+    },
+    {
+     "id": "REQ-SAG-0816",
+     "shared": "product names"
+    },
+    {
+     "id": "REQ-SAG-0817",
+     "shared": "wheel that holds the submodules"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0818",
+      "ADR-SAG-0019"
+     ],
+     "concern": "Whether code written for sc-decidr 0.4.1 still runs. ADR-SAG-0019 refuses `provider=`, which 0.4.1 callers pass, yet both records say such code runs, and the ADR cites REQ-SAG-0818 for it. The conflict is with 0818's rationale; its statement requires only the names.",
+     "evidence": "REQ-SAG-0818, rationale: 'so code written for that release still runs' | ADR-SAG-0019, decision.text: '`provider=` is now an unknown one: the model configuration names the provider, a difference its consumers must clear.' | ADR-SAG-0019, decision.text: 'code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818)' | ADR-SAG-0019, context.text: 'plan-anchor pins `provider=\"typesafe\"`'",
+     "predates_this_branch": false,
+     "proposed_resolution": "Limit both sentences: the names stay available, and calls run unchanged except for differences the consumers have cleared, such as `provider=`. No statement needs to change.",
+     "status": "resolved",
+     "resolution": "Fixed here: both records now say \"except for differences its consumers have cleared\".",
+     "concern_short": "Whether every 0.4.1 program still runs"
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0818",
+      "ADR-SAG-0019"
+     ],
+     "concern": "The wheel's public names. REQ-SAG-0818 requires `sc_agent.agent`; the ADR's list of public names leaves it out.",
+     "evidence": "REQ-SAG-0818, requirement_statement.statements: 'A product’s Python API MUST be the submodule of `sc_agent` whose name is the product’s name.' | REQ-SAG-0818, success_criteria.acceptance_criteria: 'are available as `sc_agent.decidr`, `sc_agent.agent` and `sc_agent.sitr`, respectively' | ADR-SAG-0019, decision.text: 'The public names are those of `sc_agent.decidr`' | ADR-SAG-0019, decision.text: 'those of `sc_agent.sitr`, and the names on `sc_agent` that REQ-SAG-0818 lists'",
+     "predates_this_branch": false,
+     "proposed_resolution": "In ADR-SAG-0019, say the list is today's and that `sc_agent.agent` joins it when the agent API ships; or add it. The phase-p plan already leaves `sc_agent.agent` out of this phase. The ADR's list was rewritten on this branch; the 0818 requirement and the omission of agent are older.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ],
+   "rechecked_findings": [
+    {
+     "records": [
+      "REQ-SAG-0818",
+      "ADR-SAG-0005"
+     ],
+     "concern": "Where sitr's Python API lives",
+     "source": ".sc/judge-jev/author/REQ-SAG-0818/cross-record-review.json",
+     "result": "The resolution still holds on the current text: 0818's rationale speaks of the shared wheel, that wheel provides sc_agent.sitr, and ADR-SAG-0005, ADR-SAG-0017 and ADR-SAG-0021 all describe the standalone sitr wheel as an addition. Not reported again."
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0711",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "Run sleep and cancel arguments"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "lock wait; uses no sleep, no shared path"
+    },
+    {
+     "id": "REQ-SAG-0010",
+     "shared": "No sleep(); a caller callback is not a listed sleep function"
+    },
+    {
+     "id": "REQ-SAG-0011",
+     "shared": "decision.cancelled after an interrupt"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "error value of a cancelled run"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "wheel definition"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "run cancellation of keyring reads"
+    },
+    {
+     "id": "REQ-SAG-0601",
+     "shared": "holdoff wait and cancellation"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "batch cancellation"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0711",
+      "REQ-SAG-0601"
+     ],
+     "concern": "When a cancelled holdoff wait ends if the Run has a caller sleep callback: at once, or only after the callback returns. REQ-SAG-0601 has no exception.",
+     "evidence": "REQ-SAG-0711, requirement_statement.statements: 'When cancellation occurs while a sleep callback is running, the wait MUST return a cancelled result after the sleep callback returns.' | REQ-SAG-0601, requirement_statement.statements: 'the wait MUST end at once when the request is cancelled' | REQ-SAG-0601, success_criteria.acceptance_criteria: 'Cancelling a held-off request ends its wait at once and returns a cancelled result.'",
+     "predates_this_branch": true,
+     "proposed_resolution": "Owner approves an exception in REQ-SAG-0601: with a caller sleep callback, REQ-SAG-0711 governs when the wait ends. Relate the two records.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  }
+ ]
+}

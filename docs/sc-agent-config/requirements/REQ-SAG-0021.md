@@ -1,9 +1,9 @@
 # Requirement: The project/phase setting is required and shared
 
 **Status:** Approved  
-**Version:** 0.3.0  
+**Version:** 0.3.1  
 **Created:** 2026-11-18  
-**Last Updated:** 2026-11-22  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: The project/phase is the name of the project or phase a session belongs to, a block of time related to major changes. Its setting is named `project`. The layers are those of REQ-SAG-0019. The project layers are the layers of REQ-SAG-0019 that can set `project`. The PyO3 bindings are the `sc_agent` Python module of `sc-agent-py`. A typed error is an error value (REQ-SAG-0016). A session write is a call that would write a session. A built-in default is the value that layer 7 of REQ-SAG-0019 gives a setting that no other layer sets.
+Definitions: The project/phase is the name of the project or phase a session belongs to, a block of time related to major changes. Its setting is named `project`. The layers are those of REQ-SAG-0019. The project layers are the layers of REQ-SAG-0019 that can set `project`. The PyO3 bindings are the `sc_agent` Python module of `sc-agent-py`. A typed error is an error value (REQ-SAG-0016). A session write is a call that would write a session. A built-in default is the value that the last layer of REQ-SAG-0019 gives a setting that no other layer sets.
 
 **MUST statements:**
 
@@ -31,7 +31,7 @@ Definitions: The project/phase is the name of the project or phase a session bel
 
 ### Rationale
 
-Agents work by phase, so sessions are grouped by project/phase. A default would merge sessions of different phases into one file.
+Agents work by phase, so sessions are grouped by project/phase. A default would merge sessions of different phases under one name.
 
 Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 

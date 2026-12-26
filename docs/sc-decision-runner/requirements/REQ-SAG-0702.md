@@ -1,9 +1,9 @@
 # Requirement: A Run may override the send timeout and the worker count for its own calls only
 
 **Status:** Approved  
-**Version:** 0.7.0  
+**Version:** 0.7.1  
 **Created:** 2026-11-14  
-**Last Updated:** 2026-11-25  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -59,7 +59,7 @@ Different callers in one process need different parallelism and different patien
 - [ ] A Rust unit test gives a Run a NaN send timeout and checks the result is an error value.
 - [ ] A Rust unit test gives a Run a worker count of 0 and checks the result is an error value.
 - [ ] A Rust unit test gives a Run a worker count of -1 and checks the result is an error value.
-- [ ] A Python unit test builds `sc_agent.Run` with `timeout_secs` and `workers` and checks a batch through it uses both values.
+- [ ] A Python unit test builds `sc_agent.decidr.Run` with `timeout_secs` and `workers` and checks a batch through it uses both values.
 - [ ] A Python unit test checks that `run.send` and `run.send_batch` have no `timeout_secs` or `workers` parameter.
 - [ ] A Rust unit test has a provider reject a request as too large for the model's context and checks the call returns the provider's error.
 - [ ] A Rust unit test gives a Run a worker count above the configured one and checks that many workers run.
