@@ -22,7 +22,7 @@
 
 ### Rationale
 
-Each product has its own Python submodule in the shared wheel. The 0.4.1 public names, on `sc_agent` itself, are `Cancel`, `digest`, `flush`, `log`, `logger`, `send`, `send_batch` and `sitr`. They are the public names of `sc-decidr` 0.4.1, so code written for that release still runs.
+Each product has its own Python submodule in the shared wheel. The 0.4.1 public names, on `sc_agent` itself, are `Cancel`, `digest`, `flush`, `log`, `logger`, `send`, `send_batch` and `sitr`. They are the public names of `sc-decidr` 0.4.1, so code written for that release still runs, except for differences its consumers have cleared (ADR-SAG-0019).
 
 Owner ruling (2026-12-25), Rand Lee: "I would not expect public api changes unless they are discussed/cleared w/ consumers."
 

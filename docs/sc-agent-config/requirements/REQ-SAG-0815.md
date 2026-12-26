@@ -20,6 +20,7 @@ Definitions: A keyed provider has an API key. A loopback address is a URL whose 
 
 - When `Options.base_url` is a remote address for a keyed provider, sc-agent MUST return `config.key_endpoint`.
 - When `Options.base_url` is a remote address for a keyed provider, sc-agent MUST send no request.
+- When `Options.base_url` is a loopback address for a keyed provider, sc-agent MUST use that address as the provider's endpoint.
 
 ### Rationale
 

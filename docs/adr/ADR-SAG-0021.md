@@ -37,7 +37,7 @@ Every general-log record of a process must reach one Logger that the process's e
 
 ### Decision
 
-**One Logger per process, owned by the entry point.** The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client. The entry point obtains one sc-observability `Logger`, keeps it for the life of the process and gives it to each Run it creates (ADR-SAG-0019 decision 14); the Run passes it to every decision call, flushes it after each call and on exit, and never shuts down a Logger it borrowed. The generated client never closes the Logger; closing a Run (ADR-SAG-0019 decision 14) leaves the Logger open. Library code never forwards records to Python `logging`.
+**One Logger per process, owned by the entry point.** The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client. The entry point obtains one sc-observability `Logger`, keeps it for the life of the process and gives it to each Run it creates (ADR-SAG-0019 decision 14); the Run passes it to every decision call, flushes it after each call and on exit, and never shuts down a Logger it borrowed. The generated client never closes the Logger; closing a Run (ADR-SAG-0019 decision 14) leaves the Logger open. A Python program without a generated client may call `sc_agent.send` or `sc_agent.send_batch` directly, as 0.4.1 allowed; when it passes no `general_log`, the call opens the Logger of its `tool` and closes it before it returns. Library code never forwards records to Python `logging`.
 
 **The wheel exposes the crate's Logger.** Python may write its own records to it and gives it to the Run of its sc-agent calls; Rust receives its own Logger object back, so no record crosses a bridge and the process has one queue.
 
@@ -71,7 +71,7 @@ The entry point is the only code that knows the process's lifetime, so it is the
 **Positive:**
 
 - Each process has one Logger and one queue, so no record crosses a bridge or is duplicated.
-- Every log lands at a fixed path under `~/.sc-agent`, so an audit finds it without configuration.
+- Without configuration, every general log is under `~/.sc-agent/logs/` and the session database is `~/.sc-agent/sessions.sqlite3`, so an audit finds both.
 
 **Negative:**
 

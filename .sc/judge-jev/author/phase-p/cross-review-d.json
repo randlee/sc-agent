@@ -1,0 +1,722 @@
+{
+ "index_sha256": "2c5136b24fd17e9bd291cd83cdb02a9734954eb7c5023d391b860542371b99d8",
+ "method": "Local reading by one reviewer of the full imported text (statements, definitions, rationale, acceptance criteria, decisions) of all 61 records in index-2.json; no dry run and no provider call. git diff against origin/develop used only for what the branch changed. Repository code and tag v0.4.1 read only to confirm facts for findings. Every quoted clause was checked by script against the named section. A finding that involves two candidates is listed under both.",
+ "live_crosscheck": false,
+ "candidates": [
+  {
+   "id": "REQ-SAG-0001",
+   "complete": true,
+   "compared_records": [
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0002",
+    "REQ-SAG-0004",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0016",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006",
+    "REQ-SAG-0013",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0401",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0003",
+    "REQ-SAG-0005",
+    "NFR-SAG-0003",
+    "REQ-SAG-0018",
+    "REQ-SAG-0711",
+    "REQ-SAG-0201",
+    "REQ-SAG-0017",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "ADR-SAG-0020",
+    "ADR-SAG-0019",
+    "ADR-SAG-0001"
+   ],
+   "related": [
+    {
+     "id": "REQ-SAG-0003",
+     "shared": "definition of sc-agent"
+    },
+    {
+     "id": "REQ-SAG-0004",
+     "shared": "session_id as row identity"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "session log and session rows"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "session ULID"
+    },
+    {
+     "id": "REQ-SAG-1003",
+     "shared": "new conversation_id"
+    },
+    {
+     "id": "REQ-SAG-1002",
+     "shared": "session_id input"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "run_id and session_id minted in Rust"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "ULID columns, computer-wide session database"
+    }
+   ],
+   "findings": []
+  },
+  {
+   "id": "REQ-SAG-0701",
+   "complete": true,
+   "compared_records": [
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0002",
+    "REQ-SAG-0004",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0016",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006",
+    "REQ-SAG-0013",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0401",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0003",
+    "REQ-SAG-0005",
+    "NFR-SAG-0003",
+    "REQ-SAG-0018",
+    "REQ-SAG-0711",
+    "REQ-SAG-0201",
+    "REQ-SAG-0001",
+    "REQ-SAG-0017",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0702",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "ADR-SAG-0020",
+    "ADR-SAG-0019",
+    "ADR-SAG-0001"
+   ],
+   "related": [
+    {
+     "id": "REQ-SAG-0001",
+     "shared": "ULID ids"
+    },
+    {
+     "id": "REQ-SAG-0002",
+     "shared": "error values"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "session rows, failed calls, entry_seq"
+    },
+    {
+     "id": "REQ-SAG-0011",
+     "shared": "cancelled batch results"
+    },
+    {
+     "id": "REQ-SAG-0013",
+     "shared": "workers bounds"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "error value fields"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "send_batch decision calls"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "cache setting"
+    },
+    {
+     "id": "REQ-SAG-0021",
+     "shared": "refused session"
+    },
+    {
+     "id": "REQ-SAG-0601",
+     "shared": "resends and holdoff in a batch"
+    },
+    {
+     "id": "REQ-SAG-0702",
+     "shared": "worker count override"
+    },
+    {
+     "id": "REQ-SAG-0711",
+     "shared": "cancellation during a sleep callback"
+    },
+    {
+     "id": "REQ-SAG-0815",
+     "shared": "failure without a send"
+    },
+    {
+     "id": "ADR-SAG-0001",
+     "shared": "send_batch result tags"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "send_batch, on_result, cache"
+    },
+    {
+     "id": "ADR-SAG-0020",
+     "shared": "workers setting layers"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "cache hits, entries, failed calls"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0701",
+      "REQ-SAG-0702"
+     ],
+     "concern": "When a Run has a worker-count override that differs from the setting, 0701 unconditionally fixes the number of workers to the setting and 0702 requires the override. 0702 says the setting itself is unchanged, so both cannot hold literally. The intent (0702 wins) is clear; only the 0701 wording lacks the exception.",
+     "evidence": "REQ-SAG-0701 [requirement_statement.statements.1]: \"The number of workers MUST be the `workers` setting.\"; REQ-SAG-0702 [requirement_statement.statements.2]: \"When a Run has an override, every call through that Run MUST use the override in place of the configured value.\"; REQ-SAG-0702 [requirement_statement.statements.8]: \"An override MUST NOT change the configuration.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Owner of 0701 adds the exception for a Run override, citing REQ-SAG-0702. No behaviour change.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    },
+    {
+     "kind": "gap",
+     "records": [
+      "REQ-SAG-0701",
+      "REQ-SAG-0815"
+     ],
+     "concern": "The id is defined as given when the request is sent, yet every result, including an error result, must carry it. A request that fails without being sent (a remote base_url for a keyed provider here; a batch request cancelled before its send is the same case) has no defined id. The runner code mints the id when it takes the request, before any check, so the record wording, not the code, is off.",
+     "evidence": "REQ-SAG-0701 [requirement_statement.text]: \"is the id sc-agent gives a request when it sends it.\"; REQ-SAG-0701 [requirement_statement.text]: \"A failed request has the id and no session row\"; REQ-SAG-0701 [requirement_statement.statements.3]: \"Each result MUST carry the session ULID of the request it answers.\"; REQ-SAG-0815 [requirement_statement.statements.1]: \"When `Options.base_url` is a remote address for a keyed provider, sc-agent MUST send no request.\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "In the 0701 definition, say the id is given when sc-agent takes the request from the batch, before any send.",
+     "status": "resolved",
+     "resolution": "Fixed here: REQ-SAG-0701 now says that the id is given when the request is taken, before any check or send.",
+     "concern_short": "The session id of a request that fails before it is sent"
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0702",
+   "complete": true,
+   "compared_records": [
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0002",
+    "REQ-SAG-0004",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0016",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006",
+    "REQ-SAG-0013",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0401",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0003",
+    "REQ-SAG-0005",
+    "NFR-SAG-0003",
+    "REQ-SAG-0018",
+    "REQ-SAG-0711",
+    "REQ-SAG-0201",
+    "REQ-SAG-0001",
+    "REQ-SAG-0017",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0701",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "ADR-SAG-0020",
+    "ADR-SAG-0019",
+    "ADR-SAG-0001"
+   ],
+   "related": [
+    {
+     "id": "REQ-SAG-0002",
+     "shared": "error values"
+    },
+    {
+     "id": "REQ-SAG-0013",
+     "shared": "workers and timeout bounds"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "error values, no raise"
+    },
+    {
+     "id": "REQ-SAG-0017",
+     "shared": "error categories"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "Run decision calls"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "flag layer and configured values"
+    },
+    {
+     "id": "REQ-SAG-0020",
+     "shared": "workers from the environment"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "run context"
+    },
+    {
+     "id": "REQ-SAG-0601",
+     "shared": "timeouts and resends"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "number of workers"
+    },
+    {
+     "id": "REQ-SAG-0818",
+     "shared": "module-level calls"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "Run arguments, invalid values, per-call cache"
+    },
+    {
+     "id": "ADR-SAG-0020",
+     "shared": "CLI flags"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0701",
+      "REQ-SAG-0702"
+     ],
+     "concern": "When a Run has a worker-count override that differs from the setting, 0701 unconditionally fixes the number of workers to the setting and 0702 requires the override. 0702 says the setting itself is unchanged, so both cannot hold literally. The intent (0702 wins) is clear; only the 0701 wording lacks the exception.",
+     "evidence": "REQ-SAG-0701 [requirement_statement.statements.1]: \"The number of workers MUST be the `workers` setting.\"; REQ-SAG-0702 [requirement_statement.statements.2]: \"When a Run has an override, every call through that Run MUST use the override in place of the configured value.\"; REQ-SAG-0702 [requirement_statement.statements.8]: \"An override MUST NOT change the configuration.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Owner of 0701 adds the exception for a Run override, citing REQ-SAG-0702. No behaviour change.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0812",
+   "complete": true,
+   "compared_records": [
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0002",
+    "REQ-SAG-0004",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0016",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006",
+    "REQ-SAG-0013",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0401",
+    "REQ-SAG-0801",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0003",
+    "REQ-SAG-0005",
+    "NFR-SAG-0003",
+    "REQ-SAG-0018",
+    "REQ-SAG-0711",
+    "REQ-SAG-0201",
+    "REQ-SAG-0001",
+    "REQ-SAG-0017",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "ADR-SAG-0020",
+    "ADR-SAG-0019",
+    "ADR-SAG-0001"
+   ],
+   "related": [
+    {
+     "id": "REQ-SAG-0002",
+     "shared": "key never in errors or logs"
+    },
+    {
+     "id": "REQ-SAG-0013",
+     "shared": "no key on plain http to a non-loopback host"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "provider and key"
+    },
+    {
+     "id": "REQ-SAG-0135",
+     "shared": "repository-local endpoints refused"
+    },
+    {
+     "id": "REQ-SAG-0401",
+     "shared": "key resolution"
+    },
+    {
+     "id": "REQ-SAG-0503",
+     "shared": "key and models endpoint use"
+    },
+    {
+     "id": "REQ-SAG-0601",
+     "shared": "provider endpoint"
+    },
+    {
+     "id": "REQ-SAG-0621",
+     "shared": "proxy for keyed sends"
+    },
+    {
+     "id": "REQ-SAG-0622",
+     "shared": "loopback sends"
+    },
+    {
+     "id": "REQ-SAG-0813",
+     "shared": "provider rows and credential names"
+    },
+    {
+     "id": "REQ-SAG-0815",
+     "shared": "loopback override"
+    },
+    {
+     "id": "ADR-SAG-0004",
+     "shared": "key resolution location"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "base_url argument"
+    }
+   ],
+   "findings": []
+  },
+  {
+   "id": "REQ-SAG-0815",
+   "complete": true,
+   "compared_records": [
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0002",
+    "REQ-SAG-0004",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0016",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006",
+    "REQ-SAG-0013",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0401",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0003",
+    "REQ-SAG-0005",
+    "NFR-SAG-0003",
+    "REQ-SAG-0018",
+    "REQ-SAG-0711",
+    "REQ-SAG-0201",
+    "REQ-SAG-0001",
+    "REQ-SAG-0017",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "ADR-SAG-0020",
+    "ADR-SAG-0019",
+    "ADR-SAG-0001"
+   ],
+   "related": [
+    {
+     "id": "REQ-SAG-0002",
+     "shared": "error id"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "session row for a loopback reply"
+    },
+    {
+     "id": "REQ-SAG-0013",
+     "shared": "loopback host and keys"
+    },
+    {
+     "id": "REQ-SAG-0017",
+     "shared": "error category"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "local endpoint address, cache default"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "provider selection and key"
+    },
+    {
+     "id": "REQ-SAG-0135",
+     "shared": "endpoint sources"
+    },
+    {
+     "id": "REQ-SAG-0401",
+     "shared": "keyed and keyless providers"
+    },
+    {
+     "id": "REQ-SAG-0621",
+     "shared": "proxy"
+    },
+    {
+     "id": "REQ-SAG-0622",
+     "shared": "loopback definition and sends"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "results without a send"
+    },
+    {
+     "id": "REQ-SAG-0801",
+     "shared": "local runner address"
+    },
+    {
+     "id": "REQ-SAG-0812",
+     "shared": "key destination"
+    },
+    {
+     "id": "REQ-SAG-0814",
+     "shared": "local model on another computer"
+    },
+    {
+     "id": "REQ-SAG-0818",
+     "shared": "0.4.1 public names"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "base_url argument and 0.4.1 calls"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "cache key and provider"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0815",
+      "ADR-SAG-0023"
+     ],
+     "concern": "With the cache on, a loopback base_url and a stored reply for the same provider, model and request: 0815 requires the request to go to the loopback address, while the ADR cache key does not include the address, so it is a hit and nothing is sent. In the other direction, a reply from a local test server is stored under the real provider name in the computer-wide database and can later answer a real request. The owner ruled that the cache tells providers, not servers, apart; no record states that consequence for the new loopback case.",
+     "evidence": "REQ-SAG-0815 [requirement_statement.statements.2]: \"When `Options.base_url` is a loopback address for a keyed provider, sc-agent MUST send the request to that address.\"; ADR-SAG-0023 [decision.text]: \"The complete cache key is `request_sha256`, the SHA-256 of the prepared request exactly as sent to the provider (model id, system prompt, messages and all wire parameters), plus the requested model (ANC-028, owner's cache-key ruling) and the provider the request goes to (owner's ruling of 2026-12-25).\"; ADR-SAG-0023 [decision.text]: \"A cache hit adds only an entry for the existing answer.\"; ADR-SAG-0023 [context.text]: \"would distinguish 'providers' not servers?\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "Owner question: should a call with a base_url override bypass the reply cache (no lookup, and its reply never served to another call)? If not, limit the 0815 statement to requests that are not cache hits and accept the shared cache explicitly.",
+     "status": "resolved",
+     "resolution": "Fixed here: REQ-SAG-0815 now says which endpoint is used, not that every call sends. A local test server's reply is still stored under the provider's name, because the cache matches the provider and not the server (Rand, 2026-12-25). Tests therefore use their own `SC_AGENT_HOME`; the release notes say so.",
+     "concern_short": "Must a request go to a local address when the cache holds a reply?"
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0815",
+      "ADR-SAG-0019"
+     ],
+     "concern": "For a keyed provider with a remote https base_url, 0815 refuses the call. sc-decidr 0.4.1 sent it (tag v0.4.1, crates/sc-agent/src/lib.rs, refuses a key only on plain http to a non-loopback host). The ADR says 0.4.1 code must run unchanged and names provider= as the difference consumers must clear, but not this one.",
+     "evidence": "REQ-SAG-0815 [requirement_statement.statements.0]: \"When `Options.base_url` is a remote address for a keyed provider, sc-agent MUST return `config.key_endpoint`.\"; ADR-SAG-0019 [decision.text]: \"They are kept because code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818).\"; ADR-SAG-0019 [decision.text]: \"`provider=` is now an unknown one: the model configuration names the provider, a difference its consumers must clear.\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "Keep the 0815 refusal (owner key rule). Name it in ADR-SAG-0019 decision 1 as a second 0.4.1 difference that consumers must clear.",
+     "status": "resolved",
+     "resolution": "Fixed here: ADR-SAG-0019 names it as a difference. jj-lead cleared it for both consumers (ATM 01MARBQ6KEZ3F5D8ATW09BNW9S).",
+     "concern_short": "A remote `base_url` for a provider with a key: 0.4.1 allowed https, now it is refused"
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0815",
+      "REQ-SAG-0801"
+     ],
+     "concern": "A local decision runner is a keyless provider. With Options.base_url set, 0815 accepts an address that is not from the provider row, while 0801 requires the address to come from the row. 0815 also has no MUST for the keyless case; it is only in an acceptance criterion.",
+     "evidence": "REQ-SAG-0815 [success_criteria.acceptance_criteria.1]: \"A test supplies `Options.base_url` for a keyless provider and checks that the override is allowed.\"; REQ-SAG-0801 [requirement_statement.statements.0]: \"Each local decision runner's network address MUST come from its provider row.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Add to 0801 the exception for an Options.base_url override, and give 0815 one MUST for the keyless case. Current code already allows the override.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    },
+    {
+     "kind": "gap",
+     "records": [
+      "REQ-SAG-0701",
+      "REQ-SAG-0815"
+     ],
+     "concern": "The id is defined as given when the request is sent, yet every result, including an error result, must carry it. A request that fails without being sent (a remote base_url for a keyed provider here; a batch request cancelled before its send is the same case) has no defined id. The runner code mints the id when it takes the request, before any check, so the record wording, not the code, is off.",
+     "evidence": "REQ-SAG-0701 [requirement_statement.text]: \"is the id sc-agent gives a request when it sends it.\"; REQ-SAG-0701 [requirement_statement.text]: \"A failed request has the id and no session row\"; REQ-SAG-0701 [requirement_statement.statements.3]: \"Each result MUST carry the session ULID of the request it answers.\"; REQ-SAG-0815 [requirement_statement.statements.1]: \"When `Options.base_url` is a remote address for a keyed provider, sc-agent MUST send no request.\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "In the 0701 definition, say the id is given when sc-agent takes the request from the batch, before any send.",
+     "status": "resolved",
+     "resolution": "Fixed here: REQ-SAG-0701 now says that the id is given when the request is taken, before any check or send.",
+     "concern_short": "The session id of a request that fails before it is sent"
+    }
+   ]
+  }
+ ]
+}

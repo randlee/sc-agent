@@ -27,7 +27,7 @@ pub fn check_answers(questions: &Value, answers: &Value) -> Result<BTreeMap<Stri
 impl RunPlan { pub fn project(&self) -> Result<&str, Error>; }
 ```
 
-Only if Rand approves agt-phase-p.15: `SC_AGENT_OFFLINE=1` is added in this sprint, about 10 lines in `sc-agent-root`, with the record text, its test and the budget set in that bead. It is a public addition, so jj-lead clears it for both consumers first. Without the approval, nothing is built.
+Only if Rand approves agt-phase-p.15: `SC_AGENT_OFFLINE=1` is added in this sprint, about 10 lines in `sc-agent-root`, with the record text, its test and the budget set in that bead. It is a public addition, so jj-lead clears it for both consumers first. Without the approval, nothing is built, so the decision does not block this sprint. An approval that comes after this sprint closes gets its own bead.
 
 `send` and `send_batch` keep their signatures and call the new functions with `None`, so the `decidr` command and the wheel build unchanged until p2-wheel lands.
 
@@ -40,7 +40,7 @@ Only if Rand approves agt-phase-p.15: `SC_AGENT_OFFLINE=1` is added in this spri
 
 Tests: `check_answers_defaults_the_missing_types_and_keeps_the_reply_rules`, and the per-call cache cases in `src/tests.rs`.
 
-Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0023, REQ-SAG-0007, REQ-SAG-0201, REQ-SAG-0701, REQ-SAG-0702, REQ-SAG-0901.
+Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0020, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0005, REQ-SAG-0007, REQ-SAG-0201, REQ-SAG-0701, REQ-SAG-0702, REQ-SAG-0901.
 
 ## p2-wheel
 
@@ -98,7 +98,7 @@ Consumers: judge-jev and plan-anchor. They change in p2-jj and p2-pa. Code that 
 
 Tests: `crates/sc-agent-py/tests/test_client_run.py` runs the rendered client against a local server, and CI runs it. The template and contract tests cover the rest.
 
-Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0011, REQ-SAG-0018, REQ-SAG-0201, REQ-SAG-0701, REQ-SAG-0702, REQ-SAG-0818.
+Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0020, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0011, REQ-SAG-0018, REQ-SAG-0201, REQ-SAG-0701, REQ-SAG-0702, REQ-SAG-0711, REQ-SAG-0818.
 
 ## p2-jj
 

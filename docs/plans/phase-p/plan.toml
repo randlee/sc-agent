@@ -5,8 +5,9 @@ mode = "waves"
 base = "develop"
 integration_branch = "integrate/phase-p"
 root = "agt-phase-p"
-# No reduction target: wave 1 leaves sc-agent-py at 969 lines
-reduce = []
+# The largest crate and its line count after wave 1: the review looks for removals there and the count must not grow.
+# The wave 1 review covers all nine changed crates, not only this one (scope in the review bead).
+reduce = ["sc-agent-py:969"]
 
 [review]
 ceiling = "aggressive"
@@ -100,7 +101,7 @@ needs = [
   { track = "p1-decidr-cli", item = "the passing CLI output test" },
 ]
 work = [
-  "Publish the GitHub prerelease after both written clearances. judge-jev cleared differences a to k, and j as Rand decided it on 2026-12-25 (agt-phase-p.4; cleared in ATM 01MAR3N0WZ0GH1P7F26SM9FKH6) (ATM 01MAQRG2NM9R6RCT2EYF0SV067, 01MAQSFX34GRZECK6Q2TCTXNKE, 01MAQSHR8SXBSN8KQ750AD3RX1); plan-anchor's is open; jj-lead signs for it (agt-phase-p.1).",
+  "Publish the GitHub prerelease after both written clearances. judge-jev cleared differences a to k, and j as Rand decided it on 2026-12-25 (agt-phase-p.4; cleared in ATM 01MAR3N0WZ0GH1P7F26SM9FKH6) (ATM 01MAQRG2NM9R6RCT2EYF0SV067, 01MAQSFX34GRZECK6Q2TCTXNKE, 01MAQSHR8SXBSN8KQ750AD3RX1); jj-lead, who signs for both (agt-phase-p.1), cleared the same differences a to k for plan-anchor (ATM 01MAR734FKYYS48VJ4V3RHW43Y, item a of its file jj-reply-pa.md). jj-lead cleared differences l, m and n (wave-1.md) for both (ATM 01MARBQ6KEZ3F5D8ATW09BNW9S), n on the condition that the error names the closing step.",
   "Open one version-pin PR in each consumer; its own CI must pass with no other change.",
   "Rand makes one real judge-jev call on this prerelease (agt-phase-p.3).",
 ]
@@ -209,7 +210,7 @@ work = [
 [[sprints]]
 id = "agt-phase-p.waves-wave_1.wave-p1_core"
 modules = ["sc-agent-types", "sc-agent-schema", "sc-agent-http", "sc-agent-config", "sc-agent-root", "sc-agent-sqlite", "sc-decision-runner", "sc-llm"]
-records = ["ADR-SAG-0004", "ADR-SAG-0020", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0003", "REQ-SAG-0005", "REQ-SAG-0011", "REQ-SAG-0013", "REQ-SAG-0019", "REQ-SAG-0103", "REQ-SAG-0135", "REQ-SAG-0601", "REQ-SAG-0621", "REQ-SAG-0622", "REQ-SAG-0812", "REQ-SAG-0815"]
+records = ["ADR-SAG-0001", "ADR-SAG-0004", "ADR-SAG-0020", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0003", "REQ-SAG-0005", "REQ-SAG-0011", "REQ-SAG-0013", "REQ-SAG-0017", "REQ-SAG-0019", "REQ-SAG-0103", "REQ-SAG-0135", "REQ-SAG-0601", "REQ-SAG-0621", "REQ-SAG-0622", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0812", "REQ-SAG-0815"]
 anchors = ["ANC-002", "ANC-005", "ANC-006", "ANC-007"]
 
 [[sprints]]
@@ -227,7 +228,7 @@ anchors = ["ANC-001"]
 [[sprints]]
 id = "agt-phase-p.waves-wave_1.wave-p1_decidr_cli"
 modules = ["decidr"]
-records = ["REQ-SAG-0007", "REQ-SAG-0501", "REQ-SAG-0711"]
+records = ["ADR-SAG-0004", "ADR-SAG-0021", "REQ-SAG-0007", "REQ-SAG-0501", "REQ-SAG-0711"]
 anchors = ["ANC-002"]
 
 [[sprints]]
@@ -239,13 +240,13 @@ anchors = ["ANC-001", "ANC-002", "ANC-003"]
 [[sprints]]
 id = "agt-phase-p.waves-wave_2.wave-p2_runner"
 modules = ["sc-decision-runner", "sc-agent-root"]
-records = ["ADR-SAG-0004", "ADR-SAG-0019", "ADR-SAG-0023", "REQ-SAG-0007", "REQ-SAG-0201", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0901"]
+records = ["ADR-SAG-0004", "ADR-SAG-0019", "ADR-SAG-0020", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0005", "REQ-SAG-0007", "REQ-SAG-0201", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0901"]
 anchors = ["ANC-005", "ANC-006"]
 
 [[sprints]]
 id = "agt-phase-p.waves-wave_2.wave-p2_wheel"
 modules = ["sc-agent-py", "sc-agent-log", "decidr"]
-records = ["ADR-SAG-0004", "ADR-SAG-0019", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0003", "REQ-SAG-0004", "REQ-SAG-0011", "REQ-SAG-0018", "REQ-SAG-0201", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0818"]
+records = ["ADR-SAG-0004", "ADR-SAG-0019", "ADR-SAG-0020", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0003", "REQ-SAG-0004", "REQ-SAG-0011", "REQ-SAG-0018", "REQ-SAG-0201", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0711", "REQ-SAG-0818"]
 anchors = ["ANC-005", "ANC-006", "ANC-007"]
 
 [[sprints]]
