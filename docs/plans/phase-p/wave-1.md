@@ -3,14 +3,14 @@
 Code written for `sc-decidr` 0.4.1 runs unchanged on a new `sc-decidr` wheel, and the computer has one session database. The wave ends in the first prerelease.
 
 - Base: develop 47750b5649d3adfd675e7b657cf90e1bff96fa40.
-- Prototype: branch `scratch/phase-p-wave-1-cut`, one commit per sprint, in landing order. Its tree equals `scratch/phase-p-wave-1-restore` at b0c49700. The architect ran the full gate (`scripts/gate/rewrite.py`) there on 2026-12-25 and it passed on macOS arm64. Linux and Windows are not tested yet.
-- Order: p1-core, then p1-wheel, because the wheel uses `global_folder` and `SESSION_DB_FILE`. p1-release and p1-decidr-cli run beside them. p1-prerelease is last.
+- Prototype: branch `scratch/phase-p-wave-1-cut`, one commit per sprint, in landing order. Its tree equals `scratch/phase-p-wave-1-restore` at 77070f5a except for the `sc-agent-py` limit (965 here, the proposed 1005 there). The architect ran the full gate (`scripts/gate/rewrite.py`) there on 2026-12-25 and it passed on macOS arm64. Linux and Windows are not tested yet.
+- Order: p1-core, then p1-wheel, because the wheel uses `session_database` and `session_reader`. p1-release and p1-decidr-cli run beside them. p1-prerelease is last.
 - Between p1-core and p1-wheel, `sc-agent-py` does not build, because its old constant is gone. p1-core therefore runs crate-level commands; p1-wheel runs the workspace gate.
-- Budgets count added production lines (no tests, constants, comments or blank lines) at about 115% of the prototype.
+- Budgets count added Rust production lines (no tests, constants, comments or blank lines) at about 115% of the prototype.
 
 ## p1-core
 
-Prototype 35291d73. Modules `sc-agent-types`, `sc-agent-schema`, `sc-agent-http`, `sc-agent-config`, `sc-agent-root`. Prototype +33 -39 production lines; budget 38.
+Prototype 753d9b1a. Modules `sc-agent-types`, `sc-agent-schema`, `sc-agent-http`, `sc-agent-config`, `sc-agent-root`. Prototype +49 -39 production lines; budget 56.
 
 ```rust
 // sc-agent-types: was private
@@ -21,6 +21,9 @@ pub fn is_loopback(url: &str) -> bool;
 pub const SESSION_DB_FILE: &str = "sessions.sqlite3";
 // sc-agent-config: SC_AGENT_HOME when nonempty, else .sc-agent in HOME (USERPROFILE on Windows)
 pub fn global_folder(environment: &[(OsString, OsString)]) -> Result<PathBuf, Error>;
+// sc-agent-root: `folder`, else the global folder of `environment`, joined with SESSION_DB_FILE
+pub fn session_database(folder: Option<PathBuf>, environment: &[(OsString, OsString)]) -> Result<PathBuf, Error>;
+pub fn session_reader(folder: Option<PathBuf>, environment: &[(OsString, OsString)]) -> Result<Arc<dyn SessionLogReader>, Error>;
 // sc-agent-root: the `repository: &Repository` parameter is removed
 pub fn runtime<P: ?Sized + 'static>(
     plan: RunPlan,
@@ -41,7 +44,9 @@ pub fn runtime<P: ?Sized + 'static>(
 
 `sc-agent-root` holds one private `static HOLDOFFS: LazyLock<Arc<Holdoffs>>`; every `runtime` call clones it. `sc-agent-types` does not change for this.
 
-Callers: `global_folder` by configuration loading, `runtime` and the wheel's `store_path`; `runtime` by `decision_run` only.
+New error id in `sc-agent-types`: `sc_agent.run_ended`, category `validation`, action "Open a new Run for further calls."
+
+Callers: `global_folder` by configuration loading and `session_database`; `session_database` by `runtime`, `session_reader` and the wheel's `database`; `session_reader` by the wheel's `reader`; `runtime` by `decision_run` only.
 
 Removed: `SESSION_DB_PATH`, the second copy of the loopback test in `sc-agent-http`, and the inline home rule in `config_with_flags`.
 
@@ -51,7 +56,7 @@ Records: ADR-SAG-0004, ADR-SAG-0020, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, R
 
 ## p1-wheel
 
-Prototype 972af119. Module `sc-agent-py`. Prototype +268 -93 production lines; budget 310. The crate total is 959 against the limit of 965. A count over 965 goes to the architect; it is not a reason to change the design.
+Prototype c5a766c9. Module `sc-agent-py`, plus `sc-lint.toml`, so the sprint passes the workspace gate by itself. Prototype +155 -46 production lines; budget 178. The crate total is 969. The approved limit is 965; 1005 waits for Rand (agt-phase-p.5), and this sprint cannot land before that. A count over the limit goes to the architect; it is not a reason to change the design.
 
 ```python
 # sc_agent
@@ -76,7 +81,7 @@ The shipped stubs spell out every keyword.
 | Path | Result |
 | --- | --- |
 | `send`, `send_batch` | Open a `Run`, make one call, close it. No exception, except for extra positional arguments. |
-| Unknown keyword, or a bad value for any argument | An error value |
+| Unknown keyword, or a bad value for any argument | An error value, written to the general log as in 0.4.1. A bad `general_log` or `tool` still gives an error value. |
 | The call succeeds, closing fails | The closing failure is the result. `on_result` has already delivered batch results, and the replies are stored. |
 | The call fails and closing fails | The call's error, with the closing failure as a cause |
 | `Run(...)` with an unknown, missing or wrongly typed keyword | `TypeError` |
@@ -84,6 +89,7 @@ The shipped stubs spell out every keyword.
 | `Run.send(None)`, or a batch containing an item that is not a request | One error value for the call; nothing is sent |
 | `provider=` on `send` or `send_batch` | An error value, like any unknown keyword |
 | `Run.close()`, called again | The first result |
+| `Run.send` or `Run.send_batch` after `close()` or after leaving `with` | `sc_agent.run_ended`; nothing is sent and no row is written. A bad argument still returns its own error. |
 | Leaving `with` | Same closing; a failure goes to Python's unraisable hook |
 | `database(root)`, `reader(root)` | `root` is the folder that holds `sessions.sqlite3`; default `global_folder` |
 
@@ -91,7 +97,9 @@ The consumer template is 0.4.1's, sending through `sc_agent.send` and `sc_agent.
 
 Consumers: judge-jev and plan-anchor, through their committed client. Differences from 0.4.1 are listed in the release notes (p1-release).
 
-Tests: 95 contract tests, 9 loopback, 3 wheel import, template type check. Each contract test sets a temporary `SC_AGENT_HOME`. Replaced tests and what covers them:
+`cache.md` in the wheel says that the module-level calls are uncached unless the caller passes `cache=True`.
+
+Tests: 96 contract tests, among them `test_an_ended_run_refuses_to_send`, 9 loopback, 3 wheel import, template type check. Each contract test sets a temporary `SC_AGENT_HOME`. Replaced tests and what covers them:
 
 | Removed | Covered by |
 | --- | --- |
@@ -104,20 +112,19 @@ Records: ADR-SAG-0001, ADR-SAG-0004, ADR-SAG-0005, ADR-SAG-0017, ADR-SAG-0019, A
 
 ## p1-release
 
-Prototype 248d802e. Release metadata, `README.md`, `CHANGELOG.md`, `sc-lint.toml`. No production lines; budget 0.
+Prototype 4a154283. Release metadata, `README.md`, `CHANGELOG.md`. No production lines; budget 0.
 
 - `python_packages` and `python_distributions` carry `sc-decidr`, built from `crates/sc-agent-py` for Linux, macOS and Windows on x86-64 and ARM64. The placeholder package in `release/pypi/sc-decidr` is deleted.
 - Edit `release/sc-publish-consumer-input.json`, run the pinned installer, and commit only its `release/publish-artifacts.toml`. The other 39 differing kit files are a separate issue.
-- `sc-agent-py = 965` (Rand, 2026-12-25).
 - `CHANGELOG.md` lists every remaining difference from 0.4.1, says how to fix a checkout whose `origin` is a local folder, and says that a test which opens a `Run` must set `SC_AGENT_HOME` to a temporary folder. That last sentence is not in the prototype yet.
 
 Checks: `release_artifacts.py validate-manifest` and `verify-version-lockstep`, `scripts/test_prerelease_tag.py`, `scripts/sc-publish-dry-run.sh checks`.
 
-Records: ADR-SAG-0005, ADR-SAG-0017, ADR-SAG-0018, ADR-SAG-0019, NFR-SAG-0003, REQ-SAG-0817.
+Records: ADR-SAG-0005, ADR-SAG-0017, ADR-SAG-0018, ADR-SAG-0019, ADR-SAG-0020, ADR-SAG-0023, NFR-SAG-0003, REQ-SAG-0815, REQ-SAG-0817.
 
 ## p1-decidr-cli
 
-Prototype 39183bb3. Module `decidr`, test only; budget 0. `send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer` also checks `.value.model`, so all three fields that judge-jev's walking-decidr-trees skill reads (`.ok`, `.value.answers`, `.value.model`) are tested.
+Prototype 0bac554d. Module `decidr`, test only; budget 0. `send_reaches_a_loopback_provider_at_the_systemone_path_and_decodes_the_answer` also checks `.value.model`, so all three fields that judge-jev's walking-decidr-trees skill reads (`.ok`, `.value.answers`, `.value.model`) are tested.
 
 Records: REQ-SAG-0007, REQ-SAG-0501, REQ-SAG-0711.
 

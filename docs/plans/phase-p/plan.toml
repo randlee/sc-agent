@@ -28,17 +28,18 @@ work = [
   "Exists: SESSION_DB_PATH = .sc/sc-agent/sessions.sqlite3 (crates/sc-agent-schema/src/constants.rs:7), joined to the repository root (crates/sc-agent-root/src/lib.rs:109). Removed: that path. Missing: SESSION_DB_FILE, joined to the global folder.",
   "Exists: Holdoffs, created per Run in runtime (crates/sc-agent-root/src/lib.rs:134). Missing: one per process, as in 0.4.1. Each one-shot call opens its own Run, so today a busy endpoint does not hold off the next call (REQ-SAG-0601).",
   "Exists: the SC_AGENT_HOME, then ~/.sc-agent rule, inline in crates/sc-agent-config/src/lib.rs:278-283. Missing: public global_folder, extracted from it. Its caller keeps the config-directory override (lines 278-279), which must not move the database.",
+  "Missing: one public function in sc-agent-root that gives the session database path, used by runtime and the wheel, and one that opens the reader.",
 ]
 
 [[tracks]]
 id = "p1-wheel"
 wave = 1
 modules = ["sc-agent-py"]
-owned_paths = ["crates/sc-agent-py/", "tests/contract/", "scripts/check_consumer_template.py", "scripts/test_registry_names.py"]
+owned_paths = ["crates/sc-agent-py/", "tests/contract/", "scripts/check_consumer_template.py", "scripts/test_registry_names.py", "sc-lint.toml"]
 record_folders = ["docs/sc-agent-py/requirements", "docs/sc-agent-py/adr", "docs/requirements"]
 anchors = ["ANC-001", "ANC-002", "ANC-003", "ANC-005", "ANC-006"]
 needs = [
-  { track = "p1-core", item = "sc_agent_config::global_folder and sc_agent_schema::SESSION_DB_FILE, used by store_path in src/decidr.rs" },
+  { track = "p1-core", item = "the session database path and reader functions of sc-agent-root, used by database and reader in src/decidr.rs" },
 ]
 work = [
   "Removed since v0.4.1: module-level send, send_batch, digest, Cancel and the logging names on sc_agent. Missing: them back, on the Run code path.",
@@ -52,14 +53,16 @@ work = [
   "Missing: Run.close() returning an envelope, so a failed close or log write reaches the caller.",
   "Exists: pyproject.toml name sc-agent, and version lookups by that name. Missing: sc-decidr.",
   "Exists: scripts/check_consumer_template.py:26 and tests/contract/test_template.py:33 look up the version of sc-agent; tests/contract/test_version_sync.py:63 does too; tests/contract/test_contract.py expects the old database path (45, 82, 2152, 2496) and the TypeErrors this track removes (385, 420, 1138-1139, 1203-1204). Outside sitr and the module-level send calls, arguments that the Python signature rejects still raise TypeError before the call runs (386, 1010-1011, 1140-1142), as ADR-SAG-0019 decision 14 says; those tests stay. CI runs them. Missing: the new name and path, with SC_AGENT_HOME set to a temporary folder per test.",
-  "Exists: store_path (src/decidr.rs:518-523) joins the repository root. Missing: the global folder.",
+  "Exists: store_path (src/decidr.rs:518-523) joins the repository root, and reader() opens sc-agent-sqlite itself. Removed: both. Missing: the path and the reader from sc-agent-root.",
+  "Exists: a Run that has ended still sends. Missing: send and send_batch return an error value and send nothing.",
+  "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 965, approved by Rand on 2026-12-25; the review fixes need 1005 (agt-phase-p.5, waits for Rand).",
 ]
 
 [[tracks]]
 id = "p1-release"
 wave = 1
 modules = ["release"]
-owned_paths = ["release/", "README.md", "CHANGELOG.md", "docs/development/sc-publish.md", ".github/workflows/", "sc-lint.toml"]
+owned_paths = ["release/", "README.md", "CHANGELOG.md", "docs/development/sc-publish.md", ".github/workflows/"]
 record_folders = ["docs/adr"]
 anchors = ["ANC-001"]
 work = [
@@ -67,7 +70,6 @@ work = [
   "Exists: the sc-decidr-moved placeholder package (release/pypi/sc-decidr, publish-artifacts.toml:224-252). Removed: it holds the name the real wheel needs.",
   "Kit-owned files change through release/sc-publish-consumer-input.json and the pinned installer only (ADR-SAG-0018). Only release/publish-artifacts.toml is taken from its output: 39 other kit files already differ from the pinned revision on develop, which is a separate issue.",
   "Missing: release notes in CHANGELOG.md for every remaining difference from 0.4.1 (a to k). They include the step a user takes when a checkout's origin is a local folder (point origin at its real URL; no code changes), and that a test which opens a Run must set SC_AGENT_HOME to a temporary folder, because the cache key does not include the server address.",
-  "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 965, approved by Rand on 2026-12-25.",
 ]
 
 [[tracks]]
@@ -111,7 +113,7 @@ anchors = ["ANC-005", "ANC-006"]
 work = [
   "Exists: the cache switch is per run (parts.cache, crates/sc-decision-runner/src/lib.rs:275). Missing: a per-call value, because plan-anchor's confirmation re-asks inside one command.",
   "Exists: the answer rules for provider replies (crates/sc-decision-runner/src/validation.rs). Missing: public check_answers, which applies the same rules to a fixture's answers and types them, so the client template no longer has its own copy.",
-  "Exists: sc-decision-runner = 410 and sc-agent-py = 965 (sc-lint.toml). Missing: 460 and 995, once Rand approves (agt-phase-p.5). This track lands first in the wave, so it owns the file.",
+  "Exists: sc-decision-runner = 410 (sc-lint.toml). Missing: 460, once Rand approves (agt-phase-p.5). This track lands first in the wave, so it owns the file.",
 ]
 
 [[tracks]]
