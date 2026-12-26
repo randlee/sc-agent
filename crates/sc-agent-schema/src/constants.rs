@@ -3,8 +3,8 @@
 pub const CORE_OWNER: &str = "sc-agent";
 pub const CORE_SCHEMA_VERSION: &str = "0.1.0";
 
-/// The session database path relative to the repository root.
-pub const SESSION_DB_PATH: &str = ".sc/sc-agent/sessions.sqlite3";
+/// The session database file name: one database per computer, in the user's global sc-agent folder.
+pub const SESSION_DB_FILE: &str = "sessions.sqlite3";
 
 pub const SCHEMA_VERSIONS_TABLE_SQL: &str = "CREATE TABLE IF NOT EXISTS schema_versions (
   owner          TEXT NOT NULL PRIMARY KEY,
@@ -78,8 +78,8 @@ pub const INSERT_RUN_SQL: &str = "INSERT INTO runs(run_id, tool, mode) VALUES(?1
 pub const INSERT_ENTRY_SQL: &str = "INSERT INTO run_entries(run_id, entry_seq, request_sha256, session_id, cached) VALUES(?1, ?2, ?3, ?4, ?5)";
 /// One successful run end.
 pub const INSERT_RUN_END_SQL: &str = "INSERT INTO run_ends(run_id) VALUES(?1)";
-/// The cached reply with the greatest insert_seq for a request digest and requested model.
-pub const LOOKUP_CACHED_SQL: &str = "SELECT CASE WHEN json_valid(result_json) THEN json_object('insert_seq', insert_seq, 'row', json_object('session_id', session_id, 'request_sha256', request_sha256, 'model_requested', model_requested, 'model_answered', model_answered, 'provider', provider, 'repo', repo, 'project', project, 'agent_role', agent_role, 'tool', tool, 'tool_version', tool_version, 'usage_json', usage_json, 'result_json', json(result_json))) END AS record FROM responses WHERE request_sha256 = ?1 AND model_requested = ?2 ORDER BY insert_seq DESC LIMIT 1";
+/// The cached reply with the greatest insert_seq for a request digest, requested model and provider.
+pub const LOOKUP_CACHED_SQL: &str = "SELECT CASE WHEN json_valid(result_json) THEN json_object('insert_seq', insert_seq, 'row', json_object('session_id', session_id, 'request_sha256', request_sha256, 'model_requested', model_requested, 'model_answered', model_answered, 'provider', provider, 'repo', repo, 'project', project, 'agent_role', agent_role, 'tool', tool, 'tool_version', tool_version, 'usage_json', usage_json, 'result_json', json(result_json))) END AS record FROM responses WHERE request_sha256 = ?1 AND model_requested = ?2 AND provider = ?3 ORDER BY insert_seq DESC LIMIT 1";
 
 /// The core schema, in creation order: tables first, then indexes.
 pub const CORE_CREATE_SQL: [&str; 8] = [

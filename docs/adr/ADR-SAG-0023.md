@@ -1,9 +1,9 @@
 # Decision: SQLite session schema
 
 **Status:** Approved  
-**Version:** 0.1.0  
+**Version:** 0.2.0  
 **Created:** 2026-11-28  
-**Last Updated:** 2026-11-28  
+**Last Updated:** 2026-12-25  
 **Owner:** randlee  
 **Decision Date:** 2026-11-28  
 
@@ -37,15 +37,19 @@
 
 ### Context
 
-Session logging, cache lookup and tool results share a repository database. Session rows are kept indefinitely. A successful reply must point to its request without duplicating it, and a tool's schema version must remain independent of the core. Concurrent local processes must be able to write to the same store.
+Session logging, cache lookup and tool results share one database per computer. Session rows are kept indefinitely. A successful reply must point to its request without duplicating it, and a tool's schema version must remain independent of the core. Concurrent local processes must be able to write to the same store.
 
 Rand Lee, 2026-11-28 at 16:13 PST, on journal mode and which answer columns to restore: “1 - WAL, 2 - keep provider, model_answered, usage”.
 
 Rand Lee, 2026-12-02, on the cache key: “System prompt should be in the cache key. the sha256 must contain all info sent to the model for decision. if system prompt changes, you could get a different answer, which would be a badly designed cache.”
 
+Rand Lee, 2026-12-25, on where the database lives: “I thought there was one db per computer.  Do we have one db per repo now?  Where is it located?” and, on the file inside each checkout, “Then the db get lost easily”. On its purpose: “Today, most teams delete the files, they are so big. I have no cross phase or cross repo analysis available”.
+
+Rand Lee, 2026-12-25, on what the reply cache tells apart: “Actually, #4 would would distinguish 'providers' not servers?”
+
 ### Decision
 
-- Each repository has one SQLite database for session rows and tool results. sc-agent writes session rows through the `sc-agent-types::SessionLog` port, implemented by the `sc-agent-sqlite` driven adapter. This replaces `sessions.jsonl` and separate JSON or JSONL tool-result stores (ANC-023, ANC-031).
+- Each computer has one SQLite database for session rows and tool results, shared by every repository and worktree on it. sc-agent writes session rows through the `sc-agent-types::SessionLog` port, implemented by the `sc-agent-sqlite` driven adapter. This replaces `sessions.jsonl` and separate JSON or JSONL tool-result stores (ANC-023, ANC-031).
 - `messages` stores one request per SHA-256. `responses` stores one row per successful reply, including the query identity. Failed calls go to the general log and create no session row (ANC-027, REQ-SAG-0004, REQ-SAG-0005).
 - Each tool declares its own tables and schema version, independently of the core and other tools. The Python wheel contains no table definitions. Before schema 1.0, a reader rejects any version other than the version it writes. Removing a compatibility reader also removes its tests (ANC-002, ANC-003, ANC-032).
 - Shipped core table SQL lives only in `sc-agent-schema`. Callers may supply read-only SQL as data through `SessionLogReader`, pinned to the core schema version. The schema crate has no SQLite dependency or upgrade code (ANC-025, ANC-026).
@@ -54,7 +58,7 @@ Rand Lee, 2026-12-02, on the cache key: “System prompt should be in the cache 
 
 **Proposed physical schema**
 
-Use `<repository-root>/.sc/sc-agent/sessions.sqlite3` (L2-58), a cancellable five-second lock-wait limit per operation and foreign-key enforcement. The initial core version is `0.1.0`.
+Use `sessions.sqlite3` in the global folder of ADR-SAG-0020: `SC_AGENT_HOME` when it is nonempty, else `~/.sc-agent`. An explicit configuration directory chooses configuration files only (ADR-SAG-0020, REQ-SAG-0019); neither it nor a log folder moves the database. The `root` argument of the wheel's `database` and `reader` names another folder that holds a `sessions.sqlite3`; without it they use the global folder. Databases written to the earlier path, `<repository-root>/.sc/sc-agent/sessions.sqlite3`, are left as they are and are not read. The database has a cancellable five-second lock-wait limit per operation and foreign-key enforcement. The initial core version is `0.1.0`.
 
 Five tables hold product data. `schema_versions` is a sixth physical table for version metadata only.
 
@@ -130,13 +134,13 @@ A tool defines and versions its own result tables in this database. Every app or
 
 One owner/version row shape serves the core and all tools (ANC-002, ANC-032). The core owner is `sc-agent`. A tool registers its stable owner name, current schema version and table-creation SQL. A new store registers the owner directly at its current version; no upgrade steps run. For a tool owner, registration may supply an ordered chain of forward steps (from_version, to_version, statements). Verify a complete path from the stored version to the requested current version before changing anything; otherwise return the existing typed version-mismatch error. The adapter commits each step and its schema_versions update atomically under the same cancellation, lock-wait and error rules. Before 1.0 there is no automatic drop/recreate fallback and no older-version reader. Reads use only the resulting current version. Core registration has no upgrade steps before 1.0 and rejects a mismatch; schema contains no upgrade code (ANC-002, ANC-003, ANC-025).
 
-The cache index is `responses_cache_idx` on `responses(request_sha256, model_requested, insert_seq DESC)`. The complete cache key is `request_sha256`, the SHA-256 of the prepared request exactly as sent to the provider (model id, system prompt, messages and all wire parameters), plus the requested model (ANC-028, owner's cache-key ruling). Any change to what is sent is a cache miss. Rows written before this rule simply miss; there is no migration. The proposal picks the matching success with the greatest `insert_seq`. Insertion order resolves equal-time replies without relying on process clocks. The `run_entries` primary key supports listing a run in entry order. Add `run_entries_session_idx` on `run_entries(session_id, request_sha256)` for reverse lookup of entries for a response. Further indexes are added when a named query needs one; no other new filter index is part of this design.
+The cache index is `responses_cache_idx` on `responses(request_sha256, model_requested, insert_seq DESC)`. The complete cache key is `request_sha256`, the SHA-256 of the prepared request exactly as sent to the provider (model id, system prompt, messages and all wire parameters), plus the requested model (ANC-028, owner's cache-key ruling) and the provider the request goes to (owner's ruling of 2026-12-25). The same model can be served by more than one provider, and a reply from one provider is never returned for a request to another. The lookup compares the `provider` column of `responses`. Any change to what is sent is a cache miss. Rows written before this rule simply miss; there is no migration. The proposal picks the matching success with the greatest `insert_seq`. Insertion order resolves equal-time replies without relying on process clocks. The `run_entries` primary key supports listing a run in entry order. Add `run_entries_session_idx` on `run_entries(session_id, request_sha256)` for reverse lookup of entries for a response. Further indexes are added when a named query needs one; no other new filter index is part of this design.
 
 `SessionLogReader` is a separate read-only port beside `SessionLog`; cache lookup stays on the writer. Both ports are open traits that other crates may implement. The SQLite adapter opens a separate read-only handle. Its SQLite authorizer allows SELECT, reads, functions and recursive queries, and allows transaction commands only when the reader starts or ends its own read transaction; it denies all other actions, including writes, attachment and write-capable connection commands. The reader returns all rows from the read-only query without imposing a row limit. The wheel exposes a separate reader object and decodes session-by-id and run-by-id results into typed values. A reader checks the expected core and joined tool schema versions before querying; it never upgrades a store. ULID creation time supplies time filtering; no timestamp column is added.
 
 ### Rationale
 
-The pi_agent_rust SQLite backend stores a header, sequenced JSON entries and metadata in a file per run. It uses WAL, a five-second busy timeout and transactions that commit entries with their content-addressed attachments. This proposal uses the same journaling mode and wait budget with cancellation, but stores keyed requests, replies and answer uses in one repository database so tools can share history and cache results across runs.
+The pi_agent_rust SQLite backend stores a header, sequenced JSON entries and metadata in a file per run. It uses WAL, a five-second busy timeout and transactions that commit entries with their content-addressed attachments. This proposal uses the same journaling mode and wait budget with cancellation, but stores keyed requests, replies and answer uses in one database per computer so tools can share history and cache results across runs and repositories.
 
 ### Consequences
 
@@ -168,4 +172,4 @@ Follow the per-run SQLite store in pi_agent_rust, with a separate catalog for cr
 
 **Why Rejected:**
 
-This isolates run files but spreads a repository's sessions and tool results across files and separates cross-run cache lookup from the storage required by ANC-023, ANC-028 and ANC-031.
+This isolates run files but spreads sessions and tool results across files and separates cross-run cache lookup from the storage required by ANC-023, ANC-028 and ANC-031.

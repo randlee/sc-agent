@@ -1,0 +1,627 @@
+{
+ "index_sha256": "2c5136b24fd17e9bd291cd83cdb02a9734954eb7c5023d391b860542371b99d8",
+ "method": "Local reading by one reviewer: the title, statements, definitions, context, decision, consequences, alternatives, rationale and acceptance criteria of all 61 imported records were read, and each candidate was compared with the other 60. A script checked every quote against the named section of the index. No provider call was made.",
+ "live_crosscheck": false,
+ "candidates": [
+  {
+   "id": "ADR-SAG-0019",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "REQ-SAG-0818",
+     "shared": "module-level names, submodules"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "consumer template, decision calls"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "Logger, session sink, sc_agent.sitr"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "database and reader, runs, cache"
+    },
+    {
+     "id": "REQ-SAG-0002",
+     "shared": "error values"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "typed error fields, exceptions"
+    },
+    {
+     "id": "REQ-SAG-0017",
+     "shared": "categories, retryable"
+    },
+    {
+     "id": "REQ-SAG-0004",
+     "shared": "tool, agent_role, project"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "session rows, sc_agent.send"
+    },
+    {
+     "id": "REQ-SAG-0702",
+     "shared": "timeout_secs, workers"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "send_batch results"
+    },
+    {
+     "id": "REQ-SAG-0019",
+     "shared": "cache setting default, config_dir"
+    },
+    {
+     "id": "REQ-SAG-0815",
+     "shared": "base_url"
+    },
+    {
+     "id": "REQ-SAG-0711",
+     "shared": "sleep callback"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "Run resolution at first send"
+    },
+    {
+     "id": "REQ-SAG-0401",
+     "shared": "key sources"
+    },
+    {
+     "id": "REQ-SAG-0601",
+     "shared": "resends, busy"
+    },
+    {
+     "id": "REQ-SAG-0611",
+     "shared": "status 500, 503, 504"
+    },
+    {
+     "id": "REQ-SAG-0817",
+     "shared": "wheel content and name"
+    },
+    {
+     "id": "ADR-SAG-0017",
+     "shared": "PyPI and import names"
+    },
+    {
+     "id": "ADR-SAG-0005",
+     "shared": "sc_agent.sitr"
+    },
+    {
+     "id": "ADR-SAG-0004",
+     "shared": "layering, errors"
+    },
+    {
+     "id": "ADR-SAG-0001",
+     "shared": "send_batch, wire formats"
+    },
+    {
+     "id": "REQ-SAG-0001",
+     "shared": "run_id ULID"
+    },
+    {
+     "id": "REQ-SAG-0011",
+     "shared": "cancellation"
+    },
+    {
+     "id": "REQ-SAG-0021",
+     "shared": "project argument"
+    },
+    {
+     "id": "NFR-SAG-0003",
+     "shared": "Python floor"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "ADR-SAG-0019",
+      "REQ-SAG-0818"
+     ],
+     "concern": "Both records say code written for sc-decidr 0.4.1 still runs, but ADR-SAG-0019 also makes the 0.4.1 `provider=` argument an error value. ADR-SAG-0019 cites REQ-SAG-0818 for the 'run unchanged' obligation, while the MUST in REQ-SAG-0818 covers only that the names exist, so an import test passes even when a 0.4.1 call no longer works. May overlap the pending owner decision agt-phase-p.16, whose text is not in this index.",
+     "evidence": "ADR-SAG-0019 (Decision 1): \"They are kept because code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818).\" | ADR-SAG-0019 (Decision 1): \"`provider=` is now an unknown one: the model configuration names the provider, a difference its consumers must clear.\" | REQ-SAG-0818 (Rationale): \"They are the public names of `sc-decidr` 0.4.1, so code written for that release still runs.\" | REQ-SAG-0818 (Statement 2): \"The `sc_agent` module MUST provide every 0.4.1 public name.\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "Owner decides whether `provider=` stays accepted. If not, both records name it as the one exception. In either case one record states the call-compatibility obligation, not only the name's presence.",
+     "status": "resolved",
+     "resolution": "Fixed here: both records now say \"except for differences its consumers have cleared\".",
+     "concern_short": "Whether every 0.4.1 program still runs"
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "ADR-SAG-0019",
+      "REQ-SAG-0818"
+     ],
+     "concern": "Low severity. ADR-SAG-0019 defines the wheel's public names as a closed list without `sc_agent.agent`; REQ-SAG-0818 (Draft) requires that submodule in the same wheel.",
+     "evidence": "ADR-SAG-0019 (Decision 1): \"The public names are those of `sc_agent.decidr`\" | ADR-SAG-0019 (Decision 1): \"those of `sc_agent.sitr`, and the names on `sc_agent` that REQ-SAG-0818 lists\" | REQ-SAG-0818 (Acceptance criterion 1): \"the Python APIs of decidr, agent and sitr are available as `sc_agent.decidr`, `sc_agent.agent` and `sc_agent.sitr`, respectively.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Add `sc_agent.agent` to the ADR-SAG-0019 list, or limit that list to the names the consumer template may use.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "ADR-SAG-0021",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "Run, borrowed Logger"
+    },
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "session database location"
+    },
+    {
+     "id": "REQ-SAG-0003",
+     "shared": "general log paths"
+    },
+    {
+     "id": "REQ-SAG-0004",
+     "shared": "session identity"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "session log, failed calls"
+    },
+    {
+     "id": "REQ-SAG-0008",
+     "shared": "Logger injection"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "generated client"
+    },
+    {
+     "id": "REQ-SAG-0020",
+     "shared": "log root variable"
+    },
+    {
+     "id": "REQ-SAG-0021",
+     "shared": "project/phase"
+    },
+    {
+     "id": "ADR-SAG-0005",
+     "shared": "standalone sitr wheel"
+    },
+    {
+     "id": "ADR-SAG-0020",
+     "shared": "SC_AGENT_HOME, project/phase"
+    },
+    {
+     "id": "ADR-SAG-0017",
+     "shared": "wheels"
+    },
+    {
+     "id": "REQ-SAG-0817",
+     "shared": "single wheel"
+    },
+    {
+     "id": "REQ-SAG-0816",
+     "shared": "agent binary"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "gap",
+     "records": [
+      "ADR-SAG-0021",
+      "ADR-SAG-0019"
+     ],
+     "concern": "ADR-SAG-0021 knows only one Python entry point, the generated client. ADR-SAG-0019 keeps the module-level calls for existing 0.4.1 code, which need not have a generated client. When such code calls `sc_agent.send` without `general_log`, no record says who owns the Logger or which general log receives the error of a failed call, which REQ-SAG-0005 requires to be logged. REQ-SAG-0003 fixes a path only for the CLIs and the generated client.",
+     "evidence": "ADR-SAG-0021 (Decision, One Logger per process): \"The entry point is the CLI's `main`, or, for a Python app, its sc-compose generated client.\" | ADR-SAG-0021 (Decision, Paths): \"A wheel is not an entry point and has no row (REQ-SAG-0008).\" | ADR-SAG-0019 (Decision 1): \"`sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close.\" | REQ-SAG-0005 (Statement 2): \"The error of a failed call MUST go to the general log.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Owner states in ADR-SAG-0021 what a Python program without a generated client gets when it passes no Logger: a named default general log, or no general log with the error only returned (then REQ-SAG-0005 needs that exception).",
+     "status": "resolved",
+     "resolution": "Fixed here: ADR-SAG-0021 now says that the call opens and closes its own Logger.",
+     "concern_short": "Who owns the Logger of a direct `sc_agent.send` call"
+    },
+    {
+     "kind": "conflict",
+     "records": [
+      "ADR-SAG-0021",
+      "ADR-SAG-0023"
+     ],
+     "concern": "ADR-SAG-0021 counts session logs as logs and says every log is under `~/.sc-agent` without configuration. ADR-SAG-0023 moves the session database with `SC_AGENT_HOME`. With that variable set, the session log is elsewhere. The ADR-SAG-0021 sentence is older than this branch; the ADR-SAG-0023 location rule is new on it.",
+     "evidence": "ADR-SAG-0021 (Consequences, positive 2): \"Every log lands at a fixed path under `~/.sc-agent`, so an audit finds it without configuration.\" | ADR-SAG-0021 (Context): \"Two kinds of log exist: the general log (diagnostics, searched for issues) and session logs\" | ADR-SAG-0023 (Decision, Proposed physical schema): \"Use `sessions.sqlite3` in the global folder of ADR-SAG-0020: `SC_AGENT_HOME` when it is nonempty, else `~/.sc-agent`.\"",
+     "predates_this_branch": false,
+     "proposed_resolution": "Limit the ADR-SAG-0021 sentence to general logs and refer to ADR-SAG-0023 for the session database's location.",
+     "status": "resolved",
+     "resolution": "Fixed here: ADR-SAG-0021 now gives the paths that apply without configuration.",
+     "concern_short": "Where logs and the database are when `SC_AGENT_HOME` is set"
+    },
+    {
+     "kind": "gap",
+     "records": [
+      "ADR-SAG-0021",
+      "REQ-SAG-0004"
+     ],
+     "concern": "REQ-SAG-0004 delegates who sets each identity part, and where a refusal is raised, to a 'Session identity' part of ADR-SAG-0021. ADR-SAG-0021 has no such part and never mentions identity, agent role or refusal. ADR-SAG-0019 decision 14 only lists the Run arguments. (The pending change agt-phase-p.27 to REQ-SAG-0004 was not seen.)",
+     "evidence": "REQ-SAG-0004 (Rationale): \"Who sets each part, and where a refusal is raised, is carried by ADR-SAG-0021 (Session identity) and ADR-SAG-0019 decision 14.\" | ADR-SAG-0021 (Decision, key principle 3): \"A session is never filed under a guessed project/phase.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Remove the dead reference when REQ-SAG-0004 is next revised, or restore the section in ADR-SAG-0021 if its content is still wanted.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  },
+  {
+   "id": "REQ-SAG-0018",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0011",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "template, generated module, module-level calls"
+    },
+    {
+     "id": "ADR-SAG-0021",
+     "shared": "generated client"
+    },
+    {
+     "id": "REQ-SAG-0003",
+     "shared": "generated client logs"
+    },
+    {
+     "id": "REQ-SAG-0004",
+     "shared": "generated client agent role"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "decision calls and rows"
+    },
+    {
+     "id": "REQ-SAG-0011",
+     "shared": "KeyboardInterrupt during a batch"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "wheel definition, error values"
+    },
+    {
+     "id": "REQ-SAG-0017",
+     "shared": "categories"
+    },
+    {
+     "id": "REQ-SAG-0702",
+     "shared": "Run"
+    },
+    {
+     "id": "REQ-SAG-0818",
+     "shared": "sc_agent.send, send_batch"
+    },
+    {
+     "id": "REQ-SAG-0817",
+     "shared": "wheel"
+    },
+    {
+     "id": "REQ-SAG-0815",
+     "shared": "loopback test with a keyed model"
+    },
+    {
+     "id": "NFR-SAG-0003",
+     "shared": "wheel"
+    }
+   ],
+   "findings": []
+  },
+  {
+   "id": "REQ-SAG-0011",
+   "complete": true,
+   "compared_records": [
+    "ADR-SAG-0001",
+    "ADR-SAG-0003",
+    "ADR-SAG-0004",
+    "ADR-SAG-0005",
+    "ADR-SAG-0017",
+    "ADR-SAG-0018",
+    "ADR-SAG-0019",
+    "ADR-SAG-0020",
+    "ADR-SAG-0021",
+    "ADR-SAG-0023",
+    "NFR-SAG-0003",
+    "REQ-SAG-0001",
+    "REQ-SAG-0002",
+    "REQ-SAG-0003",
+    "REQ-SAG-0004",
+    "REQ-SAG-0005",
+    "REQ-SAG-0007",
+    "REQ-SAG-0008",
+    "REQ-SAG-0009",
+    "REQ-SAG-0010",
+    "REQ-SAG-0013",
+    "REQ-SAG-0016",
+    "REQ-SAG-0017",
+    "REQ-SAG-0018",
+    "REQ-SAG-0019",
+    "REQ-SAG-0020",
+    "REQ-SAG-0021",
+    "REQ-SAG-0102",
+    "REQ-SAG-0103",
+    "REQ-SAG-0135",
+    "REQ-SAG-0201",
+    "REQ-SAG-0301",
+    "REQ-SAG-0303",
+    "REQ-SAG-0304",
+    "REQ-SAG-0401",
+    "REQ-SAG-0501",
+    "REQ-SAG-0503",
+    "REQ-SAG-0601",
+    "REQ-SAG-0611",
+    "REQ-SAG-0612",
+    "REQ-SAG-0621",
+    "REQ-SAG-0622",
+    "REQ-SAG-0701",
+    "REQ-SAG-0702",
+    "REQ-SAG-0711",
+    "REQ-SAG-0801",
+    "REQ-SAG-0812",
+    "REQ-SAG-0813",
+    "REQ-SAG-0814",
+    "REQ-SAG-0815",
+    "REQ-SAG-0816",
+    "REQ-SAG-0817",
+    "REQ-SAG-0818",
+    "REQ-SAG-0901",
+    "REQ-SAG-1001",
+    "REQ-SAG-1002",
+    "REQ-SAG-1003",
+    "REQ-SAG-1004",
+    "REQ-SAG-1005",
+    "REQ-SAG-1006"
+   ],
+   "related": [
+    {
+     "id": "ADR-SAG-0023",
+     "shared": "session rows, lock wait"
+    },
+    {
+     "id": "REQ-SAG-0005",
+     "shared": "row per succeeded request"
+    },
+    {
+     "id": "REQ-SAG-0701",
+     "shared": "batch cancellation"
+    },
+    {
+     "id": "REQ-SAG-0016",
+     "shared": "exceptions caught, decision.cancelled"
+    },
+    {
+     "id": "REQ-SAG-0002",
+     "shared": "error values"
+    },
+    {
+     "id": "REQ-SAG-0601",
+     "shared": "cancelling a held-off request"
+    },
+    {
+     "id": "REQ-SAG-0711",
+     "shared": "cancellation during a sleep callback"
+    },
+    {
+     "id": "REQ-SAG-0018",
+     "shared": "KeyboardInterrupt"
+    },
+    {
+     "id": "ADR-SAG-0019",
+     "shared": "Run cancel"
+    },
+    {
+     "id": "REQ-SAG-0103",
+     "shared": "cancelled keyring read"
+    },
+    {
+     "id": "REQ-SAG-0010",
+     "shared": "cancellable waits"
+    }
+   ],
+   "findings": [
+    {
+     "kind": "conflict",
+     "records": [
+      "REQ-SAG-0011",
+      "ADR-SAG-0023"
+     ],
+     "concern": "Narrow case: the reply has arrived, the row write is waiting for the database lock, and then the interrupt arrives. ADR-SAG-0023 lets cancellation end that wait, which loses the row; REQ-SAG-0011 requires the row to be stored. One database per computer makes lock waits likelier than one per repository.",
+     "evidence": "REQ-SAG-0011 (Statement 4): \"Session storage MUST hold the row of every request that succeeded before the interrupt when `decidr` exits or the Python call returns.\" | ADR-SAG-0023 (Decision): \"A database lock wait is bounded and cancellable.\"",
+     "predates_this_branch": true,
+     "proposed_resolution": "Owner chooses: the write of a row for an already succeeded request ignores the interrupt and ends only at the five-second limit, or a request counts as succeeded only once its row is committed.",
+     "status": "deferred to the owner",
+     "resolution": "Older than this phase and not needed by it; listed for Rand in `agt-rdxxq`."
+    }
+   ]
+  }
+ ]
+}

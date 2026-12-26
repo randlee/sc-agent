@@ -1,9 +1,9 @@
 # Decision: First release surfaces via sc-publish
 
 **Status:** Approved  
-**Version:** 0.5.0  
+**Version:** 0.6.0  
 **Created:** 2026-11-11  
-**Last Updated:** 2026-12-02  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-11  
 
@@ -30,12 +30,12 @@ The problem is that every channel must release from the same tag, and per-channe
 
 ### Decision
 
-Phase A first release surfaces are **crates.io** (the crates listed in `release/publish-artifacts.toml`), **PyPI** (the `sc-agent` wheel, holding the decidr and sitr APIs), **Homebrew**, **Scoop**, and **WinGet** (archives containing **decidr** and **sitr**), plus GitHub Release assets from the same tag.
+Phase A first release surfaces are **crates.io** (the crates listed in `release/publish-artifacts.toml`), **PyPI** (the `sc-decidr` wheel, holding the decidr and sitr APIs; and the standalone `sitr` wheel of ADR-SAG-0005), **Homebrew**, **Scoop**, and **WinGet** (archives containing **decidr** and **sitr**), plus GitHub Release assets from the same tag.
 
 **Key Principles:**
 
 - Customer-facing CLI names on channels are **decidr** and **sitr**.
-- The PyPI distribution name is **sc-agent**; the PyPI `sc-decidr` distribution gets one final release that points to `sc-agent`.
+- The PyPI distribution name is **sc-decidr**. The import name is `sc_agent`.
 - No ad-hoc per-channel workflow literals for crate lists or binary names.
 
 ### Rationale
@@ -44,7 +44,9 @@ Phase A first release surfaces are **crates.io** (the crates listed in `release/
 
 Owner ruling 2026-11-21: records follow docs/plans/reduction-plan.md.
 
-Owner ruling, Rand Lee (2026-12-01 layout, relayed by arch-ai 2026-12-02 04:05): one PyPI wheel named `sc-agent`.
+Owner ruling, Rand Lee (2026-12-01 layout, relayed by arch-ai 2026-12-02 04:05): one PyPI wheel. The name `sc-agent` in that ruling is replaced by the one below.
+
+Owner ruling, Rand Lee (2026-12-25): "we lost the sc-agent name because we didn't publish earlier, someone else poached the sc-agent wheel name" and "sc-decidr is the decidr wheel used by judge-jev and plan-anchor. why was it removed from publish list?"
 
 ### Consequences
 

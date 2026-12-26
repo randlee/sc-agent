@@ -1,0 +1,245 @@
+{
+  "schema": "plan-anchoring/anchors/1",
+  "plan": "phase-p",
+  "intent_ref": "docs/plans/phase-p/intent.md",
+  "anchors": [
+    {
+      "id": "ANC-001",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The prerelease must contain an `sc-decidr` wheel, built from the sc-agent workspace, for each of the six platforms that 0.4.1 shipped.",
+      "quote": "sc-decidr is the decidr wheel used by judge-jev and plan-anchor. why was it removed from publish list?",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-25",
+      "context": "Rand confirmed the intent and all seven anchors with \"Yes.\" on 2026-12-25.",
+      "summary": "Six sc-decidr wheels in the prerelease",
+      "scope": "changes the wheel name, the wheel build or the release manifest",
+      "deterministic_check": "list the prerelease assets: one sc_decidr wheel per 0.4.1 platform and checksums.txt",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T23:22:54+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-002",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "judge-jev's and plan-anchor's test suites must pass on the first prerelease with no change except the version pin.",
+      "quote": "I would not expect public api changes unless they are discussed/cleared w/ consumers.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-25",
+      "context": "Rand confirmed the intent and all seven anchors with \"Yes.\" on 2026-12-25.",
+      "summary": "Both suites pass with only the pin changed",
+      "scope": "changes the public Python API, the consumer template or the decidr command",
+      "deterministic_check": "each consumer's CI on a PR whose only change is the sc-decidr pin",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T23:22:54+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-003",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Every public difference from `sc-decidr` 0.4.1 that remains must have written clearance from both consumers before the prerelease is published.",
+      "quote": "I would not expect public api changes unless they are discussed/cleared w/ consumers.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-25",
+      "context": "Rand confirmed the intent and all seven anchors with \"Yes.\" on 2026-12-25.",
+      "summary": "Remaining differences cleared in writing",
+      "scope": "leaves a public difference from sc-decidr 0.4.1",
+      "deterministic_check": "the clearance bead holds a written reply from each consumer lead for every listed difference",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T23:22:54+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-004",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The phase must end with a published GitHub prerelease that judge-jev and plan-anchor have each approved.",
+      "quote": "resulting in a /prerelease that judge-jev and plan-anchor both sign off on",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-25",
+      "context": "Rand confirmed the intent and all seven anchors with \"Yes.\" on 2026-12-25.",
+      "summary": "Phase ends in a signed-off prerelease",
+      "scope": "plans the phase end, the prerelease or the sign-off",
+      "deterministic_check": "the final prerelease exists and both sign-off beads are closed with the lead's approval",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T23:22:54+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-005",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "A design must be chosen for being small; when it needs more lines than the budget allows, the architect must request the lines instead of changing the design.",
+      "quote": "I think BAD decisions were made under the excuse of line budgets instead of keeping the design small and tight and requesting/authorizing line budget where required.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-25",
+      "context": "Rand confirmed the intent and all seven anchors with \"Yes.\" on 2026-12-25.",
+      "summary": "Small design first, then request lines",
+      "scope": "chooses a design or sets a line budget",
+      "deterministic_check": null,
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T23:22:54+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-006",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "The hexide-bd-architect principles must be applied to the design from the two consumers' call sites through the published sc-agent crates.",
+      "quote": "I do expect hexide-bd-architect.md principles to be followed through the entire stack from judge-jev/plan-anchor through the crates published by sc-agent",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-25",
+      "context": "Rand confirmed the intent and all seven anchors with \"Yes.\" on 2026-12-25.",
+      "summary": "Architect principles through the whole stack",
+      "scope": "designs or changes code in sc-agent, judge-jev or plan-anchor",
+      "deterministic_check": null,
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T23:22:54+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    },
+    {
+      "id": "ANC-007",
+      "source_type": "ANC",
+      "source_ref": null,
+      "statement": "Each consumer must store its results in its own versioned tables in the computer's session database, linked to the run that produced them.",
+      "quote": "Yes.",
+      "kind": "directive",
+      "stated_by": "Rand Lee",
+      "stated_at": "2026-12-25",
+      "context": "2026-12-25, to the proposal to add this anchor to this phase; Rand had asked \"Does the design provide extensible storage for Jev/decidr runs?\" Rand confirmed the intent and all seven anchors with \"Yes.\" on 2026-12-25. Same day Rand moved the database to one per computer: \"I thought there was one db per computer.\"",
+      "summary": "Consumer results in versioned tables",
+      "scope": "stores judge-jev or plan-anchor results",
+      "deterministic_check": "a consumer test reads its own schema version and joins a result row to runs.run_id",
+      "fixtures": {
+        "pass": [],
+        "fail": []
+      },
+      "question_overrides": {},
+      "version": 1,
+      "status": "locked",
+      "promoted_to": null,
+      "beads": {
+        "anchor": null,
+        "plan_questions": null,
+        "dev_questions": null
+      },
+      "history": [
+        {
+          "at": "2026-12-25T23:22:54+00:00",
+          "event": "created",
+          "status": "locked"
+        }
+      ]
+    }
+  ]
+}

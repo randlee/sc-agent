@@ -1,6 +1,6 @@
-# sc-agent Python wheel
+# sc-decidr Python wheel
 
-Install `sc-agent` and import `sc_agent`. The wheel provides decision requests through `sc_agent.decidr`, syntax queries through `sc_agent.sitr`, and a shared native logger.
+Install `sc-decidr` and import `sc_agent`. The wheel provides decision requests through `sc_agent.decidr`, syntax queries through `sc_agent.sitr`, and a shared native logger.
 
 The Python API is documented below. For shipped user guides, run:
 
@@ -45,7 +45,7 @@ The shared client template is `sc_agent/templates/consumer.py.j2`. Render it fro
 template_root="$(python3 -c 'import importlib.resources; print(importlib.resources.files("sc_agent") / "templates")')"
 sc-compose render --root "$template_root" --file consumer.py.j2 --strict \
   --var client_name='"my-tool"' --var sitr=true \
-  --var sc_decidr_version="\"$(python3 -c 'import importlib.metadata; print(importlib.metadata.version("sc-agent"))')\"" \
+  --var sc_decidr_version="\"$(python3 -c 'import importlib.metadata; print(importlib.metadata.version("sc-decidr"))')\"" \
   --output decidr_client.py
 ```
 

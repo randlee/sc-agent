@@ -1,9 +1,9 @@
 # Requirement: Batches of decision requests run in parallel
 
 **Status:** Approved  
-**Version:** 0.4.0  
+**Version:** 0.4.1  
 **Created:** 2026-11-09  
-**Last Updated:** 2026-11-24  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: A batch is the decision requests a caller passes in one call: one JSONL file, one stdin stream or one Python call. A worker sends one request at a time. A session ULID (Universally Unique Lexicographically Sortable Identifier) is the `session_id` of the session row that records a request's result. Results may be returned in any order. `send_batch` is the sc-agent function that takes a batch and returns one result per request. A session row is the record sc-agent stores for each answered request. A request's input position is its zero-based index in the batch. An error result is a result that carries the request's error in place of an answer. A cache hit is a request whose successful result is served from an existing session row.
+Definitions: A batch is the decision requests a caller passes in one call: one JSONL file, one stdin stream or one Python call. In a Python call, an item that is not a JSON object is not a decision request. A worker sends one request at a time. A session ULID (Universally Unique Lexicographically Sortable Identifier) is the id sc-agent gives a request when it takes the request from the batch, before any check or send. A successful request's session row is stored under that id as its `session_id`. A failed request has the id and no session row, and a cache hit has the `session_id` of the existing row. Results may be returned in any order. `send_batch` is the sc-agent function that takes a batch and returns one result per request. A session row is the record sc-agent stores for each answered request. A request's input position is its zero-based index in the batch. An error result is a result that carries the request's error in place of an answer. A cache hit is a request whose successful result is served from an existing session row.
 
 **MUST statements:**
 

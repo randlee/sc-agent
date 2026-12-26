@@ -38,7 +38,7 @@ pub(super) const ERROR_IDS: &[(&str, Category, &str)] = &[
     (
         "config.key_endpoint",
         Category::Config,
-        "Remove the base URL override for the keyed provider.",
+        "Use a loopback base URL or remove the override for the keyed provider.",
     ),
     (
         "config.key_variable_shared",
@@ -241,6 +241,11 @@ pub(super) const ERROR_IDS: &[(&str, Category, &str)] = &[
         "Restore access to the log destination and retry the write.",
     ),
     (
+        "run.close",
+        Category::Log,
+        "Restore access to the session database and the log. Replies received before this failure are stored.",
+    ),
+    (
         "sc_agent.callback",
         Category::Validation,
         "Correct the Python callback or its return value.",
@@ -259,6 +264,11 @@ pub(super) const ERROR_IDS: &[(&str, Category, &str)] = &[
         "sc_agent.read_decode",
         Category::Validation,
         "Check the stored row and requested column types.",
+    ),
+    (
+        "sc_agent.run_ended",
+        Category::Validation,
+        "Open a new Run for further calls.",
     ),
     (
         "sc_agent.result_load",

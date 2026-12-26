@@ -23,7 +23,7 @@ use serde_json::{Value, json};
 use std::{
     collections::BTreeMap,
     path::PathBuf,
-    sync::{Arc, Mutex, mpsc},
+    sync::{Arc, Mutex, OnceLock, mpsc},
     time::Instant,
 };
 
@@ -54,14 +54,12 @@ fn decode(value: &Bound<'_, PyAny>) -> Result<Value, Error> {
         .map_err(invalid)?;
     serde_json::from_str(&encoded).map_err(invalid)
 }
-fn callback(value: Option<Py<PyAny>>, py: Python<'_>) -> PyResult<Option<Py<PyAny>>> {
+fn callback(value: Option<Py<PyAny>>, py: Python<'_>) -> Result<Option<Py<PyAny>>, Error> {
     if value
         .as_ref()
         .is_some_and(|value| !value.bind(py).is_callable())
     {
-        return Err(pyo3::exceptions::PyTypeError::new_err(
-            "callback must be callable",
-        ));
+        return Err(invalid("callback must be callable"));
     }
     Ok(value)
 }
@@ -224,6 +222,46 @@ struct Live {
     cancel: Arc<Cancel>,
     plan: RunPlan,
     keyring: Arc<sc_agent_root::KeyringFn>,
+    ended: OnceLock<Value>,
+}
+impl Live {
+    fn unended(&self) -> Result<(), Error> {
+        match self.ended.get() {
+            Some(_) => Err(error("sc_agent.run_ended", "the Run has ended")),
+            None => Ok(()),
+        }
+    }
+    /// Closes the run, then shuts down an owned logger, once; later calls return the first result.
+    fn end(&self) -> &Value {
+        self.ended.get_or_init(|| {
+            let closed = sc_agent_types::result(
+                self.run
+                    .close()
+                    .map(|()| Value::Null)
+                    .map_err(|e| error("run.close", e)),
+            );
+            let stopped = if self.owned {
+                self.logger.shutdown()
+            } else {
+                Ok(())
+            };
+            sc_agent_types::after_failure(closed, stopped, "log.shutdown")
+        })
+    }
+}
+fn succeeded(envelope: &Value) -> bool {
+    envelope.get("ok").and_then(Value::as_bool) == Some(true)
+}
+/// `outcome`, or the failure of ending its run; a failed outcome keeps that failure as a cause.
+fn completed(outcome: Value, ended: &Value) -> Value {
+    if succeeded(ended) {
+        outcome
+    } else if succeeded(&outcome) {
+        ended.clone()
+    } else {
+        let failure = ended.get("error").unwrap_or(ended);
+        sc_agent_types::after_failure(outcome, Err::<(), _>(failure), "run.close")
+    }
 }
 fn with_sleep(effects: SendEffects, callback: Py<PyAny>, waiting: Arc<Cancel>) -> SendEffects {
     effects.with_wait(move |delay| {
@@ -237,6 +275,20 @@ fn with_sleep(effects: SendEffects, callback: Py<PyAny>, waiting: Arc<Cancel>) -
             waiting.check()
         })
     })
+}
+/// A caller-owned stop flag; every `Run` given it stops together.
+#[pyclass(name = "Cancel", frozen)]
+struct PyCancel(Arc<Cancel>);
+#[pymethods]
+impl PyCancel {
+    #[new]
+    fn new() -> Self {
+        Self(Arc::new(Cancel::default()))
+    }
+    fn cancel(&self, py: Python<'_>) -> Py<PyAny> {
+        self.0.cancel();
+        sc_agent_log::python::raw(py, sc_agent_types::result(Ok(Value::Null)))
+    }
 }
 #[pyclass(name = "Run", frozen)]
 struct PyRun(Result<Live, Value>);
@@ -306,7 +358,7 @@ impl PyRun {
         clippy::too_many_arguments,
         reason = "PyO3 needs a parameter per public keyword"
     )]
-    #[pyo3(signature=(*, tool, agent_role, model=None, project=None, config_dir=None, general_log=None, timeout_secs=None, workers=None, base_url=None, sleep=None, keyring_lookup=None, tool_version=None, mode=None, cache=None))]
+    #[pyo3(signature=(*, tool, agent_role, model=None, project=None, config_dir=None, general_log=None, timeout_secs=None, workers=None, base_url=None, sleep=None, keyring_lookup=None, tool_version=None, mode=None, cache=None, cancel=None))]
     fn new(
         py: Python<'_>,
         tool: String,
@@ -323,14 +375,10 @@ impl PyRun {
         tool_version: Option<String>,
         mode: Option<String>,
         cache: Option<bool>,
-    ) -> PyResult<Self> {
-        if tool.is_empty() {
-            return Err(pyo3::exceptions::PyTypeError::new_err(
-                "tool must be a non-empty string",
-            ));
-        }
-        let (sleep, lookup) = (callback(sleep, py)?, callback(keyring_lookup, py)?);
+        cancel: Option<PyRef<'_, PyCancel>>,
+    ) -> Self {
         let created = (|| {
+            let (sleep, lookup) = (callback(sleep, py)?, callback(keyring_lookup, py)?);
             let args = RunArgs {
                 tool: tool.clone(),
                 model,
@@ -344,7 +392,7 @@ impl PyRun {
             let logger = injected(general_log, &tool)?;
             let tool_version = tool_version.unwrap_or_else(|| env!("CARGO_PKG_VERSION").to_owned());
             let mode = mode.unwrap_or_else(|| RUN_MODE.to_owned());
-            let cancel = Arc::new(Cancel::default());
+            let cancel = cancel.map_or_else(Arc::default, |given| given.0.clone());
             let environment = std::env::vars_os().collect::<Vec<_>>();
             let keyring: Arc<sc_agent_root::KeyringFn> = match lookup {
                 Some(callback) => {
@@ -386,13 +434,14 @@ impl PyRun {
                     plan: assembled.plan,
                     cancel,
                     keyring,
+                    ended: OnceLock::new(),
                 })
             })
         })();
-        Ok(Self(created.map_err(|e| {
+        Self(created.map_err(|e| {
             decode(fail(py, general_log, &tool, e).bind(py))
                 .unwrap_or_else(|failure| sc_agent_types::result(Err(failure)))
-        })))
+        }))
     }
     fn __enter__(slf: Py<Self>) -> Py<Self> {
         slf
@@ -405,16 +454,8 @@ impl PyRun {
         _traceback: &Bound<'_, PyAny>,
     ) -> bool {
         if let Ok(live) = &self.0 {
-            let result = py.detach(|| {
-                let closed = sc_agent_types::result(live.run.close().map(|()| Value::Null));
-                let stopped = if live.owned {
-                    live.logger.shutdown()
-                } else {
-                    Ok(())
-                };
-                sc_agent_types::after_failure(closed, stopped, "log.shutdown")
-            });
-            if result.get("ok").and_then(Value::as_bool) == Some(false) {
+            let result = py.detach(|| live.end().clone());
+            if !succeeded(&result) {
                 let message = result.to_string();
                 let envelope = sc_agent_log::python::raw(py, result);
                 PyErr::new::<PyRuntimeError, _>(format!("sc-agent Run.close failed: {message}"))
@@ -422,6 +463,14 @@ impl PyRun {
             }
         }
         false
+    }
+    /// Closes the run; a close or logger-shutdown failure is the returned value. Idempotent.
+    fn close(&self, py: Python<'_>) -> Py<PyAny> {
+        let ended = match &self.0 {
+            Ok(live) => py.detach(|| live.end().clone()),
+            Err(e) => e.clone(),
+        };
+        sc_agent_log::python::raw(py, ended)
     }
     #[getter]
     fn run_id(&self, py: Python<'_>) -> Py<PyAny> {
@@ -439,9 +488,11 @@ impl PyRun {
                 .map(Value::Bool)
         })
     }
-    fn send(&self, py: Python<'_>, request: Request<'_>) -> Py<PyAny> {
+    fn send(&self, py: Python<'_>, request: &Bound<'_, PyAny>) -> Py<PyAny> {
+        let request = request.extract::<Request<'_>>();
         self.with_run(py, |live| {
-            let value = Self::request(request)?;
+            let value = Self::request(request.map_err(invalid)?)?;
+            live.unended()?;
             Ok(interruptible(py, &live.cancel, || live.run.send(&value)))
         })
     }
@@ -451,18 +502,21 @@ impl PyRun {
         py: Python<'_>,
         requests: &Bound<'_, PyAny>,
         on_result: Option<Py<PyAny>>,
-    ) -> PyResult<Py<PyAny>> {
-        let completed = callback(on_result, py)?;
-        let requests = requests
-            .try_iter()
-            .map_err(|e| pyo3::exceptions::PyTypeError::new_err(e.to_string()))?
-            .map(|value| value.and_then(|value| value.extract::<Request<'_>>()))
-            .collect::<PyResult<Vec<_>>>()?;
-        Ok(self.with(py, |live| {
+    ) -> Py<PyAny> {
+        let completed = callback(on_result, py);
+        let requests = requests.try_iter().and_then(|values| {
+            values
+                .map(|value| value.and_then(|value| value.extract::<Request<'_>>()))
+                .collect::<PyResult<Vec<_>>>()
+        });
+        self.with(py, |live| {
+            let completed = completed?;
             let requests = requests
+                .map_err(invalid)?
                 .into_iter()
                 .map(Self::request)
                 .collect::<Result<Vec<_>, _>>()?;
+            live.unended()?;
             let callback_error = Mutex::new(None);
             let on_result = |index, value: &Value| {
                 if let Some(callback) = &completed {
@@ -485,13 +539,80 @@ impl PyRun {
                 live.run.send_batch(&requests, &on_result)
             });
             callback_result(callback_error, result)
-        }))
+        })
     }
     fn cancel(&self, py: Python<'_>) -> Py<PyAny> {
         self.with(py, |live| {
             live.cancel.cancel();
             Ok(Value::Null)
         })
+    }
+}
+/// A `Run` for one call, from the caller's options; `tool` defaults to decidr and `cache` to off.
+fn open<'py>(py: Python<'py>, options: Option<&Bound<'py, PyDict>>) -> PyResult<Bound<'py, PyRun>> {
+    let given = options.map_or_else(|| PyDict::new(py), Clone::clone);
+    given.call_method1("setdefault", ("tool", "decidr"))?;
+    given.call_method1("setdefault", ("cache", false))?;
+    let run = py.get_type::<PyRun>().call((), Some(&given))?;
+    Ok(run.cast_into::<PyRun>()?)
+}
+/// Opens a `Run`, makes one call and ends it. Nothing is raised: an exception and a failure to
+/// end the run are returned as error values.
+fn once<'py>(
+    py: Python<'py>,
+    method: &str,
+    argument: Option<Bound<'py, PyAny>>,
+    call: Option<&Bound<'py, PyDict>>,
+    options: Option<&Bound<'py, PyDict>>,
+) -> Py<PyAny> {
+    let run = match open(py, options) {
+        Ok(run) => run,
+        Err(failure) => {
+            let given = |name| options.and_then(|options| options.get_item(name).ok().flatten());
+            let tool = given("tool").and_then(|tool| tool.extract::<String>().ok());
+            let tool = tool.as_deref().unwrap_or("decidr");
+            let error = invalid(failure.value(py));
+            return fail(py, given("general_log").as_ref(), tool, error);
+        }
+    };
+    let sent = run.call_method(method, (argument,), call);
+    let ended = match &run.get().0 {
+        Ok(live) => Some(py.detach(|| live.end())),
+        Err(_) => None,
+    };
+    let ended = ended.filter(|ended| !succeeded(ended));
+    let outcome = match sent {
+        Ok(sent) if ended.is_none() => return sent.unbind(),
+        Ok(sent) => decode(&sent).unwrap_or_else(|e| sc_agent_types::result(Err(e))),
+        Err(failure) => sc_agent_types::result(Err(invalid(failure.value(py)))),
+    };
+    let outcome = match ended {
+        Some(ended) => completed(outcome, ended),
+        None => outcome,
+    };
+    sc_agent_log::python::raw(py, outcome)
+}
+#[pyfunction(signature=(request=None, **options))]
+fn send<'py>(
+    py: Python<'py>,
+    request: Option<Bound<'py, PyAny>>,
+    options: Option<&Bound<'py, PyDict>>,
+) -> Py<PyAny> {
+    once(py, "send", request, None, options)
+}
+#[pyfunction(signature=(requests=None, *, on_result=None, **options))]
+fn send_batch<'py>(
+    py: Python<'py>,
+    requests: Option<Bound<'py, PyAny>>,
+    on_result: Option<Bound<'py, PyAny>>,
+    options: Option<&Bound<'py, PyDict>>,
+) -> Py<PyAny> {
+    let call = PyDict::new(py);
+    match call.set_item("on_result", on_result) {
+        Ok(()) => once(py, "send_batch", requests, Some(&call), options),
+        Err(failure) => {
+            sc_agent_log::python::raw(py, sc_agent_types::result(Err(invalid(failure.value(py)))))
+        }
     }
 }
 fn catalog() -> Result<Value, Error> {
@@ -514,13 +635,6 @@ fn provider_keys(py: Python<'_>) -> Py<PyAny> {
         )
     });
     sc_agent_log::python::raw(py, sc_agent_types::result(keys))
-}
-fn store_path(root: Option<String>) -> Result<PathBuf, Error> {
-    let root = match root {
-        Some(root) => PathBuf::from(root),
-        None => sc_agent_log::repository()?.root,
-    };
-    Ok(root.join(schema::SESSION_DB_PATH))
 }
 fn values(params: Vec<Bound<'_, PyAny>>) -> Result<Vec<Value>, Error> {
     params.iter().map(decode).collect()
@@ -660,7 +774,7 @@ impl Database {
         })
     }
 }
-/// `sc_agent.database(root)`: opens the store, registering the core schema first as the core does.
+/// `sc_agent.database(root)`: opens the store in folder `root` (default: the global folder), registering the core schema first as the core does.
 #[pyfunction(signature=(root=None,*,general_log=None,tool="decidr"))]
 fn database(
     py: Python<'_>,
@@ -671,7 +785,8 @@ fn database(
     let made = (|| {
         let logger = injected(general_log, tool)?;
         let (cancel, db) = py.detach(|| {
-            let path = store_path(root)?;
+            let environment = std::env::vars_os().collect::<Vec<_>>();
+            let path = sc_agent_root::session_database(root.map(PathBuf::from), &environment)?;
             sc_agent_sqlite::session_log(&path)?;
             let cancel = Arc::new(Cancel::default());
             let db = Db::open(
@@ -781,7 +896,7 @@ impl Reader {
         )
     }
 }
-/// `sc_agent.reader(root)`: a separate read-only handle; it never upgrades the store.
+/// `sc_agent.reader(root)`, `root` as for `database`: a separate read-only handle; it never upgrades the store.
 #[pyfunction(signature=(root=None,*,general_log=None,tool="decidr"))]
 fn reader(
     py: Python<'_>,
@@ -791,7 +906,10 @@ fn reader(
 ) -> Py<PyAny> {
     let made = (|| {
         let logger = injected(general_log, tool)?;
-        let reader = py.detach(|| sc_agent_sqlite::session_reader(&store_path(root)?))?;
+        let reader = py.detach(|| {
+            let environment = std::env::vars_os().collect::<Vec<_>>();
+            sc_agent_root::session_reader(root.map(PathBuf::from), &environment)
+        })?;
         let value = Py::new(
             py,
             Reader {
@@ -846,6 +964,9 @@ pub fn register(parent: &Bound<'_, PyModule>, module_name: &str) -> PyResult<()>
     module.add_function(wrap_pyfunction!(database, &module)?)?;
     module.add_function(wrap_pyfunction!(reader, &module)?)?;
     sc_agent_log::python::register_logger(&module, module_name)?;
+    module.add_class::<PyCancel>()?;
+    module.add_function(wrap_pyfunction!(send, &module)?)?;
+    module.add_function(wrap_pyfunction!(send_batch, &module)?)?;
     module.add_class::<PyRun>()?;
     module.add_class::<Database>()?;
     module.add_class::<Reader>()?;
@@ -937,7 +1058,37 @@ mod tests {
             plan: assembled.plan,
             cancel,
             keyring,
+            ended: OnceLock::new(),
         })
+    }
+
+    #[test]
+    fn ending_a_run_returns_the_first_log_failure_every_time()
+    -> Result<(), Box<dyn std::error::Error>> {
+        let f = fixture("end", Some("phase-n"))?;
+        let send: Arc<SendFn> =
+            Arc::new(|_, _, _| Err(Failure::Other(error("test.never", "sender called"))));
+        let composed = live(&f, send, Arc::new(|_| Ok(String::new())))?;
+        f.logger.shutdown()?;
+        let ended = composed.end();
+        assert_eq!(
+            ended.pointer("/error/id"),
+            Some(&Value::from("run.close")),
+            "{ended}"
+        );
+        assert!(ended.to_string().contains("log.flush"), "{ended}");
+        assert_eq!(composed.end(), ended);
+        let sent = sc_agent_types::result(Ok(Value::Null));
+        assert_eq!(&completed(sent, ended), ended);
+        let refused = sc_agent_types::result(Err(error("http.network", "boom")));
+        let both = completed(refused, ended);
+        assert_eq!(
+            both.pointer("/error/id"),
+            Some(&Value::from("http.network")),
+            "{both}"
+        );
+        assert!(both.to_string().contains("log.flush"), "{both}");
+        Ok(())
     }
 
     #[test]
@@ -1064,10 +1215,16 @@ mod tests {
     }
     impl Fixture {
         fn environment(&self) -> Vec<(OsString, OsString)> {
-            vec![(
-                "DECIDR_LOG_ROOT".into(),
-                self.repository.root.join("logs").into_os_string(),
-            )]
+            vec![
+                (
+                    "DECIDR_LOG_ROOT".into(),
+                    self.repository.root.join("logs").into_os_string(),
+                ),
+                (
+                    "SC_AGENT_HOME".into(),
+                    self.repository.root.join("home").into_os_string(),
+                ),
+            ]
         }
         fn args(&self) -> RunArgs {
             RunArgs {
@@ -1415,7 +1572,7 @@ mod tests {
                 "session_id": "S1", "request_sha256": "sha", "model_requested": "haiku",
                 "model_answered": null, "provider": "anthropic", "repo": "repo",
                 "project": "proj", "agent_role": "role", "tool": "decidr",
-                "tool_version": "0.5.2", "usage_json": null, "result_json": {"ok": true}
+                "tool_version": "0.6.0", "usage_json": null, "result_json": {"ok": true}
             }}
         })
     }

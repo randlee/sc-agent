@@ -2,7 +2,20 @@
 
 ## Unreleased
 
+## 0.6.0
+
+- The macOS `decidr` and `sitr` programs no longer require Python to be installed.
 - Use sc-config 0.5.2 from crates.io for configuration loading.
+- The Python wheel publishes on PyPI as `sc-decidr` again, imported as
+  `sc_agent`; the empty `sc-decidr` forwarding release is dropped. It keeps
+  0.4.1's root calls (`send`, `send_batch`, `Cancel`, `logger`, `log`, `flush`
+  and `digest`) and the consumer template; the differences are listed under
+  Breaking.
+- `send` and `send_batch` accept every `Run` option as well as their 0.4.1
+  keywords other than `provider`. `tool` defaults to `decidr` and `cache` to
+  `False`. `Run` also accepts `cancel=`.
+- `Run.close()` ends a run and returns a close or logger-shutdown failure as a
+  value. `send` and `send_batch` return that failure as their result.
 
 ### Breaking
 
@@ -18,26 +31,73 @@
   global, local and environment layers are combined; a more specific layer
   replaces a row with the same short name and provider. Rewrite `models`
   tables in existing configuration files.
+- The `laya` configuration block (`laya.host`, `laya.port`, `laya.model`) is
+  rejected with `config.invalid`. The built-in `laya` provider is at
+  `http://localhost:11435/v1`. For another address or model, add a `providers`
+  row under a new name (`base_url`, `"wire": "systemone"`, `timeout_secs`; the
+  built-in name `laya` cannot be redefined) and a `models` row that names it.
 - The top-level `timeout_secs` setting (and `<TOOL>_TIMEOUT_SECS`) is removed;
   it was never applied. Set `timeout_secs` on a provider or model row, or pass
   a Run's `timeout_secs`. Configuration files that still set it are rejected.
 - The seed `decider_4b` and `decider_2b` model rows are removed; configure a
   local decider provider and model rows instead.
-- `sc-treesitter` public functions now return its own `Error` type instead of `sc_agent::Error`.
+- Decision calls use one Rust/Python `Run` per command. Python exports native
+  `Run` and `Logger` classes, `TYPESAFE` and `provider_keys()`.
+- Removed the Python `provider=` argument and CLI `--provider`; select
+  providers in model configuration. `send` and `send_batch` return `provider=`,
+  like any unknown keyword, as `sc_agent.invalid_option`; `Run(provider=)`
+  raises `TypeError`.
+- There is one session database per computer,
+  `<global folder>/sessions.sqlite3`, where the global folder is
+  `SC_AGENT_HOME` when set, else `~/.sc-agent`. An explicit
+  `config_dir`/`--config-dir` does not move it, and the `root` argument of
+  `database()` and `reader()` names the folder that holds it. Existing
+  databases are not read, moved or deleted. Because repositories now share the
+  database, a cached reply can come from another repository or project, though
+  never from another provider: the reply cache, which 0.4.1 did not have,
+  matches the request hash, the requested model and the provider name, not the
+  server address. A test that opens a `Run` must set `SC_AGENT_HOME` to a
+  temporary folder: a local test server standing in for a provider is recorded
+  under that provider's name, so its replies could be reused for real calls. The
+  `sessions.jsonl` files 0.4.1 wrote under `~/.sc-agent/sessions/` are not
+  imported.
+- `Run` and the other new decision APIs import from `sc_agent.decidr`; the
+  0.4.1 root calls stay at `sc_agent`. Python error IDs start with `sc_agent.`
+  instead of `sc_agent_py.`. `sc_agent_py.invalid_call` has no successor of the
+  same name: see the `TypeError` entry. Update callers that match the old
+  strings.
+- Some bad arguments now raise `TypeError`, where 0.4.1 returned every one as a
+  value: a missing or extra argument, or a wrong type, for `logger`, `log`
+  (`event` not a dict), `flush` (including `None`) or `digest` (`request` not a
+  dict, `question` not a string); any argument to `Cancel()` or `cancel()`; and
+  extra positional arguments to `send` or `send_batch`. `Run(...)` raises it for
+  an unknown, missing or wrongly typed keyword. Everything else returns an error
+  value, including bad keyword values and requests passed to `send` and
+  `send_batch`, a logger of the wrong type passed to `log` or `digest`, and a
+  `sleep`, `keyring_lookup` or `on_result` that is not callable.
+- `log()` returns `log.write` for an event that sets `service`, `identity`,
+  `version` or `timestamp`; 0.4.1 let the event override them.
+- `Cancel` cannot be subclassed.
+- A checkout whose `origin` is a local path or a `file://` URL has no repository
+  identity: `send`, `send_batch`, every `Run` call and `decidr send` return
+  `config.repo`, and there is no substitute identity. `logger`, `log`, `flush`,
+  `digest` and the sitr calls are not affected. A `git worktree` shares its
+  repository's `origin`, so it behaves like the main checkout. Set `origin` to
+  the real URL, or remove it (the identity is then `local/<host>/<folder>`).
+- A provider with a key accepts a `base_url` override only when its host is
+  loopback; any other host returns `config.key_endpoint`.
 
+#### Breaking (Rust API)
+
+- `sc-agent-schema::SESSION_DB_PATH` is removed and replaced by
+  `SESSION_DB_FILE`.
+- `sc-agent-schema::CacheKey` gains a `provider` field.
+- `sc-agent-root::runtime` no longer accepts a repository argument.
+- `sc-treesitter` public functions now return its own `Error` type instead of `sc_agent::Error`.
 - `RunArgs`, `Runner`, `ModelEntry`, `KeyringError`, `key`, `workers`,
   `PROVIDERS`, `Provider`, `Wire`, and `TYPESAFE` moved from `sc_agent` to
   `sc_agent_config` without re-exports. Add a direct `sc-agent-config`
   dependency to use these items, including `RunArgs` with `Run::new`.
-- Decision calls use one Rust/Python `Run` per command. Python exports native
-  `Run` and `Logger` classes, `TYPESAFE`, `provider_keys()` and `models()`.
-- Removed Python module-level `send`, `send_batch`, `Cancel`, the `provider=`
-  argument, and CLI `--provider`. Set timeout/workers on the Run and select
-  providers in model configuration. Invalid Python calls return
-  `sc_agent.invalid_option`.
-- The decision API now imports from `sc_agent.decidr`. Python error IDs change
-  from `sc_agent_py.*` to `sc_agent.*` with the same suffix. Update callers
-  that match the old strings.
 
 ## 0.4.1
 

@@ -1,0 +1,242 @@
+{
+  "reviewer": "hexide-bd-reviewer-aggressive (ai-lead)",
+  "mode": "aggressive",
+  "scope": [
+    "crates/sc-agent-py",
+    "crates/sc-agent-root",
+    "crates/sc-agent-config",
+    "crates/sc-agent-schema",
+    "crates/sc-agent-sqlite",
+    "crates/sc-agent-types",
+    "crates/sc-agent-http",
+    "crates/sc-decision-runner",
+    "crates/sc-llm"
+  ],
+  "frozen_head": "fd45d6f64f9629ca105bd937e51feb8cc312baed",
+  "crates": [
+    {
+      "crate": "sc-agent-py",
+      "lines": 974,
+      "limit": 1005
+    },
+    {
+      "crate": "sc-agent-root",
+      "lines": 821,
+      "limit": 850
+    },
+    {
+      "crate": "sc-agent-config",
+      "lines": 545,
+      "limit": 550
+    },
+    {
+      "crate": "sc-agent-schema",
+      "lines": 292,
+      "limit": 300
+    },
+    {
+      "crate": "sc-agent-sqlite",
+      "lines": 636,
+      "limit": 640
+    },
+    {
+      "crate": "sc-agent-types",
+      "lines": 1169,
+      "limit": 1180
+    },
+    {
+      "crate": "sc-agent-http",
+      "lines": 213,
+      "limit": 220
+    },
+    {
+      "crate": "sc-decision-runner",
+      "lines": 411,
+      "limit": 460
+    },
+    {
+      "crate": "sc-llm",
+      "lines": 186,
+      "limit": 220
+    }
+  ],
+  "findings": [
+    {
+      "id": "F1",
+      "severity": "minor",
+      "location": "crates/sc-agent-py/python/sc_agent/__init__.pyi:1",
+      "summary": "In v0.4.1 the sc_agent stub re-exported `Envelope as Envelope` and `Request as Request`.",
+      "net_line_delta": 0,
+      "outcome": "fixed (p1_stub)"
+    },
+    {
+      "id": "F2",
+      "severity": "minor",
+      "location": "crates/sc-agent-py/src/decidr.rs:284",
+      "summary": "In 0.4.1, `Cancel(*args, **kwargs)` and `Cancel.cancel(*args, **kwargs)` returned an error envelope for unexpected arguments.",
+      "net_line_delta": 0,
+      "outcome": "declined (already cleared)"
+    },
+    {
+      "id": "F3",
+      "severity": "important",
+      "location": "crates/sc-agent-py/src/decidr.rs:318",
+      "summary": "`with` (318-330) and `with_run` (333-352) are the same match/finish/raw wrapper.",
+      "net_line_delta": -11,
+      "outcome": "fixed (p2_dedupe)"
+    },
+    {
+      "id": "F4",
+      "severity": "minor",
+      "location": "crates/sc-agent-py/src/decidr.rs:776",
+      "summary": "The bodies of `database` (777-806) and `reader` (898-923) repeat the same steps: injected logger, detach, collect `std::env::vars_os()`, `Py::new(...).map_err(invalid)?`, `envelope(py, value.into_a...",
+      "net_line_delta": -10,
+      "outcome": "declined"
+    },
+    {
+      "id": "F5",
+      "severity": "minor",
+      "location": "crates/sc-agent-py/src/decidr.rs:870",
+      "summary": "`Reader::session` and `Reader::run` are copies of each other, and so are the free functions `session_record` and `run_record` (925-932).",
+      "net_line_delta": -10,
+      "outcome": "fixed (p2_dedupe)"
+    },
+    {
+      "id": "F6",
+      "severity": "minor",
+      "location": "crates/sc-agent-py/src/decidr.rs:228",
+      "summary": "A five-line match where a one-line expression does the same job.",
+      "net_line_delta": -3,
+      "outcome": "declined"
+    },
+    {
+      "id": "X-F1",
+      "severity": "important",
+      "location": "crates/sc-llm/src/lib.rs:30",
+      "summary": "The same 12-line function appears again at crates/sc-decision-runner/src/lib.rs:44.",
+      "net_line_delta": -16,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F2",
+      "severity": "important",
+      "location": "crates/sc-llm/src/lib.rs:75",
+      "summary": "This is the same body as Run::close at crates/sc-decision-runner/src/lib.rs:101, including the error-combining match.",
+      "net_line_delta": -12,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F3",
+      "severity": "important",
+      "location": "crates/sc-llm/src/lib.rs:108",
+      "summary": "The same cache-gate and CacheKey construction appears at crates/sc-decision-runner/src/lib.rs:275-285.",
+      "net_line_delta": -8,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F4",
+      "severity": "important",
+      "location": "crates/sc-decision-runner/src/lib.rs:292",
+      "summary": "Setting `attempts` on an Error is written three times: the private `attempted` at sc-agent-types/src/lib.rs:1199, `tag` at sc-decision-runner/src/lib.rs:57, and this inline closure.",
+      "net_line_delta": -6,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F5",
+      "severity": "important",
+      "location": "crates/sc-agent-types/src/lib.rs:1238",
+      "summary": "The whole send policy lives in the types crate: the retry/holdoff loop `resend`, `next_delay_with_max_sends` (1018), `virtual_clock` (1043), `classify` (1171), `retry_after` (1205) and `reply_error...",
+      "net_line_delta": 0,
+      "outcome": "declined"
+    },
+    {
+      "id": "X-F6",
+      "severity": "important",
+      "location": "crates/sc-agent-types/src/lib.rs:796",
+      "summary": "The criteria-name rule (keys of an object for choice, array indices for score) is derived here, for the provider schema, and again at crates/sc-decision-runner/src/validation.rs:58-86, for validation.",
+      "net_line_delta": -8,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F7",
+      "severity": "important",
+      "location": "crates/sc-agent-types/src/lib.rs:1346",
+      "summary": "SQLite row decoding (column_error, cell, text, decode_one, response_record) sits in the types crate.",
+      "net_line_delta": -9,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F8",
+      "severity": "important",
+      "location": "crates/sc-agent-config/src/lib.rs:374",
+      "summary": "Proxy validation is implemented twice.",
+      "net_line_delta": -17,
+      "outcome": "declined"
+    },
+    {
+      "id": "X-F9",
+      "severity": "minor",
+      "location": "crates/sc-agent-sqlite/src/lib.rs:75",
+      "summary": "This re-implements sc_agent_types::contextual (types lib.rs:786).",
+      "net_line_delta": -5,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F10",
+      "severity": "minor",
+      "location": "crates/sc-agent-sqlite/src/lib.rs:435",
+      "summary": "The BEGIN IMMEDIATE / COMMIT / ROLLBACK sequence is written by hand, but rusqlite 0.43 provides Connection::transaction_with_behavior(TransactionBehavior::Immediate) with commit() and rollback().",
+      "net_line_delta": -5,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F11",
+      "severity": "minor",
+      "location": "crates/sc-decision-runner/src/lib.rs:82",
+      "summary": "Workers are already NonZeroUsize in config (sc-agent-config/src/lib.rs:139) and in plan_run (planning.rs:248-252).",
+      "net_line_delta": -3,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F12",
+      "severity": "minor",
+      "location": "crates/sc-agent-root/src/planning.rs:42",
+      "summary": "Merging seed and configured model rows is done in sc_agent_config::model_rows (config lib.rs:511) and again here.",
+      "net_line_delta": -5,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F13",
+      "severity": "minor",
+      "location": "crates/sc-agent-schema/src/python.rs:22",
+      "summary": "The `getters!` macro defined at line 12 exists for this, and ResponseRow (line 47) already uses it with extra items for its JSON getters.",
+      "net_line_delta": -5,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    },
+    {
+      "id": "X-F14",
+      "severity": "minor",
+      "location": "crates/sc-agent-http/src/lib.rs:189",
+      "summary": "There are two URL host parsers: this one with ureq's Uri, and the hand-written authority/host split in sc_agent_types::check_key_destination (types lib.rs:327-335).",
+      "net_line_delta": -1,
+      "outcome": "declined"
+    },
+    {
+      "id": "X-F15",
+      "severity": "minor",
+      "location": "crates/sc-llm/src/lib.rs:20",
+      "summary": "No crate in the workspace depends on sc-llm (git grep 'sc_llm' over crates/ finds no users).",
+      "net_line_delta": 0,
+      "outcome": "declined"
+    },
+    {
+      "id": "X-F16",
+      "severity": "minor",
+      "location": "crates/sc-agent-root/src/planning.rs:263",
+      "summary": "`timeout_secs` is not a declared setting in config_with_flags (config lib.rs:260-270), and Settings has no such field.",
+      "net_line_delta": -3,
+      "outcome": "open (filed agt-o9676, out of phase)"
+    }
+  ],
+  "net_line_delta": -137
+}

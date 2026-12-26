@@ -1,9 +1,9 @@
 # Requirement: Log locations and retention
 
 **Status:** Approved  
-**Version:** 0.9.0  
+**Version:** 0.9.1  
 **Created:** 2026-11-09  
-**Last Updated:** 2026-11-24  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -35,7 +35,7 @@ Fixed default log paths let any tool find a CLI's general log without configurat
 - [ ] A CLI run of decidr with nothing configured writes `~/.sc-agent/logs/decidr.log.jsonl`.
 - [ ] A CLI run of sitr with nothing configured writes `~/.sc-agent/logs/sitr.log.jsonl`.
 - [ ] A CLI run of decidr with `DECIDR_LOG_ROOT` set to `<dir>` writes `<dir>/logs/decidr.log.jsonl`.
-- [ ] A unit test sets `<CLIENT>_LOG_ROOT` to a test folder, makes one sc-decidr call, and finds the general log under that folder and nothing under `~/.sc-agent/`.
+- [ ] A unit test sets `<CLIENT>_LOG_ROOT` to a test folder, makes one sc-decidr call, and finds the general log under that folder and no log under `~/.sc-agent/logs/`.
 - [ ] Inspection of `rg -n 'rotat|prune|retention' crates/` shows no code that removes a general log.
 ### Dependencies
 

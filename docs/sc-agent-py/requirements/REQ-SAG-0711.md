@@ -1,9 +1,9 @@
 # Requirement: Cancellation of caller sleep callbacks
 
 **Status:** Approved  
-**Version:** 1.0.0  
+**Version:** 1.0.1  
 **Created:** 2026-12-01  
-**Last Updated:** 2026-12-01  
+**Last Updated:** 2026-12-25  
 **Owner:** Rand Lee  
 
 ---
@@ -14,7 +14,7 @@
 
 ### Requirement Statement
 
-Definitions: The wheel is the sc-agent Python wheel. A run is a context for model requests. A sleep callback is a caller-provided function the wheel invokes to wait during a run. A run is cancelled when its cancellation signal is set. The wait is the operation that invokes the sleep callback. A cancelled result is the error value with id `decision.cancelled`.
+Definitions: The wheel is the sc-decidr Python wheel (REQ-SAG-0018). A run is a context for model requests. A sleep callback is a caller-provided function the wheel invokes to wait during a run. A run is cancelled when its cancellation signal is set. The wait is the operation that invokes the sleep callback. A cancelled result is the error value with id `decision.cancelled`.
 
 **MUST statements:**
 

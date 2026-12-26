@@ -66,8 +66,10 @@ pub(crate) fn candidates(
 }
 fn endpoint(provider: &ProviderEntry, options: &Options) -> Result<String, Error> {
     match (&options.base_url, &provider.key) {
-        (Some(_), Some(_)) => Err(error("config.key_endpoint", &provider.name)),
-        (Some(base), None) => Ok(base.clone()),
+        (Some(base), Some(_)) if !sc_agent_http::is_loopback(base) => {
+            Err(error("config.key_endpoint", &provider.name))
+        }
+        (Some(base), _) => Ok(base.clone()),
         (None, _) => Ok(provider.base_url.clone()),
     }
 }
@@ -786,16 +788,29 @@ mod selection_tests {
             .ok_or("plain http must fail")?;
         assert_eq!(failure_id(&failure), "config.key_endpoint");
         assert!(!failure.to_string().contains("\"k\""));
-        for refused in [
+        let remote_tls = options(
+            &root,
+            &json!({}),
+            "jev",
+            held.clone(),
+            Some("https://example.test/v1"),
+        )?;
+        assert_eq!(
+            select(&remote_tls, &counting)
+                .err()
+                .as_ref()
+                .map(failure_id),
+            Some("config.key_endpoint")
+        );
+        for allowed in [
             "http://127.0.0.1:9/v1",
             "http://localhost:9/v1",
             "http://[::1]:9/v1",
-            "https://example.test/v1",
         ] {
-            let options = options(&root, &json!({}), "jev", held.clone(), Some(refused))?;
+            let options = options(&root, &json!({}), "jev", held.clone(), Some(allowed))?;
             assert_eq!(
-                select(&options, &counting).err().as_ref().map(failure_id),
-                Some("config.key_endpoint")
+                parts(&select(&options, &counting)?),
+                (allowed.into(), Some("k".into()))
             );
         }
         let built_in = options(&root, &json!({}), "jev", held, None)?;
