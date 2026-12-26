@@ -316,17 +316,7 @@ impl PyRun {
     }
 
     fn with(&self, py: Python<'_>, f: impl FnOnce(&Live) -> Result<Value, Error>) -> Py<PyAny> {
-        sc_agent_log::python::raw(
-            py,
-            match &self.0 {
-                Ok(live) => sc_agent_log::finish(
-                    &live.logger,
-                    false,
-                    sc_agent_log::report(&live.logger, f(live)),
-                ),
-                Err(e) => e.clone(),
-            },
-        )
+        self.with_run(py, |live| f(live).map(Ok))
     }
     /// Like `with`, for a call whose run failures the runner has already logged: only the argument
     /// failures (the outer `Err`) are logged here, so a failed request is logged once.
@@ -820,15 +810,14 @@ impl Reader {
     fn fetch(&self, py: Python<'_>, query: ReadQuery) -> Result<ReadRows, Error> {
         interruptible(py, &self.cancel, || self.reader.query(&query, &self.cancel))
     }
-    fn typed<T>(
+    fn typed<T: pyo3::PyClass + Into<PyClassInitializer<T>>>(
         &self,
         py: Python<'_>,
         outcome: Result<T, Error>,
-        wrap: impl FnOnce(Python<'_>, T) -> PyResult<Py<PyAny>>,
     ) -> Py<PyAny> {
         match outcome
-            .and_then(|v| wrap(py, v).map_err(invalid))
-            .and_then(|v| envelope(py, v))
+            .and_then(|v| Py::new(py, v).map_err(invalid))
+            .and_then(|v| envelope(py, v.into_any()))
         {
             Ok(value) => value,
             Err(e) => sc_agent_log::python::raw(
@@ -879,21 +868,13 @@ impl Reader {
         let outcome = self
             .fetch(py, ReadQuery::session(session_id))
             .and_then(|rows| session_record(&rows, session_id));
-        self.typed(
-            py,
-            outcome,
-            |py, record| Ok(Py::new(py, record)?.into_any()),
-        )
+        self.typed(py, outcome)
     }
     fn run(&self, py: Python<'_>, run_id: &str) -> Py<PyAny> {
         let outcome = self
             .fetch(py, ReadQuery::run(run_id))
             .and_then(|rows| run_record(&rows, run_id));
-        self.typed(
-            py,
-            outcome,
-            |py, record| Ok(Py::new(py, record)?.into_any()),
-        )
+        self.typed(py, outcome)
     }
 }
 /// `sc_agent.reader(root)`, `root` as for `database`: a separate read-only handle; it never upgrades the store.
