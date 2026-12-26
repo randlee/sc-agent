@@ -56,7 +56,7 @@ work = [
   "Exists: pyproject.toml name sc-agent, and version lookups by that name. Missing: sc-decidr.",
   "Exists: scripts/check_consumer_template.py:26 and tests/contract/test_template.py:33 look up the version of sc-agent; tests/contract/test_version_sync.py:63 does too; tests/contract/test_contract.py expects the old database path (45, 82, 2152, 2496) and the TypeErrors this track removes (385, 420, 1138-1139, 1203-1204). Outside sitr and the module-level send calls, arguments that the Python signature rejects still raise TypeError before the call runs (386, 1010-1011, 1140-1142), as ADR-SAG-0019 decision 14 says; those tests stay. CI runs them. Missing: the new name and path, with SC_AGENT_HOME set to a temporary folder per test.",
   "Exists: store_path (src/decidr.rs:518-523) joins the repository root, and reader() opens sc-agent-sqlite itself. Removed: both. Missing: the path and the reader from sc-agent-root.",
-  "Exists: a Run that has ended still sends. Missing: send and send_batch return an error value and send nothing.",
+  "Exists: a Run that has ended still sends. Missing: send and send_batch return an error value and send nothing (record sentence waits for Rand, agt-phase-p.27).",
   "Exists: sc-agent-py = 900 (sc-lint.toml:30). Missing: 1005, approved by Rand on 2026-12-25 (agt-phase-p.5).",
   "Exists: sc-decision-runner = 410 (sc-lint.toml), already full. Missing: 460, approved with it. It lands in wave 1 because the provider match adds a line there; the rest is for p2-runner.",
 ]
@@ -102,6 +102,7 @@ needs = [
 work = [
   "Publish the GitHub prerelease after both written clearances. judge-jev cleared differences a to k, and j as Rand decided it on 2026-12-25 (agt-phase-p.4; cleared in ATM 01MAR3N0WZ0GH1P7F26SM9FKH6) (ATM 01MAQRG2NM9R6RCT2EYF0SV067, 01MAQSFX34GRZECK6Q2TCTXNKE, 01MAQSHR8SXBSN8KQ750AD3RX1); plan-anchor's is open; jj-lead signs for it (agt-phase-p.1).",
   "Open one version-pin PR in each consumer; its own CI must pass with no other change.",
+  "Rand makes one real judge-jev call on this prerelease (agt-phase-p.3).",
 ]
 
 # ---- Wave 2: thin client ----

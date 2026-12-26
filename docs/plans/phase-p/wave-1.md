@@ -98,7 +98,7 @@ The shipped stubs spell out every keyword.
 | `Run.send(None)`, or a batch containing an item that is not a request | One error value for the call; nothing is sent |
 | `provider=` on `send` or `send_batch` | An error value, like any unknown keyword |
 | `Run.close()`, called again | The first result |
-| `Run.send` or `Run.send_batch` after `close()` or after leaving `with` | `sc_agent.run_ended`; nothing is sent and no row is written. A bad argument still returns its own error. |
+| `Run.send` or `Run.send_batch` after `close()` or after leaving `with` | `sc_agent.run_ended`; nothing is sent and no row is written, so a run marked complete gains no rows (ADR-SAG-0023). A bad argument still returns its own error. The record sentence waits for Rand (agt-phase-p.27). |
 | Leaving `with` | Same closing; a failure goes to Python's unraisable hook |
 | `database(root)`, `reader(root)` | `root` is the folder that holds `sessions.sqlite3`; default `global_folder` |
 
@@ -146,5 +146,6 @@ No code. Starts when the other four are closed and the wave's checks pass on Lin
 1. Both consumers' written clearances exist.
 2. `/prerelease --publish` for 0.5.3 from the wave branch, on an explicit written request from the operator.
 3. One version-pin PR in each consumer. Its own CI passes with no other change.
+4. Rand makes one real judge-jev call on this prerelease (agt-phase-p.3). No agent makes it. The bead closes after it.
 
 Records: ADR-SAG-0017, REQ-SAG-0817.

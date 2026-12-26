@@ -21,7 +21,7 @@ Wave 2, thin the client, following the consumers' approved records (ADR-JEV-0001
 
 - Each command that sends opens one `Run` under its own tool name and mode. Dry runs, fixture runs and reports open none. Cancelling a command stops it.
 - Deliberate repeats never use the reply cache: judge-jev's `implements`, `quality --no-cache` and `batch --repeat`; plan-anchor's confirmation, rubric, repeat and tournament requests.
-- The session database holds requests and answers. Each consumer's own versioned tables hold what it derived: the verdict, tree or question-set version, path, threshold and errors, with the repo and phase on every row. One verdict can link to several requests, or to none.
+- The session database holds requests and answers. Each consumer's own versioned tables hold what it derived: the verdict, tree or question-set version, path, threshold and errors, with the repo and phase on the run's row, which every result row names by its `run_id`. One verdict can link to several requests, or to none.
 - Result lines carry the real `run_id` and `session_id`.
 - Both consumers stop writing run and result files; their tables are the only record. Every command that reads those files today (reports, coverage, diffs, rescoring, judge-jev's gate and fix workflow) reads the tables instead. Old logs and run files are not imported, and no reader for them is kept (phase-m ANC-002, Rand: "We need to read what we are writing, no back compat until SQLite 1.0"); they stay on disk for the release that wrote them. Command output on stdout is not a result file and stays. This changes the consumers' records that require run files, such as REQ-PA-0013.
 - `Run` and the consumer tables use the same database.
