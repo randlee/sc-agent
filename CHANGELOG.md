@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Breaking (Rust API)
+
+- `sc_agent_log::repository` now accepts `Option<&Path>`; pass `None` to use the working directory.
+
 ## 0.6.0
 
 - The macOS `decidr` and `sitr` programs no longer require Python to be installed.
@@ -88,8 +92,6 @@
   loopback; any other host returns `config.key_endpoint`.
 
 #### Breaking (Rust API)
-
-- `sc_agent_log::repository` now accepts `Option<&Path>`; pass `None` to use the working directory.
 
 - `sc-agent-schema::SESSION_DB_PATH` is removed and replaced by
   `SESSION_DB_FILE`.
