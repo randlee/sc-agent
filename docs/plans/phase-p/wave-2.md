@@ -1,0 +1,216 @@
+# Phase p, wave 2: thin client, results in the session database
+
+Each consumer command opens one `Run`, sends through one shared client template, and stores its results in its own tables in the session database. The wave ends in the prerelease that both consumers sign off on.
+
+- Prototype: branch `scratch/phase-p-wave-2-cut`, one commit each for p2-runner and p2-wheel.
+- Order: p2-runner, p2-wheel, then p2-jj and p2-pa, each one sprint in its own repository. They do not wait for each other. p2-signoff is last.
+- Budgets count added production lines at 110% to 120% of the prototype.
+- `sc-lint.toml` belongs to p2-wheel: `sc-agent-py` 1020, waiting for Rand (agt-phase-p.14). p2-wheel cannot land before that.
+
+## p2-runner
+
+Modules `sc-decision-runner`, `sc-agent-root`. Prototype 2e439fcc, +55 -8 production lines; budget 64. Crate total 455.
+
+```rust
+impl Run {
+    // `cache` replaces the Run's setting for this call; None keeps it.
+    pub fn send_with(&self, request: &Value, cache: Option<bool>) -> Result<Value, Error>;
+    pub fn send_batch_with(
+        &self,
+        requests: &[Value],
+        on_result: &(dyn Fn(usize, &Value) + Sync),
+        cache: Option<bool>,
+    ) -> Result<Value, Error>;
+}
+pub fn check_answers(questions: &Value, answers: &Value) -> Result<BTreeMap<String, Answer>, Error>;
+// sc-agent-root: the project every response of the run is recorded under; reads no key
+impl RunPlan { pub fn project(&self) -> Result<&str, Error>; }
+```
+
+`send` and `send_batch` keep their signatures and call the new functions with `None`, so the `decidr` command and the wheel build unchanged until p2-wheel lands.
+
+| Path | Result |
+| --- | --- |
+| `cache` is `Some(false)` on a cached Run | The request is sent; the reply is stored as a new row |
+| `cache` is `Some(true)` on an uncached Run | A stored reply is used when there is one |
+| Fixture answers that a provider reply could not contain | `decision.schema_mismatch`, by the same function that checks replies |
+| An answer without `type` | It takes its question's type; a question without `type` is a choice |
+
+Tests: `check_answers_defaults_the_missing_types_and_keeps_the_reply_rules`, and the per-call cache cases in `src/tests.rs`.
+
+Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0023, REQ-SAG-0007, REQ-SAG-0201, REQ-SAG-0701, REQ-SAG-0702, REQ-SAG-0901.
+
+## p2-wheel
+
+Modules `sc-agent-py`, `sc-agent-log`, `decidr`, plus `sc-lint.toml`. Prototype b0dd4b62, +64 -20 production lines; budget 74. Crate totals: sc-agent-py 1008, sc-agent-log 344 of 350, decidr 204 of 210. The template is 604 lines, from 673; it does not count toward the limit.
+
+```rust
+// sc-agent-log: `root` is new. None keeps the working directory; decidr and doctor pass None.
+pub fn repository(root: Option<&Path>) -> Result<Repository, Error>;
+```
+
+```python
+class Run:  # new keyword repository_root=None, also on the module-level send and send_batch
+    def send(self, request, *, cache: bool | None = None) -> Envelope: ...
+    def send_batch(self, requests, *, on_result=None, cache: bool | None = None) -> Envelope: ...
+    @property
+    def identity(self) -> Envelope: ...   # {"repo", "project"}, as stored with each response
+
+# sc_agent.decidr
+def check_answers(questions, answers, *, general_log=None, tool="decidr") -> Envelope: ...
+
+# The rendered client. Every call that can fail returns {"ok": True, "value": ...} or {"ok": False, "error": ClientError, ...}.
+def open_run(mode, *, model, project=None, config_dir=None, general_log=None, timeout_secs=None,
+             workers=None, cache=None, repository_root=".", consent_what="The request text"): ...
+def close_run(run): ...
+def call_result(run, request, *, cache=None, abort_on=frozenset(), category_codes=None): ...
+def call_batch_results(run, requests, *, cache=None, abort_on=frozenset(), category_codes=None,
+                       on_result=None): ...
+def open_store(version, create, upgrades=()): ...
+def sessions_for(session_ids, *, general_log=None): ...   # {session_id: {"answers", "request", "model_answered"}}
+def result_line(job, settings, raw, error=None, *, project, result_fields=None, error_message_limit=None): ...
+```
+
+| Path | Result |
+| --- | --- |
+| Remote sending is not allowed | `open_run` closes the Run and returns the refusal; nothing is sent |
+| The Run cannot be created | `open_run` returns its error |
+| Interrupt while a call waits for replies | The Run is cancelled and one `CANCELED` failure is returned, with no partial list |
+| Interrupt inside `on_result` | The Run is cancelled; the list comes back, finished requests with their result and the rest as `CANCELED` |
+| An error category named in `abort_on` | The Run is cancelled; later requests fail as cancelled |
+| `Run.identity` | The recorded names, also after close; no key is read. `config.missing_project` without a project. Consumers use it for their rows and derive neither name themselves; the `project` of a live result line is this one. |
+| A request that is not valid JSON data | An error value from the Run; the client does not convert requests itself |
+| `repository_root` given | Consent, the repo configuration, its `.env` and the recorded repository all come from that path. A path that is not a readable directory is `config.repo`. Not given: the working directory, as before (agt-phase-p.16) |
+| Dry run or fixture run | No Run. `run_id` and `session_id` on the result line are null. |
+| Result line | `jev-batch-result/2`, exactly the 14 fields of ADR-SAG-0019 decision 1. A dry-run line also has `request`, the composed request, because it has no session row (agt-phase-p.16) |
+
+New template input: `tool_version`. New package data: `sc_agent/templates/jev-batch-result.schema.json`.
+
+Removed from the template: the answer classes, `typed_answer`, the fixture answer checks, `load_wheel`, the request size cap and `total_attempts`. The wheel or the runner already does each of these, or phase-m ANC-004 forbids it.
+
+Consumers: judge-jev and plan-anchor. They change in p2-jj and p2-pa. Code that keeps its rendered wave 1 client still runs, because the wheel's own names only gain arguments.
+
+Tests: `crates/sc-agent-py/tests/test_client_run.py` runs the rendered client against a local server, and CI runs it. The template and contract tests cover the rest.
+
+Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0011, REQ-SAG-0018, REQ-SAG-0201, REQ-SAG-0701, REQ-SAG-0702, REQ-SAG-0818.
+
+## p2-jj
+
+Repository `judge-jev`, one sprint. Prototype f2d78fd on `scratch/phase-p-wave-2` in judge-jev, one commit on develop 42f9474. Added lines: production 979 (budget 1125), tests 1967; removed: production 1901, tests 2891.
+
+- Tables, owned by judge-jev, version 0.1.0:
+
+```sql
+CREATE TABLE judge_jev_runs (
+  run_id TEXT NOT NULL PRIMARY KEY, repo TEXT NOT NULL, project TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('complete', 'failed', 'canceled')),
+  summary_json TEXT NOT NULL) STRICT;
+CREATE TABLE judge_jev_results (
+  run_id TEXT NOT NULL, seq INTEGER NOT NULL, item_id TEXT NOT NULL, anchor_id TEXT, candidate_id TEXT,
+  repeat INTEGER NOT NULL, questions_id TEXT, questions_sha256 TEXT NOT NULL, attempts INTEGER,
+  path_json TEXT, threshold REAL, verdict TEXT, min_confidence REAL, leaning TEXT,
+  error_json TEXT, detail_json TEXT NOT NULL, PRIMARY KEY (run_id, seq)) STRICT;
+CREATE TABLE judge_jev_result_sessions (
+  run_id TEXT NOT NULL, seq INTEGER NOT NULL, ordinal INTEGER NOT NULL, session_id TEXT NOT NULL,
+  role TEXT NOT NULL, PRIMARY KEY (run_id, seq, ordinal)) STRICT;
+```
+
+```python
+# jev_store.py
+def open_tables() -> Result[Any, ClientError]: ...
+def insert_result(database, run_id, seq, row, sessions) -> Result[Any, ClientError]: ...  # one transaction per verdict
+def insert_run(database, run_id, identity, status, summary) -> Result[Any, ClientError]: ...  # when the run ends
+def read_run(run_id) -> Result[dict, ClientError]: ...  # {command, status, summary, results}
+def quality_results(run_id) -> Result[tuple, ClientError]: ...  # (results, session ids), for jev_gate
+```
+
+| Path | Result |
+| --- | --- |
+| Any live command | One Run. Each verdict is stored as it is reached, the run row at the end |
+| Repo and project of a run | `Run.identity`, on the run row only. No project: `DECIDR.CONFIG`, exit 2, before anything is sent |
+| Command of a run | `runs.mode`, joined on `run_id`; not stored again |
+| Answers, request, answering model | `sessions_for`; no SQL on `responses` or `messages` |
+| `quality --no-cache`, `implements`, `batch --repeat` above 1, a record named twice | Asked again, never from the cache |
+| `jev_gate.py` with runs that share a session | `INPUT.RUN_REPEATED`, exit 2, naming `--no-cache` |
+| A run read back that is unknown, of another command, failed or changed | `INPUT.RUN_MISSING`, `INPUT.RUN_COMMAND`, `INPUT.RUN_FAILED`, `INPUT.RUN_MISMATCH` |
+| Interrupt | A run row with status `canceled`, no verdict printed, exit 130 |
+| Dry run or fixture run | No rows. `batch --dry-run` lines hold the composed `request`, from the template's `result_line` (REQ-JEV-0208) |
+| `--help` without the wheel | Works, for every script and subcommand. Any other command: `DEPENDENCY.SC_DECIDR`, exit 2 |
+| Output | `batch` prints each line as its answer arrives. `quality`, `drift` and `compare-definition` print `n of N done` on stderr only when stderr is a terminal |
+
+Removed: the committed client, the batch result schema, the log and its readers, `--run-name`, `--max-request-bytes` and `JEV.CONTEXT_EXCEEDED`, and the `sc-observability` dependency.
+
+Tests: the whole suite. The removed tests, each with the test that covers it, are in the clearance list sent to jj-lead and go into the PR. `test_decision_calls.py` finds every decision call inside the rendered client. Two test fixtures that no real reply could be are corrected; the rules are not loosened. CI also runs Linux and Windows, which the prototype did not.
+
+Records in judge-jev that change, with texts approved by Rand first: ADR-JEV-0007, ADR-JEV-0008, REQ-JEV-0101, REQ-JEV-0208, REQ-JEV-0209, REQ-JEV-0233.
+
+Records: ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0008, REQ-SAG-0011, REQ-SAG-0018.
+
+## p2-pa
+
+Repository `plan-anchor`, one sprint. Prototype b3a066f on `scratch/phase-p-wave-2` in plan-anchor, one commit on b2d3674. Added lines: production 1052 (budget 1210), tests 1173; removed: production 1710, tests 1418. Version 0.17.0.
+
+- Base: plan-anchor develop with PR #183 merged (sc-compose >=1.10.1). The PR and the prototype both change `install.py`, `change_report.py.j2`, `build-examples.py`, `test_install.py`, `SKILL.md.j2`, `installation-and-troubleshooting.md.j2` and `README.md`. PR #184 names the real-wheel credential test that this sprint removes; the one that lands second reconciles them.
+- Tables, owned by plan-anchor, version 0.1.0:
+
+```sql
+CREATE TABLE plan_anchor_runs (
+  run_id TEXT PRIMARY KEY NOT NULL, repo TEXT NOT NULL, project TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('complete', 'failed', 'canceled')),
+  summary_json TEXT NOT NULL);
+CREATE TABLE plan_anchor_results (
+  run_id TEXT NOT NULL, seq INTEGER NOT NULL, gate TEXT, item_id TEXT NOT NULL, anchor_id TEXT,
+  candidate_id TEXT, repeat INTEGER NOT NULL, questions_sha256 TEXT, question_set_version TEXT,
+  attempts INTEGER, threshold REAL, verdict TEXT, min_confidence REAL, leaning TEXT,
+  error_json TEXT, detail_json TEXT NOT NULL, PRIMARY KEY (run_id, seq));
+CREATE TABLE plan_anchor_result_sessions (
+  run_id TEXT NOT NULL, seq INTEGER NOT NULL, ordinal INTEGER NOT NULL, session_id TEXT NOT NULL,
+  role TEXT NOT NULL CHECK (role IN ('first', 'confirm', 'triage')), PRIMARY KEY (run_id, seq, ordinal));
+```
+
+```python
+# anchor_store.py
+def open_tables() -> Result[Any, ClientError]: ...
+def insert_run(store, record: RunRecord, status: str) -> Result[Any, ClientError]: ...  # one transaction
+def load_runs(store, *, command, run_id=None, repos=(), projects=()) -> Result[list, ClientError]: ...
+def finished_run(store, run_id, command) -> Result[dict, ClientError]: ...
+```
+
+| Path | Result |
+| --- | --- |
+| Any live command | One Run; its rows are written in one transaction when it ends |
+| Repo and project of a row | `Run.identity`, on the run row only. No project: `config.missing_project`, before anything is sent |
+| Command of a run | `runs.mode`, joined on `run_id`; not stored again |
+| Answers, request, answering model | `sessions_for`; no SQL on `responses` or `messages` |
+| Confirming question near the threshold | Asked again with `cache=False` |
+| Interrupt | A run row with status `canceled`, no result rows, no verdict printed, exit 130 |
+| Dry run or fixture run | No rows. `batch` and `bead-batch` dry-run lines hold the composed `request`, from the template's `result_line` (REQ-PA-0083) |
+| `--help` without the wheel | Works, for every subcommand. Any other command: `DEPENDENCY.SC_DECIDR`, exit 2 |
+| `batch`, `bead-batch` | Result lines on stdout after all calls; `n of N done` on stderr only when stderr is a terminal; otherwise stderr holds only the error envelope |
+| Triage answers from a fixture | Checked with `check_answers` and their real questions |
+| Unknown run_id | `RUNS.NONE` |
+| `coverage` with exclusions in a file without `plan`, several phases named | `VALIDATION.INPUT`; add `plan` |
+| `coverage` with exclusions and runs of several repositories | `VALIDATION.INPUT`; name one with `--repo`. The prototype stops only when `--repo` is missing; the sprint must also stop when `--repo` names several, with a test |
+| `change_report` without `plan`, and the folder name finds no runs | `RUNS.NONE`, naming the guess |
+| `change_report` when several repositories have runs in a phase of that name | Stops and names them; `--repo` chooses |
+
+Removed: the committed client, the batch result schema, run files, the tournament log, the trace file and every reader of them.
+
+Tests: the whole suite for br and for bd. The removed tests, each with the test that covers it, are in the clearance list sent to jj-lead (ATM 01MAR7283FD2D2520RT479WEC2) and go into the PR. `test_decision_calls.py` finds every decision call inside the rendered client.
+
+Records in plan-anchor that change, with texts approved by Rand first: ADR-PA-0001, ADR-PA-0017, REQ-PA-0010, REQ-PA-0013, REQ-PA-0083, REQ-PA-0088.
+
+Records: ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0004, REQ-SAG-0011, REQ-SAG-0018.
+
+## p2-signoff
+
+Module `release`. No code; budget 0. `p2-wheel`, `p2-jj` and `p2-pa` must be merged on their branches.
+
+1. Publish the second prerelease from the integration branch with `/prerelease --publish`. Its number is the next free one. Rand's written request is needed (ADR-SAG-0017).
+2. Each consumer pins that version in its branch, and its own CI passes on Linux, macOS and Windows.
+3. Rand attends one live run in each consumer. No agent makes a provider call or reads the keychain.
+4. jj-lead approves in writing, separately for judge-jev and for plan-anchor. Then the consumer PRs merge.
+
+A later fix that changes the wheel means a new prerelease and new approvals.
+
+Records: ADR-SAG-0017.
