@@ -42,7 +42,7 @@ Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0023, REQ-SAG-0007, REQ-SAG-0201, R
 
 ## p2-wheel
 
-Modules `sc-agent-py`, `sc-agent-log`, `decidr`, plus `sc-lint.toml`. Prototype b0dd4b62, +64 -20 production lines; budget 74. Crate totals: sc-agent-py 1008, sc-agent-log 344 of 350, decidr 204 of 210. The template is 604 lines, from 673; it does not count toward the limit.
+Modules `sc-agent-py`, `sc-agent-log`, `decidr`, plus `sc-lint.toml`. Prototype fd9c09b0, +64 -20 production lines; budget 74. Crate totals: sc-agent-py 1008, sc-agent-log 344 of 350, decidr 204 of 210. The template is 605 lines, from 673; it does not count toward the limit.
 
 ```rust
 // sc-agent-log: `root` is new. None keeps the working directory; decidr and doctor pass None.
@@ -63,6 +63,8 @@ def check_answers(questions, answers, *, general_log=None, tool="decidr") -> Env
 def open_run(mode, *, model, project=None, config_dir=None, general_log=None, timeout_secs=None,
              workers=None, cache=None, repository_root=".", consent_what="The request text"): ...
 def close_run(run): ...
+def check_answers(questions, answers): ...   # for a fixture; typed answers or a ClientError
+def canceled(errors): ...   # by the user, not by a refused key
 def call_result(run, request, *, cache=None, abort_on=frozenset(), category_codes=None): ...
 def call_batch_results(run, requests, *, cache=None, abort_on=frozenset(), category_codes=None,
                        on_result=None): ...
@@ -74,7 +76,7 @@ def result_line(job, settings, raw, error=None, *, project, result_fields=None, 
 | Path | Result |
 | --- | --- |
 | Remote sending is not allowed | `open_run` closes the Run and returns the refusal; nothing is sent |
-| The Run cannot be created | `open_run` returns its error |
+| The Run cannot be created, or has no project | `open_run` returns the error and leaves no Run open; nothing is sent |
 | Interrupt while a call waits for replies | The Run is cancelled and one `CANCELED` failure is returned, with no partial list |
 | Interrupt inside `on_result` | The Run is cancelled; the list comes back, finished requests with their result and the rest as `CANCELED` |
 | An error category named in `abort_on` | The Run is cancelled; later requests fail as cancelled |
@@ -96,7 +98,7 @@ Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, R
 
 ## p2-jj
 
-Repository `judge-jev`, one sprint. Prototype f2d78fd on `scratch/phase-p-wave-2` in judge-jev, one commit on develop 42f9474. Added lines: production 979 (budget 1125), tests 1967; removed: production 1901, tests 2891.
+Repository `judge-jev`, one sprint. Prototype f2d78fd on `scratch/phase-p-wave-2` in judge-jev, one commit on develop 42f9474. Version 0.13.0. Added lines: production 979 (budget 1125), tests 1967; removed: production 1901, tests 2891.
 
 - Tables, owned by judge-jev, version 0.1.0:
 
@@ -126,7 +128,7 @@ def quality_results(run_id) -> Result[tuple, ClientError]: ...  # (results, sess
 
 | Path | Result |
 | --- | --- |
-| Any live command | One Run. Each verdict is stored as it is reached, the run row at the end |
+| Any live command | One Run. Each verdict is stored as it is reached, the run row at the end. `drift` and `implements` store theirs when all requests have answered; an `implements` verdict is a median over its runs. After an interrupt, a rerun takes the answers of `drift` from the reply cache |
 | Repo and project of a run | `Run.identity`, on the run row only. No project: `DECIDR.CONFIG`, exit 2, before anything is sent |
 | Command of a run | `runs.mode`, joined on `run_id`; not stored again |
 | Answers, request, answering model | `sessions_for`; no SQL on `responses` or `messages` |
@@ -134,15 +136,27 @@ def quality_results(run_id) -> Result[tuple, ClientError]: ...  # (results, sess
 | `jev_gate.py` with runs that share a session | `INPUT.RUN_REPEATED`, exit 2, naming `--no-cache` |
 | A run read back that is unknown, of another command, failed or changed | `INPUT.RUN_MISSING`, `INPUT.RUN_COMMAND`, `INPUT.RUN_FAILED`, `INPUT.RUN_MISMATCH` |
 | Interrupt | A run row with status `canceled`, no verdict printed, exit 130 |
+| A run row or a close that fails after another error | The first error is the result, with the second one in its data |
+| `crosscheck_report.py` | Takes run_ids and an index, not result files. It still saves its sources in the bundle |
 | Dry run or fixture run | No rows. `batch --dry-run` lines hold the composed `request`, from the template's `result_line` (REQ-JEV-0208) |
 | `--help` without the wheel | Works, for every script and subcommand. Any other command: `DEPENDENCY.SC_DECIDR`, exit 2 |
 | Output | `batch` prints each line as its answer arrives. `quality`, `drift` and `compare-definition` print `n of N done` on stderr only when stderr is a terminal |
 
 Removed: the committed client, the batch result schema, the log and its readers, `--run-name`, `--max-request-bytes` and `JEV.CONTEXT_EXCEEDED`, and the `sc-observability` dependency.
 
-Tests: the whole suite. The removed tests, each with the test that covers it, are in the clearance list sent to jj-lead and go into the PR. `test_decision_calls.py` finds every decision call inside the rendered client. Two test fixtures that no real reply could be are corrected; the rules are not loosened. CI also runs Linux and Windows, which the prototype did not.
+Tests: the whole suite. The removed tests, each with the test that covers it, are in the clearance list sent to jj-lead and go into the PR. `test_decision_calls.py` finds every decision call inside the rendered client. CI also runs Linux and Windows, which the prototype did not.
 
-Records in judge-jev that change, with texts approved by Rand first: ADR-JEV-0007, ADR-JEV-0008, REQ-JEV-0101, REQ-JEV-0208, REQ-JEV-0209, REQ-JEV-0233.
+Required by jj-lead for the clearance (ATM 01MAR99EHSRJEH2T7X9XPGMMRV); the prototype has none of the first two:
+
+1. The sprint starts from judge-jev develop with PR #218 (agt-425tm) merged. That test network guard wraps `sc_agent.send` and `send_batch`; the sprint makes it also cover `Run`, and its refusal test calls `Run`.
+2. Every test that opens a `Run` uses a temporary `SC_AGENT_HOME`, and a test enforces it (agt-4rc8o).
+3. `jev-api.md` and `docs/cli.md` describe `/2` in the same PR.
+4. The public crosscheck example rebuilds byte-identical, or its diff shows only intended changes.
+5. The three answers that the reply rules refuse are corrected: `STUB_GATES` `obligations` and `checkable`, and `test_recording_paths.py` line 17. The eight that are wrong on purpose stay.
+
+jj-lead divides the sprint inside judge-jev: logik takes the send paths, sensus the tables, readers, installer and guard, jj-quality does QA.
+
+Records in judge-jev that change, with texts approved by Rand first: ADR-JEV-0007, ADR-JEV-0008, ADR-JEV-0011, REQ-JEV-0101, REQ-JEV-0208, REQ-JEV-0209, REQ-JEV-0222, REQ-JEV-0233.
 
 Records: ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0008, REQ-SAG-0011, REQ-SAG-0018.
 
@@ -206,8 +220,8 @@ Records: ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0004, R
 
 Module `release`. No code; budget 0. `p2-wheel`, `p2-jj` and `p2-pa` must be merged on their branches.
 
-1. Publish the second prerelease from the integration branch with `/prerelease --publish`. Its number is the next free one. Rand's written request is needed (ADR-SAG-0017).
-2. Each consumer pins that version in its branch, and its own CI passes on Linux, macOS and Windows.
+1. After the wave's reviews are triaged, publish the second prerelease from the top wave branch with `/prerelease --publish`, as in wave 1. The stack lands on the integration branch after the sign-off. Its number is the next free one. Rand's written request is needed (ADR-SAG-0017).
+2. Each consumer sets that version as the lower bound of its installer's range and as its test pin. The prototypes say 0.5.2, which would also accept the first prerelease, whose template is older. Its own CI then installs the prerelease and passes on Linux, macOS and Windows. No consumer PR merges to its develop before this.
 3. Rand attends one live run in each consumer. No agent makes a provider call or reads the keychain.
 4. jj-lead approves in writing, separately for judge-jev and for plan-anchor. Then the consumer PRs merge.
 

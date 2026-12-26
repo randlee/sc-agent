@@ -5,7 +5,8 @@ mode = "waves"
 base = "develop"
 integration_branch = "integrate/phase-p"
 root = "agt-phase-p"
-reduce = ["sc-agent-py: to 1000 lines or fewer, same behaviour and public names"]
+# crate:line target; same behaviour and public names
+reduce = ["sc-agent-py:1000"]
 
 [review]
 ceiling = "aggressive"
@@ -160,6 +161,7 @@ work = [
   "Exists: ADR-JEV-0007 lists the 14 result-line fields. Missing: a pointer to ADR-SAG-0019 decision 1 in their place, because a rule for every decidr tool lives only in sc-agent's records (phase-m ANC-015). jj-lead agreed (ATM 01MAQTEYMGZW1FP3CMNMSXVQZ7).",
   "Missing: jev-api.md, docs/cli.md, crosscheck.md, README and test_jev_batch.py for /2 in the same change. The site's crosscheck example rebuilds byte-identical, or is refreshed with a diff of intended changes only.",
   "Table changes run only as numbered upgrade steps. Every test uses its own temporary SC_AGENT_HOME.",
+  "Exists: a test network guard over send and send_batch (judge-jev PR #218). Missing: it covers Run, with a refusal test through Run; and a test that every test opening a Run sets a temporary SC_AGENT_HOME (agt-4rc8o). Required by jj-lead (ATM 01MAR99EHSRJEH2T7X9XPGMMRV).",
   "Missing: a test that finds every decision call inside the rendered client (REQ-SAG-0018).",
   "Removed: the log reader, everything that reads /1 lines, and their tests (phase-m ANC-002, ANC-003). Old logs stay on disk; the judge-jev release that wrote them can still read them. judge-jev's release notes say that 0.12.x reads pre-upgrade logs. jj-lead agreed (ATM 01MAQT2MG69BX9KEF0J14SVKA2).",
   "Removed: every general_log argument in the scripts outside tests; the client's default Logger is used (phase-m ANC-016).",
@@ -200,3 +202,65 @@ work = [
   "Publish the second prerelease. Each consumer's CI passes on it, Rand attends one live run each, and each lead approves in writing.",
   "A later fix that changes the wheel means a new prerelease and new approvals.",
 ]
+
+# ---- Sprints: one bead per track; records are those of its design section ----
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_1.wave-p1_core"
+modules = ["sc-agent-types", "sc-agent-schema", "sc-agent-http", "sc-agent-config", "sc-agent-root", "sc-agent-sqlite", "sc-decision-runner", "sc-llm"]
+records = ["ADR-SAG-0004", "ADR-SAG-0020", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0003", "REQ-SAG-0005", "REQ-SAG-0011", "REQ-SAG-0013", "REQ-SAG-0019", "REQ-SAG-0103", "REQ-SAG-0135", "REQ-SAG-0601", "REQ-SAG-0621", "REQ-SAG-0622", "REQ-SAG-0812", "REQ-SAG-0815"]
+anchors = ["ANC-002", "ANC-005", "ANC-006", "ANC-007"]
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_1.wave-p1_wheel"
+modules = ["sc-agent-py"]
+records = ["ADR-SAG-0001", "ADR-SAG-0004", "ADR-SAG-0005", "ADR-SAG-0017", "ADR-SAG-0019", "ADR-SAG-0020", "ADR-SAG-0021", "ADR-SAG-0023", "NFR-SAG-0003", "REQ-SAG-0001", "REQ-SAG-0002", "REQ-SAG-0003", "REQ-SAG-0004", "REQ-SAG-0005", "REQ-SAG-0007", "REQ-SAG-0008", "REQ-SAG-0011", "REQ-SAG-0016", "REQ-SAG-0017", "REQ-SAG-0018", "REQ-SAG-0019", "REQ-SAG-0021", "REQ-SAG-0103", "REQ-SAG-0303", "REQ-SAG-0601", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0711", "REQ-SAG-0817", "REQ-SAG-0818"]
+anchors = ["ANC-001", "ANC-002", "ANC-003", "ANC-005", "ANC-006"]
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_1.wave-p1_release"
+modules = ["release"]
+records = ["ADR-SAG-0005", "ADR-SAG-0017", "ADR-SAG-0018", "ADR-SAG-0019", "ADR-SAG-0020", "ADR-SAG-0023", "NFR-SAG-0003", "REQ-SAG-0815", "REQ-SAG-0817"]
+anchors = ["ANC-001"]
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_1.wave-p1_decidr_cli"
+modules = ["decidr"]
+records = ["REQ-SAG-0007", "REQ-SAG-0501", "REQ-SAG-0711"]
+anchors = ["ANC-002"]
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_1.wave-p1_prerelease"
+modules = ["release"]
+records = ["ADR-SAG-0017", "REQ-SAG-0817"]
+anchors = ["ANC-001", "ANC-002", "ANC-003"]
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_2.wave-p2_runner"
+modules = ["sc-decision-runner", "sc-agent-root"]
+records = ["ADR-SAG-0004", "ADR-SAG-0019", "ADR-SAG-0023", "REQ-SAG-0007", "REQ-SAG-0201", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0901"]
+anchors = ["ANC-005", "ANC-006"]
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_2.wave-p2_wheel"
+modules = ["sc-agent-py", "sc-agent-log", "decidr"]
+records = ["ADR-SAG-0004", "ADR-SAG-0019", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0003", "REQ-SAG-0004", "REQ-SAG-0011", "REQ-SAG-0018", "REQ-SAG-0201", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0818"]
+anchors = ["ANC-005", "ANC-006", "ANC-007"]
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_2.wave-p2_jj"
+modules = ["judge-jev"]
+records = ["ADR-SAG-0019", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0003", "REQ-SAG-0004", "REQ-SAG-0008", "REQ-SAG-0011", "REQ-SAG-0018"]
+anchors = ["ANC-005", "ANC-006", "ANC-007"]
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_2.wave-p2_pa"
+modules = ["plan-anchor"]
+records = ["ADR-SAG-0019", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0004", "REQ-SAG-0011", "REQ-SAG-0018"]
+anchors = ["ANC-005", "ANC-006", "ANC-007"]
+
+[[sprints]]
+id = "agt-phase-p.waves-wave_2.wave-p2_signoff"
+modules = ["release"]
+records = ["ADR-SAG-0017"]
+anchors = ["ANC-003", "ANC-004"]
