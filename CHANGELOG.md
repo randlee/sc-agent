@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.2
+
 ### Breaking (Rust API)
 
 - `sc_agent_log::repository` now accepts `Option<&Path>`; pass `None` to use the working directory.
