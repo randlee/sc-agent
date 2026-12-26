@@ -13,6 +13,16 @@ use std::{
 
 type Test = Result<(), Box<dyn std::error::Error + Send + Sync>>;
 
+#[test]
+fn per_call_signatures_accept_cache_but_not_timeout_or_workers() {
+    type Callback = dyn Fn(usize, &Value) + Sync;
+    type SendResult = Result<Value, Error>;
+    let _: fn(&Run, &Value) -> Result<Value, Error> = Run::send;
+    let _: fn(&Run, &Value, Option<bool>) -> Result<Value, Error> = Run::send_with;
+    let _: fn(&Run, &[Value], &Callback) -> Result<Value, Error> = Run::send_batch;
+    let _: fn(&Run, &[Value], &Callback, Option<bool>) -> SendResult = Run::send_batch_with;
+}
+
 #[derive(Clone, Debug)]
 struct Row {
     session: String,
@@ -519,7 +529,7 @@ fn zero_workers_is_an_error_value() -> Test {
 #[test]
 fn failed_question_digest_is_returned_before_sending() -> Test {
     let f = fixture(1, false, None)?;
-    let outcome = f.run.send_at_with_digest(&request(7), 0, |_, _| {
+    let outcome = f.run.send_at_with_digest(&request(7), 0, false, |_, _| {
         Err(error("decision.encode", "controlled digest failure"))
     });
     let failure = outcome.err().ok_or("digest failure was dropped")?;
@@ -776,6 +786,34 @@ fn cache_is_not_consulted_when_off() -> Test {
     f.run.send(&request(1))?;
     assert_eq!(f.calls.load(Ordering::SeqCst), 1);
     assert_eq!(f.log.successes().len(), 1);
+    Ok(())
+}
+
+#[test]
+fn a_call_can_override_the_run_cache_setting() -> Test {
+    for run_cache in [true, false] {
+        let f = fixture(1, run_cache, None)?;
+        *f.log.seeded.lock().map_err(|e| error("test.lock", e))? = Some((
+            expected_digest(&request(1))?.0,
+            "m".into(),
+            "01SEEDEDSESSION".into(),
+            answer(),
+        ));
+        let uncached = f.run.send_with(&request(1), Some(false))?;
+        assert_ne!(uncached["session_id"], "01SEEDEDSESSION");
+        assert_eq!(f.calls.load(Ordering::SeqCst), 1);
+        let cached = f.run.send_with(&request(1), Some(true))?;
+        assert_eq!(cached["session_id"], "01SEEDEDSESSION");
+        assert_eq!(f.calls.load(Ordering::SeqCst), 1);
+        let batch = f
+            .run
+            .send_batch_with(&[request(1)], &|_, _| {}, Some(false))?;
+        assert_ne!(batch[0]["result"]["value"]["session_id"], "01SEEDEDSESSION");
+        assert_eq!(f.calls.load(Ordering::SeqCst), 2);
+        // None keeps the Run's own setting.
+        f.run.send_with(&request(1), None)?;
+        assert_eq!(f.calls.load(Ordering::SeqCst), 2 + usize::from(!run_cache));
+    }
     Ok(())
 }
 

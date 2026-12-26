@@ -3,18 +3,29 @@
 import importlib.metadata
 import importlib.resources
 import importlib.util
+import os
 from pathlib import Path
 import sys
 import tempfile
+import types
 import unittest
+from unittest.mock import Mock, patch
 
 import sc_agent
+from sc_agent import decidr
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 from check_consumer_template import render_consumers
 
 
 class RenderedClient(unittest.TestCase):
+    def setUp(self):
+        home = tempfile.TemporaryDirectory()
+        self.addCleanup(home.cleanup)
+        environment = patch.dict(os.environ, {"SC_AGENT_HOME": home.name})
+        environment.start()
+        self.addCleanup(environment.stop)
+
     def test_consumer_variables_public_helpers_and_returned_failures(self):
         package = importlib.resources.files("sc_agent")
         self.assertTrue((package / "_native.pyi").is_file())
@@ -46,10 +57,28 @@ class RenderedClient(unittest.TestCase):
                         "safe_id",
                         "fixture_attempt",
                         "json_answers",
-                        "typed_answer",
-                        "total_attempts",
+                        "open_run",
+                        "sessions_for",
                     ):
                         self.assertTrue(callable(getattr(client, name)))
+                    for name in (
+                        "NoulAnswer",
+                        "ChoiceAnswer",
+                        "ScoreAnswer",
+                        "BoxAnswer",
+                    ):
+                        self.assertIs(getattr(client, name), getattr(decidr, name))
+                    settings = client.batch_settings(
+                        types.SimpleNamespace(
+                            model="jev", timeout=1.0, max_workers=1, dry_run=False
+                        ),
+                        "prefix",
+                        check_threshold=lambda value: types.SimpleNamespace(
+                            ok=True, value=value
+                        ),
+                    )
+                    self.assertTrue(settings["ok"], settings)
+                    self.assertNotIn("max_request_bytes", client.BatchSettings._fields)
                     for value in (
                         None,
                         1,
@@ -58,15 +87,42 @@ class RenderedClient(unittest.TestCase):
                         "not JSON",
                         {"ok": "yes", "value": {"answers": {}}},
                         {"ok": True, "value": {"answers": None}},
+                        {"ok": True, "value": {"answers": {"q": {"type": "unknown"}}}},
                         {"ok": False, "error": []},
                     ):
                         failed = client.decode_result(value)
                         self.assertFalse(failed["ok"])
                         self.assertEqual(failed["error"].code, "DECIDR.INVALID_RESULT")
-                    for abort in (None, 42, [{}], {"unknown"}):
-                        result = client.call_result("{}", model="jev", abort_on=abort)
-                        self.assertFalse(result["ok"])
-                        self.assertEqual(result["error"].code, "DECIDR.INVALID_OPTION")
+                    for abort in (None, 42, [{}], {"unknown"}, {"quota"}):
+                        for call, request in (
+                            (client.call_result, "{}"),
+                            (client.call_batch_results, ["{}"]),
+                        ):
+                            with self.subTest(call=call.__name__, abort=abort):
+                                result = call(None, request, abort_on=abort)
+                                self.assertFalse(result["ok"])
+                                self.assertEqual(
+                                    result["error"].code, "DECIDR.INVALID_OPTION"
+                                )
+                    run = Mock()
+                    run.run_id = {"value": "test-run"}
+                    for category, codes, expected in (
+                        ("unmapped", None, "DECIDR.ERROR"),
+                        ("auth", None, client.DECIDR_CATEGORY_CODES["auth"]),
+                        ("auth", {"auth": "CUSTOM.AUTH"}, "CUSTOM.AUTH"),
+                    ):
+                        with self.subTest(category=category, codes=codes):
+                            run.send.return_value = {
+                                "ok": False,
+                                "error": {
+                                    "id": "refused",
+                                    "category": category,
+                                    "message": "refused",
+                                },
+                            }
+                            result = client.call_result(run, {}, category_codes=codes)
+                            self.assertFalse(result["ok"])
+                            self.assertEqual(result["error"].code, expected)
                     for value in (object(), None, "x"):
                         error = client.from_tool_error(value)
                         self.assertIsInstance(error, client.ClientError)
@@ -80,23 +136,21 @@ class RenderedClient(unittest.TestCase):
                         "item", None, "candidate", 1, "request", {}, {}, {}, "directive"
                     )
                     settings = client.BatchSettings(
-                        "plan", "jev", 1, "prefix", 0.6, 1, 1, 1000, False
+                        "plan", "jev", 1, "prefix", 0.6, 1, 1, False
                     )
-                    line = client.result_line(job, settings, failed, [], None, False)
+                    line = client.result_line(job, settings, failed, project=None)
                     self.assertFalse(line["ok"])
-                    self.assertIsNone(line["answers"])
+                    self.assertNotIn("answers", line)
                     self.assertEqual(line["error"]["code"], "TEST.ERROR")
-                    self.assertEqual(line["sends"], 2)
+                    self.assertEqual(line["error"]["attempts"], 2)
                     for detail in (
                         {"code": "PLAIN.ERROR", "message": "plain failure"},
                         {},
                     ):
                         record = {"ok": False, "error": detail, "attempts": 2}
-                        line = client.result_line(
-                            job, settings, record, [], None, False
-                        )
+                        line = client.result_line(job, settings, record, project=None)
                         self.assertFalse(line["ok"])
-                        self.assertIsNone(line["answers"])
+                        self.assertNotIn("answers", line)
                         self.assertEqual(
                             line["error"]["code"], detail.get("code", "DECIDR.ERROR")
                         )

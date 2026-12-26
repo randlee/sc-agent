@@ -14,8 +14,8 @@ readme = "README.md"
 [dependencies]
 serde_json.workspace = true
 rusqlite = { version = "=0.43.0", features = ["bundled", "hooks"] }
-sc-agent-schema = { path = "../sc-agent-schema", version = "0.6.0" }
-sc-agent-types = { path = "../sc-agent-types", version = "0.6.0" }
+sc-agent-schema = { path = "../sc-agent-schema", version = "0.6.2" }
+sc-agent-types = { path = "../sc-agent-types", version = "0.6.2" }
 
 [dev-dependencies]
 rusqlite = { version = "=0.43.0", features = ["bundled", "hooks", "functions"] }

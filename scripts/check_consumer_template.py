@@ -23,6 +23,7 @@ def render_consumers(destination):
                 {
                     "client_name": client,
                     "sitr": sitr,
+                    "tool_version": "0.0.0",
                     "sc_decidr_version": importlib.metadata.version("sc-decidr"),
                 }
             )

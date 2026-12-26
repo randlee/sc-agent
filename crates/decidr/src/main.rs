@@ -37,7 +37,7 @@ fn main() {
         .is_ok_and(|cli| matches!(cli.command, Command::Doctor));
     let setup = signal.and_then(|()| {
         let environment = std::env::vars_os().collect::<Vec<_>>();
-        let repository = sc_agent_log::repository()?;
+        let repository = sc_agent_log::repository(None)?;
         let logger = sc_agent_log::open_tool_logger(TOOL, |name| {
             sc_agent_log::log_root(name, &environment)
         })?;
