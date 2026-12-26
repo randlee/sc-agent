@@ -5,11 +5,11 @@ Each consumer command opens one `Run`, sends through one shared client template,
 - Prototype: branch `scratch/phase-p-wave-2-cut`, one commit each for p2-runner and p2-wheel.
 - Order: p2-runner, p2-wheel, then p2-jj and p2-pa, each one sprint in its own repository. They do not wait for each other. p2-signoff is last.
 - Budgets count added production lines at 110% to 120% of the prototype.
-- `sc-lint.toml` belongs to p2-wheel: `sc-agent-py` 1020, waiting for Rand (agt-phase-p.14). p2-wheel cannot land before that.
+- `sc-lint.toml` belongs to p2-wheel: `sc-agent-py` 1020, waiting for Rand (agt-phase-p.14). p2-wheel cannot land before that. It also waits for the record texts of agt-phase-p.16.
 
 ## p2-runner
 
-Modules `sc-decision-runner`, `sc-agent-root`. Prototype 2e439fcc, +55 -8 production lines; budget 64. Crate total 455.
+Modules `sc-decision-runner`, `sc-agent-root`. Prototype 2e439fcc, +55 -8 production lines over both crates; budget 64. Crate totals: sc-decision-runner 455 of 460 (411 after wave 1), sc-agent-root 824 of 850 (821 after wave 1).
 
 ```rust
 impl Run {
@@ -27,6 +27,8 @@ pub fn check_answers(questions: &Value, answers: &Value) -> Result<BTreeMap<Stri
 impl RunPlan { pub fn project(&self) -> Result<&str, Error>; }
 ```
 
+Only if Rand approves agt-phase-p.15: `SC_AGENT_OFFLINE=1` is added in this sprint, about 10 lines in `sc-agent-root`, with the record text, its test and the budget set in that bead. It is a public addition, so jj-lead clears it for both consumers first. Without the approval, nothing is built.
+
 `send` and `send_batch` keep their signatures and call the new functions with `None`, so the `decidr` command and the wheel build unchanged until p2-wheel lands.
 
 | Path | Result |
@@ -42,12 +44,14 @@ Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0023, REQ-SAG-0007, REQ-SAG-0201, R
 
 ## p2-wheel
 
-Modules `sc-agent-py`, `sc-agent-log`, `decidr`, plus `sc-lint.toml`. Prototype e44a781d, +64 -20 production lines; budget 74. Crate totals: sc-agent-py 1008, sc-agent-log 344 of 350, decidr 204 of 210. The template is 621 lines, from 673; it does not count toward the limit.
+Modules `sc-agent-py`, `sc-agent-log`, `decidr`, plus `sc-lint.toml`. Prototype e44a781d, +64 -20 production lines over the three crates; budget 74. Crate totals: sc-agent-py 1008 of the proposed 1020 (969 after wave 1), sc-agent-log 344 of 350 (339 after wave 1), decidr 204 of 210. The template is 621 lines, from 673; it does not count toward the limit.
 
 ```rust
 // sc-agent-log: `root` is new. None keeps the working directory; decidr and doctor pass None.
 pub fn repository(root: Option<&Path>) -> Result<Repository, Error>;
 ```
+
+Breaking for Rust callers of `sc-agent-log`; no Rust consumer is known. `CHANGELOG.md` lists it under "Breaking (Rust API)".
 
 ```python
 class Run:  # new keyword repository_root=None, also on the module-level send and send_batch
@@ -84,7 +88,7 @@ def result_line(job, settings, raw, error=None, *, project, result_fields=None, 
 | A request that is not valid JSON data | An error value from the Run; the client does not convert requests itself |
 | `repository_root` given | Consent, the repo configuration, its `.env` and the recorded repository all come from that path. A path that is not a readable directory is `config.repo`. Not given: the working directory, as before (agt-phase-p.16) |
 | Dry run or fixture run | No Run. `run_id` and `session_id` on the result line are null. |
-| Result line | `jev-batch-result/2`, exactly the 14 fields of ADR-SAG-0019 decision 1. A dry-run line also has `request`, the composed request, because it has no session row (agt-phase-p.16) |
+| Result line | `jev-batch-result/2`. A live or fixture line has the 14 fields of ADR-SAG-0019 decision 1. A dry-run line has 15: those and `request`, the composed request, because it has no session row (agt-phase-p.16) |
 
 New template input: `tool_version`. New package data: `sc_agent/templates/jev-batch-result.schema.json`.
 
@@ -167,7 +171,7 @@ Records: ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, R
 
 ## p2-pa
 
-Repository `plan-anchor`, one sprint. Prototype 8004c97 on `scratch/phase-p-wave-2` in plan-anchor, four commits on b2d3674. Added lines: production 1053 (budget 1210), tests 1233; removed: production 1715, tests 1419. Version 0.17.0.
+Repository `plan-anchor`, one sprint. Prototype 2ce4d7c on `scratch/phase-p-wave-2` in plan-anchor, five commits on b2d3674. Added lines: production 1054 (budget 1210), tests 1251; removed: production 1715, tests 1419. Version 0.17.0.
 
 Start: when `p2-wheel` closes, not when a wheel is published. The second prerelease is published only after this sprint, in `p2-signoff`. Until then, develop and test on the wheel file that `p2-wheel` built; its path and sha256 are in that bead's report. This repository's CI cannot install that wheel, so CI passes only in `p2-signoff`.
 
@@ -178,16 +182,18 @@ Start: when `p2-wheel` closes, not when a wheel is published. The second prerele
 CREATE TABLE plan_anchor_runs (
   run_id TEXT PRIMARY KEY NOT NULL, repo TEXT NOT NULL, project TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('complete', 'failed', 'canceled')),
-  summary_json TEXT NOT NULL);
+  summary_json TEXT NOT NULL) STRICT;
 CREATE TABLE plan_anchor_results (
   run_id TEXT NOT NULL, seq INTEGER NOT NULL, gate TEXT, item_id TEXT NOT NULL, anchor_id TEXT,
   candidate_id TEXT, repeat INTEGER NOT NULL, questions_sha256 TEXT, question_set_version TEXT,
   attempts INTEGER, threshold REAL, verdict TEXT, min_confidence REAL, leaning TEXT,
-  error_json TEXT, detail_json TEXT NOT NULL, PRIMARY KEY (run_id, seq));
+  error_json TEXT, detail_json TEXT NOT NULL, PRIMARY KEY (run_id, seq)) STRICT;
 CREATE TABLE plan_anchor_result_sessions (
   run_id TEXT NOT NULL, seq INTEGER NOT NULL, ordinal INTEGER NOT NULL, session_id TEXT NOT NULL,
-  role TEXT NOT NULL CHECK (role IN ('first', 'confirm', 'triage')), PRIMARY KEY (run_id, seq, ordinal));
+  role TEXT NOT NULL CHECK (role IN ('first', 'confirm', 'triage')), PRIMARY KEY (run_id, seq, ordinal)) STRICT;
 ```
+
+Both consumers declare similar tables, and that is intended: each tool declares its own tables and version (ADR-SAG-0023, ANC-007), and the wheel contains no table definitions. Only the store code that opens and writes tables is shared.
 
 ```python
 # anchor_store.py

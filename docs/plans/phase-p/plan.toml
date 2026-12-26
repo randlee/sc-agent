@@ -5,8 +5,8 @@ mode = "waves"
 base = "develop"
 integration_branch = "integrate/phase-p"
 root = "agt-phase-p"
-# crate:line target; same behaviour and public names
-reduce = ["sc-agent-py:1000"]
+# No reduction target: wave 1 leaves sc-agent-py at 969 lines
+reduce = []
 
 [review]
 ceiling = "aggressive"
@@ -133,7 +133,7 @@ work = [
   "Exists: Run.send and Run.send_batch without a cache argument (src/decidr.rs:442-449). Missing: cache=None on both.",
   "Exists: a template that sends through module-level calls. Missing: open_run, close_run, open_store and sends through a Run, with real run_id and session_id on result lines.",
   "Removed: template code the wheel or crates already provide: the answer classes, typed_answer and the fixture answer checks.",
-  "Missing: jev-batch-result/2 lines with exactly the 14 fields of ADR-SAG-0019 decision 1, plus the composed request on dry-run lines only (REQ-JEV-0208, REQ-PA-0083; waits for Rand, agt-phase-p.16), their schema as package data (sc_agent/templates/jev-batch-result.schema.json), and sessions_for(session_ids) over the reader: the answers, the request and the answering model of each session.",
+  "Missing: jev-batch-result/2 lines with the 14 fields of ADR-SAG-0019 decision 1; a dry-run line has a 15th, the composed request (REQ-JEV-0208, REQ-PA-0083; waits for Rand, agt-phase-p.16), their schema as package data (sc_agent/templates/jev-batch-result.schema.json), and sessions_for(session_ids) over the reader: the answers, the request and the answering model of each session.",
   "Missing: Run.identity, the repo and project the Run records, so consumers derive neither name themselves.",
   "Exists: the repository of the working directory (crates/sc-agent-log/src/lib.rs, repository). Missing: Run(repository_root=), passed by open_run, so a command started elsewhere records the repository it was given (jj-lead, ATM 01MAR734FKYYS48VJ4V3RHW43Y; waits for Rand, agt-phase-p.16).",
   "Exists: sc-agent-py = 1005 (sc-lint.toml, from wave 1). Missing: 1020, waiting for Rand (agt-phase-p.14).",

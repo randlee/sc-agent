@@ -1,6 +1,6 @@
 # Intent - phase-p
 
-Rand confirmed this intent, the seven anchors and five decisions on 2026-12-25: "Yes." The decisions: one session database shared by all worktrees (later the same day: one per computer); old result files stay out of the database for now; a key may be sent to an address on the same machine (REQ-SAG-0815 changes); the `sc-agent-py` line limit rises from 900 to 965 for wave 1 (later the same day: 1005, and `sc-decision-runner` from 410 to 460); Rand attends one live run per consumer at sign-off.
+Rand confirmed this intent, the seven anchors and five decisions on 2026-12-25: "Yes." The decisions: one session database per computer; old result files stay out of the database for now; a key may be sent to an address on the same machine (REQ-SAG-0815 changes); the line limits rise, `sc-agent-py` from 900 to 1005 and `sc-decision-runner` from 410 to 460; Rand attends one live run per consumer at sign-off.
 
 Storage, 2026-12-25: the database is the working store, one per computer at `~/.sc-agent/sessions.sqlite3`. Rand: "I have no cross phase or cross repo analysis available" and "the only difference if fike path". Rand on durability: "When we upgrade to sc-runtime, we can sync to Postgres/sql". So this phase builds no export, import or backup. Neither consumer writes JSON or JSONL result files after wave 2 (phase-m ANC-031: "I want all the 'results' from plan-anchor, judge-jev or any other app to save data to SQLite."). Files already committed are left alone.
 

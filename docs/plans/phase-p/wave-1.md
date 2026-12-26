@@ -55,6 +55,8 @@ New error id in `sc-agent-types`: `sc_agent.run_ended`, category `validation`, a
 
 Callers: `global_folder` by configuration loading and `session_database`; `session_database` by `runtime`, `session_reader` and the wheel's `database`; `session_reader` by the wheel's `reader`; `runtime` by `decision_run` only.
 
+Breaking for Rust callers: `CacheKey` gains a field, `runtime` loses a parameter, and `SESSION_DB_PATH` is gone. No Rust consumer of these crates is known: judge-jev and plan-anchor use only the wheel and the `decidr` command, so there is no one to clear it with. p1-release lists the changes in `CHANGELOG.md` under "Breaking (Rust API)".
+
 Removed: `SESSION_DB_PATH`, the second copy of the loopback test in `sc-agent-http`, and the inline home rule in `config_with_flags`.
 
 Tests: `global_folder_prefers_sc_agent_home_then_the_user_home`; `runtime_uses_injected_keyring_without_environment_credentials` checks where the database file is and is not; the selection test covers three loopback addresses, one remote http and one remote https address; `runtimes_share_one_holdoff_map` checks that every run has the same map. The wait itself is covered in `sc-agent-types` with a virtual clock. No test may measure it in real time. `cache_lookup_returns_only_the_requested_providers_row` stores one request under two providers and looks up three; the runner tests check the provider passed to the lookup.
@@ -63,7 +65,7 @@ Records: ADR-SAG-0004, ADR-SAG-0020, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, R
 
 ## p1-wheel
 
-Prototype ad3bfc1f. Module `sc-agent-py`, plus `sc-lint.toml`, so the sprint passes the workspace gate by itself. Prototype +155 -46 production lines; budget 178. The crate total is 969. Limits, approved by Rand on 2026-12-25 (agt-phase-p.5): `sc-agent-py` 1005 and `sc-decision-runner` 460. The second is here because p1-core's provider match takes that crate to 411, and wave 2 needs the rest. A count over the limit goes to the architect; it is not a reason to change the design.
+Prototype ad3bfc1f. Module `sc-agent-py`, plus `sc-lint.toml`, so the sprint passes the workspace gate by itself. Prototype +155 -46 production lines; budget 178. The total of `sc-agent-py` is 969 (`scripts/gate/crate_size_report.py`). Limits, approved by Rand on 2026-12-25 (agt-phase-p.5): `sc-agent-py` 1005 and `sc-decision-runner` 460. The second is here because p1-core's provider match takes that crate to 411, and wave 2 needs the rest. A count over the limit goes to the architect; it is not a reason to change the design.
 
 ```python
 # sc_agent
@@ -115,6 +117,8 @@ Tests: 96 contract tests, among them `test_an_ended_run_refuses_to_send`, 9 loop
 | `test_lazy_submodules_and_public_inventory` | `test_root_calls_and_public_inventory`. The root import is eager again, as in 0.4.1. |
 | `test_repeated_run_exit_reports_close_failure_to_unraisable_hook` | `test_close_is_idempotent_and_ends_the_run`, `test_a_failure_to_end_a_run_is_returned`, `ending_a_run_returns_the_first_log_failure_every_time` |
 
+Not changed: the wait that wakes every 20 ms to notice Ctrl-C (`SIGNAL_POLL`). It is already on develop and meets REQ-SAG-0011: Python gives no wake for a pending signal during a native wait (agt-phase-p.12, declined).
+
 Records: ADR-SAG-0001, ADR-SAG-0004, ADR-SAG-0005, ADR-SAG-0017, ADR-SAG-0019, ADR-SAG-0020, ADR-SAG-0021, ADR-SAG-0023, NFR-SAG-0003, REQ-SAG-0001, REQ-SAG-0002, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0005, REQ-SAG-0007, REQ-SAG-0008, REQ-SAG-0011, REQ-SAG-0016, REQ-SAG-0017, REQ-SAG-0018, REQ-SAG-0019, REQ-SAG-0021, REQ-SAG-0103, REQ-SAG-0303, REQ-SAG-0601, REQ-SAG-0701, REQ-SAG-0702, REQ-SAG-0711, REQ-SAG-0817, REQ-SAG-0818.
 
 ## p1-release
@@ -123,7 +127,7 @@ Prototype 7a3836f0. Release metadata, `README.md`, `CHANGELOG.md`. No production
 
 - `python_packages` and `python_distributions` carry `sc-decidr`, built from `crates/sc-agent-py` for Linux, macOS and Windows on x86-64 and ARM64. The placeholder package in `release/pypi/sc-decidr` is deleted.
 - Edit `release/sc-publish-consumer-input.json`, run the pinned installer, and commit only its `release/publish-artifacts.toml`. The other 39 differing kit files are a separate issue.
-- `CHANGELOG.md` lists every remaining difference from 0.4.1, says how to fix a checkout whose `origin` is a local folder, and says that a test which opens a `Run` must set `SC_AGENT_HOME` to a temporary folder.
+- `CHANGELOG.md` lists every remaining difference from 0.4.1, lists the Rust API changes of p1-core under "Breaking (Rust API)", says how to fix a checkout whose `origin` is a local folder, and says that a test which opens a `Run` must set `SC_AGENT_HOME` to a temporary folder.
 
 Checks: `release_artifacts.py validate-manifest` and `verify-version-lockstep`, `scripts/test_prerelease_tag.py`, `scripts/sc-publish-dry-run.sh checks`.
 
