@@ -2,6 +2,7 @@
 
 from pathlib import Path
 import re
+import subprocess
 import tempfile
 import tomllib
 import unittest
@@ -9,6 +10,7 @@ import unittest
 
 # 1 Dec 2026 registry check: crates.io decidr, sitr and sc-agent are ours.
 # PyPI sitr and sc-decidr are ours, and sc-agent was free.
+# The Python wheel publishes as sc-decidr; nothing publishes sc-agent to PyPI.
 # Bring additions to this list to Rand for a naming decision.
 # Append-only: never remove or edit an entry; each addition needs Rand's sign-off.
 TAKEN_NAMES = (
@@ -65,6 +67,23 @@ def taken_names(root):
 
 
 class RegistryNamesTest(unittest.TestCase):
+    def test_root_default_members_keep_python_out_of_cli_dependencies(self):
+        result = subprocess.run(
+            ["cargo", "tree", "--locked", "-e", "normal", "--prefix", "none"],
+            cwd=Path(__file__).resolve().parents[1],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        packages = {
+            line.split(maxsplit=1)[0]
+            for line in result.stdout.splitlines()
+            if line.strip()
+        }
+        self.assertIn("decidr", packages)
+        self.assertIn("sitr", packages)
+        self.assertNotIn("pyo3", packages)
+
     def test_published_names_are_available_to_the_project(self):
         root = Path(__file__).resolve().parents[1]
         collisions = taken_names(root)

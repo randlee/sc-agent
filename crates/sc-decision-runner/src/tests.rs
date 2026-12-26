@@ -48,6 +48,8 @@ struct MemoryLog {
     seeded: Mutex<Option<(String, String, String, Value)>>,
     /// Every cache lookup key (request sha) seen.
     keys: Mutex<Vec<String>>,
+    /// Every cache lookup key (provider) seen.
+    key_providers: Mutex<Vec<String>>,
 }
 
 impl MemoryLog {
@@ -116,6 +118,10 @@ impl SessionLog for MemoryLog {
             .lock()
             .map_err(|e| error("test.lock", e))?
             .push(key.request_sha256.0.clone());
+        self.key_providers
+            .lock()
+            .map_err(|e| error("test.lock", e))?
+            .push(key.provider.to_owned());
         let seeded = self.seeded.lock().map_err(|e| error("test.lock", e))?;
         Ok(seeded
             .as_ref()
@@ -658,6 +664,13 @@ fn cache_key_and_message_key_are_the_request_digest() -> Test {
     assert_eq!(
         *f.log.keys.lock().map_err(|e| error("test.lock", e))?,
         vec![expected.clone()]
+    );
+    assert_eq!(
+        *f.log
+            .key_providers
+            .lock()
+            .map_err(|e| error("test.lock", e))?,
+        vec!["p".to_owned()]
     );
     let rows = f.log.successes();
     let Some(Event::Success(row)) = rows.first() else {

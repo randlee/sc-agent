@@ -205,6 +205,15 @@
             "docs",
             "decidr"
           ]
+        },
+        {
+          "source": "crates/sc-agent-py/python/sc_agent/docs",
+          "destination": "share/doc/sc-agent",
+          "homebrew_destination_components": [
+            "share",
+            "doc",
+            "sc-agent"
+          ]
         }
       ]
     },
@@ -226,7 +235,7 @@
   "python_packages": [
     {
       "artifact": "sc-agent-wheel",
-      "package": "sc-agent",
+      "package": "sc-decidr",
       "manifest": "crates/sc-agent-py/pyproject.toml",
       "module": "sc_agent",
       "publish": "pypi"
@@ -237,18 +246,11 @@
       "manifest": "crates/sitr/pyproject.toml",
       "module": "sitr",
       "publish": "pypi"
-    },
-    {
-      "artifact": "sc-decidr-moved",
-      "package": "sc-decidr",
-      "manifest": "release/pypi/sc-decidr/pyproject.toml",
-      "module": "sc_decidr_moved",
-      "publish": "pypi"
     }
   ],
   "python_distributions": [
     {
-      "name": "sc-agent",
+      "name": "sc-decidr",
       "source": "crates/sc-agent-py",
       "cargo_manifest": "crates/sc-agent-py/Cargo.toml",
       "module_path": "crates/sc-agent-py",
@@ -343,16 +345,6 @@
           "target": "aarch64-pc-windows-msvc",
           "platform": "win_arm64"
         }
-      ]
-    },
-    {
-      "name": "sc-decidr",
-      "source": "release/pypi/sc-decidr",
-      "build_system": "setuptools",
-      "module_path": "release/pypi/sc-decidr",
-      "sdist": true,
-      "wheels": [
-        "ubuntu-latest"
       ]
     }
   ],

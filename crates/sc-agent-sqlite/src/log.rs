@@ -127,6 +127,7 @@ impl SessionLog for Log {
                 vec![
                     Value::String(key.request_sha256.0.clone()),
                     Value::String(key.model_requested.to_string()),
+                    Value::String(key.provider.to_string()),
                 ],
             ),
             &ctx,

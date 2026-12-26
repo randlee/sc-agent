@@ -1,5 +1,6 @@
 """Check the public imports in a fresh interpreter using the installed wheel."""
 
+import ast
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,21 @@ from unittest.mock import patch
 
 
 class WheelImports(unittest.TestCase):
+    def test_stub_reexports_request_and_envelope(self):
+        from importlib.resources import files
+
+        stub = files("sc_agent").joinpath("__init__.pyi").read_text()
+        tree = ast.parse(stub)
+        aliases = {
+            (alias.name, alias.asname)
+            for node in tree.body
+            if isinstance(node, ast.ImportFrom)
+            and node.level == 1
+            and node.module == "_native"
+            for alias in node.names
+        }
+        self.assertTrue({("Envelope", "Envelope"), ("Request", "Request")} <= aliases)
+
     def test_installed_user_docs_and_help(self):
         from importlib.resources import files
 
@@ -36,7 +52,7 @@ class WheelImports(unittest.TestCase):
             f"Installed user docs: {docs.joinpath('README.md')}", completed.stdout
         )
 
-    def test_lazy_submodules_and_public_inventory(self):
+    def test_root_calls_and_public_inventory(self):
         subprocess.run(
             [
                 sys.executable,
@@ -47,15 +63,16 @@ from importlib.metadata import version
 
 import sc_agent
 
-assert sc_agent.__version__ == version("sc-agent")
-assert "sc_agent.decidr" not in sys.modules
-assert "sc_agent.sitr" not in sys.modules
+assert sc_agent.__version__ == version("sc-decidr")
+assert set(sc_agent.__all__) == {
+    "Cancel", "decidr", "digest", "flush", "log", "logger", "send", "send_batch", "sitr",
+}
+for name in ("Cancel", "digest", "flush", "log", "logger", "send", "send_batch"):
+    assert getattr(sc_agent, name) is getattr(sc_agent._native, name), name
 assert "sc_agent.agent" not in sys.modules
-assert "sc_agent._native" not in sys.modules
 
 from sc_agent.sitr import languages, queries, query, run
 assert all(callable(item) for item in (languages, queries, query, run))
-assert "sc_agent.decidr" not in sys.modules
 
 from sc_agent import _native, decidr
 assert not hasattr(sc_agent, "agent")
@@ -67,7 +84,6 @@ from sc_agent.decidr import (
     flush, log, logger, provider_keys, reader,
     typed_answer,
 )
-assert "sc_agent.decidr" in sys.modules
 assert set(decidr.__all__) == {
     "Bounds", "BoxAnswer", "CategoryInfo", "ChoiceAnswer", "Database", "Logger",
     "MessageRow", "NoulAnswer", "Reader", "ResponseRow", "Run", "RunEntryRecord",

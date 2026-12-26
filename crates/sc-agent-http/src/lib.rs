@@ -184,16 +184,11 @@ fn receive(cancel: &Cancel, receiver: &WorkerResult) -> Result<Reply, Failure> {
             _ => Failure::Other(error),
         })?
 }
-fn is_loopback(url: &str) -> bool {
-    url.parse::<ureq::http::Uri>().is_ok_and(|uri| {
-        uri.host().is_some_and(|host| {
-            host.eq_ignore_ascii_case("localhost")
-                || host
-                    .trim_matches(['[', ']'])
-                    .parse::<std::net::IpAddr>()
-                    .is_ok_and(|ip| ip.is_loopback())
-        })
-    })
+/// Whether the host of `url` is a loopback IP address or localhost; false for an unparsable URL.
+#[must_use]
+pub fn is_loopback(url: &str) -> bool {
+    url.parse::<ureq::http::Uri>()
+        .is_ok_and(|uri| uri.host().is_some_and(sc_agent_types::is_loopback_host))
 }
 fn agent_for<'a>(url: &str, direct: &'a ureq::Agent, proxied: &'a ureq::Agent) -> &'a ureq::Agent {
     if is_loopback(url) { direct } else { proxied }
