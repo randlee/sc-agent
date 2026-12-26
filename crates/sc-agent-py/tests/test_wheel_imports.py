@@ -1,5 +1,6 @@
 """Check the public imports in a fresh interpreter using the installed wheel."""
 
+import ast
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,20 @@ from unittest.mock import patch
 
 
 class WheelImports(unittest.TestCase):
+    def test_stub_reexports_request_and_envelope(self):
+        from importlib.resources import files
+
+        stub = files("sc_agent").joinpath("__init__.pyi").read_text()
+        tree = ast.parse(stub)
+        aliases = {
+            (alias.name, alias.asname)
+            for node in tree.body
+            if isinstance(node, ast.ImportFrom)
+            and node.level == 1 and node.module == "_native"
+            for alias in node.names
+        }
+        self.assertTrue({("Envelope", "Envelope"), ("Request", "Request")} <= aliases)
+
     def test_installed_user_docs_and_help(self):
         from importlib.resources import files
 

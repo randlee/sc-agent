@@ -1,5 +1,7 @@
 from ._native import (
     Cancel as Cancel,
+    Envelope as Envelope,
+    Request as Request,
     digest as digest,
     flush as flush,
     log as log,
