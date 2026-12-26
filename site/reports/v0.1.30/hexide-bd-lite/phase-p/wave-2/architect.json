@@ -1,0 +1,252 @@
+{
+ "reviewer": "hexide-bd-architect arch-at",
+ "mode": "triage",
+ "scope": [
+  "crates/sc-decision-runner",
+  "crates/sc-agent-root",
+  "crates/sc-agent-log",
+  "crates/sc-agent-py",
+  "randlee/plan-anchor PR #187",
+  "randlee/judge-jev PRs #222 and #221"
+ ],
+ "frozen_head": "d0b2d983fd4174d768c503133563e8f6d98ce045",
+ "crates": [
+  {
+   "crate": "sc-agent-log",
+   "lines": 344,
+   "limit": 350
+  },
+  {
+   "crate": "sc-agent-py",
+   "lines": 988,
+   "limit": 1020
+  },
+  {
+   "crate": "sc-agent-root",
+   "lines": 824,
+   "limit": 850
+  },
+  {
+   "crate": "sc-decision-runner",
+   "lines": 455,
+   "limit": 460
+  }
+ ],
+ "findings": [
+  {
+   "id": "agt-phase-p.61",
+   "severity": "blocking",
+   "location": "CHANGELOG.md:90",
+   "summary": "The Rust API entry for sc_agent_log::repository sits under released 0.6.0",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-p.62",
+   "severity": "important",
+   "location": "crates/sc-decision-runner/src/lib.rs:132",
+   "summary": "No test that send and send_batch lack timeout_secs and workers",
+   "net_line_delta": 20
+  },
+  {
+   "id": "agt-phase-p.63",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/tests/test_client_run.py:297",
+   "summary": "Run.identity after close and abort_on are untested on a real Run",
+   "net_line_delta": 25
+  },
+  {
+   "id": "agt-phase-p.64",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/src/decidr.rs:204",
+   "summary": "check_answers repeats typed_answer's conversion tail",
+   "net_line_delta": -8
+  },
+  {
+   "id": "agt-phase-p.65",
+   "severity": "minor",
+   "location": "docs/plans/phase-p/wave-2.md:101",
+   "summary": "The p2-wheel Records line omits ADR-SAG-0005",
+   "net_line_delta": 1
+  },
+  {
+   "id": "agt-phase-p.66",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/tests/loopback.py",
+   "summary": "An interrupt test was deleted without proof of coverage in the PR",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-p.67",
+   "severity": "blocking",
+   "location": "crates/sc-decision-runner/src/tests.rs:20",
+   "summary": "Clippy type_complexity fails CI on the test added for agt-phase-p.62",
+   "net_line_delta": 2
+  },
+  {
+   "id": "agt-phase-p.68",
+   "severity": "blocking",
+   "location": "crates/sc-agent-config/Cargo.toml:19",
+   "summary": "28 path dependency versions still 0.6.0 after the change to 0.6.1",
+   "net_line_delta": 0
+  },
+  {
+   "id": "PA-B-1",
+   "severity": "important",
+   "location": "plan-anchor README.md:270; installation-and-troubleshooting.md.j2:237",
+   "summary": "The documented smoke test uses options that do not exist",
+   "net_line_delta": 0
+  },
+  {
+   "id": "PA-B-2",
+   "severity": "important",
+   "location": "plan-anchor anchor_store.py.j2:99-114",
+   "summary": "load_runs makes two queries for each run",
+   "net_line_delta": -4
+  },
+  {
+   "id": "PA-A-1",
+   "severity": "important",
+   "location": "plan-anchor jev_judge.py.j2:1671-1673",
+   "summary": "A failed insert of a canceled run's row is dropped",
+   "net_line_delta": 3
+  },
+  {
+   "id": "PA-B-3",
+   "severity": "minor",
+   "location": "plan-anchor jev_judge.py.j2:2947-2959,4469-4475; change_report.py.j2:688-695",
+   "summary": "Loading a finished run is written three times",
+   "net_line_delta": -12
+  },
+  {
+   "id": "PA-A-2",
+   "severity": "minor",
+   "location": "plan-anchor install.py:349-364",
+   "summary": "The sc-decidr range is written several times",
+   "net_line_delta": -3
+  },
+  {
+   "id": "JJ-B-1",
+   "severity": "minor",
+   "location": "judge-jev jev_store.py.j2:125-128,266-272; jev_runs.py.j2:261-270",
+   "summary": "INPUT.RUN_MISMATCH is raised in three places",
+   "net_line_delta": -8
+  },
+  {
+   "id": "JJ-B-2",
+   "severity": "minor",
+   "location": "judge-jev jev_judge.py.j2:1021-1031",
+   "summary": "An unexpected exception skips the run row and the close",
+   "net_line_delta": 4
+  },
+  {
+   "id": "agt-phase-p.72",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/src/decidr.rs:238-275",
+   "summary": "Run.close() keeps sessions.sqlite3 open until the Run object is dropped",
+   "net_line_delta": 0
+  }
+ ],
+ "net_line_delta": 20,
+ "triage": [
+  {
+   "finding": "agt-phase-p.61",
+   "call": "fix",
+   "reason": "The change is not in 0.6.0, so the release notes were wrong; fixed at 38f7f053",
+   "fix_bead": "agt-phase-p.61"
+  },
+  {
+   "finding": "agt-phase-p.62",
+   "call": "fix",
+   "reason": "REQ-SAG-0702 has it as an acceptance criterion; fixed at c7158050",
+   "fix_bead": "agt-phase-p.62"
+  },
+  {
+   "finding": "agt-phase-p.63",
+   "call": "fix",
+   "reason": "Both apps read identity and use abort_on; two tests added at d0b2d983, no shipped code changed",
+   "fix_bead": "agt-phase-p.63"
+  },
+  {
+   "finding": "agt-phase-p.64",
+   "call": "fix",
+   "reason": "Same steps, same results; also Hexide SA-B-1; fixed at 2b205f1e",
+   "fix_bead": "agt-phase-p.64"
+  },
+  {
+   "finding": "agt-phase-p.65",
+   "call": "decision",
+   "reason": "Plan text only; goes into the next plan PR. Open"
+  },
+  {
+   "finding": "agt-phase-p.66",
+   "call": "fix",
+   "reason": "No test goes unless another covers it; the mapping is now in the text of PR #757",
+   "fix_bead": "agt-phase-p.66"
+  },
+  {
+   "finding": "agt-phase-p.67",
+   "call": "fix",
+   "reason": "CI must be green before the prerelease; fixed at ddd7898b",
+   "fix_bead": "agt-phase-p.67"
+  },
+  {
+   "finding": "agt-phase-p.68",
+   "call": "fix",
+   "reason": "The sc-lint boundary check fails; fixed at 3cab8d81",
+   "fix_bead": "agt-phase-p.68"
+  },
+  {
+   "finding": "PA-B-1",
+   "call": "fix",
+   "reason": "arch-at reproduced the failure; fixed at plan-anchor 6938e55b and run by ai-qa",
+   "fix_bead": "agt-phase-p.waves-wave_2.4"
+  },
+  {
+   "finding": "PA-B-2",
+   "call": "declined",
+   "reason": "Measured: 1,000 runs take 0.17 s against 0.12 s with one query, 5,000 take 1.7 s against 0.33 s"
+  },
+  {
+   "finding": "PA-A-1",
+   "call": "declined",
+   "reason": "anchor_store.py.j2:114 excludes canceled runs, so a reader gets RUNS.NONE either way; also agt-phase-p.69"
+  },
+  {
+   "finding": "PA-B-3",
+   "call": "fix",
+   "reason": "One loader at 6938e55b; also agt-phase-p.70. Its other half, four checks on the summary, is declined: separate commands and messages",
+   "fix_bead": "agt-phase-p.waves-wave_2.4"
+  },
+  {
+   "finding": "PA-A-2",
+   "call": "fix",
+   "reason": "The bounds now come from SC_DECIDR_SPEC and a test ties the script header to it, at 6938e55b; also agt-phase-p.71",
+   "fix_bead": "agt-phase-p.waves-wave_2.4"
+  },
+  {
+   "finding": "JJ-B-1",
+   "call": "declined",
+   "reason": "The AttributeError it warns of cannot occur in _read_run; the three places cover different steps, and merging loses the advice to pass the right tree"
+  },
+  {
+   "finding": "JJ-B-2",
+   "call": "declined",
+   "reason": "Documented: a run without a row is incomplete, and the process ends"
+  },
+  {
+   "finding": "agt-phase-p.72",
+   "call": "decision",
+   "reason": "ADR-SAG-0019 decision 14 does not promise release; judge-jev fixed its tests. A record change for Rand at phase end; the line estimate is not known"
+  }
+ ],
+ "overages": [],
+ "limit_changes": [
+  {
+   "crate": "sc-agent-py",
+   "from": 1005,
+   "to": 1020,
+   "approved_by": "Rand, 2026-12-25, agt-phase-p.14"
+  }
+ ],
+ "summary": "finding|call|fix bead|reason\nagt-phase-p.61|fix|agt-phase-p.61|The change is not in 0.6.0, so the release notes were wrong; fixed at 38f7f053\nagt-phase-p.62|fix|agt-phase-p.62|REQ-SAG-0702 has it as an acceptance criterion; fixed at c7158050\nagt-phase-p.63|fix|agt-phase-p.63|Both apps read identity and use abort_on; two tests added at d0b2d983, no shipped code changed\nagt-phase-p.64|fix|agt-phase-p.64|Same steps, same results; also Hexide SA-B-1; fixed at 2b205f1e\nagt-phase-p.65|decision|-|Plan text only; goes into the next plan PR. Open\nagt-phase-p.66|fix|agt-phase-p.66|No test goes unless another covers it; the mapping is now in the text of PR #757\nagt-phase-p.67|fix|agt-phase-p.67|CI must be green before the prerelease; fixed at ddd7898b\nagt-phase-p.68|fix|agt-phase-p.68|The sc-lint boundary check fails; fixed at 3cab8d81\nPA-B-1|fix|wave_2.4|arch-at reproduced the failure; fixed at plan-anchor 6938e55b and run by ai-qa\nPA-B-2|declined|-|Measured: 1,000 runs take 0.17 s against 0.12 s with one query, 5,000 take 1.7 s against 0.33 s\nPA-A-1|declined|-|anchor_store.py.j2:114 excludes canceled runs, so a reader gets RUNS.NONE either way; also agt-phase-p.69\nPA-B-3|fix|wave_2.4|One loader at 6938e55b; also agt-phase-p.70. Its other half, four checks on the summary, is declined: separate commands and messages\nPA-A-2|fix|wave_2.4|The bounds now come from SC_DECIDR_SPEC and a test ties the script header to it, at 6938e55b; also agt-phase-p.71\nJJ-B-1|declined|-|The AttributeError it warns of cannot occur in _read_run; the three places cover different steps, and merging loses the advice to pass the right tree\nJJ-B-2|declined|-|Documented: a run without a row is incomplete, and the process ends\nagt-phase-p.72|decision|-|ADR-SAG-0019 decision 14 does not promise release; judge-jev fixed its tests. A record change for Rand at phase end; the line estimate is not known\n\nDecider for every finding: arch-at, triage bead agt-phase-p.waves-wave_2.wave_end-hexide_wave_triage.\n\nCounts, wave 2: 16 distinct findings: 10 fix, 2 decision (open), 4 declined; 8 fix beads. A finding that both reviewers filed is counted once: agt-phase-p.64 = SA-B-1, .69 = PA-A-1, .70 = PA-B-3, .71 = PA-A-2. ai-qa filed nothing on judge-jev. The seven sc-agent fixes were made on the finding beads themselves. Phase so far, waves 1 and 2: 46 triaged: 17 fix, 15 decision, 14 declined.\n\nWave row, sc-agent: net production lines +66 (sc-decision-runner +44, sc-agent-py +14, sc-agent-log +5, sc-agent-root +3) against a line_budget sum of 122 (p2_runner 64, p2_wheel 74, p2_dedupe -16). Counted with crate_size_report.py at 4b1d8082 (end of wave 1) and d0b2d983. No other crate changed size.\nConsumers, git diff of every changed file except tests/, docs/, site/, *.md and *.md.j2: plan-anchor +1052 -1715 = -663 against a budget of -505 (9af6c55 to 6938e55b); judge-jev +1043 -1929 = -886 against -750 (05322fd1 to b28db4f1). The reviewer's judge-jev count, +1050 -1690, uses another set of files.\n\nEvaluation: all three parts pass on the published prerelease 0.6.2: sc-agent CI 12/12 at d0b2d983, plan-anchor 9/9 at 6938e55b, judge-jev 10/10 at b28db4f1. No blocking finding was about product behaviour: the three were release notes, a Clippy lint in a test, and version numbers. The one that would have hurt a user is PA-B-1, a documented command that fails. The Windows failures in both apps came from their tests; the second one led to agt-phase-p.72.\n\nDiscrepancies:\n- arch-at handed out a test wheel labelled 0.5.2 whose contents differed from the published 0.5.2. runt and pyr reported it; wave_2.3 gave the test wheel its own number, and that change caused agt-phase-p.68.\n- arch-at told pyr that no shipped code differed between two wheels; 2b205f1e then changed it. Corrected to everyone.\n- arch-at's first ruling on agt-phase-p.72 was a one-line change to one test. 13 more Windows tests then failed the same way, and a shared test fixture was needed.\n- A search that arch-at started ran for 12 hours on rand-m5 and delayed run-lead's benchmarks. It was read-only and has been stopped.\n- 0.6.2 was published before the two apps' reviews, because their CI needs a published wheel. No review changed the wheel.\n- The Hexide and quality review beads were closed with --force, because the app beads stay open until their PRs merge.\n- hexide_wave_review_1.json gives net_line_delta -27; its rows add up to -26. Its crate sizes, 459 and 1008, are hand counts from before the later fixes.\n- quality_wave_review.json covers sc-agent only. ai-qa's results for the apps are in ATM 01MAS01MDBT673HWTPC696JB3A, 01MAS3JQKNDKV37S50SH9HJBXV and 01MAS9ZTH4CYTXM11XJAE8C82C.\n- Not verified: no live provider call has been made on 0.6.2; the attended run is part of p2_signoff. The Hexide reviewer did not read all of either app's jev_judge.py.j2."
+}
