@@ -276,6 +276,7 @@ impl Run {
             let key = CacheKey {
                 request_sha256: &sha,
                 model_requested: &resolved.selected.model,
+                provider: resolved.selected.provider.as_str(),
             };
             if let Some(hit) = parts.session.lookup_cached(key, &parts.cancel)? {
                 let stored = (hit.row.session_id, hit.row.result_json);

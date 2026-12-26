@@ -166,6 +166,7 @@ pub struct SuccessfulQuery<'a> {
 pub struct CacheKey<'a> {
     pub request_sha256: &'a RequestDigest,
     pub model_requested: &'a str,
+    pub provider: &'a str,
 }
 /// A session read back by id.
 #[derive(Clone, Debug, Deserialize, PartialEq, Serialize)]

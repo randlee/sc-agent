@@ -62,7 +62,7 @@ struct Recorder {
     end_attempts: Mutex<usize>,
     end_failure: Mutex<Option<&'static str>>,
     cached_response: Mutex<Option<ResponseRow>>,
-    cache_keys: Mutex<Vec<(RequestDigest, String)>>,
+    cache_keys: Mutex<Vec<(RequestDigest, String, String)>>,
     cached_entries: Mutex<Vec<RunEntryRow>>,
     lookup_failure: Mutex<Option<&'static str>>,
     cached_entry_failure: Mutex<Option<&'static str>>,
@@ -106,9 +106,11 @@ impl SessionLog for Recorder {
         Ok(())
     }
     fn lookup_cached(&self, key: CacheKey<'_>, _: &Cancel) -> Result<Option<ResponseRow>, Error> {
-        lock(&self.cache_keys)
-            .map_err(|e| error("test", e))?
-            .push((key.request_sha256.clone(), key.model_requested.into()));
+        lock(&self.cache_keys).map_err(|e| error("test", e))?.push((
+            key.request_sha256.clone(),
+            key.model_requested.into(),
+            key.provider.into(),
+        ));
         if let Some(id) = *lock(&self.lookup_failure).map_err(|e| error("test", e))? {
             return Err(error(id, "cache lookup failed"));
         }
@@ -753,7 +755,7 @@ fn cache_hit_returns_the_stored_result_and_records_only_its_entry() -> Check {
     let sha = request_digest(&json!({"messages": request().messages})).map_err(s)?;
     assert_eq!(
         *lock(&f.log.cache_keys)?,
-        vec![(sha.clone(), "m".into()); 2]
+        vec![(sha.clone(), "m".into(), "test".into()); 2]
     );
     assert_eq!(
         *lock(&f.log.cached_entries)?,
