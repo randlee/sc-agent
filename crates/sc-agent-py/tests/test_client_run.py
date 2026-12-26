@@ -258,6 +258,23 @@ class ClientRun(unittest.TestCase):
         )
         run.cancel.assert_called_once_with()
 
+    def test_run_identity_remains_readable_after_close(self):
+        run = self.value(self.open_run())
+        before = self.value(run.identity)
+        self.value(self.client.close_run(run))
+        self.assertEqual(self.value(run.identity), before)
+
+    def test_abort_on_auth_refuses_later_sends_on_the_real_run(self):
+        run = self.value(self.open_run())
+        refused = self.client.call_result(
+            run, request("unauthorized"), abort_on=frozenset({"auth"})
+        )
+        self.assertEqual(refused["error"].code, "AUTH.CREDENTIALS")
+        later = self.client.call_result(run, request("later"))
+        self.assertEqual(later["error"].code, "CANCELED")
+        self.assertEqual(len(self.runner.received), 1)
+        self.value(self.client.close_run(run))
+
     def test_one_run_row_per_command(self):
         run = self.value(self.open_run("quality"))
         run_id = self.value(run.run_id)
