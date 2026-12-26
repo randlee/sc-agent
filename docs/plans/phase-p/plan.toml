@@ -105,19 +105,20 @@ work = [
 id = "p2-runner"
 wave = 2
 modules = ["sc-decision-runner"]
-owned_paths = ["crates/sc-decision-runner/"]
+owned_paths = ["crates/sc-decision-runner/", "sc-lint.toml"]
 record_folders = ["docs/sc-decision-runner/requirements"]
 anchors = ["ANC-005", "ANC-006"]
 work = [
   "Exists: the cache switch is per run (parts.cache, crates/sc-decision-runner/src/lib.rs:275). Missing: a per-call value, because plan-anchor's confirmation re-asks inside one command.",
   "Exists: the answer rules for provider replies (crates/sc-decision-runner/src/validation.rs). Missing: public check_answers, which applies the same rules to a fixture's answers and types them, so the client template no longer has its own copy.",
+  "Exists: sc-decision-runner = 410 and sc-agent-py = 965 (sc-lint.toml). Missing: 460 and 995, once Rand approves (agt-phase-p.5). This track lands first in the wave, so it owns the file.",
 ]
 
 [[tracks]]
 id = "p2-wheel"
 wave = 2
 modules = ["sc-agent-py"]
-owned_paths = ["crates/sc-agent-py/", "tests/contract/", "scripts/check_consumer_template.py", "CHANGELOG.md", "sc-lint.toml", ".github/workflows/ci.yml"]
+owned_paths = ["crates/sc-agent-py/", "tests/contract/", "scripts/check_consumer_template.py", "CHANGELOG.md", ".github/workflows/ci.yml"]
 record_folders = ["docs/sc-agent-py/requirements", "docs/sc-agent-py/adr"]
 anchors = ["ANC-005", "ANC-006", "ANC-007"]
 needs = [
