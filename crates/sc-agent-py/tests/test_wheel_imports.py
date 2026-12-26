@@ -21,7 +21,8 @@ class WheelImports(unittest.TestCase):
             (alias.name, alias.asname)
             for node in tree.body
             if isinstance(node, ast.ImportFrom)
-            and node.level == 1 and node.module == "_native"
+            and node.level == 1
+            and node.module == "_native"
             for alias in node.names
         }
         self.assertTrue({("Envelope", "Envelope"), ("Request", "Request")} <= aliases)
