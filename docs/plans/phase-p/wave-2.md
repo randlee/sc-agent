@@ -100,6 +100,8 @@ Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, R
 
 Repository `judge-jev`, one sprint. Prototype e42bc80 on `scratch/phase-p-wave-2` in judge-jev, two commits on develop 42f9474. The sprint sets version 0.13.0; the prototype still says 0.12.15. Added lines: production 1018 (budget 1170), tests 2165; removed: production 1920, tests 2890.
 
+Start: when `p2-wheel` closes, not when a wheel is published. The second prerelease is published only after this sprint, in `p2-signoff`. Until then, develop and test on the wheel file that `p2-wheel` built; its path and sha256 are in that bead's report. This repository's CI cannot install that wheel, so CI passes only in `p2-signoff`.
+
 - Tables, owned by judge-jev, version 0.1.0:
 
 ```sql
@@ -154,7 +156,7 @@ Required by jj-lead for the clearance (ATM 01MAR99EHSRJEH2T7X9XPGMMRV); the prot
 1. The sprint starts from judge-jev develop with PR #218 (agt-425tm) merged. That test network guard wraps `sc_agent.send` and `send_batch`; the sprint makes it also cover `Run`, and its refusal test calls `Run`.
 2. Every test that opens a `Run` uses a temporary `SC_AGENT_HOME`, and a test enforces it (agt-4rc8o).
 3. `jev-api.md` and `docs/cli.md` describe `/2` in the same PR.
-4. The public crosscheck example rebuilds byte-identical, or its diff shows only intended changes.
+4. The public crosscheck example rebuilds byte-identical from its committed inputs, without the session database, and a test in CI rebuilds it. The prototype does this with `run.py` and `test_crosscheck_report.py`.
 5. The three answers that the reply rules refuse are corrected: `STUB_GATES` `obligations` and `checkable`, and `test_recording_paths.py` line 17. The eight that are wrong on purpose stay.
 
 jj-lead divides the sprint inside judge-jev: logik takes the send paths, sensus the tables, readers, installer and guard, jj-quality does QA.
@@ -166,6 +168,8 @@ Records: ADR-SAG-0019, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, R
 ## p2-pa
 
 Repository `plan-anchor`, one sprint. Prototype 8004c97 on `scratch/phase-p-wave-2` in plan-anchor, four commits on b2d3674. Added lines: production 1053 (budget 1210), tests 1233; removed: production 1715, tests 1419. Version 0.17.0.
+
+Start: when `p2-wheel` closes, not when a wheel is published. The second prerelease is published only after this sprint, in `p2-signoff`. Until then, develop and test on the wheel file that `p2-wheel` built; its path and sha256 are in that bead's report. This repository's CI cannot install that wheel, so CI passes only in `p2-signoff`.
 
 - Base: plan-anchor develop with PR #183 merged (sc-compose >=1.10.1). The PR and the prototype both change `install.py`, `change_report.py.j2`, `build-examples.py`, `test_install.py`, `SKILL.md.j2`, `installation-and-troubleshooting.md.j2` and `README.md`. PR #184 names the real-wheel credential test that this sprint removes; the one that lands second reconciles them.
 - Tables, owned by plan-anchor, version 0.1.0:
@@ -203,7 +207,7 @@ def finished_run(store, run_id, command) -> Result[dict, ClientError]: ...
 | Interrupt | A run row with status `canceled`, no result rows, no verdict printed, exit 130 |
 | Dry run or fixture run | No rows. `batch` and `bead-batch` dry-run lines hold the composed `request`, from the template's `result_line` (REQ-PA-0083) |
 | `tournament --dry-run` | `data.requests` lists each composed request with its id, redacted, in place of a count (REQ-PA-0083). No request file is written |
-| `__error__` in an answers file of `judge`, `check-fixtures`, `dedupe` or `rubric` | Refused as malformed, `DECIDR.RESPONSE_INVALID`, exit 2. The batch commands, `tournament` and `trace` keep it, as documented |
+| `__error__` in an answers file of `judge`, `check-fixtures`, `dedupe` or `rubric` | Refused as malformed, `DECIDR.RESPONSE_INVALID`, exit 2. The batch commands, `tournament` and `trace` keep it. `jev-api.md` must name the commands that accept it and say why: the entry belongs to the batch fixture format, and the other commands check answers only, with `check_answers` (condition of jj-lead, ATM 01MARAWM256WV9MK4CM8D8GCC9) |
 | `--help` without the wheel | Works, for every subcommand. Any other command: `DEPENDENCY.SC_DECIDR`, exit 2 |
 | `batch`, `bead-batch` | Result lines on stdout after all calls; `n of N done` on stderr only when stderr is a terminal; otherwise stderr holds only the error envelope |
 | Triage answers from a fixture | Checked with `check_answers` and their real questions |
