@@ -1,0 +1,90 @@
+{
+  "reviewer": "quality-mgr ai-qa",
+  "mode": "quality",
+  "status": "PASS after fix",
+  "reviewed_commit": "fd45d6f64f9629ca105bd937e51feb8cc312baed",
+  "scope": [
+    "wave/phase-p-1 (PR #755 -> integrate/phase-p)",
+    "crates/sc-agent-types",
+    "crates/sc-agent-config",
+    "crates/sc-agent-root",
+    "crates/sc-agent-sqlite",
+    "crates/sc-agent-schema",
+    "crates/sc-decision-runner",
+    "crates/sc-agent-http",
+    "crates/sc-agent-llm",
+    "crates/sc-decidr",
+    "CHANGELOG.md",
+    "tests/contract"
+  ],
+  "frozen_head": "fd45d6f64f9629ca105bd937e51feb8cc312baed",
+  "crates": [],
+  "findings": [
+    {
+      "id": "agt-phase-p.30",
+      "severity": "blocking",
+      "location": "tests/contract/test_contract.py:1",
+      "summary": "CI Python format check fails: ruff@0.17.6 would reformat the file",
+      "net_line_delta": 0,
+      "outcome": "fixed 4b1d8082c919407493491d0d4fd55baf159c7354"
+    },
+    {
+      "id": "agt-phase-p.31",
+      "severity": "blocking",
+      "location": "CHANGELOG.md:19",
+      "summary": "A '#### Breaking (Rust API)' heading sits mid-'### Breaking' list, so older Python and CLI breaks read as Rust breaks",
+      "net_line_delta": 0,
+      "outcome": "fixed 4b1d8082c919407493491d0d4fd55baf159c7354"
+    },
+    {
+      "id": "agt-phase-p.32",
+      "severity": "important",
+      "location": "crates/sc-decidr/src/decidr.rs:1",
+      "summary": "No test sends a request through a loopback Options.base_url for a keyed provider (REQ-SAG-0815 AC3)",
+      "net_line_delta": 25,
+      "outcome": "fixed 4b1d8082c919407493491d0d4fd55baf159c7354"
+    },
+    {
+      "id": "agt-phase-p.33",
+      "severity": "minor",
+      "location": "crates/sc-decidr/src/decidr.rs:228",
+      "summary": "unended() check and live.run.send are not atomic across threads (low confidence, not reproduced)",
+      "net_line_delta": 5,
+      "outcome": "open (minor, not required)"
+    },
+    {
+      "id": "agt-phase-p.34",
+      "severity": "minor",
+      "location": "consumer.py.j2:489",
+      "summary": "batch_settings request_cap is untested",
+      "net_line_delta": 12,
+      "outcome": "open (minor, not required)"
+    },
+    {
+      "id": "agt-phase-p.35",
+      "severity": "minor",
+      "location": "MemoryLog (test code)",
+      "summary": "Duplicate key_providers field in MemoryLog",
+      "net_line_delta": -6,
+      "outcome": "open (minor, not required)"
+    },
+    {
+      "id": "agt-phase-p.36",
+      "severity": "minor",
+      "location": "succeeded() helper",
+      "summary": "succeeded() helper may duplicate an existing accessor",
+      "net_line_delta": -3,
+      "outcome": "open (minor, not required)"
+    },
+    {
+      "id": "agt-phase-p.37",
+      "severity": "minor",
+      "location": "timeout test",
+      "summary": "Timeout test wall time and retries unconfirmed",
+      "net_line_delta": 0,
+      "outcome": "fixed 4b1d8082c919407493491d0d4fd55baf159c7354"
+    }
+  ],
+  "net_line_delta": 33,
+  "fix_head": "4b1d8082c919407493491d0d4fd55baf159c7354"
+}
