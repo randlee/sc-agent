@@ -56,13 +56,13 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
    - The template covers the decision call, model pass-through, logging wiring, cancellation and the error-to-category-to-code mapping.
    - model selectors are Run arguments.
-   - A result line holds only the generic result fields, among them the `run_id` and `session_id` that lead to the stored rows; the request and the answers stay in the session row. The module reads session rows only through the reader of `sc_agent.decidr`.
+   - A result line (`jev-batch-result/2`) holds only the generic result fields: `schema`, `tool`, `tool_version`, `run_id`, `session_id`, `request_id`, `project`, `agent_role`, `threshold`, `verdict`, `min_confidence`, `leaning`, `ok` and `error`. `run_id` and `session_id` lead to the stored rows; the request and the answers stay in the session row. The module reads session rows only through the reader of `sc_agent.decidr`.
    - Python results are typed values, not dicts.
    - sc-compose is an external render tool, not a wheel dependency; the template's front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.
 
    **The lower-level API stays the contract.** The public names are those of `sc_agent.decidr` (among them `Run` with `send`, `send_batch` and `close`, `provider_keys`, `TYPESAFE`, the answer types, and the `database` and `reader` surface of ADR-SAG-0023), those of `sc_agent.sitr`, and the names on `sc_agent` that REQ-SAG-0818 lists, and the generated code uses only them and the standard library.
 
-   **The 0.4.1 calls stay.** `sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close. They take the arguments of that Run; the reply cache is off unless the caller passes `cache`. They are kept because code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818). A public name changes or goes only after its consumers have cleared it.
+   **The 0.4.1 calls stay.** `sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close. They take the arguments of that Run, with two defaults of their own: the reply cache is off unless the caller passes `cache`, and a caller that gives no `tool` is recorded as `decidr`. They accept any keyword and return an unknown one, or a bad value, as an error value, as 0.4.1 did. They are kept because code written for `sc-decidr` 0.4.1 must run unchanged (REQ-SAG-0818). A public name changes or goes only after its consumers have cleared it.
 
 2. **Typed error fields.** REQ-SAG-0016 defines the error value fields.
 
@@ -78,7 +78,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
 
 14. **A run is a context object.** `sc_agent.decidr.Run(tool=, tool_version=, cache=, ...)` is created once per tool command and closed when its calls are done (`with sc_agent.decidr.Run(...) as run:`); creating it mints the run's ULID `run_id` in Rust (as are `session_id` ULIDs), readable as `run.run_id`.
 
-    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing; it reports a failure, with its id and message, through Python's unraisable hook. Code that must act on the failure calls `close()`. A `Run` built with an invalid argument value keeps the error, and every call on it returns that error (REQ-SAG-0002). An argument that the Python signature rejects, because it is unknown, missing or of the wrong type, raises `TypeError` before the call runs, so REQ-SAG-0016 does not cover it.
+    `Run.close()` ends the run and returns a result value, so a failed close or log write reaches the caller. Leaving the `with` block closes the run the same way and raises nothing; it reports a failure, with its id and message, through Python's unraisable hook. Code that must act on the failure calls `close()`. A `Run` built with an invalid argument value keeps the error, and every call on it returns that error (REQ-SAG-0002). An argument that the Python signature rejects, because it is unknown, missing or of the wrong type, raises `TypeError` before the call runs, so REQ-SAG-0016 does not cover it. Two groups return it as an error value instead: the `sc_agent.sitr` functions, and `sc_agent.send` and `sc_agent.send_batch` as decision 1 says.
 
     `send` and `send_batch` accept `cache`, which replaces the Run's cache setting for that call. A consumer that repeats a request on purpose, to confirm an answer, sends it with `cache=False`.
 
