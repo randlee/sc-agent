@@ -4,6 +4,7 @@ use constants::{RUN_MODE, SIGNAL_POLL};
 #[cfg(test)]
 use pyo3::types::PyCFunction;
 use pyo3::{
+    conversion::IntoPyObjectExt,
     exceptions::{PyKeyboardInterrupt, PyRuntimeError},
     prelude::*,
     types::{PyDict, PyList},
@@ -178,6 +179,18 @@ fn digest(
     })
 }
 
+fn typed_envelope<'py, T: IntoPyObject<'py>>(
+    py: Python<'py>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+    value: Result<T, Error>,
+) -> Py<PyAny> {
+    value
+        .and_then(|typed| typed.into_py_any(py).map_err(invalid))
+        .and_then(|value| envelope(py, value))
+        .unwrap_or_else(|e| fail(py, general_log, tool, e))
+}
+
 /// The answer a request question got, typed (`sc_decision_runner::decode_answer`).
 #[pyfunction(signature=(answer,*,general_log=None,tool="decidr"))]
 fn typed_answer(
@@ -186,17 +199,8 @@ fn typed_answer(
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    let typed = decode(answer.as_any())
-        .and_then(|value| sc_decision_runner::decode_answer(&value))
-        .and_then(|answer| {
-            answer
-                .into_pyobject(py)
-                .map(Bound::into_any)
-                .map(Bound::unbind)
-                .map_err(invalid)
-        })
-        .and_then(|value| envelope(py, value));
-    typed.unwrap_or_else(|e| fail(py, general_log, tool, e))
+    let typed = decode(answer.as_any()).and_then(|value| sc_decision_runner::decode_answer(&value));
+    typed_envelope(py, general_log, tool, typed)
 }
 /// Hand-written answers checked against their questions and typed
 /// (`sc_decision_runner::check_answers`).
@@ -208,22 +212,13 @@ fn check_answers(
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    let typed = decode(questions)
-        .and_then(|questions| {
-            // A value JSON cannot carry, such as NaN, is a bad answer, not a bad option.
-            let answers = decode(answers).map_err(|Error::Failure { message, .. }| {
-                error("decision.schema_mismatch", message)
-            })?;
-            sc_decision_runner::check_answers(&questions, &answers)
-        })
-        .and_then(|typed| {
-            typed
-                .into_pyobject(py)
-                .map(|typed| typed.into_any().unbind())
-                .map_err(invalid)
-        })
-        .and_then(|value| envelope(py, value));
-    typed.unwrap_or_else(|e| fail(py, general_log, tool, e))
+    let typed = decode(questions).and_then(|questions| {
+        // A value JSON cannot carry, such as NaN, is a bad answer, not a bad option.
+        let answers = decode(answers)
+            .map_err(|Error::Failure { message, .. }| error("decision.schema_mismatch", message))?;
+        sc_decision_runner::check_answers(&questions, &answers)
+    });
+    typed_envelope(py, general_log, tool, typed)
 }
 /// The error categories in `Category::ALL` order, read from the Rust enum.
 #[pyfunction(signature=(*,general_log=None,tool="decidr"))]
