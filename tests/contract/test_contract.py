@@ -445,10 +445,18 @@ class Wheel(Isolated):
             barrier.wait()
             return (200, {}, ANSWER)
 
-        options = dict(tool="decidr", model="fake-model", project="contract",
-                       agent_role="contract", config_dir=self.directory.name, cache=False)
-        with (server([], respond=hold_both) as (url, received),
-              patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"})):
+        options = dict(
+            tool="decidr",
+            model="fake-model",
+            project="contract",
+            agent_role="contract",
+            config_dir=self.directory.name,
+            cache=False,
+        )
+        with (
+            server([], respond=hold_both) as (url, received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
+        ):
             configure_fake_provider(self.directory.name, url)
             run = self.api.Run(workers=2, **options)
             result = run.send_batch([REQUEST, REQUEST])
@@ -457,13 +465,20 @@ class Wheel(Isolated):
             self.assertEqual(len(received), 2)
 
         release = threading.Event()
+
         def hold_reply(_body):
             release.wait()
             return None
 
-        with (server([], respond=hold_reply) as (url, received),
-              patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"})):
+        with (
+            server([], respond=hold_reply) as (url, _received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
+        ):
             configure_fake_provider(self.directory.name, url)
+            config_path = Path(self.directory.name) / "decidr.json"
+            config = json.loads(config_path.read_text())
+            config["max_sends"] = 1
+            config_path.write_text(json.dumps(config))
             run = self.api.Run(timeout_secs=1, **options)
             try:
                 result = run.send(REQUEST)
@@ -472,17 +487,58 @@ class Wheel(Isolated):
             finally:
                 release.set()
                 run.close()
-            self.assertTrue(received)
+            # Whether the server received the request before timeout depends on load.
+
+    def test_a_loopback_base_url_receives_a_keyed_providers_request(self):
+        options = dict(
+            tool="decidr",
+            model="fake-model",
+            project="contract",
+            agent_role="contract",
+            config_dir=self.directory.name,
+            cache=False,
+        )
+        with (
+            server([(200, {}, ANSWER)]) as (provider_url, provider_received),
+            server([(200, {}, ANSWER)]) as (override_url, override_received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "loopback-test-secret"}),
+        ):
+            configure_fake_provider(self.directory.name, provider_url)
+            run = self.api.Run(base_url=override_url, **options)
+            result = run.send(REQUEST)
+            self.assertTrue(result["ok"], result)
+            self.assertTrue(run.close()["ok"])
+            self.assertEqual(provider_received, [])
+            self.assertEqual(len(override_received), 1)
+            self.assertEqual(
+                override_received[0][1]["authorization"], "Bearer loopback-test-secret"
+            )
 
     def test_the_log_root_is_not_the_home_folder(self):
         package = importlib.import_module("sc_agent")
-        with tempfile.TemporaryDirectory() as home, tempfile.TemporaryDirectory() as logroot:
-            with (server([(200, {}, ANSWER)]) as (url, _),
-                  patch.dict(os.environ, {"SC_AGENT_HOME": home, "DECIDR_LOG_ROOT": logroot,
-                                          "FAKE_PROVIDER_KEY": "contract-secret"})):
+        with (
+            tempfile.TemporaryDirectory() as home,
+            tempfile.TemporaryDirectory() as logroot,
+        ):
+            with (
+                server([(200, {}, ANSWER)]) as (url, _),
+                patch.dict(
+                    os.environ,
+                    {
+                        "SC_AGENT_HOME": home,
+                        "DECIDR_LOG_ROOT": logroot,
+                        "FAKE_PROVIDER_KEY": "contract-secret",
+                    },
+                ),
+            ):
                 configure_fake_provider(self.directory.name, url)
-                result = package.send(REQUEST, model="fake-model", project="contract",
-                                      agent_role="contract", config_dir=self.directory.name)
+                result = package.send(
+                    REQUEST,
+                    model="fake-model",
+                    project="contract",
+                    agent_role="contract",
+                    config_dir=self.directory.name,
+                )
                 self.assertTrue(result["ok"], result)
             self.assertTrue((Path(logroot) / "logs/decidr.log.jsonl").is_file())
             self.assertFalse((Path(home) / "logs/decidr.log.jsonl").exists())

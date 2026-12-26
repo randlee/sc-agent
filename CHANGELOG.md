@@ -16,13 +16,6 @@
 
 ### Breaking
 
-#### Breaking (Rust API)
-
-- `sc-agent-schema::SESSION_DB_PATH` is removed and replaced by
-  `SESSION_DB_FILE`.
-- `sc-agent-schema::CacheKey` gains a `provider` field.
-- `sc-agent-root::runtime` no longer accepts a repository argument.
-
 - `sitr query` now takes a built-in name, `--query` or `--query-file` followed
   by files or directories. It infers the grammar from each extension and
   returns per-match paths, line ranges, text and captures.
@@ -96,6 +89,18 @@
   the real URL, or remove it (the identity is then `local/<host>/<folder>`).
 - A provider with a key accepts a `base_url` override only when its host is
   loopback; any other host returns `config.key_endpoint`.
+
+#### Breaking (Rust API)
+
+- `sc-agent-schema::SESSION_DB_PATH` is removed and replaced by
+  `SESSION_DB_FILE`.
+- `sc-agent-schema::CacheKey` gains a `provider` field.
+- `sc-agent-root::runtime` no longer accepts a repository argument.
+- `sc-treesitter` public functions now return its own `Error` type instead of `sc_agent::Error`.
+- `RunArgs`, `Runner`, `ModelEntry`, `KeyringError`, `key`, `workers`,
+  `PROVIDERS`, `Provider`, `Wire`, and `TYPESAFE` moved from `sc_agent` to
+  `sc_agent_config` without re-exports. Add a direct `sc-agent-config`
+  dependency to use these items, including `RunArgs` with `Run::new`.
 
 ## 0.4.1
 
