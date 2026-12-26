@@ -4,7 +4,7 @@ Code written for `sc-decidr` 0.4.1 runs unchanged on a new `sc-decidr` wheel, an
 
 - Base: develop 47750b5649d3adfd675e7b657cf90e1bff96fa40.
 - Prototype: branch `scratch/phase-p-wave-1-cut`, one commit per sprint, in landing order. Its tree equals `scratch/phase-p-wave-1-restore` at 41c2c07a. The architect ran the full gate (`scripts/gate/rewrite.py`) there on 2026-12-25 and it passed on macOS arm64. Linux and Windows are not tested yet.
-- Order: p1-core, then p1-wheel, because the wheel uses `session_database` and `session_reader`. p1-release and p1-decidr-cli run beside them. p1-prerelease is last.
+- Order: p1-core, then p1-wheel, because the wheel uses `session_database` and `session_reader`. p1-decidr-cli runs beside them. p1-release can be written beside them, but it closes after p1-wheel: `validate-manifest` and `sc-publish-dry-run.sh` need the pyproject name `sc-decidr`, which p1-wheel sets. p1-prerelease is last.
 - Between p1-core and p1-wheel, `sc-agent-py` does not build, because its old constant is gone. The size limit that `sc-decision-runner` then needs also lands with p1-wheel. p1-core therefore runs crate-level commands; p1-wheel runs the workspace gate.
 - Budgets count added Rust production lines (no tests, constants, comments or blank lines) at about 115% of the prototype.
 
@@ -100,10 +100,10 @@ The shipped stubs spell out every keyword.
 | The call fails and closing fails | The call's error, with the closing failure as a cause |
 | `Run(...)` with an unknown, missing or wrongly typed keyword | `TypeError` |
 | `Run(...)` with a refused value (empty tool, callback that is not callable) | The `Run` keeps the error; `send`, `send_batch`, `run_id` and `close` return it |
-| `Run.send(None)`, or a batch containing an item that is not a request | One error value for the call; nothing is sent, as in 0.4.1. The record sentence waits for Rand (agt-phase-p.27). |
+| `Run.send(None)`, or a batch containing an item that is not a request | One error value for the call; nothing is sent, as in 0.4.1. ADR-SAG-0019 decision 14 (agt-phase-p.27). |
 | `provider=` on `send` or `send_batch` | An error value, like any unknown keyword |
 | `Run.close()`, called again | The first result |
-| `Run.send` or `Run.send_batch` after `close()` or after leaving `with` | `sc_agent.run_ended`; nothing is sent and no row is written, so a run marked complete gains no rows (ADR-SAG-0023). A bad argument still returns its own error. The record sentence waits for Rand (agt-phase-p.27). |
+| `Run.send` or `Run.send_batch` after `close()` or after leaving `with` | `sc_agent.run_ended`; nothing is sent and no row is written, so a run marked complete gains no rows (ADR-SAG-0023). A bad argument still returns its own error. ADR-SAG-0019 decision 14 (agt-phase-p.27). |
 | Leaving `with` | Same closing; a failure goes to Python's unraisable hook |
 | `database(root)`, `reader(root)` | `root` is the folder that holds `sessions.sqlite3`; default `global_folder` |
 
