@@ -2,7 +2,7 @@
 
 ## Work
 
-ai-lead and jj-lead coordinate this wave and assign its developers; jj-lead signs for both apps (Rand, 2026-12-26). The architect of sc-agent decides only what the apps get from sc-agent (wave 1). The app work below is the proposal both teams reviewed. The two apps can be done in parallel.
+sc-ai and the judge-jev team do this wave; ai-lead and jj-lead assign its developers, and jj-lead signs for both apps. arch-at is the architect of sc-agent and both apps (Rand, 2026-12-26). The two apps can be done in parallel.
 
 Each app first adopts wave 1 and deletes its own copies.
 
