@@ -1,0 +1,25 @@
+{
+  "reviewer": "hexide-bd-reviewer (dispatched by ai-lead)",
+  "mode": "conservative",
+  "scope": [
+    "sc-agent wave/phase-p-2 (PR #757) at 6ce4a2c2: p2-runner, p2-dedupe, p2-wheel, wave_2.1, wave_2.2",
+    "randlee/plan-anchor PR #187 (p2-pa) at f9694163, base 9af6c55",
+    "randlee/judge-jev PR #221 (p2-jj, stack #222 -> #221) at b28db4f1, base 05322fd1"
+  ],
+  "frozen_head": "6ce4a2c2",
+  "crates": [
+    {"crate": "sc-decision-runner", "lines": 459, "limit": 460, "note": "hand count; sc-lint boundary green in CI"},
+    {"crate": "sc-agent-py", "lines": 1008, "limit": 1020, "note": "hand count before .64 (-8)"}
+  ],
+  "net_line_delta": -27,
+  "findings": [
+    {"id": "SA-B-1", "severity": "minor", "location": "crates/sc-agent-py/src/decidr.rs:181-227", "summary": "check_answers repeats the convert, wrap-in-envelope and fail tail of typed_answer.", "net_line_delta": -6, "outcome": "fixed (agt-phase-p.64, 2b205f1e)"},
+    {"id": "PA-B-1", "severity": "important", "location": "plan-anchor README.md:270; references/installation-and-troubleshooting.md.j2:237-238", "summary": "The smoke-test snippets use judge --out (no such option) and report --run <file> (it takes a run_id).", "net_line_delta": 0, "outcome": "fixed (wave_2.4, plan-anchor 6938e55b)"},
+    {"id": "PA-B-2", "severity": "important", "location": "plan-anchor anchor_store.py.j2:99-114", "summary": "load_runs makes two queries per run, with no bound on the number of runs.", "net_line_delta": -4, "outcome": "declined by arch-at: measured 0.17 s for 1,000 runs; reopen if a real database is slow"},
+    {"id": "PA-A-1", "severity": "important", "location": "plan-anchor jev_judge.py.j2:1671-1673", "summary": "A failed run-row insert on a canceled run is dropped.", "net_line_delta": 3, "outcome": "declined by arch-at: canceled runs are excluded from readers, so the result is the same (also .69)"},
+    {"id": "PA-B-3", "severity": "minor", "location": "plan-anchor jev_judge.py.j2:2947-2959,4469-4475; change_report.py.j2:688-695", "summary": "The open_tables, finished_run and answers_by_role read is repeated three times.", "net_line_delta": -12, "outcome": "fixed (wave_2.4 / .70, plan-anchor 6938e55b)"},
+    {"id": "PA-A-2", "severity": "minor", "location": "plan-anchor install.py:349-364", "summary": "The sc-decidr range is written several times.", "net_line_delta": -3, "outcome": "fixed (wave_2.4 / .71, plan-anchor 6938e55b)"},
+    {"id": "JJ-B-1", "severity": "minor", "location": "judge-jev jev_store.py.j2:125-128,266-272; jev_runs.py.j2:261-270", "summary": "INPUT.RUN_MISMATCH is caught in three places with three exception sets.", "net_line_delta": -8, "outcome": "declined by arch-at (01MAS9FHF1S8Z5Q0NVNBK4T7PS)"},
+    {"id": "JJ-B-2", "severity": "minor", "location": "judge-jev jev_judge.py.j2:1021-1031", "summary": "An unexpected exception from work() skips the run row and close_run (documented as an incomplete run).", "net_line_delta": 4, "outcome": "declined by arch-at (01MAS9FHF1S8Z5Q0NVNBK4T7PS)"}
+  ]
+}

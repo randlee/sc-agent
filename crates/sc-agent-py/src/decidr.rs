@@ -4,6 +4,7 @@ use constants::{RUN_MODE, SIGNAL_POLL};
 #[cfg(test)]
 use pyo3::types::PyCFunction;
 use pyo3::{
+    conversion::IntoPyObjectExt,
     exceptions::{PyKeyboardInterrupt, PyRuntimeError},
     prelude::*,
     types::{PyDict, PyList},
@@ -178,6 +179,18 @@ fn digest(
     })
 }
 
+fn typed_envelope<'py, T: IntoPyObject<'py>>(
+    py: Python<'py>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+    value: Result<T, Error>,
+) -> Py<PyAny> {
+    value
+        .and_then(|typed| typed.into_py_any(py).map_err(invalid))
+        .and_then(|value| envelope(py, value))
+        .unwrap_or_else(|e| fail(py, general_log, tool, e))
+}
+
 /// The answer a request question got, typed (`sc_decision_runner::decode_answer`).
 #[pyfunction(signature=(answer,*,general_log=None,tool="decidr"))]
 fn typed_answer(
@@ -186,17 +199,26 @@ fn typed_answer(
     general_log: Option<&Bound<'_, PyAny>>,
     tool: &str,
 ) -> Py<PyAny> {
-    let typed = decode(answer.as_any())
-        .and_then(|value| sc_decision_runner::decode_answer(&value))
-        .and_then(|answer| {
-            answer
-                .into_pyobject(py)
-                .map(Bound::into_any)
-                .map(Bound::unbind)
-                .map_err(invalid)
-        })
-        .and_then(|value| envelope(py, value));
-    typed.unwrap_or_else(|e| fail(py, general_log, tool, e))
+    let typed = decode(answer.as_any()).and_then(|value| sc_decision_runner::decode_answer(&value));
+    typed_envelope(py, general_log, tool, typed)
+}
+/// Hand-written answers checked against their questions and typed
+/// (`sc_decision_runner::check_answers`).
+#[pyfunction(signature=(questions,answers,*,general_log=None,tool="decidr"))]
+fn check_answers(
+    py: Python<'_>,
+    questions: &Bound<'_, PyAny>,
+    answers: &Bound<'_, PyAny>,
+    general_log: Option<&Bound<'_, PyAny>>,
+    tool: &str,
+) -> Py<PyAny> {
+    let typed = decode(questions).and_then(|questions| {
+        // A value JSON cannot carry, such as NaN, is a bad answer, not a bad option.
+        let answers = decode(answers)
+            .map_err(|Error::Failure { message, .. }| error("decision.schema_mismatch", message))?;
+        sc_decision_runner::check_answers(&questions, &answers)
+    });
+    typed_envelope(py, general_log, tool, typed)
 }
 /// The error categories in `Category::ALL` order, read from the Rust enum.
 #[pyfunction(signature=(*,general_log=None,tool="decidr"))]
@@ -316,14 +338,14 @@ impl PyRun {
     }
 
     fn with(&self, py: Python<'_>, f: impl FnOnce(&Live) -> Result<Value, Error>) -> Py<PyAny> {
+        self.with_run(py, |live| f(live).map(Ok))
+    }
+    /// Like `with`, for a value of the Run itself: no logger is used, so it also answers after close.
+    fn read(&self, py: Python<'_>, f: impl FnOnce(&Live) -> Result<Value, Error>) -> Py<PyAny> {
         sc_agent_log::python::raw(
             py,
             match &self.0 {
-                Ok(live) => sc_agent_log::finish(
-                    &live.logger,
-                    false,
-                    sc_agent_log::report(&live.logger, f(live)),
-                ),
+                Ok(live) => sc_agent_types::result(f(live)),
                 Err(e) => e.clone(),
             },
         )
@@ -358,7 +380,7 @@ impl PyRun {
         clippy::too_many_arguments,
         reason = "PyO3 needs a parameter per public keyword"
     )]
-    #[pyo3(signature=(*, tool, agent_role, model=None, project=None, config_dir=None, general_log=None, timeout_secs=None, workers=None, base_url=None, sleep=None, keyring_lookup=None, tool_version=None, mode=None, cache=None, cancel=None))]
+    #[pyo3(signature=(*, tool, agent_role, model=None, project=None, config_dir=None, general_log=None, timeout_secs=None, workers=None, base_url=None, sleep=None, keyring_lookup=None, tool_version=None, mode=None, cache=None, cancel=None, repository_root=None))]
     fn new(
         py: Python<'_>,
         tool: String,
@@ -376,6 +398,7 @@ impl PyRun {
         mode: Option<String>,
         cache: Option<bool>,
         cancel: Option<PyRef<'_, PyCancel>>,
+        repository_root: Option<PathBuf>,
     ) -> Self {
         let created = (|| {
             let (sleep, lookup) = (callback(sleep, py)?, callback(keyring_lookup, py)?);
@@ -407,7 +430,7 @@ impl PyRun {
             // Repository subprocesses, the keychain read and the sqlite open touch no Python object;
             // the callbacks re-attach themselves.
             py.detach(move || {
-                let repository = sc_agent_log::repository()?;
+                let repository = sc_agent_log::repository(repository_root.as_deref())?;
                 let input = PlanInput {
                     args,
                     repository: &repository,
@@ -474,13 +497,14 @@ impl PyRun {
     }
     #[getter]
     fn run_id(&self, py: Python<'_>) -> Py<PyAny> {
-        sc_agent_log::python::raw(
-            py,
-            match &self.0 {
-                Ok(live) => sc_agent_types::result(Ok(json!(live.run.run_id().0))),
-                Err(e) => e.clone(),
-            },
-        )
+        self.read(py, |live| Ok(json!(live.run.run_id().0)))
+    }
+    /// The repository and project this Run records with each response.
+    #[getter]
+    fn identity(&self, py: Python<'_>) -> Py<PyAny> {
+        self.read(py, |live| {
+            Ok(json!({"repo": live.plan.repo, "project": live.plan.project()?}))
+        })
     }
     fn sends_to(&self, py: Python<'_>, provider: &str) -> Py<PyAny> {
         self.with(py, |live| {
@@ -488,20 +512,24 @@ impl PyRun {
                 .map(Value::Bool)
         })
     }
-    fn send(&self, py: Python<'_>, request: &Bound<'_, PyAny>) -> Py<PyAny> {
+    #[pyo3(signature=(request, *, cache=None))]
+    fn send(&self, py: Python<'_>, request: &Bound<'_, PyAny>, cache: Option<bool>) -> Py<PyAny> {
         let request = request.extract::<Request<'_>>();
         self.with_run(py, |live| {
             let value = Self::request(request.map_err(invalid)?)?;
             live.unended()?;
-            Ok(interruptible(py, &live.cancel, || live.run.send(&value)))
+            Ok(interruptible(py, &live.cancel, || {
+                live.run.send_with(&value, cache)
+            }))
         })
     }
-    #[pyo3(signature=(requests, *, on_result=None))]
+    #[pyo3(signature=(requests, *, on_result=None, cache=None))]
     fn send_batch(
         &self,
         py: Python<'_>,
         requests: &Bound<'_, PyAny>,
         on_result: Option<Py<PyAny>>,
+        cache: Option<bool>,
     ) -> Py<PyAny> {
         let completed = callback(on_result, py);
         let requests = requests.try_iter().and_then(|values| {
@@ -536,7 +564,7 @@ impl PyRun {
                 }
             };
             let result = interruptible(py, &live.cancel, || {
-                live.run.send_batch(&requests, &on_result)
+                live.run.send_batch_with(&requests, &on_result, cache)
             });
             callback_result(callback_error, result)
         })
@@ -620,7 +648,7 @@ fn catalog() -> Result<Value, Error> {
         "decidr",
         None,
         None,
-        &sc_agent_log::repository()?,
+        &sc_agent_log::repository(None)?,
         &std::env::vars_os().collect::<Vec<_>>(),
     )
 }
@@ -820,15 +848,14 @@ impl Reader {
     fn fetch(&self, py: Python<'_>, query: ReadQuery) -> Result<ReadRows, Error> {
         interruptible(py, &self.cancel, || self.reader.query(&query, &self.cancel))
     }
-    fn typed<T>(
+    fn typed<T: pyo3::PyClass + Into<PyClassInitializer<T>>>(
         &self,
         py: Python<'_>,
         outcome: Result<T, Error>,
-        wrap: impl FnOnce(Python<'_>, T) -> PyResult<Py<PyAny>>,
     ) -> Py<PyAny> {
         match outcome
-            .and_then(|v| wrap(py, v).map_err(invalid))
-            .and_then(|v| envelope(py, v))
+            .and_then(|v| Py::new(py, v).map_err(invalid))
+            .and_then(|v| envelope(py, v.into_any()))
         {
             Ok(value) => value,
             Err(e) => sc_agent_log::python::raw(
@@ -879,21 +906,13 @@ impl Reader {
         let outcome = self
             .fetch(py, ReadQuery::session(session_id))
             .and_then(|rows| session_record(&rows, session_id));
-        self.typed(
-            py,
-            outcome,
-            |py, record| Ok(Py::new(py, record)?.into_any()),
-        )
+        self.typed(py, outcome)
     }
     fn run(&self, py: Python<'_>, run_id: &str) -> Py<PyAny> {
         let outcome = self
             .fetch(py, ReadQuery::run(run_id))
             .and_then(|rows| run_record(&rows, run_id));
-        self.typed(
-            py,
-            outcome,
-            |py, record| Ok(Py::new(py, record)?.into_any()),
-        )
+        self.typed(py, outcome)
     }
 }
 /// `sc_agent.reader(root)`, `root` as for `database`: a separate read-only handle; it never upgrades the store.
@@ -959,6 +978,7 @@ pub fn register(parent: &Bound<'_, PyModule>, module_name: &str) -> PyResult<()>
     module.add_function(wrap_pyfunction!(flush, &module)?)?;
     module.add_function(wrap_pyfunction!(digest, &module)?)?;
     module.add_function(wrap_pyfunction!(typed_answer, &module)?)?;
+    module.add_function(wrap_pyfunction!(check_answers, &module)?)?;
     module.add_function(wrap_pyfunction!(categories, &module)?)?;
     module.add_function(wrap_pyfunction!(provider_keys, &module)?)?;
     module.add_function(wrap_pyfunction!(database, &module)?)?;
@@ -1572,7 +1592,7 @@ mod tests {
                 "session_id": "S1", "request_sha256": "sha", "model_requested": "haiku",
                 "model_answered": null, "provider": "anthropic", "repo": "repo",
                 "project": "proj", "agent_role": "role", "tool": "decidr",
-                "tool_version": "0.6.0", "usage_json": null, "result_json": {"ok": true}
+                "tool_version": "0.6.2", "usage_json": null, "result_json": {"ok": true}
             }}
         })
     }

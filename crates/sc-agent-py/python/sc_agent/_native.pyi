@@ -44,6 +44,7 @@ def send(
     project: str | None = None,
     agent_role: str | None = None,
     config_dir: str | None = None,
+    repository_root: str | None = None,
     general_log: Logger | None = None,
     timeout_secs: float | None = None,
     workers: int | None = None,
@@ -63,6 +64,7 @@ def send_batch(
     project: str | None = None,
     agent_role: str | None = None,
     config_dir: str | None = None,
+    repository_root: str | None = None,
     general_log: Logger | None = None,
     timeout_secs: float | None = None,
     workers: int | None = None,
@@ -85,6 +87,7 @@ class Run:
         model: str | None = None,
         project: str | None = None,
         config_dir: str | None = None,
+        repository_root: str | None = None,
         general_log: Logger | None = None,
         timeout_secs: float | None = None,
         workers: int | None = None,
@@ -103,14 +106,17 @@ class Run:
     def close(self) -> Envelope: ...
     @property
     def run_id(self) -> Envelope: ...
+    @property
+    def identity(self) -> Envelope: ...
     def sends_to(self, provider: str) -> Envelope: ...
     def cancel(self) -> Envelope: ...
-    def send(self, request: Request) -> Envelope: ...
+    def send(self, request: Request, *, cache: bool | None = None) -> Envelope: ...
     def send_batch(
         self,
         requests: Iterable[Request],
         *,
         on_result: Callable[[int, Envelope], object] | None = None,
+        cache: bool | None = None,
     ) -> Envelope: ...
 
 TYPESAFE: str
@@ -239,6 +245,13 @@ def run(
 ) -> Envelope: ...
 def typed_answer(
     answer: dict[str, Any], *, general_log: Logger | None = None, tool: str = "decidr"
+) -> Envelope: ...
+def check_answers(
+    questions: dict[str, Any],
+    answers: dict[str, Any],
+    *,
+    general_log: Logger | None = None,
+    tool: str = "decidr",
 ) -> Envelope: ...
 def categories(
     *, general_log: Logger | None = None, tool: str = "decidr"

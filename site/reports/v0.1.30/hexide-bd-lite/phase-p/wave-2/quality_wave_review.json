@@ -1,0 +1,79 @@
+{
+  "reviewer": "quality-mgr ai-qa",
+  "mode": "quality",
+  "status": "PASS after fix",
+  "reviewed_commit": "ce1963349efac019f638f067a4fc272040f355e6",
+  "scope": [
+    "wave/phase-p-2 (PR #757 -> integrate/phase-p), sc-agent side: p2-runner, p2-dedupe, p2-wheel, wave_2.1, wave_2.2"
+  ],
+  "frozen_head": "ce1963349efac019f638f067a4fc272040f355e6",
+  "crates": [],
+  "findings": [
+    {
+      "id": "agt-phase-p.61",
+      "severity": "blocking",
+      "location": "CHANGELOG.md:90",
+      "summary": "sc_agent_log::repository Rust API entry sits under released 0.6.0, Unreleased is empty",
+      "net_line_delta": 0,
+      "outcome": "fixed 38f7f053"
+    },
+    {
+      "id": "agt-phase-p.62",
+      "severity": "important",
+      "location": "crates/sc-decision-runner/src/lib.rs:132",
+      "summary": "No tests that run.send/send_batch lack timeout_secs and workers (REQ-SAG-0702 AC)",
+      "net_line_delta": 20,
+      "outcome": "fixed c7158050 (caused .67)"
+    },
+    {
+      "id": "agt-phase-p.63",
+      "severity": "minor",
+      "location": "crates/sc-agent-py/tests/test_client_run.py:297",
+      "summary": "Run.identity after close and abort_on on a real Run untested",
+      "net_line_delta": 25,
+      "outcome": "fixed d0b2d983"
+    },
+    {
+      "id": "agt-phase-p.64",
+      "severity": "minor",
+      "location": "crates/sc-agent-py/src/decidr.rs:204",
+      "summary": "check_answers repeats typed_answer's conversion tail",
+      "net_line_delta": -8,
+      "outcome": "fixed 2b205f1e"
+    },
+    {
+      "id": "agt-phase-p.65",
+      "severity": "minor",
+      "location": "docs/plans/phase-p/wave-2.md:101",
+      "summary": "p2-wheel Records line omits ADR-SAG-0005",
+      "net_line_delta": 1,
+      "outcome": "open"
+    },
+    {
+      "id": "agt-phase-p.66",
+      "severity": "minor",
+      "location": "crates/sc-agent-py/tests/loopback.py",
+      "summary": "Interrupt test deleted without coverage proof in the PR",
+      "net_line_delta": 0,
+      "outcome": "fixed (PR #757 body maps to surviving tests)"
+    },
+    {
+      "id": "agt-phase-p.67",
+      "severity": "blocking",
+      "location": "crates/sc-decision-runner/src/tests.rs:20",
+      "summary": "Clippy type_complexity on the .62 signature test fails CI",
+      "net_line_delta": 2,
+      "outcome": "fixed ddd7898b"
+    },
+    {
+      "id": "agt-phase-p.68",
+      "severity": "blocking",
+      "location": "crates/sc-agent-config/Cargo.toml:19",
+      "summary": "28 path-dependency pins still 0.6.0 after the 0.6.1 bump; sc-lint boundary fails",
+      "net_line_delta": 0,
+      "outcome": "fixed 3cab8d81"
+    }
+  ],
+  "net_line_delta": 40,
+  "fix_head": "ddd7898b17d27906e74d8e3853aeb678e45acc27"
+}
