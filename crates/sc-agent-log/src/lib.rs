@@ -55,9 +55,18 @@ pub fn log_failure(logger: &Logger, failure: &Error) -> Result<(), Error> {
     log(logger, "error", json!(failure))
 }
 
-pub fn repository() -> Result<Repository, Error> {
-    let cwd = std::env::current_dir().map_err(|e| error("config.repo", e))?;
-    repository_at(cwd)
+/// The repository of the directory `root`, else of the working directory.
+///
+/// # Errors
+/// `config.repo` if `root` is not a readable directory, or if no identity can be derived.
+pub fn repository(root: Option<&Path>) -> Result<Repository, Error> {
+    let cwd = match root {
+        Some(path) => std::fs::read_dir(path)
+            .and_then(|_| path.canonicalize())
+            .map_err(|e| format!("{}: {e}", path.display())),
+        None => std::env::current_dir().map_err(|e| e.to_string()),
+    };
+    repository_at(cwd.map_err(|e| error("config.repo", e))?)
 }
 
 fn repository_at(cwd: PathBuf) -> Result<Repository, Error> {

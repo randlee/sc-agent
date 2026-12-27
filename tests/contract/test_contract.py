@@ -1,6 +1,7 @@
 """Product contracts. Only loopback HTTP, controlled synchronization and temporary files."""
 
 import importlib
+import inspect
 import io
 import _thread
 import signal
@@ -15,7 +16,7 @@ import threading
 import tomllib
 import traceback
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from contextlib import contextmanager
+from contextlib import chdir, contextmanager
 from unittest.mock import patch
 import unittest
 
@@ -322,6 +323,25 @@ class Wheel(Isolated):
         )
         self.assertIn(f"Installed user docs: {docs / 'README.md'}", completed.stdout)
 
+    def test_run_call_signatures_keep_timeout_and_workers_on_the_run(self):
+        run = self.api.Run(
+            tool="decidr",
+            project="contract",
+            agent_role="contract",
+            config_dir=self.directory.name,
+            timeout_secs=10,
+            workers=2,
+        )
+        try:
+            for call in (run.send, run.send_batch):
+                with self.subTest(call=call.__name__):
+                    parameters = inspect.signature(call).parameters
+                    self.assertIn("cache", parameters)
+                    self.assertNotIn("timeout_secs", parameters)
+                    self.assertNotIn("workers", parameters)
+        finally:
+            self.assertTrue(run.close()["ok"])
+
     def test_run_sends_through_loopback_and_closes(self):
         with (
             server([(200, {}, ANSWER)]) as (url, received),
@@ -437,111 +457,6 @@ class Wheel(Isolated):
             self.assertEqual(self.error(batch)["id"], closed["error"]["id"])
             self.assertEqual([line["ok"] for line in lines], [True])
         self.assertEqual(len(received), 3)
-
-    def test_run_uses_its_own_timeout_and_worker_count(self):
-        barrier = threading.Barrier(2, timeout=10)
-
-        def hold_both(_body):
-            barrier.wait()
-            return (200, {}, ANSWER)
-
-        options = dict(
-            tool="decidr",
-            model="fake-model",
-            project="contract",
-            agent_role="contract",
-            config_dir=self.directory.name,
-            cache=False,
-        )
-        with (
-            server([], respond=hold_both) as (url, received),
-            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
-        ):
-            configure_fake_provider(self.directory.name, url)
-            run = self.api.Run(workers=2, **options)
-            result = run.send_batch([REQUEST, REQUEST])
-            self.assertTrue(result["ok"], result)
-            self.assertTrue(run.close()["ok"])
-            self.assertEqual(len(received), 2)
-
-        release = threading.Event()
-
-        def hold_reply(_body):
-            release.wait()
-            return None
-
-        with (
-            server([], respond=hold_reply) as (url, _received),
-            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
-        ):
-            configure_fake_provider(self.directory.name, url)
-            config_path = Path(self.directory.name) / "decidr.json"
-            config = json.loads(config_path.read_text())
-            config["max_sends"] = 1
-            config_path.write_text(json.dumps(config))
-            run = self.api.Run(timeout_secs=1, **options)
-            try:
-                result = run.send(REQUEST)
-                self.assertEqual(self.error(result)["id"], "http.network")
-                self.assertIn("timeout", result["error"]["message"].lower())
-            finally:
-                release.set()
-                run.close()
-            # Whether the server received the request before timeout depends on load.
-
-    def test_a_loopback_base_url_receives_a_keyed_providers_request(self):
-        options = dict(
-            tool="decidr",
-            model="fake-model",
-            project="contract",
-            agent_role="contract",
-            config_dir=self.directory.name,
-            cache=False,
-        )
-        with (
-            server([(200, {}, ANSWER)]) as (provider_url, provider_received),
-            server([(200, {}, ANSWER)]) as (override_url, override_received),
-            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "loopback-test-secret"}),
-        ):
-            configure_fake_provider(self.directory.name, provider_url)
-            run = self.api.Run(base_url=override_url, **options)
-            result = run.send(REQUEST)
-            self.assertTrue(result["ok"], result)
-            self.assertTrue(run.close()["ok"])
-            self.assertEqual(provider_received, [])
-            self.assertEqual(len(override_received), 1)
-            self.assertEqual(
-                override_received[0][1]["authorization"], "Bearer loopback-test-secret"
-            )
-
-    def test_the_log_root_is_not_the_home_folder(self):
-        package = importlib.import_module("sc_agent")
-        with (
-            tempfile.TemporaryDirectory() as home,
-            tempfile.TemporaryDirectory() as logroot,
-        ):
-            with (
-                server([(200, {}, ANSWER)]) as (url, _),
-                patch.dict(
-                    os.environ,
-                    {
-                        "SC_AGENT_HOME": home,
-                        "DECIDR_LOG_ROOT": logroot,
-                        "FAKE_PROVIDER_KEY": "contract-secret",
-                    },
-                ),
-            ):
-                configure_fake_provider(self.directory.name, url)
-                result = package.send(
-                    REQUEST,
-                    model="fake-model",
-                    project="contract",
-                    agent_role="contract",
-                    config_dir=self.directory.name,
-                )
-                self.assertTrue(result["ok"], result)
-            self.assertTrue((Path(logroot) / "logs/decidr.log.jsonl").is_file())
-            self.assertFalse((Path(home) / "logs/decidr.log.jsonl").exists())
 
     def test_one_shot_calls_are_not_cached_unless_the_caller_asks(self):
         package = importlib.import_module("sc_agent")
@@ -717,6 +632,7 @@ class Wheel(Isolated):
                     run.send(REQUEST),
                     run.send_batch([REQUEST]),
                     run.run_id,
+                    run.identity,
                     run.close(),
                 ):
                     detail = self.error(result)
@@ -865,6 +781,7 @@ class Wheel(Isolated):
                 "NoulAnswer",
                 "ScoreAnswer",
                 "categories",
+                "check_answers",
                 "typed_answer",
                 "Database",
                 "Logger",
@@ -934,6 +851,7 @@ class Wheel(Isolated):
                 "__exit__",
                 "close",
                 "run_id",
+                "identity",
                 "sends_to",
                 "cancel",
                 "send",
@@ -999,6 +917,222 @@ class Wheel(Isolated):
         rows = stored_sessions(user)
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["project"], "from-home")
+
+    def test_run_uses_its_own_timeout_and_worker_count(self):
+        barrier = threading.Barrier(2, timeout=10)
+
+        def hold_both(_body):
+            barrier.wait()
+            return (200, {}, ANSWER)
+
+        options = dict(
+            tool="decidr",
+            model="fake-model",
+            project="contract",
+            agent_role="contract",
+            config_dir=self.directory.name,
+            cache=False,
+        )
+        with (
+            server([], respond=hold_both) as (url, received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
+        ):
+            configure_fake_provider(self.directory.name, url)
+            run = self.api.Run(workers=2, **options)
+            result = run.send_batch([REQUEST, REQUEST])
+            self.assertTrue(result["ok"], result)
+            self.assertTrue(run.close()["ok"])
+            self.assertEqual(len(received), 2)
+
+        release = threading.Event()
+
+        def hold_reply(_body):
+            release.wait()
+            return None
+
+        with (
+            server([], respond=hold_reply) as (url, _received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
+        ):
+            configure_fake_provider(self.directory.name, url)
+            config_path = Path(self.directory.name) / "decidr.json"
+            config = json.loads(config_path.read_text())
+            config["max_sends"] = 1
+            config_path.write_text(json.dumps(config))
+            run = self.api.Run(timeout_secs=1, **options)
+            try:
+                result = run.send(REQUEST)
+                self.assertEqual(self.error(result)["id"], "http.network")
+                self.assertIn("timeout", result["error"]["message"].lower())
+            finally:
+                release.set()
+                run.close()
+            # Whether the server received the request before timeout depends on load.
+
+    def test_a_loopback_base_url_receives_a_keyed_providers_request(self):
+        options = dict(
+            tool="decidr",
+            model="fake-model",
+            project="contract",
+            agent_role="contract",
+            config_dir=self.directory.name,
+            cache=False,
+        )
+        with (
+            server([(200, {}, ANSWER)]) as (provider_url, provider_received),
+            server([(200, {}, ANSWER)]) as (override_url, override_received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "loopback-test-secret"}),
+        ):
+            configure_fake_provider(self.directory.name, provider_url)
+            run = self.api.Run(base_url=override_url, **options)
+            result = run.send(REQUEST)
+            self.assertTrue(result["ok"], result)
+            self.assertTrue(run.close()["ok"])
+            self.assertEqual(provider_received, [])
+            self.assertEqual(len(override_received), 1)
+            self.assertEqual(
+                override_received[0][1]["authorization"], "Bearer loopback-test-secret"
+            )
+
+    def test_the_log_root_is_not_the_home_folder(self):
+        package = importlib.import_module("sc_agent")
+        with (
+            tempfile.TemporaryDirectory() as home,
+            tempfile.TemporaryDirectory() as logroot,
+        ):
+            with (
+                server([(200, {}, ANSWER)]) as (url, _),
+                patch.dict(
+                    os.environ,
+                    {
+                        "SC_AGENT_HOME": home,
+                        "DECIDR_LOG_ROOT": logroot,
+                        "FAKE_PROVIDER_KEY": "contract-secret",
+                    },
+                ),
+            ):
+                configure_fake_provider(self.directory.name, url)
+                result = package.send(
+                    REQUEST,
+                    model="fake-model",
+                    project="contract",
+                    agent_role="contract",
+                    config_dir=self.directory.name,
+                )
+                self.assertTrue(result["ok"], result)
+            self.assertTrue((Path(logroot) / "logs/decidr.log.jsonl").is_file())
+            self.assertFalse((Path(home) / "logs/decidr.log.jsonl").exists())
+
+    def test_run_identity_is_what_a_response_row_holds(self):
+        root = Path(self.directory.name)
+        (root / "decidr.local.json").write_text('{"project":"from-config"}')
+        options = {
+            "tool": "decidr",
+            "agent_role": "contract",
+            "config_dir": str(root),
+        }
+        lookups = []
+        # No key is in the environment yet, so any key lookup would reach the keyring.
+        with self.api.Run(model="jev", keyring_lookup=lookups.append, **options) as run:
+            keyless = run.identity
+        self.assertEqual(lookups, [])
+        with (
+            server([(200, {}, ANSWER)]) as (url, received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
+        ):
+            configure_fake_provider(root, url)
+            run = self.api.Run(
+                model="fake-model", keyring_lookup=lookups.append, **options
+            )
+            identity = run.identity
+            self.assertEqual(received, [])
+            got = run.send(REQUEST)
+            self.assertTrue(run.close()["ok"])
+        self.assertTrue(got["ok"], got)
+        rows = stored_sessions(root)
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["project"], "from-config")
+        self.assertTrue(rows[0]["repo"])
+        expected = {
+            "ok": True,
+            "value": {"repo": rows[0]["repo"], "project": "from-config"},
+        }
+        self.assertEqual(identity, expected)
+        self.assertEqual(keyless, expected)
+        self.assertEqual(run.identity, expected)
+        self.assertEqual(lookups, [])
+
+    def test_run_identity_without_a_project_returns_the_error(self):
+        lookups = []
+        with self.api.Run(
+            tool="decidr",
+            model="jev",
+            agent_role="contract",
+            config_dir=self.directory.name,
+            keyring_lookup=lookups.append,
+        ) as run:
+            self.assertEqual(self.error(run.identity)["id"], "config.missing_project")
+        self.assertEqual(lookups, [])
+
+    def git_repository(self, name):
+        root = Path(self.directory.name) / name
+        settings = root / ".sc" / "sc-agent"
+        settings.mkdir(parents=True)
+        for command in (
+            ["init", "--quiet"],
+            ["remote", "add", "origin", f"https://example.invalid/org/{name}.git"],
+        ):
+            subprocess.run(["git", *command], cwd=root, check=True, timeout=20)
+        (settings / "decidr.json").write_text(
+            json.dumps({"project": f"project-{name}"})
+        )
+        return root
+
+    def test_run_repository_root_names_the_recorded_repository(self):
+        working, named = self.git_repository("working"), self.git_repository("named")
+        with (
+            server([(200, {}, ANSWER)]) as (url, _received),
+            patch.dict(os.environ, {"FAKE_PROVIDER_KEY": "contract-secret"}),
+            chdir(working),
+        ):
+            # A provider address is accepted only from global configuration.
+            configure_fake_provider(self.directory.name, url)
+            with self.api.Run(
+                tool="decidr",
+                model="fake-model",
+                agent_role="contract",
+                repository_root=str(named),
+            ) as run:
+                identity = run.identity
+                got = run.send(REQUEST)
+        self.assertTrue(got["ok"], got)
+        repository = "example.invalid/org/named"
+        self.assertEqual(
+            identity,
+            {"ok": True, "value": {"repo": repository, "project": "project-named"}},
+        )
+        rows = stored_sessions(self.directory.name)
+        self.assertEqual(
+            [(row["repo"], row["project"]) for row in rows],
+            [(repository, "project-named")],
+        )
+
+    def test_a_repository_root_that_is_not_a_directory_is_returned(self):
+        root = Path(self.directory.name)
+        (root / "file").write_text("")
+        for name in ("missing", "file"):
+            with self.subTest(name=name):
+                run = self.api.Run(
+                    tool="decidr",
+                    agent_role="contract",
+                    project="contract",
+                    repository_root=str(root / name),
+                )
+                for result in (run.identity, run.send(REQUEST), run.close()):
+                    detail = self.error(result)
+                    self.assertEqual(detail["id"], "config.repo")
+                    self.assertIn(name, detail["message"])
+        self.assertFalse((root / SESSION_DATABASE).exists())
 
     def check_bad_requests(self, send_batch):
         def failing():

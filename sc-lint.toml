@@ -27,7 +27,7 @@ minimum_version = "0.8.9"
 # Raising a number needs Rand (CODEOWNERS). sc-agent holds no code until wave 9.
 decidr = 210
 sc-agent = 0
-sc-agent-py = 1005 # Rand 2026-12-25 (agt-phase-p.5)
+sc-agent-py = 1020 # Rand 2026-12-25 (agt-phase-p.14)
 sitr = 300
 sc-agent-types = 1180  # Rand 13:08 2 Dec via arch-ai
 sc-agent-config = 550  # Rand 13:09 2 Dec via arch-ai

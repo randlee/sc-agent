@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+## 0.6.3
+
+- Restore the 15-second limit on an unanswered OS keychain prompt; the call returns `secrets.keyring_timeout` with guidance to approve access or set the key.
+
+## 0.6.2
+
+### Breaking (Rust API)
+
+- `sc_agent_log::repository` now accepts `Option<&Path>`; pass `None` to use the working directory.
+
 ## 0.6.0
 
 - The macOS `decidr` and `sitr` programs no longer require Python to be installed.
