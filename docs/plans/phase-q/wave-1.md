@@ -34,13 +34,17 @@ SQL is data in `crates/sc-agent-schema/src/constants.rs`, under its own owner na
 - `result_sessions`: run_id, seq, ordinal, session_id, role. `role` has no fixed list. `session_id` is not unique, because one session can serve several results and later runs.
 - Keys stay (run_id, seq) and (run_id, seq, ordinal). A run that was cut off keeps its results and has no `result_runs` row.
 
-## Moving the rows of 0.13.0 and 0.17.0
+## Copying the rows of 0.13.0 and 0.17.0
 
-No new mechanism. Each app raises its own schema version, and that upgrade step copies its three tables into the common ones and drops the old ones. `register_schema` already runs a step in one transaction, once, and rejects any other version. The common tables are registered first.
+The old tables and the apps' own schema versions are not touched, so a repository still on 0.13.0 or 0.17.0 keeps working on the same computer (ai-lead's objection to the first design, which dropped the old tables).
 
-Consequence: all repositories on a computer share the database. After one repository runs the new judge-jev or plan-anchor, a repository still on 0.13.0 or 0.17.0 gets a version error from its live commands until it is upgraded. ADR-SAG-0023 already prescribes that before schema 1.0.
+- When an upgraded app opens the common tables, it first looks for its old owner name in `schema_versions`. If it is there, the app copies its old rows with `INSERT OR IGNORE ... SELECT`, all three tables in one transaction. If not, there is nothing to copy.
+- It does this on every open, so runs that an older install adds later arrive too. That is safe because rows are never changed after they are written and `run_id` is a ULID: a row with the same key is the same row.
+- The upgraded app writes and reads only the common tables.
+- Runs are read in `run_id` order (start time) instead of insertion order, because a late copy would otherwise come last. This differs from today only for runs that overlapped.
+- Delete this copy code, and its tests, in the first release after every repository on Rand's computers has upgraded. The old tables stay until then.
 
-Copy tests compare every column, `seq`, `ordinal`, run order and read-back answers, for: one app, both, neither; a cut-off run; a cached session shared by runs; NULL fields; a step that fails and rolls back.
+Copy tests compare every column, `seq`, `ordinal` and read-back answers, for: one app, both, neither; a cut-off run; a run still being written by the old version, then finished; a cached session shared by runs; NULL fields; a repeated copy; a failure that rolls back; and the old version's reads and writes after the copy.
 
 ## Budget
 
