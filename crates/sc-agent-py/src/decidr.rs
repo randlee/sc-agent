@@ -1008,6 +1008,16 @@ pub fn register(parent: &Bound<'_, PyModule>, module_name: &str) -> PyResult<()>
     }
     module.add_class::<CategoryInfo>()?;
     module.add("TYPESAFE", sc_agent_config::TYPESAFE)?;
+    module.add("RESULTS_OWNER", schema::RESULTS_OWNER)?;
+    module.add("RESULTS_SCHEMA_VERSION", schema::RESULTS_SCHEMA_VERSION)?;
+    module.add("RESULT_COLUMNS", schema::RESULT_COLUMNS)?;
+    module.add("RESULTS_CREATE_SQL", schema::RESULTS_CREATE_SQL)?;
+    module.add("INSERT_RESULT_RUN_SQL", schema::INSERT_RESULT_RUN_SQL)?;
+    module.add("INSERT_RESULT_SQL", schema::INSERT_RESULT_SQL)?;
+    module.add(
+        "INSERT_RESULT_SESSION_SQL",
+        schema::INSERT_RESULT_SESSION_SQL,
+    )?;
     parent.add_submodule(&module)?;
     Ok(())
 }
