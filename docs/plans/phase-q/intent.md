@@ -16,7 +16,7 @@ judge-jev and plan-anchor become faster and smaller, share the code they duplica
 | --- | --- |
 | sc-agent | `develop` after the 0.6.3 back-merge (PR #768) |
 | judge-jev | main 575b82b (0.13.0) |
-| plan-anchor | main 9fa78442 (0.17.0) plus its 0.17.1 text fix |
+| plan-anchor | main e79b97d6 (0.17.1) |
 
 Integration branch: `integrate/phase-q`. Findings: epic agt-waz8p, read at judge-jev da6a9211 and plan-anchor 973fb13b.
 
