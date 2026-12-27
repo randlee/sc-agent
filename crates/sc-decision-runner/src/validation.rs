@@ -245,6 +245,49 @@ mod tests {
     }
 
     #[test]
+    fn answer_schema_refusals_preserve_the_full_message() {
+        let cases = [
+            (
+                json!({"type":"choice","criteria":{"a":"x","b":"y"}}),
+                json!({"type":"choice","choice":"a","confidence":1.0,"probabilities":{"a":1.0}}),
+                "q.probabilities: names must match the requested criteria",
+            ),
+            (
+                json!({"type":"choice","criteria":{"a":"x","b":"y"}}),
+                json!({"type":"choice","choice":"a","confidence":0.5,"probabilities":{"a":0.5,"b":0.5,"c":0.0}}),
+                "q.probabilities: names must match the requested criteria",
+            ),
+            (
+                json!({"type":"score","criteria":["low","high"]}),
+                json!({"type":"score","score":1,"confidence":0.5,"legend":{"0":"low","1":"high"},"probabilities":{"0":1.0}}),
+                "q: probability and legend names must match the requested criteria",
+            ),
+            (
+                json!({"type":"score","criteria":["low","high"]}),
+                json!({"type":"score","score":1,"confidence":0.5,"legend":{"0":"low"},"probabilities":{"0":0.5,"1":0.5}}),
+                "q: probability and legend names must match the requested criteria",
+            ),
+            (
+                json!({"type":"choice"}),
+                json!({"type":"choice","choice":"a","confidence":1.0,"probabilities":{"a":1.0}}),
+                "q.choice: value is outside requested choices",
+            ),
+            (
+                json!({"type":"score"}),
+                json!({"type":"score","score":1,"confidence":0.5,"legend":{"0":"only"},"probabilities":{"0":1.0}}),
+                "q: probability and legend names must match the requested criteria",
+            ),
+        ];
+        for (question, answer, expected) in cases {
+            let result = rule_check(question.clone(), answer);
+            assert!(
+                matches!(result, Err(Error::Failure { message, .. }) if message == expected),
+                "unexpected result for question {question}"
+            );
+        }
+    }
+
+    #[test]
     fn answer_shape_preserves_required_nullable_fields_and_rejects_unknown_fields() {
         let box_question = json!({"type":"box"});
         for invalid in [
