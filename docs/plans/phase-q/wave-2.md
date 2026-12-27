@@ -1,90 +1,98 @@
-# Phase q, wave 2: judge-jev and plan-anchor
+# Phase q, wave 2: both apps on the shared code
 
-## Work
+ai-lead assigns plan-anchor's developers, jj-lead judge-jev's, and jj-lead signs for both apps. arch-at is the architect of all three repositories (Rand, 2026-12-26). The two apps run in parallel. Branch in every repository: `wave/phase-q-2`, cut from the app's `wave/phase-q-1`.
 
-sc-ai and the judge-jev team do this wave; ai-lead and jj-lead assign its developers, and jj-lead signs for both apps. arch-at is the architect of sc-agent and both apps (Rand, 2026-12-26). The two apps can be done in parallel.
+## q2-jj-adopt
 
-Each app first adopts wave 1 and deletes its own copies.
+Records: ADR-SAG-0019, ADR-SAG-0023, REQ-SAG-0018
 
-**Speed**
+Findings agt-waz8p.5 .45 .50 .51 as far as they concern judge-jev, and the common tables.
 
-| App | Change | Findings |
-|---|---|---|
-| judge-jev | 4 requests at a time: quality and compare-definition already use `call_batch_results`, so only their worker count changes (the two arms of a comparison stay one after the other); crosscheck and implements move from `call_result` to it | .24 |
-| judge-jev | read the Raptor index once per command; run the implements preflight once; compose each wave once | .26 .25 .28 |
-| judge-jev | report: no sc-compose process per entry | .33 |
-| plan-anchor | judge, check-fixtures, dedupe, rubric send through `call_batch_results` | .3 |
-| plan-anchor | change report and bead-batch: one tracker or git call for many items, parse `issues.jsonl` once | .6 |
+- Delete `answer_choice`, `role_answers`, `decide` and `build_state`; import them from `sc_agent.judging`. Delete `strict_loads`, `bound_depth` and `redact_sensitive`; use the client's.
+- `jev_errors` must import without the wheel, so `--help` and the DEPENDENCY.SC_DECIDR error keep working with no wheel or an old one: it imports the client's `redact_sensitive` when first used, and falls back to TYPESAFE_API_KEY and bearer tokens.
+- `decode_json` unwraps the client's record and keeps its INPUT.MALFORMED text. The input limit of 500 and the output limit of 100 stay two numbers.
+- `jev_store`: delete the three tables and the insert and read SQL. `open_tables` calls `decidr_client.open_results("judge_jev_")`; `insert_result` and `insert_run` keep their signatures and call `sc_agent.judging`; `read_run` calls `read_runs(..., run_id=...)` and joins the session answers as today. An error with the id `log.sqlite_value` becomes INPUT.RUN_MISMATCH.
+- One difference: the id of another tool's run now gives INPUT.RUN_MISSING; today it gives INPUT.RUN_COMMAND. The common tables are always read per tool.
+- One test opens a database that release 0.13.0 wrote and reads the same runs back.
+- The minimum sc-decidr version becomes 0.6.4. The CHANGELOG says that an install on 0.13.0 does not see runs written by the new version. The records are those approved on 2026-12-27, landed by jj-lead before this bead merges.
 
-**Hardening one app has and the other lacks**
+Budget: 250 lines removed and 40 added estimated (-210), -180 allowed.
 
-| App | Change | Findings |
-|---|---|---|
-| judge-jev | refuse `..` in `reports_dir`; time limit on git in the consent path; refuse pre-release wheels below the floor, one version range, with a test that the static script metadata agrees and `install_sc_decidr_ci.py` still reads it | .48 .49 .54 |
-| judge-jev | CI enforces the VERSION rule | .57 |
-| plan-anchor | check every sc-compose stage; typed error for bad stored rows; unique temporary file name | .55 .52 .15 |
-| plan-anchor | offline guard requires a temporary SC_AGENT_HOME; site build works on Windows | .53 .56 |
+## q2-jj-speed
 
-**Less code**
+Records: ADR-SAG-0019
 
-| App | Change | Findings |
-|---|---|---|
-| judge-jev | delete only the old-hash manifest, its generator and the code and planted-hash tests that serve them. Recovery of an install without a lock file, locked upgrades, backups and retirement stay, with their tests. Saving below -360; logik recounts | .43 |
-| judge-jev | delete the unused ports and run triples, after Rand approves the changed texts of ADR-JEV-0006, 0007 and 0008 and docs/cli.md:369. `record_iri` is live (jev_judge:121, :1288): it moves first and stays. Saving slightly below -489 | .27 |
-| judge-jev | one copy of record selection, answer dispatch, tree rules, record text, argument parser, defaults and cancel check; drop re-checks of what the wheel guarantees and references to things that do not exist | .29 .30 .32 .34 .37 .38 .39 .46 |
-| plan-anchor | delete attestation writing, which nothing calls or reads, with its schema and doc lines (about -105) | .1 |
-| plan-anchor | one copy of answers lookup, choice rule, argument parser, git top level, model map, drift format and record statements; drop unused arguments | .9 .10 .11 .12 .13 .17 .18 .19 |
-| both | the installer uses the app's settings script instead of repeating it (about -185, -180) | .44 |
+Findings agt-waz8p.24 .25 .26 .28 .33. It edits the same script as q2-jj-adopt, so it follows it.
 
-## Differences that need Rand's yes
+- .24: quality and compare-definition raise their worker count to 4 (they already send batches; the two arms of a comparison stay one after the other). crosscheck and implements move from `call_result` to `call_batch_results`, with `cache=` as today.
+- .26: the Raptor index is read once per command. .25: implements runs its preflight once. .28: each wave is composed once.
+- .33: the report renders its entries without starting one sc-compose process per entry.
 
-Open on 2026-12-26. Without a yes, the item is not built and today's behaviour stays.
+Rules for batches (both apps):
 
-| Difference | Findings |
-|---|---|
-| After an auth failure, up to 3 requests already in flight may finish, in the commands that now send 4 at a time | .24 .3 |
-| judge-jev refuses `..` in `reports_dir`; plan-anchor refuses NaN and over-deep JSON; both refuse prerelease wheels below the minimum version | .48 .50 .54 |
-| plan-anchor's `shape` loses `--max-code-lines` and the "size after code reduction" figure (75 lines) | .2 |
-| An install still on 0.13.0 / 0.17.0 does not see runs written by an upgraded one | wave 1 copy |
-| Record texts in records.md, and in ADR-PA-0010 "every query has a row" becomes "every answered query has a row" | .27, wave 1 |
+- The same requests are sent. Stored rows are in input order; lines streamed today stay in completion order; each result keeps its own session id.
+- After an auth failure nothing new starts, and up to 3 requests already in flight may finish (approved). The error reported is AUTH.CREDENTIALS from the request that failed, not from a cancelled one.
+- Tests drive replies by hand, never by time.
+- Speed is measured as requests in flight, processes started and files read; and once as wall time in the live run.
+
+Budget: 40 lines removed and 10 added estimated (-30), -25 allowed.
+
+## q2-pa-adopt
+
+Records: ADR-SAG-0019, ADR-SAG-0023, REQ-SAG-0018
+
+Findings agt-waz8p.5 .7 .45 .50 .51 .52 as far as they concern plan-anchor, the common tables, and four record texts.
+
+- Delete `answer_choice`, `role_answers`, `decide`, `build_state` and `redact_sensitive`; use the shared ones. min_confidence keeps its rounding to 3 places in result lines.
+- Input files and request lines are read with the client's `strict_loads`: NaN and over-deep JSON become INPUT.MALFORMED (approved). Output goes through `bound_depth`.
+- `anchor_store`: delete the three tables and the insert and read SQL. `open_tables` calls `decidr_client.open_results("plan_anchor_")`; `insert_run` keeps its signature and passes the whole run to `judging.insert_run` in one transaction; `load_runs` calls `read_runs` and leaves out unfinished and canceled runs, as today. A damaged stored row is a typed error (.52).
+- Tests pin that only the roles first, confirm and triage are written, now that the table does not check it, and that the latest finished run still wins in coverage and the change report. One test opens a database that release 0.17.1 wrote.
+- Stored errors and details pass through `redact_sensitive`, as judge-jev's do. Nothing changes unless a secret was in them.
+- The minimum sc-decidr version becomes 0.6.4; the CHANGELOG says that older installs do not see new runs.
+- Records: the approved texts of REQ-PA-0010, REQ-PA-0013, REQ-PA-0089 and ADR-PA-0017 (records.md), and in ADR-PA-0010 "every query has a row" becomes "every answered query has a row". Each is Raptor-compatible and passes judge-jev's quality check with live Jev (approved). If one fails, send both texts to arch-at; never change what a record requires.
+
+Budget: 215 lines removed and 65 added estimated (-150), -125 allowed.
+
+## q2-pa-speed
+
+Records: ADR-SAG-0019
+
+Finding agt-waz8p.3. It edits the same script as q2-pa-adopt, so it follows it.
+
+- judge, check-fixtures, dedupe and rubric send through `call_batch_results`: first all first questions; then, with `cache=False`, the confirmations of answers near the threshold; then the triage questions.
+- The rules for batches in q2-jj-speed apply.
+- `test_credential_and_validation_errors_are_not_retried` (near test_jev_judge.py:1691) expects exactly one request after a 401. It becomes: nothing starts after the failure is seen, and at most 3 others finish. The assertions in test_rubric_inputs.py:64-66 and test_jev_judge.py:1117-1118 stay.
+
+Budget: 15 lines added estimated, 18 allowed.
+
+## q2-signoff
+
+Records: ADR-SAG-0017
+
+1. Every fix that changes the wheel has landed; if one did after q1-prerelease, publish a new GitHub prerelease first.
+2. Compare the saved output, exit codes and stored rows of every changed command with the final commits. They are equal except for the approved differences below.
+3. Both apps' CI passes on Linux, macOS and Windows on that wheel.
+4. ai-lead runs the live sign-off script on the final commits: judge-jev 13 of 13, plan-anchor 4 of 4.
+5. jj-lead approves each app in writing.
+
+The apps' pull requests merge to their `develop` in the release bead, after the phase-end review.
+
+## Differences Rand approved (2026-12-27)
+
+| Difference | Bead |
+| --- | --- |
+| After an auth failure, up to 3 requests in flight may finish in the commands that now send 4 at a time | q2-jj-speed, q2-pa-speed |
+| judge-jev refuses `..` in `reports_dir`; plan-anchor refuses NaN and over-deep JSON; prerelease wheels below the minimum are refused | q1-jj-install, q2-pa-adopt |
+| `shape` loses `--max-code-lines` and "size after code reduction" | q1-pa-scripts |
+| An install on 0.13.0 or 0.17.x does not see runs written by an upgraded one | q1-judging |
+| Results go to the common tables; run triples leave judge-jev's records; "every answered query has a row" | records.md |
 
 ## No regression
 
-1. Before wave 2, each app saves the output of every changed command on its offline fixtures; after it, output, exit codes and stored rows are the same, apart from the differences above that Rand approved.
-2. Batch change: same requests; stored rows in input order; lines that are streamed today stay in completion order; `cache=` as today, each session id with its own result. After an auth failure nothing new is started; at most 3 requests already in flight may still finish (today: none). Tests drive this with controlled replies, never with timing. plan-anchor `test_credential_and_validation_errors_are_not_retried` (near test_jev_judge.py:1691) expects exactly one request after a 401; if Rand accepts the first difference above it becomes: nothing starts after the failure is seen, at most 3 others finish. The assertions in test_rubric_inputs.py:64-66 and test_jev_judge.py:1117-1118 stay as they are.
-3. Speed is measured as number of requests in flight and number of processes and file reads, and once as wall time in the live run.
-4. No test is deleted unless its code is deleted too or another test covers the behaviour, shown in the PR.
-5. Final: the live run (13 of 13, 4 of 4) on the final commits, jj-quality and ai-qa review, jj-lead's written approval per app.
-
-## Limits on single findings (from the judge-jev team's check)
-
-- `redact_sensitive`: `jev_errors` imports only the standard library, so `--help` and the typed DEPENDENCY.SC_DECIDR error work without the wheel. They must keep working: import the shared function lazily, with the TYPESAFE_API_KEY and bearer masking as fallback. It reads provider names only and never resolves a key.
-- `strict_loads`: `decode_json` unwraps the envelope and keeps its INPUT.MALFORMED text. Input depth limit 500 and output depth limit 100 stay two numbers.
-- `answer_choice`: typed answers only; pin the exact noul outputs of both apps (plan-anchor casts to float, judge-jev doesn't) and add no rounding.
-- .30: `--anchors` stays accepted, because it is documented; only unreachable code goes.
-- .34: a guard goes only where the wheel's guarantee is shown and no injected provider reaches it. Otherwise it stays.
-- .46: the cancel checks differ (one also knows a `decision.cancelled:` prefix). Pin both first; merge only if every case gives the same result.
-- .44: reuse the packaged settings source, never a possibly edited installed copy; never copy a parent folder's consent into the destination.
-- Auth failure with 4 workers: report AUTH.CREDENTIALS from the request that failed, not the first cancelled one. Test with controlled completions.
-- test_jev_batch.py:480 waits on a clock (`released.wait(60)`). It is redesigned to deliver completions by hand, with its assertions kept.
-- Both apps' minimum sc-decidr version rises to the first wheel that has wave 1.
-
-## Limits on single findings (from runt's check)
-
-- .6: `br` children return full items; don't assume `bd children` does. Compare real tracker output field by field and keep the per-item read where a field is missing.
-- .15: a unique temporary name stops two writers sharing one half-written file. It does not stop one overwriting the other's change; the PR must not claim that.
-- .1: this is a removal users could notice, not a behaviour-preserving change. The runner contract, delegation and catalog references change with it, and the CHANGELOG names it.
-- .18: no new stored field; the trace format stays as it is.
-- .53: preventive; no leak was seen.
-- .9: the copies differ on an empty entry (one falls back to `*`, one doesn't) and on lists. Pin both in tests first; share only the common part and keep each caller's rule. If that saves no lines, leave it.
-- .10 keeps the RUBRIC.QUESTIONS message; .11 keeps the literal field_a, field_b and field; .12 keeps the subparser class and CLI envelopes.
-- .13: change_report keeps its own lookup (injected runner, stderr in GIT.BASELINE); the other two become one.
-- .19: one definition of the allowed values only; all checks and messages in `drift_problems` stay.
+No test is deleted unless its code is deleted too or another test covers the behaviour, shown in the pull request. Anything else that changes output, an exit code or a stored row goes to arch-at before it is built.
 
 ## Not in this phase
 
-- .4 needs no work: PR #189 changes ADR-PA-0017 to say the result row holds the attempts, as the code does.
-- Owner questions, no hurry: requirements for trace, cleanup, dedupe and change report (.8, about 1500 lines).
-- One shared installer (.47, about 750 common lines): needs its own small plan, because the installers run before any package of ours is installed. arch-at brings a proposal after the hotfix.
-- No need today: second provider, third tracker, new stored field, new mode (.21 .22 .23 .40 .41 .42).
-- Minor, neither dead nor duplicate, or visible: .7 .14 .16 .20 .31 .35 .36; fixed only where the hotfix already edits those lines.
+- agt-waz8p.4 needed no work. .8 (requirements for about 1500 lines of plan-anchor features) is an owner question without hurry.
+- .47, one shared installer: arch-at brings a separate small plan after the hotfix.
+- No need today: .21 .22 .23 .40 .41 .42. Minor, neither dead nor duplicate, or visible: .14 .16 .20 .31 .35 .36.

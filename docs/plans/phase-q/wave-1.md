@@ -1,83 +1,202 @@
-# Phase q, wave 1: sc-agent (no public change except additions)
+# Phase q, wave 1: shared code in sc-agent, clean-up in both apps
 
-No existing public name, signature, default or result changes. Dev: tai.
+No existing public name, signature, default or result of `sc-decidr` 0.6.3 changes. Bases: sc-agent 790c3a5d; judge-jev develop 88a96d32 and plan-anchor develop 3841775c, whose files are those of the released 0.13.0 and 0.17.1. The app clean-up does not need the new wheel, so it runs beside the sc-agent work. Every repository uses the branch `wave/phase-q-1`; the apps cut theirs from their own `develop`.
 
-## In the consumer template (no consumer logic)
+| Bead | Repository | Files it owns | Waits for |
+| --- | --- | --- | --- |
+| q1-judging | sc-agent | crates/sc-agent-schema/, crates/sc-agent-py/ except the template, version files, CHANGELOG.md | - |
+| q1-template | sc-agent | consumer.py.j2, its tests and type check | q1-judging, whose module it calls |
+| q1-runner | sc-agent | crates/sc-decision-runner/, crates/sc-agent-types/ | - |
+| q1-jj-install, q1-jj-scripts | judge-jev | install.py, settings script, scripts/gen_install_data.py, scripts/check_version_sync.py, CI; every other script and CHANGELOG.md | - |
+| q1-pa-install, q1-pa-scripts | plan-anchor | install.py, settings script, site build, test guard; every other skill script and CHANGELOG.md | - |
+| q1-prerelease | all | none | the three sc-agent beads |
 
-| Function | Contract |
-| --- | --- |
-| `redact_sensitive(value) -> object` | (agt-waz8p.5 .51) Masks the value of every environment variable that `decidr.provider_keys()` names, and bearer tokens. Iterative. Keeps dict order, scalar types and tuples. If the names cannot be read it still masks TYPESAFE_API_KEY and bearer tokens. Never resolves a key. |
-| `strict_loads(text) -> Record` | (agt-waz8p.50) `ok` with any JSON value, or `ok: False` with the error. NaN, Infinity and input nested deeper than 500 are errors. |
-| `bound_depth(value, limit=100) -> object` | judge-jev's current behaviour, truncation marker included. |
+Where two beads share a repository, the one without CHANGELOG.md sends its lines to the other in its report.
 
-`--help` and the typed DEPENDENCY.SC_DECIDR error keep working in both apps with no wheel, or one that is too old.
+## q1-judging
 
-## In the new module `sc_agent.judging`
+Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0023, REQ-SAG-0016, REQ-SAG-0018
 
-Plain Python, tested directly. The rendered client imports these names.
+**Constants** in `crates/sc-agent-schema/src/constants.rs`. The core tables and their version do not change.
 
-| Function | Contract |
-| --- | --- |
-| `decide(answers, roles, threshold, kind="directive") -> (str, float)` | (agt-waz8p.45) The current body, identical in both apps. |
-| `role_answers(answers, roles) -> dict` | The current body. |
-| `build_state(anchor, item) -> dict` | The current body. Output keys do not change. |
-| `answer_choice(answer) -> (str, float)` | Typed answers only. The outputs of both apps are pinned in tests before the code moves. No rounding. |
-| `open_results(old=None) -> Record` | The session database with the common tables registered, after copying old rows. `old` is the app's old owner name and, for each common table, its old table and column names. |
-| `insert_result(...)`, `insert_run(...)`, `read_runs(...)` | One verdict with its sessions in one transaction; the end of a run; runs of one tool, always filtered by `runs.tool`. The dev proposes signatures; arch-at approves them before code. |
+```rust
+pub const RESULTS_OWNER: &str = "sc-agent-results";
+pub const RESULTS_SCHEMA_VERSION: &str = "0.1.0";
+pub const RESULT_COLUMNS: [&str; 18] = ["item_id", "anchor_id", "candidate_id", "repeat", "questions_id",
+    "questions_sha256", "question_set_version", "gate", "attempts", "path_json", "threshold", "verdict",
+    "min_confidence", "leaning", "error_json", "detail_json", "run_id", "seq"];
+pub const RESULTS_CREATE_SQL: [&str; 3] = [RESULT_RUNS_TABLE_SQL, RESULTS_TABLE_SQL, RESULT_SESSIONS_TABLE_SQL];
+pub const INSERT_RESULT_RUN_SQL: &str; // run_id, repo, project, status, summary_json
+pub const INSERT_RESULT_SQL: &str;     // RESULT_COLUMNS, in that order
+pub const INSERT_RESULT_SESSION_SQL: &str; // run_id, seq, ordinal, session_id, role
+```
 
-`check_threshold` stays in each app: seven lines that return the app's own result type.
+All three tables are STRICT, like the apps' tables today.
 
-## Common tables
+- `result_runs`: insert_seq INTEGER PRIMARY KEY; run_id TEXT NOT NULL UNIQUE; repo, project TEXT NOT NULL; status TEXT NOT NULL CHECK (complete, failed, canceled); summary_json TEXT NOT NULL.
+- `results`: run_id TEXT NOT NULL; seq INTEGER NOT NULL; item_id TEXT NOT NULL; repeat INTEGER NOT NULL; detail_json TEXT NOT NULL; attempts INTEGER; threshold and min_confidence REAL; every other column TEXT; all but the first five allow NULL. Primary key (run_id, seq).
+- `result_sessions`: run_id, session_id, role TEXT NOT NULL; seq, ordinal INTEGER NOT NULL. Primary key (run_id, seq, ordinal). `role` has no list and `session_id` is not unique: the apps use different roles, and one session can serve several results.
+- No foreign key: the apps' tables have none today, and a new one could refuse a row that is accepted now.
 
-SQL is data in `crates/sc-agent-schema/src/constants.rs`, under its own owner name and version. The core tables and their version do not change.
+`crates/sc-agent-schema/tests/columns.rs` checks that INSERT_RESULT_SQL names RESULT_COLUMNS and that RESULTS_CREATE_SQL is complete, as it does for responses.
 
-- `result_runs`: insert_seq (INTEGER PRIMARY KEY, as in `responses`), run_id (unique), repo, project, status (complete, failed, canceled), summary_json.
-- `results`: run_id, seq, item_id, anchor_id, candidate_id, repeat, questions_sha256, attempts, threshold, verdict, min_confidence, leaning, error_json, detail_json, and four that one app leaves empty: questions_id, path_json, gate, question_set_version. `questions_sha256` allows NULL; judge-jev's reader still requires it.
-- `result_sessions`: run_id, seq, ordinal, session_id, role. `role` has no fixed list in the table, because the apps use different roles; plan-anchor's tests pin that it writes only first, confirm and triage. `session_id` is not unique, because one session can serve several results and later runs.
-- agt-phase-p.56: the hand-written getters in `sc-agent-schema/src/python.rs` use the crate's `getters!` macro.
-- Keys of the other two stay (run_id, seq) and (run_id, seq, ordinal). A run that was cut off keeps its results and has no `result_runs` row.
+**Bindings.** `register` in `crates/sc-agent-py/src/decidr.rs` adds the seven constants to `sc_agent._native` with `module.add`, as it adds TYPESAFE, and `_native.pyi` names them. They are not public: `sc_agent.decidr` does not export them. agt-phase-p.56: the two getters of MessageRow in `sc-agent-schema/src/python.rs` use the crate's `getters!` macro.
 
-## Copying the rows of 0.13.0 and 0.17.0
+**Module** `crates/sc-agent-py/python/sc_agent/judging.py`, plain Python with inline types. Every function that touches the database returns the wheel's envelope (`{"ok": True, "value": ...}` or `{"ok": False, "error": ...}`) and raises nothing.
 
-The old tables and the apps' own schema versions are not touched, so a repository still on 0.13.0 or 0.17.0 keeps working on the same computer (ai-lead's objection to the first design, which dropped the old tables).
+```python
+Envelope = dict[str, Any]
 
-- The copy code exists once, in `open_results`. Each app passes only its old names, so the wheel holds no app's table definition. Its tests are in sc-agent with both apps' 0.13.0 / 0.17.0 table SQL as fixtures; each app adds one test over a database its released version wrote.
-- It first checks with a query whether an old row is missing, and starts the copy only then. (Opening the tables already takes a short write transaction today, in `register_schema`; the copy adds none when there is nothing to copy.)
-- When an upgraded app opens the common tables, it first looks for its old owner name in `schema_versions`. If it is there, the app copies the old rows whose key is not in the common tables yet (`INSERT ... SELECT ... WHERE NOT EXISTS`), all three tables in one transaction. Not `INSERT OR IGNORE`: that would also silently skip a row that breaks a constraint. Such a row is a typed error and nothing is copied. If not, there is nothing to copy.
-- It checks on every open, so runs that an older install adds later arrive too. That is safe because rows are never changed after they are written and `run_id` is a ULID: a row with the same key is the same row.
-- The upgraded app writes and reads only the common tables.
-- Runs are read in `insert_seq` order: the order in which they finished, as today. plan-anchor's coverage and change report let the latest run win, so start order (`run_id`) could change a verdict (runt's objection); two runs in the same millisecond would also have no fixed order. The copy inserts old runs in their old `rowid` order. Only a run that an old install finishes while an upgraded command is still running can land after that command's run.
-- An old install does not see runs that an upgraded app wrote, so its coverage and history miss them while both versions are in use. The CHANGELOG of each app says so.
-- Delete this copy code, and its tests, in the first release after every repository on Rand's computers has upgraded. The old tables stay until then.
+def answer_choice(answer: Any) -> tuple[str, float]: ...
+def role_answers(answers: Mapping[str, Any], roles: Mapping[str, str | None] | None) -> dict[str, tuple[str, float]]: ...
+def decide(answers: Mapping[str, Any], roles: Mapping[str, str | None], threshold: float,
+           kind: str = "directive") -> tuple[str, float]: ...
+def build_state(anchor: Mapping[str, Any], item: Mapping[str, Any]) -> dict[str, Any]: ...
 
-Order tests, driven without timing: a run that starts first and finishes second is the latest; two runs whose ids share a millisecond keep their finish order; copied runs keep theirs.
+def open_results(*, tool: str, general_log: Any = None, old_prefix: str | None = None) -> Envelope: ...
+def insert_result(database: decidr.Database, run_id: str, seq: int, row: Mapping[str, Any]) -> Envelope: ...
+def insert_run(database: decidr.Database, run_id: str, identity: Mapping[str, str], status: str,
+               summary: Mapping[str, Any], results: Sequence[Mapping[str, Any]] = ()) -> Envelope: ...
+def read_runs(database: decidr.Database, tool: str, *, run_id: str | None = None, mode: str | None = None,
+              repos: Sequence[str] = (), projects: Sequence[str] = ()) -> Envelope: ...
+```
 
-Copy tests compare every column, `seq`, `ordinal`, run order and read-back answers, for: one app, both, neither; a cut-off run; a run still being written by the old version, then finished; a cached session shared by runs; NULL fields; a repeated copy; two handles that both saw the same row missing, the second copying after the first; a failure that rolls back; and the old version's reads and writes after the copy.
+- `decide`, `role_answers`, `build_state`: the bodies both apps have today (judge-jev jev_judge.py.j2:738-810, plan-anchor jev_judge.py.j2:1628-1642 and 1730-1787; they are identical).
+- `answer_choice`: a noul answer gives `("yes" if p >= 0.5 else "no", abs(p - 0.5) * 2)`; any other gives `(choice, confidence)`. No rounding. plan-anchor's `float()` is not needed, because the wheel's typed answers already hold floats; a test pins that.
+- `row` is one result: the plain columns of RESULT_COLUMNS by name, plus `path`, `error` and `detail` as JSON values and `sessions` as `[(session_id, role)]` in the order asked. A missing `detail` is stored as `{}`, any other missing column as NULL. The caller passes values that are already JSON and already redacted, so stored content stays what each app stores today.
+- `insert_result` writes one result and its sessions in one transaction (judge-jev writes each verdict as it arrives). `insert_run` writes the end of a run; `results`, numbered from 0, go into the same transaction (plan-anchor writes a whole run at once).
+- `read_runs` returns the runs whose `runs.tool` is `tool`: finished runs in `insert_seq` order, then unfinished ones in the order they started. Each is `{run_id, mode, repo, project, status, summary, results}`; `status`, `repo`, `project` and `summary` are None for an unfinished run. A result has every plain column, `path`, `error` and `detail` decoded, and `sessions` as `[{session_id, role}]`. It uses three queries however many runs there are, and reads the runs first, so a run it reports as finished has all its results. A stored value that is not valid JSON returns an error with the existing id `log.sqlite_value` that names the run.
+- Finish order decides, not `run_id`: plan-anchor's coverage and change report let the latest run win.
 
-## Second track: duplicates in the shared Rust crates
+**Copying old rows.** `old_prefix` is the prefix of the tables that the app's releases before this one wrote (`judge_jev_`, `plan_anchor_`); the app's `tool` name is their owner in `schema_versions`. The wheel holds no app's name or table definition.
 
-From phase p's review (bead agt-o9676). A separate developer; it runs beside the first track and touches none of its files.
+1. Open the database, register the common tables. Without `old_prefix`, or when `schema_versions` has no row for `tool`, stop here.
+2. Ask with one query whether an old row is missing from the common tables, in any of the three. If not, stop: nothing is written.
+3. Copy all three tables in one `execute_batch`: `INSERT INTO ... SELECT ... WHERE NOT EXISTS (same key) ORDER BY rowid`. The result columns are those the old table has (`pragma_table_info`). Never `INSERT OR IGNORE`: a row that breaks a constraint is an error and nothing is copied.
 
-| Finding | Change |
-| --- | --- |
-| agt-phase-p.46 | one copy of the cache lookup and its key (sc-llm, sc-decision-runner) |
-| agt-phase-p.47 | one place that sets the attempts on an error (sc-decision-runner) |
-| agt-phase-p.49 | one list of a question's criteria names (sc-agent-types, sc-decision-runner). If the two drift, a provider is asked for one shape and checked against another. |
-| agt-phase-p.53 | rusqlite's own transaction instead of a hand-written one (sc-agent-sqlite), only if lock waits and cancellation stay the same |
-| agt-phase-p.55 | one merge of seed and configured model rows (sc-agent-root) |
+It runs on every open, because an install still on 0.13.0 or 0.17.x keeps adding runs. That is safe: rows never change after they are written and `run_id` is a ULID, so the same key is the same row. The old tables and their version are never touched. An old install does not see runs written by an upgraded one; Rand approved that, and each app's CHANGELOG says it. The copy and its tests are deleted in the first release after every repository on Rand's computers has upgraded.
 
-The developer checks each against the code first and drops any that would change behaviour, an error or a public Rust item. agt-phase-p.56 (getters in `sc-agent-schema`) goes to the first track, which owns that crate.
+**Tests**, in `tests/contract/test_judging.py` (CI runs that folder), each with its own temporary SC_AGENT_HOME, none depending on time:
 
-Not here, because each changes behaviour or a public item, or is unproven: agt-phase-p.33 with .45 (how a run ends; no consumer closes a Run while it sends), .44 (moves an error from the first send to opening the Run), .50, .52, .54 and .59. They stay in agt-o9676 for the next ordinary phase.
+- verdict rules: a table of cases per kind and verdict, with values taken from both apps' current functions before the code moves;
+- order: a run that starts first and finishes second is the latest; two run ids of the same millisecond keep their finish order; copied runs keep theirs;
+- copy, with both apps' released table SQL as fixtures: one app, both, neither; a cut-off run; a run still being written by the old version and finished later; a session shared by runs; NULL fields; a second open writes nothing; two handles that both saw the same row missing; a refused row rolls everything back; the old version's tables unchanged afterwards. Every column, seq, ordinal and the run order are compared;
+- `read_runs`: other tools' runs are not returned; an unfinished run; a damaged `detail_json`.
 
-## Budget
+**Version.** The workspace becomes 0.6.4 (additions only; both apps accept `>=0.6.3,<0.7`). CHANGELOG.md names the module, the tables and the three template helpers.
 
-`sc-agent-schema` and `sc-agent-py` grow by the SQL constants and one small registration call. The dev measures both first; `sc-agent-py` is near its limit of 1020. If it does not fit, arch-at asks Rand for the lines instead of bending the design.
+Budget: about 215 lines of Python, 60 of SQL constants, 9 of Rust, minus 6: 278 estimated, 320 allowed. sc-agent-py stays under its limit of 1020 (988 now); constants files are not counted.
 
-## Version
+## q1-template
 
-The wheel is 0.6.4: additions only. Both apps accept sc-decidr below 0.7, and that upper limit does not change, so an app on 0.13.0 or 0.17.0 also runs with it.
+Records: ADR-SAG-0019, ADR-SAG-0023, REQ-SAG-0018
 
-## Exit
+Additions to `consumer.py.j2`. Nothing in it changes or goes; `open_store` stays.
 
-The existing contract and 0.4.1 compatibility tests pass unchanged. Then a prerelease wheel, and one live run of both apps on it, before wave 2 merges.
+```python
+def redact_sensitive(value: Any) -> Any: ...
+def strict_loads(text: str) -> Record: ...
+def bound_depth(value: Any, limit: int = 100) -> Any: ...
+def open_results(old_prefix: str | None = None) -> Record: ...
+```
+
+- `redact_sensitive`: judge-jev's iterative version (jev_errors.py.j2:18-65). It masks the value of every environment variable that `decidr.provider_keys()` names, and bearer tokens. The names are read once per process; if they cannot be read, only TYPESAFE_API_KEY is used. Values are read from `os.environ` at each call. An empty value masks nothing. It never resolves a key and never fails. Dict order, scalar types and tuples are kept.
+- `strict_loads`: judge-jev's checks (jev_judge.py.j2:183-217): NaN, Infinity, a lone surrogate and nesting deeper than 500 are refused. `ok` holds the value; otherwise the error is a ClientError `INPUT.MALFORMED` whose message is the parser's own text, so each app can keep its wording.
+- `bound_depth`: judge-jev's version (jev_judge.py.j2:158-184), marker text included.
+- `open_results`: calls `sc_agent.judging.open_results` with this client's Logger and CLIENT_NAME, and turns a failure into the client's record with `decode_result`, as `open_store` does.
+
+The three helpers take any text or value and know nothing of answers, verdicts or trees, so REQ-SAG-0018 allows them here. The rendered client works with both values of `sitr`.
+
+Tests in `tests/contract/test_template.py`: redaction of two configured keys, a failing `provider_keys`, tuples, order, and a value nested 1000 deep; strict_loads for each refusal and for depth 500 and 501; bound_depth at 100 and 101; open_results on an empty database.
+
+Budget: 120 estimated, 138 allowed.
+
+## q1-runner
+
+Records: ADR-SAG-0004, REQ-SAG-0016
+
+Two duplicates from phase p's review, both inside the runner, with no change in behaviour.
+
+- agt-phase-p.49: `check_answer_shape` in `validation.rs` derives the expected names itself, and `answer_schema` derives them again for the provider. If they drift, a provider is asked for one shape and checked against another. Take the names from `answer_schema(question)["properties"]["probabilities"]["required"]`. Checked at the base: a choice without an object of criteria and a score without an array of criteria give an empty list in both, so every accepted answer, refusal and message stays the same. No change in sc-agent-types for this.
+- agt-phase-p.47: `answer` in `lib.rs` sets `attempts` on an error by hand. sc-agent-types already has `attempted(failure, sends)`; make it `pub` and use it. `tag` stays: it sets attempts only under a condition.
+
+Not done, after reading the code at the base:
+
+- agt-phase-p.46 (cache key written twice): one shared copy costs about 14 lines in sc-agent-types, which has one line left, to remove about 16. `CacheKey` is a struct, so the compiler already refuses a copy that misses a field.
+- agt-phase-p.53 (rusqlite's own transaction): a failed rollback is now recorded as a cause on the error; rusqlite's would drop it. That changes an error.
+- agt-phase-p.55 (model rows merged twice): the two places need different orders, and sharing one line saves nothing.
+
+Tests: the existing ones, plus one table that checks for each question type that the names asked for are the names accepted.
+
+Budget: 13 lines removed estimated, -11 allowed.
+
+## q1-jj-install
+
+Records: ADR-SAG-0019
+
+judge-jev's installer side. Findings agt-waz8p.43 .44 .48 .49 .54 .57.
+
+- .43: delete `scripts/gen_install_data.py`, `install/legacy-owned.json`, the loader and fields in `install.py` that read them, the CI step and the tests that plant old hashes. Recovery of an install without a lock file, locked upgrades, backups and retirement stay, with their tests.
+- .44: `install.py` loads the packaged `judge_jev_settings.py.j2` with its existing `_load_plain_script`, instead of repeating parse, render, write and checks. It never reads an installed copy, which may have been edited, and never copies a parent folder's consent into the destination. Files written before and after are byte-identical.
+- .48: `reports_dir` with a `..` part is refused with the settings script's existing error for a bad path (approved).
+- .49: git in the consent path gets a time limit, as plan-anchor's has; the limit gives the existing "not a repository" result. Test it with an injected runner that reports a timeout, not with a clock.
+- .54: a pre-release wheel below the minimum is refused (approved). The version range is written once; a test checks that the script's static metadata agrees and that `install_sc_decidr_ci.py` still reads it.
+- .57: CI fails a pull request that changes shipped files without raising VERSION, with plan-anchor's rule.
+
+Budget: 545 lines removed and 45 added estimated (-500), -425 allowed.
+
+## q1-jj-scripts
+
+Records: REQ-SAG-0018
+
+judge-jev's skill scripts. Findings agt-waz8p.27 .29 .30 .32 .34 .37 .38 .39 .46.
+
+First save the output, exit code and stored rows of every changed command on its offline fixtures, for the comparison in q2-signoff (`/Users/randlee/.config/atm/share/judge-jev/phase-q/before/`, not committed).
+
+- .27: move `record_iri` (used at jev_judge.py.j2:121 and 1288) out of `jev_runs`, then delete `jev_ports`, `jev_runs`, `compile_wave` and `tree_digest` with their tests. Starts when the approved texts of ADR-JEV-0006, 0007, 0008 and docs/cli.md are on judge-jev's develop. The other findings do not wait for it.
+- .29 .32 .37 .38 .39: one copy each of record selection, answer dispatch, record text and relation names, tree rule matching, the raising argument parser, and the default model and threshold.
+- .30: only code that cannot be reached goes, with references to things that do not exist. `--anchors` stays accepted.
+- .34: a check goes only where the wheel's guarantee is shown in the pull request and no injected provider reaches it.
+- .46: pin every case of the cancel checks first (one also knows a `decision.cancelled:` prefix); merge only if every case gives the same result.
+- `test_jev_batch.py:480` waits on a clock (`released.wait(60)`). Redesign it so the test delivers completions by hand; its assertions stay.
+
+Budget: 580 lines removed estimated, -490 allowed.
+
+## q1-pa-install
+
+Records: ADR-SAG-0019
+
+plan-anchor's installer side. Findings agt-waz8p.44 .53 .55 .56.
+
+- .44: as in judge-jev. The settings template names its tracker in the text (`TRACKERS = ("{{ tracker }}",)`); make the tracker a value the rendered script fills in, so the installer can load the same file. Installed files stay byte-identical for br and for bd, apart from that line.
+- .55: every sc-compose stage is checked for ScError, not only `compose_file`.
+- .53: the offline test guard refuses a run whose SC_AGENT_HOME is not temporary. Preventive; no leak was seen.
+- .56: the site build does not use `%-d`, which fails on Windows.
+
+Budget: 180 lines removed and 10 added estimated (-170), -145 allowed.
+
+## q1-pa-scripts
+
+Records: REQ-SAG-0018
+
+plan-anchor's skill scripts. Findings agt-waz8p.1 .2 .6 .9 .10 .11 .12 .13 .15 .17 .18 .19.
+
+First save the output, exit code and stored rows of every changed command on its offline fixtures (`/Users/randlee/.config/atm/share/sc-ai/phase-q/plan-anchor-before/`, not committed).
+
+- .1: delete `verify_resolved_agent`, `build_attestation`, `atomic_write_json`, `canonical_json`, the attestation schema and its doc lines. Users could notice this, so the CHANGELOG names it and the runner contract, delegation and catalog references change with it.
+- .2: `shape` loses `--max-code-lines` and the "size after code reduction" figure (approved), with `reduce_code` and what only it uses.
+- .6: the change report reads the git log and each version of `issues.jsonl` once per run; bead-batch asks the tracker once for many items. `br` children return full items; do not assume `bd children` does: compare real output field by field and keep the single read where a field is missing. One missing id must not fail the others.
+- .9: the copies differ on an empty entry (one falls back to `*`) and on lists. Pin both first, share the common part, keep each caller's rule. If that saves no lines, leave it.
+- .10 keeps the RUBRIC.QUESTIONS message. .11 keeps the literal field_a, field_b and field. .12 keeps the subparser class and the CLI envelopes. .13: change_report keeps its own lookup; the other two become one. .19: one definition of the allowed values; every check and message in `drift_problems` stays.
+- .15: a unique temporary name stops two writers sharing one half-written file. It does not stop one overwriting the other's change, and the pull request must not claim that.
+- .17 .18: one model map; one function for the statements of a record. No new stored field.
+
+Budget: 230 lines removed and 8 added estimated (-222), -190 allowed.
+
+## q1-prerelease
+
+Records: ADR-SAG-0017
+
+1. Publish the GitHub prerelease 0.6.4 from the wave branch when its checks pass on Linux, macOS and Windows. Never to PyPI or crates.io.
+2. Both apps' whole test suites pass at their bases with only the wheel changed.
+3. ai-lead runs the live sign-off script once for both apps at their bases on this wheel. Wave 2 does not merge before that passes. Its development does not wait: it uses the wheel q1-judging builds.

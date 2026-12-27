@@ -1,6 +1,6 @@
 # Record changes phase-q needs
 
-The first draft named one sentence of ADR-SAG-0023. Reading every sc-agent record for "verdict", "consumer logic" and "result tables" showed that three records rule out the shared code. Each needs Rand's approval before its text changes.
+The first draft named one sentence of ADR-SAG-0023. Reading every sc-agent record for "verdict", "consumer logic" and "result tables" showed that three records rule out the shared code. Rand approved every text below on 2026-12-27 ("Approved, proceed with /hexide-bd-planning").
 
 ## ADR-SAG-0023: common result tables
 
@@ -29,8 +29,8 @@ Phase-m ANC-031 and ANC-032 need no change. ANC-031 wants results in SQLite. ANC
 
 ## Consumer records
 
-- plan-anchor (runt, Raptor over all 50 records; four texts, no obligation changes):
+- plan-anchor (Raptor over all 50 records; four texts, no obligation changes). Applied in q2-pa-adopt, with ADR-PA-0010 "every answered query has a row":
   - REQ-PA-0010, REQ-PA-0013 and REQ-PA-0089, Definitions: "its result rows in plan-anchor's tables in the sc-decidr session database" becomes "its result rows in the common result tables in the sc-decidr session database, identified by plan-anchor's tool name".
   - ADR-PA-0017: "Plan-anchor's records are rows of its own append-only tables in the sc-decidr session database, one database per computer." becomes "Plan-anchor's records are rows of the common append-only result tables in the sc-decidr session database, one database per computer, identified by plan-anchor's tool name."
-- judge-jev, common tables (sensus, Raptor over all 53 records): five sentences in ADR-JEV-0007, ADR-JEV-0011 and REQ-JEV-0208. "judge-jev's tables" and `judge_jev_results` become the common result tables. Texts: `/Users/randlee/.config/atm/share/judge-jev/phase-q-tables/proposed-record-edits.md`. They build on judge-jev PR #226, which must land first.
-- judge-jev, run triples and unused ports (logik, agt-waz8p.27): ADR-JEV-0006, 0007 and 0008 and one clause in `docs/cli.md`. Texts: `/Users/randlee/.config/atm/share/judge-jev/hotfix-27/record-text-proposal.md`.
+- judge-jev, common tables (Raptor over all 53 records; jj-lead lands them): five sentences in ADR-JEV-0007, ADR-JEV-0011 and REQ-JEV-0208. "judge-jev's tables" and `judge_jev_results` become the common result tables. Texts: `/Users/randlee/.config/atm/share/judge-jev/phase-q-tables/proposed-record-edits.md`. They build on judge-jev PR #226, which must land first.
+- judge-jev, run triples and unused ports (agt-waz8p.27; jj-lead lands them before q1-jj-scripts deletes that code): ADR-JEV-0006, 0007 and 0008 and one clause in `docs/cli.md`. Texts: `/Users/randlee/.config/atm/share/judge-jev/hotfix-27/record-text-proposal.md`.

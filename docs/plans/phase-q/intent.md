@@ -10,13 +10,15 @@ judge-jev and plan-anchor become faster and smaller, share the code they duplica
 - "The run results should should be saved to SQLite for both tools. This centralizes them with common schema for reporting improvements and remove clutter from repos"
 - "unused/dead codd rrmoved. diplicates code consolidated."
 
+Rand approved all eleven decisions of this plan on 2026-12-27: "Approved, proceed with /hexide-bd-planning".
+
 ## Base
 
 | Repository | Base |
 | --- | --- |
-| sc-agent | `develop` after the 0.6.3 back-merge (PR #768) |
-| judge-jev | main 575b82b (0.13.0) |
-| plan-anchor | main e79b97d6 (0.17.1) |
+| sc-agent | `develop` 790c3a5d, after the 0.6.3 back-merge (PR #768) |
+| judge-jev | `develop` 88a96d32, same files as the released 0.13.0 |
+| plan-anchor | `develop` 3841775c, same files as the released 0.17.1 |
 
 Integration branch: `integrate/phase-q`. Findings: epic agt-waz8p, read at judge-jev da6a9211 and plan-anchor 973fb13b.
 
@@ -25,6 +27,8 @@ Integration branch: `integrate/phase-q`. Findings: epic agt-waz8p, read at judge
 - Every public call of `sc-decidr` 0.6.3 still has the same name, signature, defaults and result.
 - Each app gives the same output, exit code and stored content as its base on its offline fixtures, apart from the differences Rand approved.
 - Both apps' live runs pass on the final commits, and jj-lead approves each app in writing.
+
+The five anchors in `anchors.json` were written by the architect from the words above, after the approval. They are drafts until Rand locks them.
 
 ## Not in this phase
 
