@@ -1,4 +1,4 @@
-# Phase q, wave 1: sc-agent (additions only)
+# Phase q, wave 1: sc-agent (no public change except additions)
 
 No existing public name, signature, default or result changes. Dev: tai.
 
@@ -50,6 +50,22 @@ The old tables and the apps' own schema versions are not touched, so a repositor
 Order tests, driven without timing: a run that starts first and finishes second is the latest; two runs whose ids share a millisecond keep their finish order; copied runs keep theirs.
 
 Copy tests compare every column, `seq`, `ordinal`, run order and read-back answers, for: one app, both, neither; a cut-off run; a run still being written by the old version, then finished; a cached session shared by runs; NULL fields; a repeated copy; a failure that rolls back; and the old version's reads and writes after the copy.
+
+## Second track: duplicates in the shared Rust crates
+
+From phase p's review (bead agt-o9676). A separate developer; it runs beside the first track and touches none of its files.
+
+| Finding | Change |
+| --- | --- |
+| agt-phase-p.46 | one copy of the cache lookup and its key (sc-llm, sc-decision-runner) |
+| agt-phase-p.47 | one place that sets the attempts on an error (sc-decision-runner) |
+| agt-phase-p.49 | one list of a question's criteria names (sc-agent-types, sc-decision-runner). If the two drift, a provider is asked for one shape and checked against another. |
+| agt-phase-p.53 | rusqlite's own transaction instead of a hand-written one (sc-agent-sqlite), only if lock waits and cancellation stay the same |
+| agt-phase-p.55 | one merge of seed and configured model rows (sc-agent-root) |
+
+The developer checks each against the code first and drops any that would change behaviour, an error or a public Rust item. agt-phase-p.56 (getters in `sc-agent-schema`) goes to the first track, which owns that crate.
+
+Not here, because each changes behaviour or a public item, or is unproven: agt-phase-p.33 with .45 (how a run ends; no consumer closes a Run while it sends), .44 (moves an error from the first send to opening the Run), .50, .52, .54 and .59. They stay in agt-o9676 for the next ordinary phase.
 
 ## Budget
 

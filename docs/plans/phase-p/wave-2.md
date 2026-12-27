@@ -98,7 +98,7 @@ Consumers: judge-jev and plan-anchor. They change in p2-jj and p2-pa. Code that 
 
 Tests: `crates/sc-agent-py/tests/test_client_run.py` runs the rendered client against a local server, and CI runs it. The template and contract tests cover the rest.
 
-Records: ADR-SAG-0004, ADR-SAG-0019, ADR-SAG-0020, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0011, REQ-SAG-0018, REQ-SAG-0201, REQ-SAG-0701, REQ-SAG-0702, REQ-SAG-0711, REQ-SAG-0818.
+Records: ADR-SAG-0004, ADR-SAG-0005, ADR-SAG-0019, ADR-SAG-0020, ADR-SAG-0021, ADR-SAG-0023, REQ-SAG-0001, REQ-SAG-0003, REQ-SAG-0004, REQ-SAG-0011, REQ-SAG-0018, REQ-SAG-0201, REQ-SAG-0701, REQ-SAG-0702, REQ-SAG-0711, REQ-SAG-0818.
 
 ## p2-jj
 
