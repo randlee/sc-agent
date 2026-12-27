@@ -29,10 +29,10 @@ Plain Python, tested directly. The rendered client imports these names.
 
 SQL is data in `crates/sc-agent-schema/src/constants.rs`, under its own owner name and version. The core tables and their version do not change.
 
-- `result_runs`: run_id, repo, project, status (complete, failed, canceled), summary_json.
+- `result_runs`: insert_seq (INTEGER PRIMARY KEY, as in `responses`), run_id (unique), repo, project, status (complete, failed, canceled), summary_json.
 - `results`: run_id, seq, item_id, anchor_id, candidate_id, repeat, questions_sha256, attempts, threshold, verdict, min_confidence, leaning, error_json, detail_json, and four that one app leaves empty: questions_id, path_json, gate, question_set_version. `questions_sha256` allows NULL; judge-jev's reader still requires it.
 - `result_sessions`: run_id, seq, ordinal, session_id, role. `role` has no fixed list. `session_id` is not unique, because one session can serve several results and later runs.
-- Keys stay (run_id, seq) and (run_id, seq, ordinal). A run that was cut off keeps its results and has no `result_runs` row.
+- Keys of the other two stay (run_id, seq) and (run_id, seq, ordinal). A run that was cut off keeps its results and has no `result_runs` row.
 
 ## Copying the rows of 0.13.0 and 0.17.0
 
@@ -41,10 +41,10 @@ The old tables and the apps' own schema versions are not touched, so a repositor
 - When an upgraded app opens the common tables, it first looks for its old owner name in `schema_versions`. If it is there, the app copies its old rows with `INSERT OR IGNORE ... SELECT`, all three tables in one transaction. If not, there is nothing to copy.
 - It does this on every open, so runs that an older install adds later arrive too. That is safe because rows are never changed after they are written and `run_id` is a ULID: a row with the same key is the same row.
 - The upgraded app writes and reads only the common tables.
-- Runs are read in `run_id` order (start time) instead of insertion order, because a late copy would otherwise come last. This differs from today only for runs that overlapped.
+- Runs are read in `insert_seq` order: the order in which they finished, as today. plan-anchor's coverage and change report let the latest run win, so start order (`run_id`) could change a verdict (runt's objection); two runs in the same millisecond would also have no fixed order. The copy inserts old runs in their old `rowid` order. Only a run that an old install finishes while an upgraded command is still running can land after that command's run.
 - Delete this copy code, and its tests, in the first release after every repository on Rand's computers has upgraded. The old tables stay until then.
 
-Copy tests compare every column, `seq`, `ordinal` and read-back answers, for: one app, both, neither; a cut-off run; a run still being written by the old version, then finished; a cached session shared by runs; NULL fields; a repeated copy; a failure that rolls back; and the old version's reads and writes after the copy.
+Copy tests compare every column, `seq`, `ordinal`, run order and read-back answers, for: one app, both, neither; a cut-off run; a run still being written by the old version, then finished; a cached session shared by runs; NULL fields; a repeated copy; a failure that rolls back; and the old version's reads and writes after the copy.
 
 ## Budget
 
