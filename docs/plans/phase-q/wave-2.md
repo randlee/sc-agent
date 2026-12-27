@@ -34,10 +34,22 @@ Each app first adopts wave 1 and deletes its own copies.
 | plan-anchor | one copy of answers lookup, choice rule, argument parser, git top level, model map, drift format and record statements; drop unused arguments | .9 .10 .11 .12 .13 .17 .18 .19 |
 | both | the installer uses the app's settings script instead of repeating it (about -185, -180) | .44 |
 
+## Differences that need Rand's yes
+
+Open on 2026-12-26. Without a yes, the item is not built and today's behaviour stays.
+
+| Difference | Findings |
+|---|---|
+| After an auth failure, up to 3 requests already in flight may finish, in the commands that now send 4 at a time | .24 .3 |
+| judge-jev refuses `..` in `reports_dir`; plan-anchor refuses NaN and over-deep JSON; both refuse prerelease wheels below the minimum version | .48 .50 .54 |
+| plan-anchor's `shape` loses `--max-code-lines` and the "size after code reduction" figure (75 lines) | .2 |
+| An install still on 0.13.0 / 0.17.0 does not see runs written by an upgraded one | wave 1 copy |
+| Record texts in records.md, and in ADR-PA-0010 "every query has a row" becomes "every answered query has a row" | .27, wave 1 |
+
 ## No regression
 
-1. Before wave 2, each app saves the output of every changed command on its offline fixtures; after it, output, exit codes and stored rows are the same, apart from the owner-approved differences below.
-2. Batch change: same requests; stored rows in input order; lines that are streamed today stay in completion order; `cache=` as today, each session id with its own result. After an auth failure nothing new is started; at most 3 requests already in flight may still finish (today: none). Tests drive this with controlled replies, never with timing. plan-anchor `test_credential_and_validation_errors_are_not_retried` (near test_jev_judge.py:1691) expects exactly one request after a 401; if Rand accepts decision 3 it becomes: nothing starts after the failure is seen, at most 3 others finish. The assertions in test_rubric_inputs.py:64-66 and test_jev_judge.py:1117-1118 stay as they are.
+1. Before wave 2, each app saves the output of every changed command on its offline fixtures; after it, output, exit codes and stored rows are the same, apart from the differences above that Rand approved.
+2. Batch change: same requests; stored rows in input order; lines that are streamed today stay in completion order; `cache=` as today, each session id with its own result. After an auth failure nothing new is started; at most 3 requests already in flight may still finish (today: none). Tests drive this with controlled replies, never with timing. plan-anchor `test_credential_and_validation_errors_are_not_retried` (near test_jev_judge.py:1691) expects exactly one request after a 401; if Rand accepts the first difference above it becomes: nothing starts after the failure is seen, at most 3 others finish. The assertions in test_rubric_inputs.py:64-66 and test_jev_judge.py:1117-1118 stay as they are.
 3. Speed is measured as number of requests in flight and number of processes and file reads, and once as wall time in the live run.
 4. No test is deleted unless its code is deleted too or another test covers the behaviour, shown in the PR.
 5. Final: the live run (13 of 13, 4 of 4) on the final commits, jj-quality and ai-qa review, jj-lead's written approval per app.

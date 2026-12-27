@@ -9,9 +9,12 @@ The first draft named one sentence of ADR-SAG-0023. Reading every sc-agent recor
 | Each tool declares its own tables and schema version, independently of the core and other tools. | *(unchanged, then add)* Judging results are the exception: every tool writes them to one common set of result tables, which has its own owner name and schema version. |
 | Shipped core table SQL lives only in `sc-agent-schema`. | Shipped core and common result table SQL lives only in `sc-agent-schema`. |
 | A tool defines and versions its own result tables in this database. | A tool defines and versions its own tables in this database, other than the common result tables. |
+| The tool's Python package owns its table definitions and forward-upgrade statements; | The tool's Python package owns the definitions and forward-upgrade statements of those tables; `sc-agent-schema` owns the definitions of the common result tables, which have no upgrade steps before schema 1.0; |
 | The core defines no tool result tables (ANC-031, ANC-032). | The core session schema defines no result tables (ANC-031, ANC-032). |
 
 "The Python wheel contains no table definitions" stays true and unchanged: the wheel registers SQL that `sc-agent-schema` holds.
+
+Phase-m ANC-031 and ANC-032 need no change. ANC-031 wants results in SQLite. ANC-032 is Rand's "schema is not encoded at individual wheel layer. Schema is versioned for app tables independently": the common tables' SQL is not in the wheel and their version is independent of the core.
 
 ## ADR-SAG-0019 decision 1: shared verdict rules
 
@@ -22,7 +25,7 @@ The first draft named one sentence of ADR-SAG-0023. Reading every sc-agent recor
 
 ## REQ-SAG-0018: no change
 
-"The consumer module MUST NOT contain consumer logic." The first draft put the verdict rules in the consumer template and would have broken this. They go into `sc_agent.judging` instead. The rendered client only imports them.
+"The consumer module MUST NOT contain consumer logic." The first draft put the verdict rules in the consumer template and would have broken this. They go into `sc_agent.judging` instead. The rendered client only imports them. `strict_loads`, `bound_depth` and `redact_sensitive` do belong in the template: they take any text or value, know nothing of Jev's answers, verdicts or trees, and so are neither prompt authoring nor result processing as REQ-SAG-0018 defines them.
 
 ## Consumer records
 
