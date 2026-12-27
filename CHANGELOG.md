@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+## 0.6.3
+
+- Restore the 15-second limit on an unanswered OS keychain prompt; the call returns `secrets.keyring_timeout` with guidance to approve access or set the key.
+
 ## 0.6.2
 
 ### Breaking (Rust API)
