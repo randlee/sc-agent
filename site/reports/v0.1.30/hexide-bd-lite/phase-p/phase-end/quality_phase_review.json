@@ -1,0 +1,23 @@
+{
+  "reviewer": "quality-mgr ai-qa",
+  "mode": "quality",
+  "status": "PASS, no new finding",
+  "reviewed_commit": "790c3a5da3db947a7eb3a06be34e20929799ad3a",
+  "frozen_head": "790c3a5da3db947a7eb3a06be34e20929799ad3a",
+  "scope": [
+    "sc-agent diff 47750b56..790c3a5d on develop (conservative, one round). Q1 phase request met; Q2 anything unrelated in the diff; Q3 waves 1 and 2 fit together. Wave reviews not repeated."
+  ],
+  "crates": [],
+  "findings": [],
+  "net_line_delta": 0,
+  "answers": {
+    "q1_phase_request_met": "Yes for sc-agent: v0.6.3 GitHub release has 6 sc_decidr wheels + sdist, 6 sitr wheels + sdist and 5 sc-agent archives; PyPI lists sc-decidr 0.6.3; plan-anchor #187 and judge-jev #221 are MERGED (judge-jev #221 into its stack base p2/agt-igrms-jj, not confirmed on judge-jev develop). Not verified: a real consumer run, the 15 s keychain wait on a live prompt.",
+    "q2_unrelated_in_diff": "None authored by the phase. 48,891 of 55,006 added lines are .sc/judge-jev/author run files, a convention already in the repo at 47750b56 (311 files, 8.0 MB -> 10.1 MB). CLAUDE.md/AGENTS.md (Beads block removed, record-compliance rule) come from develop commits (#734) merged in, not from phase work.",
+    "q3_waves_fit": "Yes at 790c3a5d: cargo fmt, clippy --workspace --all-targets --locked -D warnings, sc-lint sc-boundary (0 findings), cargo metadata --locked all clean; cargo test --workspace --locked 350 passed 0 failed; Python template, version-sync and client_run tests 23 OK on a wheel built from 790c3a5d. All crates, pyprojects and the CHANGELOG at 0.6.3. CI at 790c3a5d: 12 runs, 11 success, 'Test (macos-latest)' still queued when I looked (not a failure)."
+  },
+  "not_verified": [
+    "crate line totals (sc-lint line-counts does not start here: ModuleNotFoundError sc_lint on Python 3.15)",
+    "live provider calls and the real keychain wait",
+    "Windows/Linux behaviour (CI only)"
+  ]
+}
