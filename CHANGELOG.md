@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.6.4
+
+- Add `sc_agent.judging` for shared verdict rules and the `result_runs`, `results` and `result_sessions` tables, including migration from existing consumer tables.
+- Add consumer template helpers `redact_sensitive`, `strict_loads` and `bound_depth`.
+
 ## 0.6.3
 
 - Restore the 15-second limit on an unanswered OS keychain prompt; the call returns `secrets.keyring_timeout` with guidance to approve access or set the key.
