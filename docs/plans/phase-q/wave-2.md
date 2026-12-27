@@ -12,11 +12,11 @@ Findings agt-waz8p.5 .45 .50 .51 as far as they concern judge-jev, and the commo
 - `jev_errors` must import without the wheel, so `--help` and the DEPENDENCY.SC_DECIDR error keep working with no wheel or an old one: it imports the client's `redact_sensitive` when first used, and falls back to TYPESAFE_API_KEY and bearer tokens.
 - `decode_json` unwraps the client's record and keeps its INPUT.MALFORMED text. The input limit of 500 and the output limit of 100 stay two numbers.
 - `jev_store`: delete the three tables and the insert and read SQL. `open_tables` calls `decidr_client.open_results("judge_jev_")`; `insert_result` and `insert_run` keep their signatures and call `sc_agent.judging`; `read_run` calls `read_runs(..., run_id=...)` and joins the session answers as today. An error with the id `log.sqlite_value` becomes INPUT.RUN_MISMATCH.
-- One difference: the id of another tool's run now gives INPUT.RUN_MISSING; today it gives INPUT.RUN_COMMAND. The common tables are always read per tool.
+- The id of another tool's run must give what it gives today (INPUT.RUN_COMMAND, or INPUT.RUN_FAILED when that run has the same command name). `read_runs` returns only judge-jev's runs, so when it returns none, `read_run` asks `SELECT mode FROM runs WHERE run_id = ?`: a row gives `{command: mode, status: None, summary: None, results: []}`, no row gives INPUT.RUN_MISSING. Test all three cases.
 - One test opens a database that release 0.13.0 wrote and reads the same runs back.
 - The minimum sc-decidr version becomes 0.6.4. The CHANGELOG says that an install on 0.13.0 does not see runs written by the new version. The records are those approved on 2026-12-27, landed by jj-lead before this bead merges.
 
-Budget: 250 lines removed and 40 added estimated (-210), -180 allowed.
+Budget: 250 lines removed and 45 added estimated (-205), -175 allowed.
 
 ## q2-jj-speed
 

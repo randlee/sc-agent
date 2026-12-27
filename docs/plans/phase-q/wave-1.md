@@ -62,7 +62,7 @@ def read_runs(database: decidr.Database, tool: str, *, run_id: str | None = None
 ```
 
 - `decide`, `role_answers`, `build_state`: the bodies both apps have today (judge-jev jev_judge.py.j2:738-810, plan-anchor jev_judge.py.j2:1628-1642 and 1730-1787; they are identical).
-- `answer_choice`: a noul answer gives `("yes" if p >= 0.5 else "no", abs(p - 0.5) * 2)`; any other gives `(choice, confidence)`. No rounding. plan-anchor's `float()` is not needed, because the wheel's typed answers already hold floats; a test pins that.
+- `answer_choice`: a `NoulAnswer` (the yes/no answer type of `sc_agent.decidr`, whose `noul` field is the probability p of yes) gives `("yes" if p >= 0.5 else "no", abs(p - 0.5) * 2)`; every other answer type gives `(choice, confidence)`. No rounding. plan-anchor's `float()` is not needed, because the wheel's typed answers already hold floats; a test pins that.
 - `row` is one result: the plain columns of RESULT_COLUMNS by name, plus `path`, `error` and `detail` as JSON values and `sessions` as `[(session_id, role)]` in the order asked. A missing `detail` is stored as `{}`, any other missing column as NULL. The caller passes values that are already JSON and already redacted, so stored content stays what each app stores today.
 - `insert_result` writes one result and its sessions in one transaction (judge-jev writes each verdict as it arrives). `insert_run` writes the end of a run; `results`, numbered from 0, go into the same transaction (plan-anchor writes a whole run at once).
 - `read_runs` returns the runs whose `runs.tool` is `tool`: finished runs in `insert_seq` order, then unfinished ones in the order they started. Each is `{run_id, mode, repo, project, status, summary, results}`; `status`, `repo`, `project` and `summary` are None for an unfinished run. A result has every plain column, `path`, `error` and `detail` decoded, and `sessions` as `[{session_id, role}]`. It uses three queries however many runs there are, and reads the runs first, so a run it reports as finished has all its results. A stored value that is not valid JSON returns an error with the existing id `log.sqlite_value` that names the run.
@@ -183,7 +183,7 @@ plan-anchor's skill scripts. Findings agt-waz8p.1 .2 .6 .9 .10 .11 .12 .13 .15 .
 
 First save the output, exit code and stored rows of every changed command on its offline fixtures (`/Users/randlee/.config/atm/share/sc-ai/phase-q/plan-anchor-before/`, not committed).
 
-- .1: delete `verify_resolved_agent`, `build_attestation`, `atomic_write_json`, `canonical_json`, the attestation schema and its doc lines. Users could notice this, so the CHANGELOG names it and the runner contract, delegation and catalog references change with it.
+- .1: delete `verify_resolved_agent` with its test; no script calls it and no document names it. The attestation functions, their schema and the runner contract stay: a document tells agents to write attestations, so removing them is a visible change that Rand has not approved (agt-phase-q.4).
 - .2: `shape` loses `--max-code-lines` and the "size after code reduction" figure (approved), with `reduce_code` and what only it uses.
 - .6: the change report reads the git log and each version of `issues.jsonl` once per run; bead-batch asks the tracker once for many items. `br` children return full items; do not assume `bd children` does: compare real output field by field and keep the single read where a field is missing. One missing id must not fail the others.
 - .9: the copies differ on an empty entry (one falls back to `*`) and on lists. Pin both first, share the common part, keep each caller's rule. If that saves no lines, leave it.
@@ -191,7 +191,7 @@ First save the output, exit code and stored rows of every changed command on its
 - .15: a unique temporary name stops two writers sharing one half-written file. It does not stop one overwriting the other's change, and the pull request must not claim that.
 - .17 .18: one model map; one function for the statements of a record. No new stored field.
 
-Budget: 230 lines removed and 8 added estimated (-222), -190 allowed.
+Budget: 173 lines removed and 8 added estimated (-165), -140 allowed.
 
 ## q1-prerelease
 

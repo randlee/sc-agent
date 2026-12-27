@@ -1,6 +1,6 @@
 # Anchors - phase-q
 
-Draft constraints written by the architect from Rand's words, which are kept beneath each one. Edit `anchors.json`, not this file.
+Draft constraints written by the architect from Rand's words, which are kept beneath each one. Every phase numbers its anchors from ANC-001. The ids here belong to phase q and are cited together with this file; the ANC ids in ADR-SAG-0023 are those of phase m (`docs/plans/phase-m/anchors.md`). Edit `anchors.json`, not this file.
 
 Intent: `docs/plans/phase-q/intent.md`
 
