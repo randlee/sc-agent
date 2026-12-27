@@ -1,0 +1,9 @@
+{
+  "ANC-001": "delivered: six sc-decidr wheels in the 0.5.3, 0.6.2 and 0.6.3 prereleases, and on PyPI",
+  "ANC-002": "partly: both suites passed on 0.5.3 with the version pin, the regenerated client and one added line that isolates a test (cleared by jj-lead)",
+  "ANC-003": "delivered: every remaining difference was cleared in writing by jj-lead for both apps",
+  "ANC-004": "delivered: prerelease 0.6.3 approved for both apps after the live run (judge-jev 13 of 13, plan-anchor 4 of 4)",
+  "ANC-005": "delivered: Rand raised limits three times, on two crates, no design cut to fit",
+  "ANC-006": "delivered: reviewed from both apps down to the crates; 13 findings deferred, 6 of them planned for the hotfix",
+  "ANC-007": "delivered: both apps store results in their own tables, linked to the run"
+}
