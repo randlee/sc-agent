@@ -10,7 +10,7 @@ use constants::LOG_RESULT;
 use sc_agent_schema::{CacheKey, RequestDigest, RunEntryRow, RunId, SessionId};
 use sc_agent_types::{
     Decision, Decoded, Error, Exchange, PrepareContext, QuestionDigest, RunEnd, RunIdentity,
-    RuntimeParts, contextual, digest, error, request_digest, result,
+    RuntimeParts, attempted, contextual, digest, error, request_digest, result,
 };
 use sc_observability::v2::Logger;
 use serde_json::{Value, json};
@@ -311,13 +311,7 @@ impl Run {
             .shape
             .decode(&sent.reply)
             .and_then(|decoded| schema(request, &decoded.value).map(|()| decoded))
-            .map_err(|mut failure| {
-                let Error::Failure {
-                    attempts: recorded, ..
-                } = &mut failure;
-                *recorded = Some(attempts);
-                failure
-            })?;
+            .map_err(|failure| attempted(failure, attempts))?;
         Ok((sha, Answered::Fresh(decoded), attempts))
     }
 }

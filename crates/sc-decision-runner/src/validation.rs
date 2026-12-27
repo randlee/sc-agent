@@ -1,5 +1,5 @@
 use sc_agent_schema::Answer;
-use sc_agent_types::{Error, contextual, error};
+use sc_agent_types::{Error, answer_schema, contextual, error};
 use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
@@ -78,6 +78,14 @@ pub fn check_answers(
 fn check_answer_shape(id: &str, question: &Value, answer: &Answer) -> Result<(), Error> {
     let mismatch = |detail: &str| Err(error("decision.schema_mismatch", format!("{id}{detail}")));
     let kind = question.get("type").and_then(Value::as_str).unwrap_or("");
+    let names = answer_schema(question)
+        .pointer("/properties/probabilities/required")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+        .filter_map(Value::as_str)
+        .map(str::to_owned)
+        .collect::<Vec<_>>();
     match (kind, answer) {
         (
             "choice",
@@ -87,14 +95,12 @@ fn check_answer_shape(id: &str, question: &Value, answer: &Answer) -> Result<(),
                 ..
             },
         ) => {
-            let criteria = question.get("criteria").and_then(Value::as_object);
-            if !criteria.is_some_and(|criteria| criteria.contains_key(choice)) {
+            if !names.iter().any(|name| name == choice) {
                 return mismatch(".choice: value is outside requested choices");
             }
-            if !criteria.is_some_and(|criteria| {
-                criteria.len() == probabilities.len()
-                    && criteria.keys().all(|name| probabilities.contains_key(name))
-            }) {
+            if names.len() != probabilities.len()
+                || names.iter().any(|name| !probabilities.contains_key(name))
+            {
                 return mismatch(".probabilities: names must match the requested criteria");
             }
         }
@@ -106,16 +112,11 @@ fn check_answer_shape(id: &str, question: &Value, answer: &Answer) -> Result<(),
                 ..
             },
         ) => {
-            let count = question
-                .get("criteria")
-                .and_then(Value::as_array)
-                .map_or(0, Vec::len);
-            if count != probabilities.len()
-                || count != legend.len()
-                || (0..count).any(|index| {
-                    let name = index.to_string();
-                    !probabilities.contains_key(&name) || !legend.contains_key(&name)
-                })
+            if names.len() != probabilities.len()
+                || names.len() != legend.len()
+                || names
+                    .iter()
+                    .any(|name| !probabilities.contains_key(name) || !legend.contains_key(name))
             {
                 return mismatch(
                     ": probability and legend names must match the requested criteria",
@@ -203,6 +204,44 @@ mod tests {
         assert!(schema(&request, &good).is_ok());
         let bad = json!({"answers":{"q":{"type":"choice","choice":"z","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}}});
         assert_schema_mismatch(schema(&request, &bad));
+    }
+
+    #[test]
+    fn answer_schema_names_are_the_names_accepted_for_each_question_type() {
+        let cases = [
+            (
+                json!({"type":"choice","criteria":{"a":"x","b":"y"}}),
+                json!({"type":"choice","choice":"a","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}}),
+                vec!["a", "b"],
+            ),
+            (
+                json!({"type":"score","criteria":["low","high"]}),
+                json!({"type":"score","score":1,"confidence":0.5,"legend":{"0":"low","1":"high"},"probabilities":{"0":0.5,"1":0.5}}),
+                vec!["0", "1"],
+            ),
+            (
+                json!({"type":"noul"}),
+                json!({"type":"noul","noul":0.5}),
+                vec![],
+            ),
+            (
+                json!({"type":"box"}),
+                json!({"type":"box","box":{"top":1,"bottom":2,"left":3,"right":4},"confidence":null}),
+                vec![],
+            ),
+        ];
+        for (question, answer, expected) in cases {
+            let names = answer_schema(&question)
+                .pointer("/properties/probabilities/required")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter_map(Value::as_str)
+                .map(str::to_owned)
+                .collect::<Vec<_>>();
+            assert_eq!(names, expected);
+            assert!(rule_check(question, answer).is_ok());
+        }
     }
 
     #[test]

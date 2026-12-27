@@ -1206,7 +1206,7 @@ fn is_cancelled_error(error: &Error) -> bool {
     *id == "decision.cancelled"
 }
 
-fn attempted(mut failure: Error, sends: u32) -> Error {
+pub fn attempted(mut failure: Error, sends: u32) -> Error {
     let Error::Failure { attempts, .. } = &mut failure;
     *attempts = Some(sends);
     failure
