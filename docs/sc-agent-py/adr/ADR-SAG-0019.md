@@ -1,9 +1,9 @@
 # Decision: The sc-decidr wheel is the one Python decision harness: error values with a stored category, per-run limits and a generated consumer module
 
 **Status:** Approved  
-**Version:** 2.2.0  
+**Version:** 2.3.0  
 **Created:** 2026-11-14  
-**Last Updated:** 2026-12-25  
+**Last Updated:** 2026-12-27  
 **Owner:** Rand Lee  
 **Decision Date:** 2026-11-14  
 
@@ -50,7 +50,7 @@ The two existing consumers each rebuilt the wheel boundary, and the copies diver
 
 The wheel is the one consumer boundary. Decision numbers are stable; there is no decision 3.
 
-1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in the sc-decidr wheel: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent's session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.
+1. **The wheel is the consumer boundary.** Every consumer concern except prompt authoring and result interpretation belongs in the sc-decidr wheel: model selection, API keys (environment, repo-root `.env`, OS keyring), session logging, the general Logger, errors with a stored category (decisions 2, 5 and 6), limits and cancellation (decisions 7 and 14) and position-tagged batch results (decision 8). The judging rules that several consumers share are the exception: the wheel's module `sc_agent.judging` holds them, outside the consumer template. Session logging is always on, tagged with `project` and `agent_role`, written by sc-agent's session sink (ADR-SAG-0021). All Jev queries and responses therefore take one path.
 
    **The integration artifact is a generated module** (REQ-SAG-0018); the wheel moves to maturin's mixed layout and `import sc_agent` is unchanged.
 
@@ -60,7 +60,7 @@ The wheel is the one consumer boundary. Decision numbers are stable; there is no
    - Answers and stored rows are typed values, not dicts. Each call returns them in a result envelope, a dict with `ok` and `value` or `error`, as in 0.4.1.
    - sc-compose is an external render tool, not a wheel dependency; the template's front matter declares its sc-compose minimum (`requires.cli`), declared, not enforced.
 
-   **The lower-level API stays the contract.** The public names are those of `sc_agent.decidr` (among them `Run` with `send`, `send_batch` and `close`, `provider_keys`, `TYPESAFE`, the answer types, and the `database` and `reader` surface of ADR-SAG-0023), those of `sc_agent.sitr`, and the names on `sc_agent` that REQ-SAG-0818 lists, and the generated code uses only them and the standard library.
+   **The lower-level API stays the contract.** The public names are those of `sc_agent.decidr` (among them `Run` with `send`, `send_batch` and `close`, `provider_keys`, `TYPESAFE`, the answer types, and the `database` and `reader` surface of ADR-SAG-0023), those of `sc_agent.sitr`, those of `sc_agent.judging`, and the names on `sc_agent` that REQ-SAG-0818 lists, and the generated code uses only them and the standard library.
 
    **The 0.4.1 calls stay.** `sc_agent.send` and `sc_agent.send_batch` run one call, or one batch, through a Run that they create and close. They take the arguments of that Run, with two defaults of their own: the reply cache is off unless the caller passes `cache`, and a caller that gives no `tool` is recorded as `decidr`, with the wheel's version: the wheel is then the program that sent the query (REQ-SAG-0004), and `agent_role` still names the consumer. They accept any keyword and return an unknown one, or a bad value, as an error value, as 0.4.1 did. `provider=` is now an unknown one: the model configuration names the provider, a difference its consumers must clear. They are kept so that code written for `sc-decidr` 0.4.1 still runs (REQ-SAG-0818), except for differences its consumers have cleared, such as `provider=` and a remote `base_url` for a provider with a key (REQ-SAG-0815). A public name changes or goes only after its consumers have cleared it.
 

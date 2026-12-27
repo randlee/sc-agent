@@ -1,9 +1,9 @@
 # Decision: SQLite session schema
 
 **Status:** Approved  
-**Version:** 0.2.0  
+**Version:** 0.3.0  
 **Created:** 2026-11-28  
-**Last Updated:** 2026-12-25  
+**Last Updated:** 2026-12-27  
 **Owner:** randlee  
 **Decision Date:** 2026-11-28  
 
@@ -47,12 +47,14 @@ Rand Lee, 2026-12-25, on where the database lives: “I thought there was one db
 
 Rand Lee, 2026-12-25, on what the reply cache tells apart: “Actually, #4 would would distinguish 'providers' not servers?”
 
+Rand Lee, 2026-12-26, on result tables: “The run results should should be saved to SQLite for both tools. This centralizes them with common schema for reporting improvements and remove clutter from repos”. Approved 2026-12-27.
+
 ### Decision
 
 - Each computer has one SQLite database for session rows and tool results, shared by every repository and worktree on it. sc-agent writes session rows through the `sc-agent-types::SessionLog` port, implemented by the `sc-agent-sqlite` driven adapter. This replaces `sessions.jsonl` and separate JSON or JSONL tool-result stores (ANC-023, ANC-031).
 - `messages` stores one request per SHA-256. `responses` stores one row per successful reply, including the query identity. Failed calls go to the general log and create no session row (ANC-027, REQ-SAG-0004, REQ-SAG-0005).
-- Each tool declares its own tables and schema version, independently of the core and other tools. The Python wheel contains no table definitions. Before schema 1.0, a reader rejects any version other than the version it writes. Removing a compatibility reader also removes its tests (ANC-002, ANC-003, ANC-032).
-- Shipped core table SQL lives only in `sc-agent-schema`. Callers may supply read-only SQL as data through `SessionLogReader`, pinned to the core schema version. The schema crate has no SQLite dependency or upgrade code (ANC-025, ANC-026).
+- Each tool declares its own tables and schema version, independently of the core and other tools. Judging results are the exception: every tool writes them to one common set of result tables, which has its own owner name and schema version. The Python wheel contains no table definitions. Before schema 1.0, a reader rejects any version other than the version it writes. Removing a compatibility reader also removes its tests (ANC-002, ANC-003, ANC-032).
+- Shipped core and common result table SQL lives only in `sc-agent-schema`. Callers may supply read-only SQL as data through `SessionLogReader`, pinned to the core schema version. The schema crate has no SQLite dependency or upgrade code (ANC-025, ANC-026).
 - The database uses SQLite WAL on a local filesystem.
 - A database lock wait is bounded and cancellable. If the lock remains held at the limit, the operation returns a typed lock error. The wait uses no sleep function (L2-43, REQ-SAG-0010).
 
@@ -123,7 +125,7 @@ After the last entry commits and all submitted work completes successfully, `Ses
 
 The composite foreign key `(session_id, request_sha256)` references the response with that question SHA-256, so an entry cannot pair a question with another question's answer. Within a run, `entry_seq` starts at 0 and records question submission order, including batch input order, regardless of when replies finish. Failed calls can leave gaps. The same run may use the same answer at multiple positions (REQ-SAG-0701). A successful send writes its request, response and entry in one transaction. A cache hit adds only an entry for the existing answer. Failed sends create no response or answer entry (REQ-SAG-0005, owner's run ruling).
 
-A tool defines and versions its own result tables in this database. Every app or tool record carries `run_id`, referencing `runs.run_id`, and `session_id` when it refers to one reply. The tool's Python package owns its table definitions and forward-upgrade statements; the wheel provides the generic Database open, register_schema, execute and query surface, with no per-tool Rust crate. The core defines no tool result tables (ANC-031, ANC-032).
+A tool defines and versions its own tables in this database, other than the common result tables. Every app or tool record carries `run_id`, referencing `runs.run_id`, and `session_id` when it refers to one reply. The tool's Python package owns the definitions and forward-upgrade statements of those tables; `sc-agent-schema` owns the definitions of the common result tables, which have no upgrade steps before schema 1.0; the wheel provides the generic Database open, register_schema, execute and query surface, with no per-tool Rust crate. The core session schema defines no result tables (ANC-031, ANC-032).
 
 `schema_versions` (version metadata)
 
