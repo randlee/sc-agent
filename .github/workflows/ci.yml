@@ -11,6 +11,7 @@ on:
       - "integrate/*"
       - "integration/*"
       - "sprint/*"
+      - "wave/*"
       - "fix/*"
       - "hotfix/*"
       - "feature/*"
