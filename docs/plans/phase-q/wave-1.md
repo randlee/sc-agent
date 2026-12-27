@@ -42,7 +42,10 @@ The old tables and the apps' own schema versions are not touched, so a repositor
 - It does this on every open, so runs that an older install adds later arrive too. That is safe because rows are never changed after they are written and `run_id` is a ULID: a row with the same key is the same row.
 - The upgraded app writes and reads only the common tables.
 - Runs are read in `insert_seq` order: the order in which they finished, as today. plan-anchor's coverage and change report let the latest run win, so start order (`run_id`) could change a verdict (runt's objection); two runs in the same millisecond would also have no fixed order. The copy inserts old runs in their old `rowid` order. Only a run that an old install finishes while an upgraded command is still running can land after that command's run.
+- An old install does not see runs that an upgraded app wrote, so its coverage and history miss them while both versions are in use. The CHANGELOG of each app says so.
 - Delete this copy code, and its tests, in the first release after every repository on Rand's computers has upgraded. The old tables stay until then.
+
+Order tests, driven without timing: a run that starts first and finishes second is the latest; two runs whose ids share a millisecond keep their finish order; copied runs keep theirs.
 
 Copy tests compare every column, `seq`, `ordinal`, run order and read-back answers, for: one app, both, neither; a cut-off run; a run still being written by the old version, then finished; a cached session shared by runs; NULL fields; a repeated copy; a failure that rolls back; and the old version's reads and writes after the copy.
 
