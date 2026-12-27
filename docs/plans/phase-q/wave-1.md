@@ -10,6 +10,8 @@ No existing public name, signature, default or result changes. Dev: tai.
 | `strict_loads(text) -> Record` | `ok` with any JSON value, or `ok: False` with the error. NaN, Infinity and input nested deeper than 500 are errors. |
 | `bound_depth(value, limit=100) -> object` | judge-jev's current behaviour, truncation marker included. |
 
+`--help` and the typed DEPENDENCY.SC_DECIDR error keep working in both apps with no wheel, or one that is too old.
+
 ## In the new module `sc_agent.judging`
 
 Plain Python, tested directly. The rendered client imports these names.
@@ -38,7 +40,7 @@ SQL is data in `crates/sc-agent-schema/src/constants.rs`, under its own owner na
 
 The old tables and the apps' own schema versions are not touched, so a repository still on 0.13.0 or 0.17.0 keeps working on the same computer (ai-lead's objection to the first design, which dropped the old tables).
 
-- When an upgraded app opens the common tables, it first looks for its old owner name in `schema_versions`. If it is there, the app copies its old rows with `INSERT OR IGNORE ... SELECT`, all three tables in one transaction. If not, there is nothing to copy.
+- When an upgraded app opens the common tables, it first looks for its old owner name in `schema_versions`. If it is there, the app copies the old rows whose key is not in the common tables yet (`INSERT ... SELECT ... WHERE NOT EXISTS`), all three tables in one transaction. Not `INSERT OR IGNORE`: that would also silently skip a row that breaks a constraint. Such a row is a typed error and nothing is copied. If not, there is nothing to copy.
 - It does this on every open, so runs that an older install adds later arrive too. That is safe because rows are never changed after they are written and `run_id` is a ULID: a row with the same key is the same row.
 - The upgraded app writes and reads only the common tables.
 - Runs are read in `insert_seq` order: the order in which they finished, as today. plan-anchor's coverage and change report let the latest run win, so start order (`run_id`) could change a verdict (runt's objection); two runs in the same millisecond would also have no fixed order. The copy inserts old runs in their old `rowid` order. Only a run that an old install finishes while an upgraded command is still running can land after that command's run.

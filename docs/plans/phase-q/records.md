@@ -26,5 +26,7 @@ The first draft named one sentence of ADR-SAG-0023. Reading every sc-agent recor
 
 ## Consumer records
 
-- plan-anchor: `docs/architecture.md` (ADR-PA-0017, "its own append-only tables") and the definitions in `docs/requirements.md` that say "plan-anchor's tables". run-lead's team proposes the texts.
+- plan-anchor (runt, Raptor over all 50 records; four texts, no obligation changes):
+  - REQ-PA-0010, REQ-PA-0013 and REQ-PA-0089, Definitions: "its result rows in plan-anchor's tables in the sc-decidr session database" becomes "its result rows in the common result tables in the sc-decidr session database, identified by plan-anchor's tool name".
+  - ADR-PA-0017: "Plan-anchor's records are rows of its own append-only tables in the sc-decidr session database, one database per computer." becomes "Plan-anchor's records are rows of the common append-only result tables in the sc-decidr session database, one database per computer, identified by plan-anchor's tool name."
 - judge-jev: any record that says "judge-jev's tables", found with a Raptor query, not a text search. jj-lead's team proposes the texts, with the ADR-JEV-0006, 0007 and 0008 texts for agt-waz8p.27.
