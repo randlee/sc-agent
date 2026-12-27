@@ -1,0 +1,347 @@
+{
+ "reviewer": "hexide-bd-architect arch-at",
+ "mode": "triage",
+ "scope": [
+  "sc-agent wave/phase-q-1 2975265f",
+  "judge-jev wave/phase-q-1 9ae55032",
+  "plan-anchor #195 1da4e260"
+ ],
+ "frozen_head": "2975265fc2b8a29c6b297c042174051b22cb5174",
+ "crates": [
+  {
+   "crate": "sc-agent-py",
+   "lines": 998,
+   "limit": 1020
+  },
+  {
+   "crate": "sc-agent-schema",
+   "lines": 288,
+   "limit": 300
+  },
+  {
+   "crate": "sc-agent-types",
+   "lines": 1179,
+   "limit": 1180
+  },
+  {
+   "crate": "sc-decision-runner",
+   "lines": 451,
+   "limit": 460
+  }
+ ],
+ "findings": [
+  {
+   "id": "w1-sc-agent-F1",
+   "severity": "important",
+   "location": "crates/sc-agent-py/python/sc_agent/judging.py:98",
+   "summary": "Every exception inside open_results, insert_result, insert_run and read_runs comes back as a validation error telling the caller to fix an argument. That includes code defects, a failure inside decidr",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.10",
+   "severity": "important",
+   "location": "crates/sc-agent-py/python/sc_agent/templates/consumer.py.j2:631",
+   "summary": "client template keeps its key-name cache on the wheel module",
+   "net_line_delta": -5
+  },
+  {
+   "id": "agt-phase-q.11",
+   "severity": "important",
+   "location": "crates/sc-decision-runner/src/validation.rs:81",
+   "summary": "answer-name extraction is copied into its test",
+   "net_line_delta": -3
+  },
+  {
+   "id": "w1-sc-agent-F4",
+   "severity": "important",
+   "location": "crates/sc-agent-py/python/sc_agent/judging.py:1",
+   "summary": "The Python is about 296 lines against a 215 estimate. The bead total (about 296 Python plus 10 Rust; SQL constants excluded) is near the 320 allowed. The design's arithmetic contradicts itself: 988 pl",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.12",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/python/sc_agent/judging.py:127",
+   "summary": "key-match clause is built twice in _copy_old",
+   "net_line_delta": -3
+  },
+  {
+   "id": "w1-sc-agent-F6",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/python/sc_agent/judging.py:182",
+   "summary": "A detail that is present but falsy ([], \"\", 0, False) is also stored as {}, which changes the stored value. The design defaults only a missing detail.",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.13",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/python/sc_agent/templates/consumer.py.j2:731",
+   "summary": "NaN refusal text is written twice in strict_loads",
+   "net_line_delta": -2
+  },
+  {
+   "id": "w1-sc-agent-F8",
+   "severity": "minor",
+   "location": "crates/sc-agent-py/python/sc_agent/judging.py:254",
+   "summary": "The repo and project filters apply to the LEFT JOINed result_runs, so passing repos or projects quietly drops every unfinished run (their repo is NULL). The design says unfinished runs are returned bu",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.14",
+   "severity": "important",
+   "location": "plugins/sc-judge-jev/install.py:364",
+   "summary": "installer accepts a dev build of the minimum sc-decidr version",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.15",
+   "severity": "important",
+   "location": "plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/judge_jev_settings.py.j2:111",
+   "summary": "a git timeout skips the .git walk",
+   "net_line_delta": -4
+  },
+  {
+   "id": "agt-phase-q.16",
+   "severity": "important",
+   "location": "scripts/decision_examples.py:428",
+   "summary": "decision_examples keeps its own rule matcher",
+   "net_line_delta": -20
+  },
+  {
+   "id": "agt-phase-q.17",
+   "severity": "minor",
+   "location": "plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/crosscheck_report.py.j2:85",
+   "summary": "jev_store.crosscheck_text has a branch nothing reaches",
+   "net_line_delta": -3
+  },
+  {
+   "id": "w1-judge-jev-F5",
+   "severity": "important",
+   "location": "scripts/check_version_sync.py:360",
+   "summary": "`git diff --name-only base...HEAD` failing (no merge base in a shallow or grafted clone, for example) returns empty stdout and exit 128. The script treats that as 'nothing shipped changed', so a PR pa",
+   "net_line_delta": 0
+  },
+  {
+   "id": "w1-judge-jev-F6",
+   "severity": "minor",
+   "location": "scripts/gen_tree_diagrams.py:35",
+   "summary": "The old gen_tree_diagrams._cond ignored a rule's `condition` key. The shared one (copied from render_tree_graph) returns rule[\"condition\"] when it is present. None of the six TREES currently has a rul",
+   "net_line_delta": 0
+  },
+  {
+   "id": "w1-judge-jev-F7",
+   "severity": "minor",
+   "location": "plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_judge.py.j2:1",
+   "summary": "The production change for q1-jj-scripts is about -45 lines net, against -490 allowed. Moving .27 to a later bead explains part of the gap, but the plan budget was not re-cut for that split. F3 and F4 ",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.18",
+   "severity": "minor",
+   "location": "plugins/sc-judge-jev/install.py:160",
+   "summary": "installer names script dependencies in branches, not a table",
+   "net_line_delta": -2
+  },
+  {
+   "id": "agt-phase-q.19",
+   "severity": "minor",
+   "location": "plugins/sc-judge-jev/install.py:594",
+   "summary": "installer error text changed without a CHANGELOG line",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.20",
+   "severity": "important",
+   "location": "plugins/sc-plan-anchor/install/templates/skills/plan-anchoring/scripts/jev_judge.py.j2:3732",
+   "summary": "one unknown item id fails the whole batch read",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.21",
+   "severity": "minor",
+   "location": "plugins/sc-plan-anchor/install/templates/skills/plan-anchoring/scripts/jev_judge.py.j2:3734",
+   "summary": "batch read is not limited to br",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.22",
+   "severity": "minor",
+   "location": "plugins/sc-plan-anchor/install/templates/skills/plan-anchoring/scripts/jev_judge.py.j2:527",
+   "summary": "similar_anchors has an unused parameter",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.23",
+   "severity": "minor",
+   "location": "plugins/sc-plan-anchor/install/templates/skills/plan-anchoring/scripts/result.py.j2:872",
+   "summary": "modals argument does two jobs in record_statements",
+   "net_line_delta": -2
+  },
+  {
+   "id": "w1-plan-anchor-F5",
+   "severity": "minor",
+   "location": "plugins/sc-plan-anchor/install/templates/skills/plan-anchoring/scripts/change_report.py.j2:189",
+   "summary": "A missing or damaged schema file now crashes change_report at import with a traceback. Before, every subcommand worked without the file, including --trace and --help, which do not use the drift review",
+   "net_line_delta": 0
+  },
+  {
+   "id": "agt-phase-q.24",
+   "severity": "minor",
+   "location": "plugins/sc-plan-anchor/install.py:517",
+   "summary": "installer patches message texts of the settings script",
+   "net_line_delta": -6
+  },
+  {
+   "id": "agt-phase-q.25",
+   "severity": "minor",
+   "location": "tests/sc-plan-anchor/test_install.py:316",
+   "summary": "stale docstring in test_install.py",
+   "net_line_delta": 0
+  },
+  {
+   "id": "w1-plan-anchor-F8",
+   "severity": "minor",
+   "location": "plugins/sc-plan-anchor/install/templates/skills/plan-anchoring/scripts/jev_judge.py.j2:453",
+   "summary": "Before, a failed write left at most one fixed '.tmp' file, which the next write overwrote. Now every failed write leaves another uniquely named orphan file. The base write modes are kept, as ruled.",
+   "net_line_delta": 0
+  }
+ ],
+ "net_line_delta": -50,
+ "triage": [
+  {
+   "finding": "w1-sc-agent-F1",
+   "call": "declined",
+   "reason": "judging.py:98: the design says these functions raise nothing, and no path there fails for a reason other than a bad argument"
+  },
+  {
+   "finding": "agt-phase-q.10",
+   "call": "declined",
+   "reason": "consumer.py.j2:631 works as the design asks (names read once per process); changes the wheel and no result; a new prerelease and new paid live runs cost more than the lines saved, and QA found nothing else that changes the wheel"
+  },
+  {
+   "finding": "agt-phase-q.11",
+   "call": "declined",
+   "reason": "validation.rs:81; changes the wheel and no result; a new prerelease and new paid live runs cost more than the lines saved, and QA found nothing else that changes the wheel"
+  },
+  {
+   "finding": "w1-sc-agent-F4",
+   "call": "declined",
+   "reason": "judging.py size was ruled during the wave: limit 360, measured 352"
+  },
+  {
+   "finding": "agt-phase-q.12",
+   "call": "declined",
+   "reason": "judging.py:127; changes the wheel and no result; a new prerelease and new paid live runs cost more than the lines saved, and QA found nothing else that changes the wheel"
+  },
+  {
+   "finding": "w1-sc-agent-F6",
+   "call": "declined",
+   "reason": "judging.py:182: the design stores a missing detail as {}, and detail is an object by contract"
+  },
+  {
+   "finding": "agt-phase-q.13",
+   "call": "declined",
+   "reason": "consumer.py.j2:731; changes the wheel and no result; a new prerelease and new paid live runs cost more than the lines saved, and QA found nothing else that changes the wheel"
+  },
+  {
+   "finding": "w1-sc-agent-F8",
+   "call": "declined",
+   "reason": "judging.py:254: intended; an unfinished run has no repo or project yet, so a filter on them leaves it out"
+  },
+  {
+   "finding": "agt-phase-q.14",
+   "call": "fix",
+   "reason": "install.py:364 misses \".dev1\"; Rand approved refusing pre-release wheels below the minimum (decision 9)",
+   "fix_bead": "agt-h5omw"
+  },
+  {
+   "finding": "agt-phase-q.15",
+   "call": "declined",
+   "reason": "judge_jev_settings.py.j2:111 does what plan_anchor_settings.py.j2:188 does, as the design (.49) asks"
+  },
+  {
+   "finding": "agt-phase-q.16",
+   "call": "declined",
+   "reason": "decision_examples.py:428: settled on agt-waz8p.37 (option C); an equivalence test pins it to the runtime matcher"
+  },
+  {
+   "finding": "agt-phase-q.17",
+   "call": "fix",
+   "reason": "both callers (crosscheck_report.py.j2:85, jev_judge.py.j2:2200) return for decisions before the call",
+   "fix_bead": "agt-phase-q.waves-wave_2.wave-q2_jj_adopt"
+  },
+  {
+   "finding": "w1-judge-jev-F5",
+   "call": "declined",
+   "reason": "check_version_sync.py:360: require_commit checks the ref first, and if the three-dot diff fails the plain diff against the base still lists the changed files; plan-anchor has the same rule"
+  },
+  {
+   "finding": "w1-judge-jev-F6",
+   "call": "declined",
+   "reason": "gen_tree_diagrams.py:35: the generated outputs were compared byte for byte with 88a96d3 (close reason of agt-waz8p.37)"
+  },
+  {
+   "finding": "w1-judge-jev-F7",
+   "call": "declined",
+   "reason": "budget settled during the wave: -28 here, -460 in agt-phase-q.waves-wave_2.1"
+  },
+  {
+   "finding": "agt-phase-q.18",
+   "call": "declined",
+   "reason": "install.py:160: two names, about 2 lines saved; not worth another change to a merged installer"
+  },
+  {
+   "finding": "agt-phase-q.19",
+   "call": "fix",
+   "reason": "install.py:594: the new text is accepted (agt-phase-q.5); the CHANGELOG line is missing",
+   "fix_bead": "agt-h5omw"
+  },
+  {
+   "finding": "agt-phase-q.20",
+   "call": "fix",
+   "reason": "show_many returns the batch error; design .6 says one missing id must not fail the others",
+   "fix_bead": "agt-phase-q.waves-wave_1.1"
+  },
+  {
+   "finding": "agt-phase-q.21",
+   "call": "fix",
+   "reason": "show_many assumes bd returns the same for many ids; change_report limits it to br",
+   "fix_bead": "agt-phase-q.waves-wave_1.1"
+  },
+  {
+   "finding": "agt-phase-q.22",
+   "call": "fix",
+   "reason": "jev_judge.py.j2:527: quote is read nowhere in the function",
+   "fix_bead": "agt-phase-q.waves-wave_1.1"
+  },
+  {
+   "finding": "agt-phase-q.23",
+   "call": "declined",
+   "reason": "result.py.j2: this form was ruled in the review of plan-anchor #195 and existing tests pin it"
+  },
+  {
+   "finding": "w1-plan-anchor-F5",
+   "call": "declined",
+   "reason": "change_report.py.j2: reading the shipped schema at import was accepted in the review of #195; the file ships with the script"
+  },
+  {
+   "finding": "agt-phase-q.24",
+   "call": "declined",
+   "reason": "install.py:517: tests pin the texts; the shared installer (agt-waz8p.47) replaces this code"
+  },
+  {
+   "finding": "agt-phase-q.25",
+   "call": "fix",
+   "reason": "test_install.py:316 describes the second copy that this wave removed",
+   "fix_bead": "agt-phase-q.waves-wave_1.1"
+  },
+  {
+   "finding": "w1-plan-anchor-F8",
+   "call": "declined",
+   "reason": "ruled in the review of #195: a failed write leaves its temporary file at the base commit too; only the name differs now"
+  }
+ ],
+ "overages": [],
+ "limit_changes": [],
+ "summary": "finding|call|fix bead|reason\nw1-sc-agent-F1|declined|-|judging.py:98: the design says these functions raise nothing, and no path there fails for a reason other than a bad argument\nagt-phase-q.10|declined|-|consumer.py.j2:631 works as the design asks (names read once per process); changes the wheel and no result; a new prerelease and new paid live runs cost more than the lines saved, and QA found nothing else that changes the wheel\nagt-phase-q.11|declined|-|validation.rs:81; changes the wheel and no result; a new prerelease and new paid live runs cost more than the lines saved, and QA found nothing else that changes the wheel\nw1-sc-agent-F4|declined|-|judging.py size was ruled during the wave: limit 360, measured 352\nagt-phase-q.12|declined|-|judging.py:127; changes the wheel and no result; a new prerelease and new paid live runs cost more than the lines saved, and QA found nothing else that changes the wheel\nw1-sc-agent-F6|declined|-|judging.py:182: the design stores a missing detail as {}, and detail is an object by contract\nagt-phase-q.13|declined|-|consumer.py.j2:731; changes the wheel and no result; a new prerelease and new paid live runs cost more than the lines saved, and QA found nothing else that changes the wheel\nw1-sc-agent-F8|declined|-|judging.py:254: intended; an unfinished run has no repo or project yet, so a filter on them leaves it out\nagt-phase-q.14|fix|agt-h5omw|install.py:364 misses \".dev1\"; Rand approved refusing pre-release wheels below the minimum (decision 9)\nagt-phase-q.15|declined|-|judge_jev_settings.py.j2:111 does what plan_anchor_settings.py.j2:188 does, as the design (.49) asks\nagt-phase-q.16|declined|-|decision_examples.py:428: settled on agt-waz8p.37 (option C); an equivalence test pins it to the runtime matcher\nagt-phase-q.17|fix|agt-phase-q.waves-wave_2.wave-q2_jj_adopt|both callers (crosscheck_report.py.j2:85, jev_judge.py.j2:2200) return for decisions before the call\nw1-judge-jev-F5|declined|-|check_version_sync.py:360: require_commit checks the ref first, and if the three-dot diff fails the plain diff against the base still lists the changed files; plan-anchor has the same rule\nw1-judge-jev-F6|declined|-|gen_tree_diagrams.py:35: the generated outputs were compared byte for byte with 88a96d3 (close reason of agt-waz8p.37)\nw1-judge-jev-F7|declined|-|budget settled during the wave: -28 here, -460 in agt-phase-q.waves-wave_2.1\nagt-phase-q.18|declined|-|install.py:160: two names, about 2 lines saved; not worth another change to a merged installer\nagt-phase-q.19|fix|agt-h5omw|install.py:594: the new text is accepted (agt-phase-q.5); the CHANGELOG line is missing\nagt-phase-q.20|fix|agt-phase-q.waves-wave_1.1|show_many returns the batch error; design .6 says one missing id must not fail the others\nagt-phase-q.21|fix|agt-phase-q.waves-wave_1.1|show_many assumes bd returns the same for many ids; change_report limits it to br\nagt-phase-q.22|fix|agt-phase-q.waves-wave_1.1|jev_judge.py.j2:527: quote is read nowhere in the function\nagt-phase-q.23|declined|-|result.py.j2: this form was ruled in the review of plan-anchor #195 and existing tests pin it\nw1-plan-anchor-F5|declined|-|change_report.py.j2: reading the shipped schema at import was accepted in the review of #195; the file ships with the script\nagt-phase-q.24|declined|-|install.py:517: tests pin the texts; the shared installer (agt-waz8p.47) replaces this code\nagt-phase-q.25|fix|agt-phase-q.waves-wave_1.1|test_install.py:316 describes the second copy that this wave removed\nw1-plan-anchor-F8|declined|-|ruled in the review of #195: a failed write leaves its temporary file at the base commit too; only the name differs now\n\nEvery call was decided by arch-at on agt-phase-q.waves-wave_1.wave_end-hexide_wave_triage.\n\nCounts, wave 1 and phase so far: 25 findings triaged, 7 fix calls, 3 fix beads (agt-phase-q.waves-wave_1.1: 4 findings; agt-h5omw: 2; q2_jj_adopt: 1), 18 declined. ai-qa reported no findings. The 9 findings without a bead were declined and propose no removal; their reasons are in this table.\n\nRemoval accounting (lines, from the finding beads):\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| judge-jev | 29 | 0 | 26 | 0 | 3 |\n| plan-anchor | 8 | 0 | 8 | 0 | 0 |\n| sc-agent | 13 | 0 | 13 | 0 | 0 |\n\nNet production lines against the wave's line_budget values:\n| Repo | Net | Limit |\n| --- | ---: | ---: |\n| sc-agent | +469 | +494 |\n| judge-jev | -446 | -453 |\n| plan-anchor | -278 | -231 |\n| Total | -255 | -190 |\nMethod: Rust by sc-lint line-counts (988 to 998, 292 to 288, 455 to 451); Python, the stub and the templates by git numstat, which also counts blank lines and comments. By that count judge-jev is 7 lines short of its limit; both of its pull requests were accepted on their own counts. No crate is over its limit.\n\nDev design questions this wave: 7 that led to a ruling (judge-jev .30 texts, option C for .37, the q1-judging limit, the q1-runner limit, version numbers, the plan-anchor #195 overrun, the .27 split).\n\nDiscrepancies:\n- plan-anchor #195 is not merged yet. Its four fixes land in that pull request, not in a wave 2 one, because it is still open and q2-pa-adopt builds on it.\n- The removal estimates were too high: q1-pa-scripts planned -140 and reached -86, and q1-jj-scripts reached -28 after .27 moved to wave 2. The planned removals counted code that turned out to have users or needed a replacement.\n- The architect missed plan-anchor F1 (one unknown id fails the batch) when approving #195.\n- sc-lint could not start its Python helper in the wave worktree; the counts here used the helper of a sibling worktree. The base was counted in a temporary checkout of 790c3a5d.\n\nEvaluation: the review was worth running. It found one real regression (plan-anchor F1) and one gap in an approved rule (judge-jev F1). Most other findings were already ruled during the wave or save a few lines. The architect read the code for these rulings and ran no test suites."
+}

@@ -1,0 +1,15 @@
+{
+  "reviewer": "quality-mgr ai-qa",
+  "mode": "quality",
+  "status": "PASS",
+  "reviewed_commit": "2975265fc2b8a29c6b297c042174051b22cb5174",
+  "scope": [
+    "sc-agent wave/phase-q-1 2975265f (base 790c3a5d): q1-judging, q1-template, q1-runner",
+    "judge-jev wave/phase-q-1 9ae55032: q1-jj-install, q1-jj-scripts",
+    "plan-anchor #195 head 1da4e260 (includes #194): q1-pa-install, q1-pa-scripts"
+  ],
+  "frozen_head": "2975265fc2b8a29c6b297c042174051b22cb5174",
+  "crates": [],
+  "findings": [],
+  "net_line_delta": 0
+}
