@@ -19,17 +19,13 @@ macro_rules! getters {
     }
 }
 
-#[pymethods]
-impl MessageRow {
-    #[getter]
-    fn request_sha256(&self) -> &str {
-        &self.request_sha256.0
-    }
+getters!(MessageRow, self,
+    request_sha256: &str => &self.request_sha256.0;
     #[getter]
     fn request_json(&self, py: Python<'_>) -> PyResult<Py<PyAny>> {
         json(py, &self.request_json)
     }
-}
+);
 
 getters!(RunRow, self,
     run_id: &str => &self.run_id.0,
