@@ -1,6 +1,6 @@
 use sc_agent_schema::Answer;
 use sc_agent_types::{Error, contextual, error};
-use serde_json::Value;
+use serde_json::{Value, json};
 use std::collections::BTreeMap;
 
 /// Validate every answer against its question and the decision probability rules.
@@ -42,6 +42,38 @@ pub fn schema(request: &Value, response: &Value) -> Result<(), Error> {
         }
     }
     Ok(())
+}
+/// Check hand-written answers (a fixture) by the same rules as a provider reply, and type them.
+///
+/// An answer with no `type` takes its question's; a question with no `type` is a choice.
+///
+/// # Errors
+/// Returns a typed error if the questions or the answers are invalid.
+pub fn check_answers(
+    questions: &Value,
+    answers: &Value,
+) -> Result<BTreeMap<String, Answer>, Error> {
+    let (mut questions, mut answers) = (questions.clone(), answers.clone());
+    if let Some(questions) = questions.as_object_mut() {
+        for (id, question) in questions {
+            let Some(question) = question.as_object_mut() else {
+                continue;
+            };
+            let kind = question.entry("type").or_insert_with(|| "choice".into());
+            if let Some(answer) = answers.get_mut(id).and_then(Value::as_object_mut) {
+                answer.entry("type").or_insert_with(|| kind.clone());
+            }
+        }
+    }
+    let response = json!({"answers": answers});
+    schema(&json!({"questions": questions}), &response)?;
+    response
+        .get("answers")
+        .and_then(Value::as_object)
+        .into_iter()
+        .flatten()
+        .map(|(id, answer)| Ok((id.clone(), decode_answer(answer)?)))
+        .collect()
 }
 fn check_answer_shape(id: &str, question: &Value, answer: &Answer) -> Result<(), Error> {
     let mismatch = |detail: &str| Err(error("decision.schema_mismatch", format!("{id}{detail}")));
@@ -153,7 +185,6 @@ fn check_probability_rules(id: &str, answer: &Answer) -> Result<(), Error> {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use serde_json::json;
 
     fn assert_schema_mismatch<T>(result: Result<T, Error>) {
         assert!(matches!(
@@ -229,6 +260,29 @@ mod tests {
             json!(3),
         ] {
             assert_schema_mismatch(decode_answer(&bad));
+        }
+    }
+
+    #[test]
+    fn check_answers_defaults_the_missing_types_and_keeps_the_reply_rules() {
+        let questions = json!({"c":{"criteria":{"a":"x","b":"y"}},"n":{"type":"noul"}});
+        let answers = json!({
+            "c":{"choice":"a","confidence":0.9,"probabilities":{"a":0.9,"b":0.1}},
+            "n":{"noul":0.5},
+        });
+        let typed = check_answers(&questions, &answers);
+        assert!(matches!(
+            typed.as_ref().map(|typed| (&typed["c"], &typed["n"])),
+            Ok((Answer::Choice { .. }, Answer::Noul { .. }))
+        ));
+        for bad in [
+            json!({"n":{"noul":0.5}}),
+            json!({"c":answers["c"],"n":{"type":"box","box":null,"confidence":null}}),
+            json!({"c":answers["c"],"n":{"noul":1.5}}),
+            json!({"c":answers["c"],"n":3}),
+            json!([]),
+        ] {
+            assert_schema_mismatch(check_answers(&questions, &bad));
         }
     }
 

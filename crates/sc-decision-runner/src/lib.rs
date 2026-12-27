@@ -4,7 +4,7 @@
 //! configuration, HTTP, SQLite or wire-format crate.
 mod constants;
 mod validation;
-pub use validation::{decode_answer, schema};
+pub use validation::{check_answers, decode_answer, schema};
 
 use constants::LOG_RESULT;
 use sc_agent_schema::{CacheKey, RequestDigest, RunEntryRow, RunId, SessionId};
@@ -125,8 +125,14 @@ impl Run {
     }
 
     pub fn send(&self, request: &Value) -> Result<Value, Error> {
+        self.send_with(request, None)
+    }
+
+    /// `send`, where `cache` overrides the Run's cache setting for this call only.
+    pub fn send_with(&self, request: &Value, cache: Option<bool>) -> Result<Value, Error> {
         let seq = self.next_entry.fetch_add(1, Ordering::SeqCst);
-        self.send_at_with_digest(request, seq, digest)
+        let cache = cache.unwrap_or(self.parts.cache);
+        self.send_at_with_digest(request, seq, cache, digest)
     }
 
     pub fn send_batch(
@@ -134,6 +140,17 @@ impl Run {
         requests: &[Value],
         on_result: &(dyn Fn(usize, &Value) + Sync),
     ) -> Result<Value, Error> {
+        self.send_batch_with(requests, on_result, None)
+    }
+
+    /// `send_batch`, where `cache` overrides the Run's cache setting for these requests only.
+    pub fn send_batch_with(
+        &self,
+        requests: &[Value],
+        on_result: &(dyn Fn(usize, &Value) + Sync),
+        cache: Option<bool>,
+    ) -> Result<Value, Error> {
+        let cache = cache.unwrap_or(self.parts.cache);
         let count =
             i64::try_from(requests.len()).map_err(|e| error("decision.request_parse", e))?;
         let base = self.next_entry.fetch_add(count, Ordering::SeqCst);
@@ -151,7 +168,7 @@ impl Run {
                         };
                         // count above checked requests.len(); index is in that range.
                         let seq = base + index as i64;
-                        let value = result(self.send_at_with_digest(request, seq, digest));
+                        let value = result(self.send_at_with_digest(request, seq, cache, digest));
                         on_result(index, &value);
                         let _ = sender.send((index, value));
                     }
@@ -174,6 +191,7 @@ impl Run {
         &self,
         request: &Value,
         seq: i64,
+        cache: bool,
         question_digest: impl Fn(&Value, &str) -> Result<QuestionDigest, Error>,
     ) -> Result<Value, Error> {
         let cancel = &*self.parts.cancel;
@@ -196,7 +214,7 @@ impl Run {
             })
             .transpose();
         let found = digests.and_then(|digests| {
-            let (sha, answer, attempts) = self.answer(request)?;
+            let (sha, answer, attempts) = self.answer(request, cache)?;
             sends = attempts;
             cancel.check()?;
             Ok((digests, (sha, answer)))
@@ -261,7 +279,11 @@ impl Run {
     }
 
     /// Refuse an invalid identity, serve a cache hit, or send and validate.
-    fn answer(&self, request: &Value) -> Result<(RequestDigest, Answered, u32), Error> {
+    fn answer(
+        &self,
+        request: &Value,
+        cache: bool,
+    ) -> Result<(RequestDigest, Answered, u32), Error> {
         let parts = &self.parts;
         parts.cancel.check()?;
         valid_identity(&parts.identity)?;
@@ -272,7 +294,7 @@ impl Run {
         };
         let prepared = resolved.shape.prepare(request, &context)?;
         let sha = request_digest(&prepared.body)?;
-        if parts.cache {
+        if cache {
             let key = CacheKey {
                 request_sha256: &sha,
                 model_requested: &resolved.selected.model,

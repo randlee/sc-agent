@@ -303,13 +303,21 @@ impl RunPlan {
         &self.options.environment
     }
 
+    /// The project every response of this run is recorded under. Reads no key.
+    ///
+    /// # Errors
+    /// `config.missing_project`.
+    pub fn project(&self) -> Result<&str, Error> {
+        self.options.settings.project_required()
+    }
+
     /// The project check (`config.missing_project`, REQ-SAG-0021) first, then the provider and key
     /// selection (REQ-SAG-0102, REQ-SAG-0103) and the provider timeout.
     ///
     /// # Errors
     /// `config.missing_project`, `decidr.invalid_provider_timeout`, and every `select` failure.
     pub fn resolve(&self, keyring: &KeyringFn) -> Result<ResolvedRun, Error> {
-        let project = self.options.settings.project_required()?.to_owned();
+        let project = self.project()?.to_owned();
         let selected = select_found(&self.found, &self.options, keyring)?;
         Ok(ResolvedRun { selected, project })
     }
@@ -1411,6 +1419,10 @@ mod selection_tests {
             }))?;
             assert_eq!(
                 plan.resolve(&no_key).err().as_ref().map(id_of),
+                Some("config.missing_project")
+            );
+            assert_eq!(
+                plan.project().err().as_ref().map(id_of),
                 Some("config.missing_project")
             );
             let mut with_project = plan_run(input(&dir, &repo, |_| {}))?;

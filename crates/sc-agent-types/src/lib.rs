@@ -765,13 +765,23 @@ impl Cancel {
         receiver: &crossbeam_channel::Receiver<T>,
         id: &'static str,
     ) -> Result<T, Error> {
+        self.recv_timeout(receiver, Duration::MAX, id)?
+            .ok_or_else(|| error(id, "receive timed out"))
+    }
+    pub fn recv_timeout<T>(
+        &self,
+        receiver: &crossbeam_channel::Receiver<T>,
+        timeout: Duration,
+        id: &'static str,
+    ) -> Result<Option<T>, Error> {
         self.check()?;
         crossbeam_channel::select_biased! {
             recv(self.signal.receiver) -> _ => Err(error("decision.cancelled", "request cancelled")),
             recv(receiver) -> value => {
                 self.check()?;
-                value.map_err(|e| error(id, e))
+                value.map(Some).map_err(|e| error(id, e))
             }
+            default(timeout) => self.check().map(|()| None),
         }
     }
     pub fn lock<'a, T>(&self, mutex: &'a Mutex<T>) -> Result<MutexGuard<'a, T>, Error> {
@@ -2737,6 +2747,19 @@ mod tests {
                 "decision.cancelled"
             );
         });
+    }
+
+    #[test]
+    fn cancelled_receive_wins_over_ready_value_and_zero_timeout() {
+        let cancel = Cancel::default();
+        let (sender, receiver) = crossbeam_channel::bounded(1);
+        sender.send(42).unwrap();
+        cancel.cancel();
+        let failure = cancel
+            .recv_timeout(&receiver, Duration::ZERO, "decidr.input_read")
+            .unwrap_err();
+        assert_eq!(id(&failure), "decision.cancelled");
+        assert_eq!(receiver.try_recv().unwrap(), 42);
     }
 
     #[test]

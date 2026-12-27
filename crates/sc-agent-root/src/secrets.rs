@@ -1,12 +1,15 @@
 //! Key lookup and platform keyring adapter.
 
 use sc_agent_types::{Cancel, Error, Target, error};
-use std::{env::VarError, ffi::OsString, path::Path, sync::Arc};
+use std::{env::VarError, ffi::OsString, path::Path, sync::Arc, time::Duration};
+
+const KEYRING_TIMEOUT: Duration = Duration::from_secs(15);
 
 #[derive(Debug)]
 pub enum KeyringError {
     Read(String),
     Cancelled,
+    Timeout,
 }
 
 pub type KeyringFn = dyn Fn(&str) -> Result<String, KeyringError> + Send + Sync;
@@ -111,6 +114,12 @@ fn keyring_error(variable: &str, failure: KeyringError) -> Error {
             ),
         ),
         KeyringError::Cancelled => error("decision.cancelled", "request cancelled"),
+        KeyringError::Timeout => error(
+            "secrets.keyring_timeout",
+            format!(
+                "OS keychain did not answer for {variable}; it may be waiting for approval. Approve access or set {variable} in the environment or .env."
+            ),
+        ),
     }
 }
 
@@ -126,14 +135,16 @@ pub(crate) fn missing_key(variable: &str) -> Error {
 fn keyring_wait_until(
     reader: impl FnOnce() -> Result<String, keyring::Error> + Send + 'static,
     cancel: &Cancel,
+    timeout: Duration,
 ) -> Result<String, KeyringError> {
     cancel.check().map_err(|_| KeyringError::Cancelled)?;
     let (sender, receiver) = crossbeam_channel::bounded(1);
     std::thread::spawn(move || {
         let _ = sender.send(reader());
     });
-    match cancel.recv(&receiver, "secrets.keyring_read") {
-        Ok(value) => keyring_result(value),
+    match cancel.recv_timeout(&receiver, timeout, "secrets.keyring_read") {
+        Ok(Some(value)) => keyring_result(value),
+        Ok(None) => Err(KeyringError::Timeout),
         Err(Error::Failure {
             id: "decision.cancelled",
             ..
@@ -183,6 +194,7 @@ pub fn keyring(environment: Vec<(OsString, OsString)>, cancel: &Arc<Cancel>) -> 
         keyring_wait_until(
             move || keyring::Entry::new(&variable, &account).and_then(|entry| entry.get_password()),
             &cancel,
+            KEYRING_TIMEOUT,
         )
     })
 }
@@ -404,6 +416,7 @@ mod tests {
                     Ok("released".into())
                 },
                 &worker_cancel,
+                Duration::MAX,
             );
             let _ = result_tx.send(result);
         });
@@ -423,6 +436,32 @@ mod tests {
     }
 
     #[test]
+    fn timeout_returns_while_keyring_reader_is_blocked() -> Result<(), Box<dyn std::error::Error>> {
+        let (started_tx, started_rx) = std::sync::mpsc::channel();
+        let (release_tx, release_rx) = std::sync::mpsc::channel();
+        let (finished_tx, finished_rx) = std::sync::mpsc::channel();
+        let result = keyring_wait_until(
+            move || {
+                let _ = started_tx.send(());
+                let _ = release_rx.recv();
+                let _ = finished_tx.send(());
+                Ok("released".into())
+            },
+            &Cancel::default(),
+            Duration::ZERO,
+        );
+        assert!(matches!(result, Err(KeyringError::Timeout)));
+        started_rx.recv()?;
+        assert!(matches!(
+            finished_rx.try_recv(),
+            Err(std::sync::mpsc::TryRecvError::Empty)
+        ));
+        release_tx.send(())?;
+        finished_rx.recv()?;
+        Ok(())
+    }
+
+    #[test]
     fn keyring_failure_ids_and_actions_are_preserved() {
         let root = TempRoot::new().expect("temporary root");
         let read = key("TYPESAFE_API_KEY", &[], root.0.as_path(), &|_| {
@@ -431,6 +470,22 @@ mod tests {
         .unwrap_err();
         assert_eq!(id(&read), "secrets.keyring_read");
         assert!(read.to_string().contains("access denied"));
+
+        let timeout = key("TYPESAFE_API_KEY", &[], root.0.as_path(), &|_| {
+            Err(KeyringError::Timeout)
+        })
+        .unwrap_err();
+        assert_eq!(id(&timeout), "secrets.keyring_timeout");
+        let envelope = sc_agent_types::result(Err(timeout));
+        assert_eq!(envelope["error"]["category"], "auth");
+        assert_eq!(
+            envelope["error"]["action"],
+            "Approve keychain access, or set the environment variable or .env key."
+        );
+        assert_eq!(
+            envelope["error"]["message"],
+            "OS keychain did not answer for TYPESAFE_API_KEY; it may be waiting for approval. Approve access or set TYPESAFE_API_KEY in the environment or .env."
+        );
 
         let cancelled = key("TYPESAFE_API_KEY", &[], root.0.as_path(), &|_| {
             Err(KeyringError::Cancelled)
