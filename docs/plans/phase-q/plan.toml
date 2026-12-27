@@ -1,0 +1,240 @@
+phase = "q"
+phase-lead = "ai-lead"
+architect = "arch-at"
+mode = "waves"
+base = "develop"
+integration_branch = "integrate/phase-q"
+root = "agt-phase-q"
+# The largest changed crate and its line count now: the review looks for removals there.
+reduce = ["sc-agent-py:988"]
+
+[review]
+ceiling = "aggressive"
+
+# The design of each track is the section of the same name in wave-<n>.md.
+
+[[tracks]]
+id = "q1-judging"
+wave = 1
+modules = ["sc-agent-schema", "sc-agent-py"]
+owned_paths = ["crates/sc-agent-schema/", "crates/sc-agent-py/", "tests/contract/test_judging.py", "Cargo.toml", "Cargo.lock", "CHANGELOG.md"]
+record_folders = ["docs/adr", "docs/sc-agent-py/adr"]
+anchors = ["ANC-001", "ANC-003", "ANC-005"]
+work = ["docs/plans/phase-q/wave-1.md, section q1-judging"]
+
+[[tracks]]
+id = "q1-template"
+wave = 1
+modules = ["consumer-template"]
+owned_paths = ["crates/sc-agent-py/python/sc_agent/templates/consumer.py.j2", "tests/contract/test_template.py", "scripts/check_consumer_template.py"]
+record_folders = ["docs/sc-agent-py/adr"]
+anchors = ["ANC-001", "ANC-005"]
+needs = [
+  { track = "q1-judging", item = "sc_agent.judging.open_results" },
+]
+work = ["docs/plans/phase-q/wave-1.md, section q1-template"]
+
+[[tracks]]
+id = "q1-runner"
+wave = 1
+modules = ["sc-decision-runner", "sc-agent-types"]
+owned_paths = ["crates/sc-decision-runner/", "crates/sc-agent-types/"]
+record_folders = ["docs/adr"]
+anchors = ["ANC-001", "ANC-004"]
+work = ["docs/plans/phase-q/wave-1.md, section q1-runner"]
+
+[[tracks]]
+id = "q1-jj-install"
+wave = 1
+modules = ["judge-jev-install"]
+owned_paths = ["judge-jev: install.py, settings script, scripts/gen_install_data.py, scripts/check_version_sync.py, CI and their tests"]
+record_folders = ["judge-jev: docs/adr"]
+anchors = ["ANC-002", "ANC-004"]
+work = ["docs/plans/phase-q/wave-1.md, section q1-jj-install"]
+
+[[tracks]]
+id = "q1-jj-scripts"
+wave = 1
+modules = ["judge-jev-scripts"]
+owned_paths = ["judge-jev: every other script, their tests, CHANGELOG.md"]
+record_folders = ["judge-jev: docs/adr"]
+anchors = ["ANC-002", "ANC-004"]
+work = ["docs/plans/phase-q/wave-1.md, section q1-jj-scripts"]
+
+[[tracks]]
+id = "q1-pa-install"
+wave = 1
+modules = ["plan-anchor-install"]
+owned_paths = ["plan-anchor: install.py, settings script, site build, test guard and their tests"]
+record_folders = ["plan-anchor: docs"]
+anchors = ["ANC-002", "ANC-004"]
+work = ["docs/plans/phase-q/wave-1.md, section q1-pa-install"]
+
+[[tracks]]
+id = "q1-pa-scripts"
+wave = 1
+modules = ["plan-anchor-scripts"]
+owned_paths = ["plan-anchor: skill scripts other than the settings script, references, schemas, their tests, CHANGELOG.md"]
+record_folders = ["plan-anchor: docs"]
+anchors = ["ANC-002", "ANC-004"]
+work = ["docs/plans/phase-q/wave-1.md, section q1-pa-scripts"]
+
+[[tracks]]
+id = "q1-prerelease"
+wave = 1
+modules = ["release"]
+owned_paths = []
+record_folders = []
+anchors = ["ANC-001", "ANC-002"]
+needs = [
+  { track = "q1-judging", item = "the 0.6.4 wheel" },
+  { track = "q1-template", item = "the client template" },
+  { track = "q1-runner", item = "the runner" },
+]
+work = ["docs/plans/phase-q/wave-1.md, section q1-prerelease"]
+
+[[tracks]]
+id = "q2-jj-adopt"
+wave = 2
+modules = ["judge-jev-scripts"]
+owned_paths = ["judge-jev: the whole repository"]
+record_folders = ["judge-jev: docs/adr"]
+anchors = ["ANC-002", "ANC-003", "ANC-004", "ANC-005"]
+needs = [
+  { track = "q1-template", item = "the client helpers and open_results" },
+  { track = "q1-jj-install", item = "the cleaned installer" },
+  { track = "q1-jj-scripts", item = "the cleaned scripts" },
+]
+work = ["docs/plans/phase-q/wave-2.md, section q2-jj-adopt"]
+
+[[tracks]]
+id = "q2-jj-speed"
+wave = 2
+modules = ["judge-jev-scripts"]
+owned_paths = ["judge-jev: the skill scripts, after q2-jj-adopt"]
+record_folders = ["judge-jev: docs/adr"]
+anchors = ["ANC-002"]
+needs = [
+  { track = "q2-jj-adopt", item = "the same script, on shared code" },
+]
+work = ["docs/plans/phase-q/wave-2.md, section q2-jj-speed"]
+
+[[tracks]]
+id = "q2-pa-adopt"
+wave = 2
+modules = ["plan-anchor-scripts"]
+owned_paths = ["plan-anchor: the whole repository"]
+record_folders = ["plan-anchor: docs"]
+anchors = ["ANC-002", "ANC-003", "ANC-004", "ANC-005"]
+needs = [
+  { track = "q1-template", item = "the client helpers and open_results" },
+  { track = "q1-pa-install", item = "the cleaned installer" },
+  { track = "q1-pa-scripts", item = "the cleaned scripts" },
+]
+work = ["docs/plans/phase-q/wave-2.md, section q2-pa-adopt"]
+
+[[tracks]]
+id = "q2-pa-speed"
+wave = 2
+modules = ["plan-anchor-scripts"]
+owned_paths = ["plan-anchor: the skill scripts, after q2-pa-adopt"]
+record_folders = ["plan-anchor: docs"]
+anchors = ["ANC-002"]
+needs = [
+  { track = "q2-pa-adopt", item = "the same script, on shared code" },
+]
+work = ["docs/plans/phase-q/wave-2.md, section q2-pa-speed"]
+
+[[tracks]]
+id = "q2-signoff"
+wave = 2
+modules = ["release"]
+owned_paths = []
+record_folders = []
+anchors = ["ANC-001", "ANC-002"]
+needs = [
+  { track = "q1-prerelease", item = "the wheel" },
+  { track = "q2-jj-speed", item = "judge-jev's final commit" },
+  { track = "q2-pa-speed", item = "plan-anchor's final commit" },
+]
+work = ["docs/plans/phase-q/wave-2.md, section q2-signoff"]
+
+# ---- Sprints: one bead per track; records are those of its design section ----
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_1.wave-q1_judging"
+modules = ["sc-agent-schema", "sc-agent-py"]
+records = ["ADR-SAG-0004", "ADR-SAG-0019", "ADR-SAG-0023", "REQ-SAG-0016", "REQ-SAG-0018"]
+anchors = ["ANC-001", "ANC-003", "ANC-005"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_1.wave-q1_template"
+modules = ["consumer-template"]
+records = ["ADR-SAG-0019", "ADR-SAG-0023", "REQ-SAG-0018"]
+anchors = ["ANC-001", "ANC-005"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_1.wave-q1_runner"
+modules = ["sc-decision-runner", "sc-agent-types"]
+records = ["ADR-SAG-0004", "REQ-SAG-0016"]
+anchors = ["ANC-001", "ANC-004"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_1.wave-q1_jj_install"
+modules = ["judge-jev-install"]
+records = ["ADR-SAG-0019"]
+anchors = ["ANC-002", "ANC-004"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_1.wave-q1_jj_scripts"
+modules = ["judge-jev-scripts"]
+records = ["REQ-SAG-0018"]
+anchors = ["ANC-002", "ANC-004"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_1.wave-q1_pa_install"
+modules = ["plan-anchor-install"]
+records = ["ADR-SAG-0019"]
+anchors = ["ANC-002", "ANC-004"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_1.wave-q1_pa_scripts"
+modules = ["plan-anchor-scripts"]
+records = ["REQ-SAG-0018"]
+anchors = ["ANC-002", "ANC-004"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_1.wave-q1_prerelease"
+modules = ["release"]
+records = ["ADR-SAG-0017"]
+anchors = ["ANC-001", "ANC-002"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_2.wave-q2_jj_adopt"
+modules = ["judge-jev-scripts"]
+records = ["ADR-SAG-0019", "ADR-SAG-0023", "REQ-SAG-0018"]
+anchors = ["ANC-002", "ANC-003", "ANC-004", "ANC-005"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_2.wave-q2_jj_speed"
+modules = ["judge-jev-scripts"]
+records = ["ADR-SAG-0019"]
+anchors = ["ANC-002"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_2.wave-q2_pa_adopt"
+modules = ["plan-anchor-scripts"]
+records = ["ADR-SAG-0019", "ADR-SAG-0023", "REQ-SAG-0018"]
+anchors = ["ANC-002", "ANC-003", "ANC-004", "ANC-005"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_2.wave-q2_pa_speed"
+modules = ["plan-anchor-scripts"]
+records = ["ADR-SAG-0019"]
+anchors = ["ANC-002"]
+
+[[sprints]]
+id = "agt-phase-q.waves-wave_2.wave-q2_signoff"
+modules = ["release"]
+records = ["ADR-SAG-0017"]
+anchors = ["ANC-001", "ANC-002"]
