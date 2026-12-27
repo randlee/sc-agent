@@ -1,6 +1,6 @@
 # Phase q, wave 2: judge-jev and plan-anchor
 
-## Work (parallel; judge-jev by logik and sensus, plan-anchor by runt)
+## Work (parallel; judge-jev by logik and sensus, plan-anchor by a sc-ai dev whom ai-lead assigns: Rand moved plan-anchor repo work from run to sc-ai on 2026-12-26)
 
 Each app first adopts wave 1 and deletes its own copies.
 
