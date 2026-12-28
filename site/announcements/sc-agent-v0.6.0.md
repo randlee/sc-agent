@@ -148,3 +148,11 @@ sc-agent still has no `user-stories.md` in the SC persona SSOT tree
 the repository itself documents — CLI operators, Python consumers, decision-API
 consumers, generated-consumer template maintainers and `sc-treesitter` consumers. That
 SSOT gap is tracked here rather than papered over, as it was in the v0.5.1 announcement.
+
+---
+
+**Update, December 28, 2026 — this release has a known defect; upgrade to v0.6.3 or later.**
+The 0.6.0 binaries wait on an unanswered OS keychain prompt with no time limit, so a locked
+or approval-pending keychain hangs a decision call instead of failing it. `v0.6.3` restored a
+15-second bound that returns `secrets.keyring_timeout`, and `v0.6.4` carries the fix forward.
+See the [v0.6.4 announcement](sc-agent-v0.6.4.md) for the current release.
