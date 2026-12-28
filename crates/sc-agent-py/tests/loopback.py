@@ -400,9 +400,9 @@ class RenderedWheelLoopback(unittest.TestCase):
                             self.assertNotIn("sc_agent", alias.name)
                 self.assertEqual(
                     imported.pop("sc_agent"),
-                    {"decidr", "sitr"}
+                    {"decidr", "judging", "sitr"}
                     if path.stem == "judge_jev_client"
-                    else {"decidr"},
+                    else {"decidr", "judging"},
                 )
                 self.assertLessEqual(imported.pop("sc_agent.decidr"), public)
                 self.assertFalse(
