@@ -1,0 +1,21 @@
+{
+  "reviewer": "quality-mgr ai-qa",
+  "mode": "quality",
+  "status": "PASS after fixes",
+  "reviewed_commit": "4cb3d421012ceb0388a9a03241fe2b456d8f7de4",
+  "scope": [
+    "plan-anchor wave/phase-q-2 4cb3d421 (#196 q2-pa-adopt, #197 q2-pa-speed)",
+    "judge-jev wave/phase-q-2 b0b3b217 (#232 q2-jj-adopt, #234 q2-jj-speed); suite run, PR-level review not repeated by me",
+    "sc-agent wave/phase-q-2 719126e3 (CHANGELOG line only)"
+  ],
+  "frozen_head": "4cb3d421012ceb0388a9a03241fe2b456d8f7de4",
+  "crates": [],
+  "findings": [
+    {"id": "agt-phase-q.26", "severity": "important", "location": "plan-anchor tests/sc-plan-anchor/test_jev_judge.py", "summary": "held-server tests set the cancel event before the real cancel (latent race)", "net_line_delta": 0, "outcome": "fixed (PR #197)"},
+    {"id": "agt-phase-q.27", "severity": "minor", "location": "plan-anchor jev_judge.py.j2 cmd_judge", "summary": "model_answered first instead of last", "net_line_delta": 0, "outcome": "fixed (PR #197)"},
+    {"id": "agt-phase-q.28", "severity": "important", "location": "plan-anchor test_jev_judge.py", "summary": "Windows handle leak was the tests' mocks keeping call args", "net_line_delta": 0, "outcome": "fixed (PR #197)"},
+    {"id": "agt-phase-q.29", "severity": "important", "location": "plan-anchor jev_judge.py.j2 send_cell_jobs", "summary": "reference cycle after an auth abort kept sessions.sqlite3 open", "net_line_delta": 5, "outcome": "fixed (PR #197)"},
+    {"id": "agt-phase-q.30", "severity": "blocking", "location": "plan-anchor jev_judge.py.j2 send_cell_jobs", "summary": "weakref.proxy(run) raises TypeError on the real pyo3 Run", "net_line_delta": 0, "outcome": "fixed (PR #197)"}
+  ],
+  "net_line_delta": 5
+}
