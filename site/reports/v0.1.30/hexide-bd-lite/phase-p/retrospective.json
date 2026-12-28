@@ -1,0 +1,96 @@
+{
+  "reviewer": "hexide-bd-architect arch-at",
+  "mode": "retrospective",
+  "scope": [
+    "crates/sc-agent-py",
+    "crates/sc-agent-root",
+    "crates/sc-agent-types",
+    "crates/sc-decision-runner",
+    "crates/sc-agent-log",
+    "crates/sc-agent-config",
+    "crates/sc-agent-http",
+    "crates/sc-agent-sqlite",
+    "crates/sc-agent-schema",
+    "crates/sc-llm",
+    "randlee/judge-jev",
+    "randlee/plan-anchor"
+  ],
+  "frozen_head": "790c3a5da3db947a7eb3a06be34e20929799ad3a",
+  "crates": [
+    {
+      "crate": "sc-agent-py",
+      "lines": 988,
+      "limit": 1020
+    },
+    {
+      "crate": "sc-agent-root",
+      "lines": 835,
+      "limit": 850
+    },
+    {
+      "crate": "sc-agent-types",
+      "lines": 1179,
+      "limit": 1180
+    },
+    {
+      "crate": "sc-decision-runner",
+      "lines": 455,
+      "limit": 460
+    },
+    {
+      "crate": "sc-agent-log",
+      "lines": 344,
+      "limit": 350
+    },
+    {
+      "crate": "sc-agent-config",
+      "lines": 545,
+      "limit": 550
+    },
+    {
+      "crate": "sc-agent-http",
+      "lines": 213,
+      "limit": 220
+    },
+    {
+      "crate": "sc-agent-sqlite",
+      "lines": 636,
+      "limit": 640
+    },
+    {
+      "crate": "sc-agent-schema",
+      "lines": 292,
+      "limit": 300
+    },
+    {
+      "crate": "sc-llm",
+      "lines": 186,
+      "limit": 220
+    }
+  ],
+  "findings": [],
+  "net_line_delta": 0,
+  "summary": "The phase did what was asked. judge-jev 0.13.0 and plan-anchor 0.17.0 run on sc-decidr 0.6.3 from PyPI, after being stuck on 0.4.1 since 2026-11-26, and both store their results in the shared database. It took about 31 hours from the first bead to the phase review. The reviews found no blocking fault in product behaviour, and that is the weak point: the two faults that would have hurt users were found outside the reviews. The macOS programs that need a Python framework were found by looking at the release files, and the keychain wait without a limit was found by the live run. Rust grew by 215 production lines in sc-agent, while the two apps together lost about 1550 lines of shipped code. The Hexide reviews mostly found older duplicates: 25 lines were removed, 340 kept with a reason and 85 are pending.",
+  "retrospective": {
+    "went_sideways": "1) The keychain wait lost its 15 second limit on 2 December, to get a crate under its line limit. Neither app was asked, and the architect's comparison of 0.4.1 with 0.6 missed it. It cost one more release (0.6.3) and a second live run. 2) 0.6.0 and 0.6.3 were released before the phase-end review and findings audit. Both passed, but a finding would have needed another version. 3) The architect handed out a test wheel labelled 0.5.2 that was not the published 0.5.2. Giving it its own number then broke 28 version pins. 4) The architect's first ruling on the Windows file lock changed one test; 13 more failed the same way. 5) Two of plan-anchor's live tests were themselves wrong. CI cannot run them, so nobody knew until the live run. 6) Rand was asked to confirm the release several times, with hours of waiting each time. 7) The phase intent excluded PyPI; Rand asked for it during the phase and the plan text was never updated. 8) The one live judge-jev call planned for the first prerelease was dropped so that the release did not wait; that call would have met the keychain fault one wave earlier. This is likely, not proven.",
+    "helped": "Written clearance from jj-lead for every difference from 0.4.1. Both apps' full test suites, run on the published wheel instead of a local build. The live run by script, with stored results and a time limit for each case, which showed the keychain fault clearly. Prototypes with measured line counts, so the limits were raised before the work instead of the design being cut. Measuring before ruling: 24.4 million URLs compared before declining a merge of two parsers, and run loading timed before declining a rewrite.",
+    "real_issues": "Open after the phase: a close() from another thread can end a run while a send is still working (agt-phase-p.33, found by reading, not reproduced; neither app does it). Run.close() keeps the database file open until the Run is dropped (agt-g0wxk). The keychain limit is tested but no record requires it; the sentence waits for Rand (agt-phase-p.73). The macOS programs of 0.5.1 and 0.5.2 keep their fault. winget waits for Microsoft. TestPyPI was skipped for 0.6.3 after six failed uploads. sc-agent-types has 1 line left under its limit and sc-agent-sqlite 4, so the next change there needs a decision first. Decisions made during the phase and reported here: restore the keychain limit (.73), leave Run.close() alone (.72), drop the live call on the first prerelease, and keep the config.home error when no home folder is set, cleared by jj-lead.",
+    "recommendations": "Compare behaviour against what the apps' tests and documents rely on, not only against public signatures. Run the live check on the first prerelease. Before a limit or a wait is removed to save lines, ask both apps. Review the phase before publishing to a registry, or write down why not. Give every test wheel its own version from the start. Ask Rand for release authority once, at planning. Run live-only tests against the local server in CI, so that the tests themselves are checked.",
+    "cancelled": [],
+    "beads": [
+      {
+        "repo": "/Users/randlee/github/hexide-bd",
+        "ids": [
+          "hxd-xgc8"
+        ]
+      },
+      {
+        "repo": ".",
+        "ids": [
+          "agt-g0wxk",
+          "agt-o9676"
+        ]
+      }
+    ]
+  }
+}

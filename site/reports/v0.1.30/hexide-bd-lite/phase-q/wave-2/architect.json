@@ -1,0 +1,157 @@
+{
+ "reviewer": "hexide-bd-architect arch-at",
+ "mode": "triage",
+ "scope": [
+  "sc-agent wave/phase-q-2 719126e3 (CHANGELOG line only)",
+  "judge-jev wave/phase-q-2 77483b68b53b6184b713de66d112c98a0d8aaa52",
+  "plan-anchor wave/phase-q-2 4cb3d421012ceb0388a9a03241fe2b456d8f7de4"
+ ],
+ "frozen_head": "719126e3ec419447ee3fbce0e2cc5a05ffb8969d",
+ "crates": [],
+ "findings": [
+  {
+   "id": "agt-phase-q.31",
+   "severity": "important",
+   "location": "plugins/sc-judge-jev/install.py:364",
+   "summary": "installer accepts a separated prerelease of the minimum sc-decidr",
+   "net_line_delta": 0,
+   "outcome": "fixed bee4582 (judge-jev #237)"
+  },
+  {
+   "id": "agt-phase-q.32",
+   "severity": "important",
+   "location": "plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_errors.py.j2:75",
+   "summary": "no-wheel redaction duplicates nested list items",
+   "net_line_delta": 0,
+   "outcome": "fixed bee4582 (judge-jev #237)"
+  },
+  {
+   "id": "agt-phase-q.33",
+   "severity": "important",
+   "location": "plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_judge.py.j2:2567",
+   "summary": "an interrupt could store a partial crosscheck as complete",
+   "net_line_delta": 0,
+   "outcome": "declined"
+  },
+  {
+   "id": "agt-phase-q.34",
+   "severity": "minor",
+   "location": "tests/sc-judge-jev/test_jev_gate.py:530",
+   "summary": "0.13.0 migration test uses hand-built tables",
+   "net_line_delta": 0,
+   "outcome": "fixed bee4582 (judge-jev #237)"
+  },
+  {
+   "id": "agt-phase-q.26",
+   "severity": "important",
+   "location": "plan-anchor tests/sc-plan-anchor/test_jev_judge.py",
+   "summary": "held-server tests set the cancel event before the real cancel (latent race)",
+   "net_line_delta": 0,
+   "outcome": "fixed (PR #197)"
+  },
+  {
+   "id": "agt-phase-q.27",
+   "severity": "minor",
+   "location": "plan-anchor jev_judge.py.j2 cmd_judge",
+   "summary": "model_answered first instead of last",
+   "net_line_delta": 0,
+   "outcome": "fixed (PR #197)"
+  },
+  {
+   "id": "agt-phase-q.28",
+   "severity": "important",
+   "location": "plan-anchor test_jev_judge.py",
+   "summary": "Windows handle leak was the tests' mocks keeping call args",
+   "net_line_delta": 0,
+   "outcome": "fixed (PR #197)"
+  },
+  {
+   "id": "agt-phase-q.29",
+   "severity": "important",
+   "location": "plan-anchor jev_judge.py.j2 send_cell_jobs",
+   "summary": "reference cycle after an auth abort kept sessions.sqlite3 open",
+   "net_line_delta": 0,
+   "outcome": "fixed (PR #197)"
+  },
+  {
+   "id": "agt-phase-q.30",
+   "severity": "blocking",
+   "location": "plan-anchor jev_judge.py.j2 send_cell_jobs",
+   "summary": "weakref.proxy(run) raises TypeError on the real pyo3 Run",
+   "net_line_delta": 0,
+   "outcome": "fixed (PR #197)"
+  }
+ ],
+ "net_line_delta": 0,
+ "triage": [
+  {
+   "finding": "agt-phase-q.31",
+   "call": "fix",
+   "reason": "confirmed by running the pattern: .dev1, .rc1 and -rc1 pass today. The fix called for in agt-h5omw (.14) did not land; its tests only use versions already below 0.6.4",
+   "fix_bead": "agt-phase-q.waves-wave_2.2"
+  },
+  {
+   "finding": "agt-phase-q.32",
+   "call": "fix",
+   "reason": "confirmed by running the function: [[1],{k:2}] comes back with four items; 0.13.0 returned two. A regression of q2-jj-adopt",
+   "fix_bead": "agt-phase-q.waves-wave_2.2"
+  },
+  {
+   "finding": "agt-phase-q.33",
+   "call": "declined",
+   "reason": "the finding rests on an old generated client. The 0.6.4 client (consumer.py.j2:282) returns one CANCELED error on an interrupt, not the finished lines, so send_requests raises KeyboardInterrupt. A finished batch always has one item per request, in input order (sc-decision-runner lib.rs, send_batch_with)"
+  },
+  {
+   "finding": "agt-phase-q.34",
+   "call": "fix",
+   "reason": "wave-2.md asks for a database that 0.13.0 wrote; it guards users' stored runs, and plan-anchor already has one",
+   "fix_bead": "agt-phase-q.waves-wave_2.2"
+  },
+  {
+   "finding": "agt-phase-q.26",
+   "call": "fix",
+   "fix_bead": "agt-phase-q.waves-wave_2.wave-q2_pa_speed",
+   "reason": "a real race in the tests; Rand's rule bans tests that depend on timing; fixed in plan-anchor #197 before the wave froze"
+  },
+  {
+   "finding": "agt-phase-q.27",
+   "call": "fix",
+   "fix_bead": "agt-phase-q.waves-wave_2.wave-q2_pa_speed",
+   "reason": "changed a stored value against the base (ANC-002); fixed in plan-anchor #197 before the wave froze"
+  },
+  {
+   "finding": "agt-phase-q.28",
+   "call": "fix",
+   "fix_bead": "agt-phase-q.waves-wave_2.wave-q2_pa_speed",
+   "reason": "the Windows run failed on it; the cause was in the tests; fixed in plan-anchor #197 before the wave froze"
+  },
+  {
+   "finding": "agt-phase-q.29",
+   "call": "fix",
+   "fix_bead": "agt-phase-q.waves-wave_2.wave-q2_pa_speed",
+   "reason": "the session database stayed open after an auth failure; fixed in plan-anchor #197 before the wave froze"
+  },
+  {
+   "finding": "agt-phase-q.30",
+   "call": "fix",
+   "fix_bead": "agt-phase-q.waves-wave_2.wave-q2_pa_speed",
+   "reason": "blocking: the first fix of agt-phase-q.29 broke every live batch on the real wheel; fixed in plan-anchor #197 before the wave froze"
+  }
+ ],
+ "overages": [],
+ "limit_changes": [
+  {
+   "crate": "plan-anchor (q2-pa-speed)",
+   "from": 18,
+   "to": 52,
+   "reason": "planning gap: the plan did not count the code that maps batch results and errors back to each cell"
+  },
+  {
+   "crate": "judge-jev (q2-jj-speed)",
+   "from": -25,
+   "to": -6,
+   "reason": "the architect estimated the removal too high; the limit went to -10 and then -6"
+  }
+ ],
+ "summary": "finding|call|fix bead|reason\nagt-phase-q.31|fix|agt-phase-q.waves-wave_2.2|confirmed by running the pattern: .dev1, .rc1 and -rc1 pass today. The fix called for in agt-h5omw (.14) did not land; its tests only use versions already below 0.6.4\nagt-phase-q.32|fix|agt-phase-q.waves-wave_2.2|confirmed by running the function: [[1],{k:2}] comes back with four items; 0.13.0 returned two. A regression of q2-jj-adopt\nagt-phase-q.33|declined|-|the finding rests on an old generated client. The 0.6.4 client (consumer.py.j2:282) returns one CANCELED error on an interrupt, not the finished lines, so send_requests raises KeyboardInterrupt. A finished batch always has one item per request, in input order (sc-decision-runner lib.rs, send_batch_with)\nagt-phase-q.34|fix|agt-phase-q.waves-wave_2.2|wave-2.md asks for a database that 0.13.0 wrote; it guards users' stored runs, and plan-anchor already has one\nagt-phase-q.26|fix|agt-phase-q.waves-wave_2.wave-q2_pa_speed|a real race in the tests; Rand's rule bans tests that depend on timing; fixed in plan-anchor #197 before the wave froze\nagt-phase-q.27|fix|agt-phase-q.waves-wave_2.wave-q2_pa_speed|changed a stored value against the base (ANC-002); fixed in plan-anchor #197 before the wave froze\nagt-phase-q.28|fix|agt-phase-q.waves-wave_2.wave-q2_pa_speed|the Windows run failed on it; the cause was in the tests; fixed in plan-anchor #197 before the wave froze\nagt-phase-q.29|fix|agt-phase-q.waves-wave_2.wave-q2_pa_speed|the session database stayed open after an auth failure; fixed in plan-anchor #197 before the wave froze\nagt-phase-q.30|fix|agt-phase-q.waves-wave_2.wave-q2_pa_speed|blocking: the first fix of agt-phase-q.29 broke every live batch on the real wheel; fixed in plan-anchor #197 before the wave froze\n\nEvery call was decided by arch-at on agt-phase-q.waves-wave_2.wave_end-hexide_wave_triage.\n\nCounts, wave 2: 9 findings triaged (4 from the hexide review, all judge-jev; 5 from ai-qa, all plan-anchor), 8 fix calls, 2 fix beads (q2_pa_speed: 5 findings, already fixed; agt-phase-q.waves-wave_2.2: 3 findings, fixed after the triage in judge-jev #237, bee4582), 1 declined.\nCounts, phase so far: 36 findings, 17 fix calls, 6 fix beads, 19 declined. This includes agt-phase-q.7 and .8, which the wave 1 report left out.\n\nRemoval accounting, phase so far (lines, from the finding beads):\n| Crate | Estimated | Landed | Kept | Obsolete | Pending |\n| --- | ---: | ---: | ---: | ---: | ---: |\n| judge-jev | 29 | 2 | 26 | 0 | 0 |\n| plan-anchor | 8 | 0 | 8 | 0 | 0 |\n| sc-agent | 13 | 0 | 13 | 0 | 0 |\nLanded is measured (agt-phase-q.17, #232), so judge-jev's row adds up to 28, not 29. No removal is pending.\n\nNet production lines against the wave's line_budget values:\n| Repo | Net | Limit |\n| --- | ---: | ---: |\n| sc-agent | 0 | 0 |\n| judge-jev | -720 | -641 |\n| plan-anchor | -121 | -73 |\n| Total | -841 | -714 |\nMethod: git numstat over plugins/ for .py and .py.j2 files, which also counts blank lines and comments (judge-jev 7443e00..77483b68, plan-anchor 7932c4f0..4cb3d421). judge-jev's limit is -175 -6 -460; plan-anchor's is -125 +52. No sc-agent crate changed, so sc-lint has nothing to count and crates is empty. No repo is over its limit. The fix after the triage (#237) added 2 lines, its limit; it is not in the table.\n\nDev design questions this wave: at least 9 led to a recorded ruling. Six are on agt-phase-q.5: plan-anchor input error texts; the judge-jev record IRI and installer texts; crosscheck and implements stopping after any failure; the corrupt stored run message; JSON error texts; installer output in the comparison. Three are line limits: q2-pa-speed once, q2-jj-speed twice.\n\nDiscrepancies:\n- agt-phase-q.14 was closed as fixed by judge-jev #236, but the fix never landed. The architect's instruction named 0.6.3 versions; once the minimum became 0.6.4, the tests passed without the change. agt-phase-q.31 replaces it.\n- ai-qa's findings .26 to .30, and .7 and .8 of wave 1, were closed without a triage reason. The architect added the calls today. The wave 1 report said ai-qa reported no findings and gave 25 as the total; with .7 and .8 it is 27.\n- The assignment puts fixes in the next wave. None is planned, and a further wave needs Rand's OK, so the fix bead sat in wave 2 and blocked q2-signoff until #237 merged.\n- plan-anchor's comparison with 0.17.1 was unfinished at the triage. The missing loopback runs were done and accepted later the same day.\n- The reviewed judge-jev head (77483b68) includes #236. ai-qa's report names the head before it (b0b3b217).\n\nplan-anchor had no findings in the hexide review. The architect checked two points its reviewer left open: the installer refuses every prerelease (version_tuple uses fullmatch), and the extra ADR-PA-0010 wording is the text arch-at gave on 2026-12-27 after the first text failed judge-jev; it changes no obligation.\n\nEvaluation: the review earned its cost. It found a regression in judge-jev's redaction and an approved fix that was closed but missing. Per-PR QA found the most serious defect, agt-phase-q.30, before merge. Both apps shrank more than planned, but the architect's estimates for the two speed tasks were wrong and cost three rulings. The architect read the code, ran the two faulty functions in isolation, and ran no test suite."
+}

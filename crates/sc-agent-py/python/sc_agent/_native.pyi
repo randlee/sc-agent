@@ -121,6 +121,14 @@ class Run:
 
 TYPESAFE: str
 
+RESULTS_OWNER: str
+RESULTS_SCHEMA_VERSION: str
+RESULT_COLUMNS: list[str]
+RESULTS_CREATE_SQL: list[str]
+INSERT_RESULT_RUN_SQL: str
+INSERT_RESULT_SQL: str
+INSERT_RESULT_SESSION_SQL: str
+
 def database(
     root: str | None = None, *, general_log: Logger | None = None, tool: str = "decidr"
 ) -> Envelope: ...

@@ -1,0 +1,97 @@
+{
+ "reviewer": "hexide-bd-reviewer (dispatched by ai-lead)",
+ "mode": "conservative",
+ "scope": [
+  "plan-anchor 7932c4f0..4cb3d421",
+  "judge-jev 7443e00..77483b68",
+  "sc-agent wave/phase-q-2 719126e3: CHANGELOG only, not reviewed"
+ ],
+ "frozen_head": "plan-anchor 4cb3d421, judge-jev 77483b68, sc-agent 719126e3",
+ "crates": [],
+ "net_line_delta": "not measured by the reviewers",
+ "findings": [
+  {
+   "id": "judge-jev-A-1",
+   "severity": "important",
+   "rule": "Design wave-2.md / #236 (agt-h5omw): the installer refuses a sc-decidr dev or rc build of the floor, using pattern [-._]?(?:a|b|rc|dev). Also behaviour must match the design.",
+   "file": "judge-jev:plugins/sc-judge-jev/install.py",
+   "line": 364,
+   "evidence": "pre_floor = triple == floor and re.match(r\"(?:a|b|rc|dev)\", suffix) is not None",
+   "why": "The line is identical at base 7443e00, and the #236 diff has no change to it. The pattern has no optional [-._] separator. metadata.version() returns PEP 440 normalized strings, and a dev release normalizes to '0.6.4.dev1' with a dot. I ran the regex on the version suffixes. '0.6.4.dev1', '0.6.4.rc1', '0.6.4-rc1' and '0.6.4_rc1' do not match the current pattern, so the installer accepts them. All four match the designed pattern. Only '0.6.4rc1' is refused. The new tests pin '0.6.3.dev1' and '0.6.3rc1', but both are already below the 0.6.4 floor, so they pass without this branch. No test covers '0.6.4.dev1'.",
+   "fix": "Change the pattern to r\"[-._]?(?:a|b|rc|dev)\". Add test rows ('0.6.4.dev1', False), ('0.6.4.rc1', False) and ('0.6.4-rc1', False) to WheelRangeTests in tests/sc-judge-jev/test_install.py.",
+   "lines_saved": 0
+  },
+  {
+   "id": "judge-jev-A-2",
+   "severity": "important",
+   "rule": "Design wave-2.md / q2-jj-adopt: jev_errors falls back to TYPESAFE_API_KEY and bearer-token masking when the wheel is missing or old. Behaviour must match the redactor it replaced.",
+   "file": "judge-jev:plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_errors.py.j2",
+   "line": 75,
+   "evidence": "if isinstance(child, (dict, list, tuple)):\n    target = {} if isinstance(child, dict) else []\n    stack.append((child, iter(...), target, child_key))\nelse:\n    target = text(child)\nif isinstance(out, dict):\n    out[child_key] = target\nelse:\n    out.append(target)",
+   "why": "In _fallback_redact, a nested container is added to its parent twice. The first time is here, as the empty `target` shell. The second time is when the child frame finishes (`parent.append(done)`). A dict parent overwrites the key, so dicts are fine. A list or tuple parent ends up with the shell and then the finished copy. I extracted the function and ran it. `_fallback_redact([[1],{'k':2}])` returned `[[1], [1], {'k': 2}, {'k': 2}]`. A dict holding a list of dicts doubled its entries too. This is the no-wheel startup-error path (DEPENDENCY.SC_DECIDR), which the design says must keep working. The base version returned each item once.",
+   "fix": "Append or assign to the parent only for scalars, not for containers. Move the `if isinstance(out, dict) ... else out.append(target)` block into the `else:` branch beside `target = text(child)`. Add a test that calls _fallback_redact on nested lists.",
+   "lines_saved": 0
+  },
+  {
+   "id": "judge-jev-A-3",
+   "severity": "important",
+   "rule": "Errors as values and no partial result reported as complete. Design wave-2.md, rules for batches: stored rows are in input order and the same requests are sent.",
+   "file": "judge-jev:plugins/sc-judge-jev/install/templates/skills/judge-jev/scripts/jev_judge.py.j2",
+   "line": 2567,
+   "evidence": "records = batch[\"value\"] if batch[\"ok\"] else [batch]\nerrors = [record[\"error\"] for record in records if not record[\"ok\"]]\nif errors and all(error.code == \"CANCELED\" for error in errors):\n    raise KeyboardInterrupt\nreturn records, min(errors, ...) if errors else None",
+   "why": "In the shipped client, call_batch_results handles KeyboardInterrupt by returning only the lines finished so far, in completion order, as ok=True. See the .claude/skills/judge-jev/scripts/decidr_client.py in sc-agent: `except KeyboardInterrupt: cancel.cancel(); lines = finished`. If an interrupt arrives after some requests have succeeded and before the rest are handled, `records` is shorter than `bodies` and may be out of order. If none of the finished lines failed, send_requests returns no error. The callers then run `zip(jobs, packs, records)` in cmd_crosscheck and `zip(bodies, replies.value)` in jev_implements.check. Both truncate silently. Crosscheck would then store and report a partial run as complete, with answers that can be paired to the wrong job. The base code called one request at a time and raised KeyboardInterrupt on the canceled one. I could not run the wheel, so the interrupt timing is untested, and no test in test_jev_speed.py covers an interrupt.",
+   "fix": "In send_requests, after reading the records, raise KeyboardInterrupt when `len(records) != len(bodies)`. That check is one line. Add a test whose controlled sender returns fewer records than requests.",
+   "lines_saved": 0
+  },
+  {
+   "id": "judge-jev-B-1",
+   "severity": "minor",
+   "rule": "Design wave-2.md / q2-jj-adopt: one test opens a database that release 0.13.0 wrote and reads the same runs back.",
+   "file": "judge-jev:tests/sc-judge-jev/test_jev_gate.py",
+   "line": 530,
+   "evidence": "def test_013_jev_rows_migrate_to_common_tables_and_read_back_unchanged(self): ... database.register_schema(\"judge-jev\", \"0.1.0\", old_schema) ... INSERT INTO judge_jev_runs SELECT ... FROM result_runs",
+   "why": "The old tables are rebuilt by hand in the test, and their rows are copied out of the new common tables. That is a faithful derivation, and the schema text matches base jev_store.CREATE. It is still not a database file that release 0.13.0 wrote, so a drift between the real 0.13.0 output and this reconstruction would go unseen. It does exercise the migration path, so it is not blocking.",
+   "fix": "If arch-at wants the design's literal reading, commit a small SQLite file or a generator script produced by the 0.13.0 release. Otherwise record in the PR that this is a reconstruction.",
+   "lines_saved": 0
+  }
+ ],
+ "verified": [
+  "plan-anchor: q2-pa-adopt, anchor_store: the three plan_anchor_* tables and their SQL are gone. open_tables calls decidr_client.open_results(\"plan_anchor_\"). insert_run keeps its signature and passes the whole run to judging.insert_run in one transaction. load_runs uses judging.read_runs and skips runs that are unfinished (status None) or canceled. Every failure goes back as Err(ClientError), not as an exception.",
+  "plan-anchor: q2-pa-adopt, stored errors: insert_run runs redact_sensitive over results and summary. test_result_details_and_summaries_redact_configured_secret covers details, errors and summaries.",
+  "plan-anchor: q2-pa-adopt, damaged rows: test_damaged_common_result_row_is_a_typed_error covers a stored detail_json that is not JSON.",
+  "plan-anchor: q2-pa-adopt, 0.17.1 database: test_0171_database_is_copied_and_old_runs_remain_readable opens a database written by 0.17.1 (binary fixture) and reads the old run. It then checks that a new run lands in result_runs and plan_anchor_runs keeps only the old run.",
+  "plan-anchor: q2-pa-adopt, approved differences: load_json, exclusion lines, extra-question lines, request lines and rubric inputs all go through strict_loads, which returns INPUT.MALFORMED. Output goes through bound_depth in save_json, the streamed result lines and the stderr summary. This matches the approved NaN and over-deep JSON refusal.",
+  "plan-anchor: q2-pa-adopt, deletions and shared code: the local answer_choice, role_answers, decide, build_state and redact_sensitive are gone, replaced by imports from sc_agent.judging and decidr_client. min_confidence still rounds to 3 places in result lines.",
+  "plan-anchor: q2-pa-adopt, versions and records: sc-decidr minimum is 0.6.4 in install.py, README and the CHANGELOG. The CHANGELOG says older installs do not see new runs. The record text changes in docs/requirements.md, docs/architecture.md (ADR-PA-0017 and ADR-PA-0010 'every answered query has a row') and the design diagrams match records.md. Version bumps are consistent across the plugin manifests and registries.",
+  "plan-anchor: q2-pa-speed, round order: send_rounds sends all first questions together. Confirmations (cache=False) go before triage, and each batch uses one cache setting. Rubric asks pass cache=False, as the old rubric session already did (jev_judge.py.j2 line 2710 at base), so rubric caching is unchanged.",
+  "plan-anchor: q2-pa-speed, abort rules: after AUTH.CREDENTIALS or POLICY.REMOTE_JUDGE_DISABLED, nothing new starts and every remaining cell gets the abort error. A CANCELED reply is replaced by the abort error that caused it. All of this is Err values with no exceptions.",
+  "plan-anchor: q2-pa-speed, commands: judge, check-fixtures, dedupe and rubric all go through send_rounds. Fixture and dry-run paths never yield, so they send nothing. cmd_judge still sorts rows by severity and takes the last non-empty model_answered (the QA fix is intact). check-fixtures still saves the rows that came before the failing index. test_check_fixtures_keeps_rows_before_auth, test_dedupe_keeps_rows_before_auth and test_rubric_keeps_confirmed_rows_before_auth pin this.",
+  "plan-anchor: Tests, flakiness: the new batch tests release replies with threading.Event objects. BACKSTOP_SECONDS (30 s) only bounds a broken test and no assertion depends on elapsed time. No sleeps. The rewritten 401 test asserts exactly 4 requests started, cancel observed, and AUTH.CREDENTIALS on the failing request.",
+  "plan-anchor: Tests, temp home: every test that opens a store or a Run is a JevTestCase subclass. Its setUp gives each test a temp HOME and SC_AGENT_HOME and a LoopbackRun, so no test reaches the real home.",
+  "plan-anchor: Already-fixed QA items are still fixed: the BatchRun holder adapter (holder[0] is cleared after the batch), model_answered taking the last non-empty value, and the BatchAbortPreservesRowsTests race.",
+  "judge-jev: Base and HEAD are as given. 77483b6 is the head, and the diff spans #233, #232, #234 and #236.",
+  "judge-jev: jev_store: the three tables and their SQL are gone. open_tables calls open_results('judge_jev_'). insert_result and insert_run keep their signatures. read_run reads via judging.read_runs(run_id=...) and falls back to SELECT mode FROM runs for another tool's run, with RUN_MISSING when no row exists. log.sqlite_value becomes INPUT.RUN_MISMATCH. Tests for the three cases are in test_jev_gate.py.",
+  "judge-jev: The 'decisions' branch of jev_store.crosscheck_text was unreachable. jev_judge.crosscheck_text handles decisions before it calls the store. The callers in jev_judge and crosscheck_report use the new signature.",
+  "judge-jev: No references to jev_ports, jev_runs, run triples, 'verdict-gating.md' or the '--format md' help text remain. The only leftover is a change-log line.",
+  "judge-jev: decode_json and parse_request_lines restore the 'is not valid JSON' and 'request line N is not JSON' texts and actions, minus the exception type, as agt-phase-q.5 accepts. Tests pin the file and stdin messages.",
+  "judge-jev: walk_tree and the crosscheck, implements and compare-definition paths: only_matched is validated to need per=statement at Wave construction, so statement['index'] is never read for a statement-less wave. first_failure now prefers a real failure over CANCELED while keeping input order. send_requests cancels the run on any failure and reports a non-CANCELED error ahead of CANCELED ones.",
+  "judge-jev: load_index is cleared at the start of _main, so each command reads the Raptor index once. test_jev_speed.py pins one read per command and a fresh read on the next command.",
+  "judge-jev: crosscheck_report renders all entries in one sc-compose process. The \"<!-- entry -->\" marker is escaped through `| e` in the template. A test compares the section bytes against a stored baseline fixture and checks that no Windows newline translation occurs.",
+  "judge-jev: New tests drive replies by hand. test_jev_speed.py has no sleep, clock or thread use. The tests that open a store or Run set SC_AGENT_HOME to a temp dir, either through isolated_test_environment or an explicit mock.patch.dict. No weakref on the Run was found in the diff.",
+  "judge-jev: install.py floor is 0.6.4. The CHANGELOG 0.14.0, 0.14.1 and 0.14.2 entries are present. VERSION, plugin files and the changed script versions are all 0.14.2."
+ ],
+ "not_checked": [
+  "plan-anchor: I did not run any tests or the wheel. The review was static, and builds were not part of the task.",
+  "plan-anchor: I did not read sc_agent.judging or the sc-decidr 0.6.4 wheel. Whether judging.insert_run is transactional, whether read_runs raises a typed error for bad rows, and what strict_loads accepts all rest on the plan-anchor tests and docs.",
+  "plan-anchor: I did not run the live-Jev quality check of the five edited records (REQ-PA-0010, 0013, 0089, ADR-PA-0017, ADR-PA-0010). The docs/architecture.md diff also holds a Benefit/Cost rewrite of a leaf-plan-review passage that records.md does not list. It adds a cost claim, but I did not judge whether it changes what the record requires.",
+  "plan-anchor: I did not count lines against the budgets (-125 for adopt, +18 for speed, architect limit +52).",
+  "plan-anchor: I did not check that prerelease wheels below the minimum are refused in the installer. Only the SC_DECIDR_SPEC change is visible in this diff.",
+  "plan-anchor: I did not review the unchanged parts of jev_judge.py.j2. In particular, I did not check what happens to the stored row of a cell that gets an abort error when other cells in the same batch finished. The design approves that difference for in-flight requests.",
+  "judge-jev: I could not run the test suite. The local sc-decidr wheel is 0.6.3, and the renderer needs 0.6.4 or newer. All findings come from reading the code, plus running the installer regex and the extracted _fallback_redact in isolation.",
+  "judge-jev: The sc_agent.judging and shipped decidr_client internals (read_runs, open_results, strict_loads message text) were not available in the 0.6.4 wheel. I relied on the sc-agent checkout's decidr_client template for call_batch_results behaviour.",
+  "judge-jev: Live batch behaviour: the 'up to 3 in flight finish' rule, which exact message the wheel gives, and wall-clock speed need the live sign-off run (q2-signoff).",
+  "judge-jev: Order-of-error edge in jev_implements.check: all requests are now sent before any typed_choice check. A bad answer for item 1 is therefore reported after a FIXTURE.MISSING or request failure for a later item. Batching approved this. I did not check whether any command output pins the old order.",
+  "judge-jev: I did not diff the ontology (.ttl), the skill reference docs or the site example in detail. I spot-grepped them for dangling references to the deleted modules, and none were found.",
+  "judge-jev: The .sc/hexide/context.md and exception.yaml files do not exist in this checkout, so no exception was applied."
+ ]
+}

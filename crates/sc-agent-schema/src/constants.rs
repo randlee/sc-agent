@@ -92,3 +92,54 @@ pub const CORE_CREATE_SQL: [&str; 8] = [
     RESPONSES_CACHE_INDEX_SQL,
     RUN_ENTRIES_SESSION_INDEX_SQL,
 ];
+
+/// Shared, tool-independent judging result storage.
+pub const RESULTS_OWNER: &str = "sc-agent-results";
+pub const RESULTS_SCHEMA_VERSION: &str = "0.1.0";
+pub const RESULT_COLUMNS: [&str; 18] = [
+    "item_id",
+    "anchor_id",
+    "candidate_id",
+    "repeat",
+    "questions_id",
+    "questions_sha256",
+    "question_set_version",
+    "gate",
+    "attempts",
+    "path_json",
+    "threshold",
+    "verdict",
+    "min_confidence",
+    "leaning",
+    "error_json",
+    "detail_json",
+    "run_id",
+    "seq",
+];
+pub const RESULT_RUNS_TABLE_SQL: &str = "CREATE TABLE result_runs (
+  insert_seq INTEGER PRIMARY KEY,
+  run_id TEXT NOT NULL UNIQUE,
+  repo TEXT NOT NULL,
+  project TEXT NOT NULL,
+  status TEXT NOT NULL CHECK (status IN ('complete', 'failed', 'canceled')),
+  summary_json TEXT NOT NULL
+) STRICT";
+pub const RESULTS_TABLE_SQL: &str = "CREATE TABLE results (
+  item_id TEXT NOT NULL, anchor_id TEXT, candidate_id TEXT, repeat INTEGER NOT NULL,
+  questions_id TEXT, questions_sha256 TEXT, question_set_version TEXT, gate TEXT,
+  attempts INTEGER, path_json TEXT, threshold REAL, verdict TEXT, min_confidence REAL,
+  leaning TEXT, error_json TEXT, detail_json TEXT NOT NULL, run_id TEXT NOT NULL,
+  seq INTEGER NOT NULL, PRIMARY KEY (run_id, seq)
+) STRICT";
+pub const RESULT_SESSIONS_TABLE_SQL: &str = "CREATE TABLE result_sessions (
+  run_id TEXT NOT NULL, seq INTEGER NOT NULL, ordinal INTEGER NOT NULL,
+  session_id TEXT NOT NULL, role TEXT NOT NULL, PRIMARY KEY (run_id, seq, ordinal)
+) STRICT";
+pub const RESULTS_CREATE_SQL: [&str; 3] = [
+    RESULT_RUNS_TABLE_SQL,
+    RESULTS_TABLE_SQL,
+    RESULT_SESSIONS_TABLE_SQL,
+];
+pub const INSERT_RESULT_RUN_SQL: &str = "INSERT INTO result_runs (run_id, repo, project, status, summary_json) VALUES (?1, ?2, ?3, ?4, ?5)";
+pub const INSERT_RESULT_SQL: &str = "INSERT INTO results (item_id, anchor_id, candidate_id, repeat, questions_id, questions_sha256, question_set_version, gate, attempts, path_json, threshold, verdict, min_confidence, leaning, error_json, detail_json, run_id, seq) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)";
+pub const INSERT_RESULT_SESSION_SQL: &str = "INSERT INTO result_sessions (run_id, seq, ordinal, session_id, role) VALUES (?1, ?2, ?3, ?4, ?5)";

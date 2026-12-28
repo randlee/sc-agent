@@ -249,7 +249,7 @@ anchors = ["ANC-005", "ANC-006"]
 [[sprints]]
 id = "agt-phase-p.waves-wave_2.wave-p2_wheel"
 modules = ["sc-agent-py", "sc-agent-log", "decidr"]
-records = ["ADR-SAG-0004", "ADR-SAG-0019", "ADR-SAG-0020", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0003", "REQ-SAG-0004", "REQ-SAG-0011", "REQ-SAG-0018", "REQ-SAG-0201", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0711", "REQ-SAG-0818"]
+records = ["ADR-SAG-0004", "ADR-SAG-0005", "ADR-SAG-0019", "ADR-SAG-0020", "ADR-SAG-0021", "ADR-SAG-0023", "REQ-SAG-0001", "REQ-SAG-0003", "REQ-SAG-0004", "REQ-SAG-0011", "REQ-SAG-0018", "REQ-SAG-0201", "REQ-SAG-0701", "REQ-SAG-0702", "REQ-SAG-0711", "REQ-SAG-0818"]
 anchors = ["ANC-005", "ANC-006", "ANC-007"]
 
 [[sprints]]
