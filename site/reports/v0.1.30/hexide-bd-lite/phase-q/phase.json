@@ -1,0 +1,398 @@
+{
+ "phase": "q",
+ "pr": {
+  "url": "https://github.com/randlee/sc-agent/pull/780",
+  "number": "780"
+ },
+ "base": "790c3a5da3db947a7eb3a06be34e20929799ad3a",
+ "final": "a73fc79831085091335a87a6ad02fcba82f7d382",
+ "start": "2026-12-27 15:11 UTC",
+ "end": "2026-12-28 03:09 UTC",
+ "wall_h": 12.0,
+ "headline": {
+  "prod_base": 6470,
+  "prod_final": 6472,
+  "prod_delta": 2,
+  "dev_hours": 28.8,
+  "findings": 34,
+  "fixed": 0,
+  "fix_beads": 1
+ },
+ "deliverables": [],
+ "notes": {
+  "ANC-001": "delivered: no public name, signature or default of 0.6.3 changed; five new names were added",
+  "ANC-002": "delivered: outputs, exit codes and stored rows compared with the old releases; the remaining differences are approved, and jj-lead cleared both apps in writing",
+  "ANC-003": "delivered: both apps store results in the common tables; neither defines its own",
+  "ANC-004": "partly: the apps lost 1336 production lines together; the two installers still share 700 to 800 lines (agt-waz8p.47)",
+  "ANC-005": "partly: verdict rules, result tables, redaction and strict JSON moved into sc-agent; the shared installer code did not (agt-waz8p.47)"
+ },
+ "agents": [
+  {
+   "agent": "sensus",
+   "dev_h": 8.4
+  },
+  {
+   "agent": "logik",
+   "dev_h": 7.5
+  },
+  {
+   "agent": "lai",
+   "dev_h": 6.6
+  },
+  {
+   "agent": "tai",
+   "dev_h": 3.0
+  },
+  {
+   "agent": "ai-publisher",
+   "dev_h": 2.3
+  },
+  {
+   "agent": "sai",
+   "dev_h": 1.0
+  },
+  {
+   "agent": "ai-qa",
+   "dev_h": 0.0
+  }
+ ],
+ "waves": [],
+ "points": [
+  "base",
+  "w1",
+  "w2",
+  "final"
+ ],
+ "crates": [
+  {
+   "crate": "decidr",
+   "limit": "",
+   "sizes": [
+    204,
+    204,
+    204,
+    204
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent",
+   "limit": "",
+   "sizes": [
+    0,
+    0,
+    0,
+    0
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-config",
+   "limit": "",
+   "sizes": [
+    545,
+    545,
+    545,
+    545
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-http",
+   "limit": "",
+   "sizes": [
+    213,
+    213,
+    213,
+    213
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-log",
+   "limit": "",
+   "sizes": [
+    344,
+    344,
+    344,
+    344
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-py",
+   "limit": "",
+   "sizes": [
+    988,
+    998,
+    998,
+    998
+   ],
+   "delta": 10
+  },
+  {
+   "crate": "sc-agent-py:988",
+   "limit": null,
+   "sizes": [
+    "",
+    "",
+    "",
+    ""
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-root",
+   "limit": "",
+   "sizes": [
+    835,
+    835,
+    835,
+    835
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-schema",
+   "limit": "",
+   "sizes": [
+    292,
+    288,
+    288,
+    288
+   ],
+   "delta": -4
+  },
+  {
+   "crate": "sc-agent-sqlite",
+   "limit": "",
+   "sizes": [
+    636,
+    636,
+    636,
+    636
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-agent-types",
+   "limit": "",
+   "sizes": [
+    1179,
+    1179,
+    1179,
+    1179
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-anthropic",
+   "limit": "",
+   "sizes": [
+    55,
+    55,
+    55,
+    55
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-decision-runner",
+   "limit": "",
+   "sizes": [
+    455,
+    451,
+    451,
+    451
+   ],
+   "delta": -4
+  },
+  {
+   "crate": "sc-decision-systemone",
+   "limit": "",
+   "sizes": [
+    39,
+    39,
+    39,
+    39
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-llm",
+   "limit": "",
+   "sizes": [
+    186,
+    186,
+    186,
+    186
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-openai",
+   "limit": "",
+   "sizes": [
+    53,
+    53,
+    53,
+    53
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sc-treesitter",
+   "limit": "",
+   "sizes": [
+    165,
+    165,
+    165,
+    165
+   ],
+   "delta": 0
+  },
+  {
+   "crate": "sitr",
+   "limit": "",
+   "sizes": [
+    281,
+    281,
+    281,
+    281
+   ],
+   "delta": 0
+  }
+ ],
+ "totals": [
+  6470,
+  6472,
+  6472,
+  6472
+ ],
+ "growth": [
+  {
+   "crate": "decidr",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-config",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-http",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-log",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-py",
+   "delta": 10,
+   "top_growth": "agt-phase-q.waves-wave_1.wave-q1_judging (+10)",
+   "top_title": "q1-judging: verdict rules and common result tables in sc_agent.judging"
+  },
+  {
+   "crate": "sc-agent-root",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-schema",
+   "delta": -4,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-sqlite",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-agent-types",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-anthropic",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-decision-runner",
+   "delta": -4,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-decision-systemone",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-llm",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-openai",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sc-treesitter",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  },
+  {
+   "crate": "sitr",
+   "delta": 0,
+   "top_growth": "",
+   "top_title": ""
+  }
+ ],
+ "reviewers": [
+  {
+   "reviewer": "hexide-bd-reviewer",
+   "findings": 29,
+   "fixed": 0,
+   "declined": 0,
+   "duplicate": 0,
+   "decline_rate": "0%"
+  },
+  {
+   "reviewer": "quality-mgr",
+   "findings": 5,
+   "fixed": 0,
+   "declined": 0,
+   "duplicate": 0,
+   "decline_rate": "0%"
+  }
+ ],
+ "repeats": [],
+ "verify": {},
+ "caused": [],
+ "phase_report": "unavailable: atm task history --team sc-ai --events --json --limit 10000: bounded mailbox reader request failed: variant=storage stage=reader_lane error_code=ATM_MAILBOX_WRITE_FAILED\n  Recovery: Repair mailbox access or wait for the competing operation, then retry. (remedy: run `atm task history --team sc-ai --events --json --limit 10000` by hand and fix the error it reports)"
+}
