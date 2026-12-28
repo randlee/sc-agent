@@ -1,0 +1,103 @@
+{
+ "reviewer": "hexide-bd-architect arch-at",
+ "mode": "retrospective",
+ "scope": [
+  "crates/sc-agent-py",
+  "crates/sc-agent-schema",
+  "crates/sc-agent-types",
+  "crates/sc-decision-runner",
+  "crates/sc-agent-root",
+  "crates/sc-agent-log",
+  "crates/sc-agent-config",
+  "crates/sc-agent-http",
+  "crates/sc-agent-sqlite",
+  "crates/sc-llm",
+  "randlee/judge-jev",
+  "randlee/plan-anchor"
+ ],
+ "frozen_head": "a73fc79831085091335a87a6ad02fcba82f7d382",
+ "crates": [
+  {
+   "crate": "sc-agent-py",
+   "lines": 998,
+   "limit": 1020
+  },
+  {
+   "crate": "sc-agent-schema",
+   "lines": 288,
+   "limit": 300
+  },
+  {
+   "crate": "sc-agent-types",
+   "lines": 1179,
+   "limit": 1180
+  },
+  {
+   "crate": "sc-decision-runner",
+   "lines": 451,
+   "limit": 460
+  },
+  {
+   "crate": "sc-agent-root",
+   "lines": 835,
+   "limit": 850
+  },
+  {
+   "crate": "sc-agent-log",
+   "lines": 344,
+   "limit": 350
+  },
+  {
+   "crate": "sc-agent-config",
+   "lines": 545,
+   "limit": 550
+  },
+  {
+   "crate": "sc-agent-http",
+   "lines": 213,
+   "limit": 220
+  },
+  {
+   "crate": "sc-agent-sqlite",
+   "lines": 636,
+   "limit": 640
+  },
+  {
+   "crate": "sc-llm",
+   "lines": 186,
+   "limit": 220
+  }
+ ],
+ "findings": [],
+ "net_line_delta": 0,
+ "summary": "The phase did what was asked, except that one large duplicate stays. judge-jev and plan-anchor now write their results to one common set of tables, use the same code for reading and storing verdicts, send requests in batches, and are together 1336 production lines smaller; sc-agent grew by 469 to hold the shared part. No public call of the wheel changed. From the start of wave 1 to the final review took about 12 hours. The two installers still share 700 to 800 lines. The controls worked unevenly. Review of each pull request and the comparison with the old releases found the serious faults before release. The closing of findings was not reliable: one approved fix was marked done although it did not work, and the findings audit still lists it as landed. The hexide review found three regressions or gaps that mattered, but its removal estimates were worth little: 50 lines proposed, 2 removed. Two figures that the report tool puts on this page are wrong or partial: it shows 0 findings fixed because it looks findings up by the wrong id (hxd-9njr; the real count is 17 fixed and 19 declined of 36), and its +2 production lines count only sc-agent's Rust code.",
+ "retrospective": {
+  "went_sideways": "1) A fix was closed that did nothing (agt-phase-q.14, the installer check for prerelease versions). The architect's instruction named the old minimum version, so the new tests passed without the fix. The wave 2 review found it again (.31). The findings audit still says 'landed yes' for .14, because it checks that the commit is present, not that the behaviour changed. 2) Two comparisons given as proof of no regression in plan-anchor were wrong: one used release 0.17.3 as the old side instead of 0.17.1, the other compared a success with a failure because the test server never sent the failure. The scripts reported nothing; both were found by reading the captured data. 3) A fix made things worse for a moment: the repair of a database left open (.29) broke every live batch on the real wheel (.30). Tests with a stand-in object could not show it. 4) The architect's line estimates were wrong on three tasks and cost three rulings during the work. 5) The architect approved plan-anchor #195 with a regression in it: one unknown id made a whole batch read fail. The wave 1 review caught it. 6) The first live run did not really check the wheel's checksum: it held an old value and went on after the mismatch. The final live run did check it. 7) Seven QA findings were closed with no triage reason, so the wave 1 report gave 25 findings instead of 27. 8) About 45 findings of the earlier review stayed open after their work had merged, and were closed in bulk at the end.",
+  "helped": "Comparing every changed command with the old release, where any difference not on a short approved list counted as a failure. Having someone other than the author check the captured data. Building the wheel as a prerelease first, so that both apps tested the real file before anything was published. QA on each pull request, which found the worst fault of the phase (.30) before it was merged. A second review after wave 2, which found the missing fix and a redaction fault. A live run on the final commits of both apps. Rand approving all decisions once, before the start: no work waited for an answer.",
+  "real_issues": "Open after the phase: the two installers still hold 700 to 800 lines of the same code (agt-waz8p.47); the plan follows after the release. About 1500 lines of plan-anchor have no requirement (agt-waz8p.8). plan-anchor's attestation files are written and never read; Rand decides (agt-phase-q.4). Old run files are still committed and are deleted after the release (agt-phase-q.2). The live run covers macOS arm64 only. Twelve findings of the earlier review were deferred as not needed today. sc-agent-types has 1 line left under its limit and sc-agent-sqlite has 4, so the next change there needs a decision first. The five anchors are drafts, never locked by Rand, so no check used them.",
+  "recommendations": "Close a fix only when its test is shown to fail on the reviewed commit and pass on the fix; the audit should check that and not only the commit (hxd-pvt5). Give both exact commits to every comparison script, let it stop on any other, and record that each failure really happened (hxd-0eiz). Close the findings a phase was planned from when their pull request merges (hxd-330n). Require a result or a reason when a review, audit or finding is closed (hxd-o5sj already asks for the first part). Set removal targets from a drafted change, not from reading (hxd-9ma3 asks this for hot fixes; it is needed for removals too). Test anything that holds a wheel object against the real wheel. Treat the reviewer's line estimates for small duplicates as low priority: here 48 of 50 lines were not worth removing.",
+  "cancelled": [],
+  "beads": [
+   {
+    "repo": "/Users/randlee/github/hexide-bd",
+    "ids": [
+     "hxd-pvt5",
+     "hxd-0eiz",
+     "hxd-330n",
+     "hxd-o5sj",
+     "hxd-9ma3",
+     "hxd-9njr"
+    ]
+   },
+   {
+    "repo": ".",
+    "ids": [
+     "agt-waz8p.47",
+     "agt-waz8p.8",
+     "agt-phase-q.2",
+     "agt-phase-q.4"
+    ]
+   }
+  ]
+ }
+}

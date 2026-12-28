@@ -1,0 +1,7 @@
+{
+ "ANC-001": "delivered: no public name, signature or default of 0.6.3 changed; five new names were added",
+ "ANC-002": "delivered: outputs, exit codes and stored rows compared with the old releases; the remaining differences are approved, and jj-lead cleared both apps in writing",
+ "ANC-003": "delivered: both apps store results in the common tables; neither defines its own",
+ "ANC-004": "partly: the apps lost 1336 production lines together; the two installers still share 700 to 800 lines (agt-waz8p.47)",
+ "ANC-005": "partly: verdict rules, result tables, redaction and strict JSON moved into sc-agent; the shared installer code did not (agt-waz8p.47)"
+}
