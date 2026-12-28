@@ -41,3 +41,32 @@ fn create_list_is_complete() {
     assert_eq!(CORE_CREATE_SQL[6], RESPONSES_CACHE_INDEX_SQL);
     assert_eq!(CORE_CREATE_SQL[7], RUN_ENTRIES_SESSION_INDEX_SQL);
 }
+
+#[test]
+fn result_insert_and_create_match_the_shared_schema() {
+    let columns = INSERT_RESULT_SQL
+        .split_once('(')
+        .unwrap()
+        .1
+        .split_once(')')
+        .unwrap()
+        .0;
+    assert_eq!(
+        columns.split(',').map(str::trim).collect::<Vec<_>>(),
+        RESULT_COLUMNS
+    );
+    assert_eq!(INSERT_RESULT_SQL.matches('?').count(), RESULT_COLUMNS.len());
+    assert_eq!(
+        RESULTS_CREATE_SQL,
+        [
+            RESULT_RUNS_TABLE_SQL,
+            RESULTS_TABLE_SQL,
+            RESULT_SESSIONS_TABLE_SQL
+        ]
+    );
+    assert!(
+        RESULTS_CREATE_SQL
+            .iter()
+            .all(|sql| sql.starts_with("CREATE TABLE") && sql.ends_with("STRICT"))
+    );
+}
