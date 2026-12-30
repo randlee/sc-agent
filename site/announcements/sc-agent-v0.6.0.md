@@ -1,6 +1,6 @@
 # sc-agent v0.6.0 — macOS binaries without Python, and the 0.4.1 call surface back
 
-**Released:** December 26, 2026 · **Tag:** `v0.6.0` · **Previous stable:** `v0.5.1` (December 25, 2026)
+**Released:** December 26, 2026 · **Tag:** `v0.6.0` · **Previous stable:** `v0.5.1` (December 25, 2026) · **Patched by:** `v0.6.3` — install that instead; see the bug-fix notes below
 
 **Install:**
 `pip install sc-decidr` (Python 3.11+, one wheel with `sc_agent.decidr` and `sc_agent.sitr`) ·
@@ -9,7 +9,7 @@
 `winget install --id randlee.decidr --exact` ·
 platform archives, no Rust toolchain needed, on [GitHub Releases](https://github.com/randlee/sc-agent/releases/tag/v0.6.0)
 
-[README](https://github.com/randlee/sc-agent/blob/main/README.md) · [CHANGELOG](https://github.com/randlee/sc-agent/blob/main/CHANGELOG.md) · [Release v0.6.0](https://github.com/randlee/sc-agent/releases/tag/v0.6.0) · [Docs](https://randlee.github.io/sc-agent/)
+[README](https://github.com/randlee/sc-agent/blob/main/README.md) · [CHANGELOG](https://github.com/randlee/sc-agent/blob/main/CHANGELOG.md) · [Release v0.6.0](https://github.com/randlee/sc-agent/releases/tag/v0.6.0) · [Release v0.6.3](https://github.com/randlee/sc-agent/releases/tag/v0.6.3) · [Docs](https://randlee.github.io/sc-agent/)
 
 v0.6.0 closes the gap v0.5.1 opened. Three cuts sit between them — the 0.5.2 packaging
 cut, `prerelease/v0.5.3` and `release-candidate-v0.6.0` — and the two changes that
@@ -140,6 +140,31 @@ template does not force the ordering.
   A test that opens a `Run` must set `SC_AGENT_HOME` to a temporary folder.
 - **Rust:** add `sc-agent-config` where the moved items are used; `SESSION_DB_PATH` is
   `SESSION_DB_FILE`, and `CacheKey` carries a `provider` field.
+
+---
+
+## Bug-fix notes — v0.6.2 (prerelease) and v0.6.3 (December 26, 2026)
+
+**v0.6.0 shipped a bug: an unanswered OS keychain prompt no longer had a time limit. Install
+`v0.6.3`, not `v0.6.0` or `v0.6.2`.**
+
+**v0.6.3 — the bounded keychain wait is back.** A decision call that needs a secret from the OS
+keychain waits at most 15 seconds for the prompt to be answered, then returns
+`secrets.keyring_timeout` with guidance to approve access or set the key. In 0.6.0 the wait was
+unbounded, so a headless host, a locked keychain or an unanswered prompt left the call hanging
+instead of failing; that is the one change in this cut, and it is the reason every install line in
+this announcement resolves to 0.6.3.
+
+**v0.6.2 — one breaking Rust API change.** `sc_agent_log::repository` now accepts `Option<&Path>`:
+pass `None` to use the working directory. 0.6.2 was cut as a prerelease and never became the stable
+release, so a Rust consumer moving from 0.6.0 straight to 0.6.3 still needs this change — add the
+argument, or pass `None` where the working directory is what you meant.
+
+Upgrade path: from 0.6.0 or a 0.6.x prerelease, reinstall the wheel or archive to pick up 0.6.3;
+from 0.4.1, follow the migration below and land on 0.6.3 rather than 0.6.0. Nothing in the 0.6.0
+feature set described above changes — the wheel still publishes as `sc-decidr` at 0.6.3 with
+0.4.1's root calls, the macOS binaries still link no Python, and the configuration, provider and
+session-database contracts are exactly as documented here.
 
 ## About these persona sections
 
