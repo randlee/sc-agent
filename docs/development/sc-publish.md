@@ -60,6 +60,11 @@ bash scripts/sc-publish-dry-run.sh
 SC_PUBLISH_ALLOW_DIRTY=1 bash scripts/sc-publish-dry-run.sh   # with uncommitted kit output
 ```
 
+## Prerelease review
+
+Ask ai-qa to review the product diff against the [decidr privacy policy](../privacy/decidr-privacy.md) in parallel with the changelog and record the reviewed commit and rationale in `release/privacy-review.toml`.
+If the policy changes, obtain Rand's approval and merge the document and its Pages copy to `develop` before tagging the prerelease.
+
 ## Bump the kit pin
 
 Set `release/sc-publish-pin.toml` to the qualified upstream 40-character commit SHA. Fetch and check out that same revision in `.sc-publish-kit/`, edit `release/sc-publish-consumer-input.json` for this workspace, then render the manifests:
