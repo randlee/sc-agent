@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Iterator
 import json
 from pathlib import Path
 import re
@@ -65,6 +66,48 @@ def git(*args: str, capture: bool = True) -> str:
         ["git", *args], cwd=ROOT, text=True, capture_output=capture, check=True
     )
     return result.stdout.strip() if capture else ""
+
+
+def privacy_errors() -> Iterator[ReleaseNotesError]:
+    """Check that the privacy review covers HEAD and the policy is on develop."""
+    hint = "Review changes against docs/privacy/decidr-privacy.md, then update release/privacy-review.toml."
+    diff = ("diff", "--name-only")
+    try:
+        review = tomllib.loads((ROOT / "release/privacy-review.toml").read_text())
+        reviewed, paths = review["reviewed"], review["paths"]
+        if not re.fullmatch(r"[0-9a-f]{40}", reviewed) or not review["result"].strip():
+            raise ValueError("privacy review requires a full commit SHA and a result")
+        if not isinstance(paths, list) or not paths:
+            raise ValueError("privacy review requires paths")
+        git("merge-base", "--is-ancestor", reviewed, "HEAD")
+        revisions = (reviewed, "HEAD", "--")
+        changed = git(*diff, *revisions, *paths).splitlines()
+        changed += git(
+            *diff, "-Gsc-observability", *revisions, "Cargo.toml"
+        ).splitlines()
+        if changed:
+            yield ReleaseNotesError(
+                "prerelease.privacy_review", f"Changed: {', '.join(changed)}. {hint}"
+            )
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
+        yield ReleaseNotesError(
+            "prerelease.privacy_review", f"Invalid review: {exc}. {hint}"
+        )
+    except subprocess.CalledProcessError:
+        yield ReleaseNotesError(
+            "prerelease.privacy_review",
+            f"Cannot verify {reviewed} and its ancestry to HEAD. {hint}",
+        )
+
+    try:
+        policy = ("docs/privacy", "site/privacy")
+        unpublished = git(*diff, "origin/develop", "HEAD", "--", *policy).splitlines()
+        if not unpublished:
+            return
+        message = f"Policy differs from origin/develop: {', '.join(unpublished)}."
+    except subprocess.CalledProcessError:
+        message = "Cannot compare the policy with origin/develop. Fetch origin develop and retry."
+    yield ReleaseNotesError("prerelease.privacy_not_published", message)
 
 
 def next_version(current: str, tags: set[str]) -> str:
@@ -128,6 +171,7 @@ def main() -> int:
     current = tomllib.loads((ROOT / "Cargo.toml").read_text())["workspace"]["package"][
         "version"
     ]
+    errors = []
     try:
         release_notes()
         if not args.dry_run:
@@ -145,10 +189,14 @@ def main() -> int:
         version = next_version(current, tags)
         release_notes(version)
     except ReleaseNotesError as exc:
+        errors.append(exc)
+    errors.extend(privacy_errors())
+    for exc in errors:
         print(
             json.dumps({"ok": False, "error": {"id": exc.code, "message": str(exc)}}),
             file=sys.stderr,
         )
+    if errors:
         return 2
     tag = policy["tag_prefix"] + version
     if args.dry_run:
