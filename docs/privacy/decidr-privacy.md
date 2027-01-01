@@ -1,6 +1,6 @@
 # decidr privacy policy
 
-Product: version 0.6.4 of the `decidr` command-line application and the `sc-decidr` Python interface. Operator and privacy contact: Rand Lee, [github@randlee.com](mailto:github@randlee.com). Effective date: December 31, 2026.
+Product: version 0.6.4 and later versions of the `decidr` command-line application and the `sc-decidr` Python interface, until a newer version of this policy replaces it. Operator and privacy contact: Rand Lee, [github@randlee.com](mailto:github@randlee.com). Effective date: December 31, 2026.
 
 ## What the product sends
 
