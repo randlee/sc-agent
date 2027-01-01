@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.6.5
+
 - Add built-in sitr queries for C# classes, interfaces and records, and C function declarations.
 
 ## 0.6.4
