@@ -20,6 +20,16 @@ pub const PREDEFINED: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "c",
+        "function-declarations",
+        "Function declarations with their name, with the comments before it, even across blank lines, and a comment that ends the line before; does not see functions with a body, function pointers, functions that return a function pointer or three or more pointers; a declaration with multiple names is listed once per name; a macro the parser does not know can hide a declaration or cut off the start of its text, as in MYLIB_API struct foo *f(void).",
+        r#"((comment)* @item . (declaration declarator: [
+(function_declarator declarator: (identifier) @name)
+(pointer_declarator declarator: (function_declarator declarator: (identifier) @name))
+(pointer_declarator declarator: (pointer_declarator declarator: (function_declarator declarator: (identifier) @name)))
+]) @item)"#,
+    ),
+    (
+        "c",
         "struct-fields",
         "Struct fields with owner, name and type; the name keeps * and [n], and const is seen only in the match text; does not see fields inside #if or #ifdef or in a nested struct or union without a tag, which the structs query shows, or the fields of unions.",
         r#"(type_definition type: (struct_specifier body: (field_declaration_list (field_declaration type: (_) @type declarator: (_) @name) @item)) declarator: (_) @owner)
@@ -41,9 +51,27 @@ pub const PREDEFINED: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "csharp",
+        "classes",
+        "Classes with their name and attributes, with the comments before it, even across blank lines, and a comment that ends the line before; nested classes are listed too; a partial class is listed once per part; records are not included; does not see types that a source generator makes.",
+        r#"([(comment) (documentation_comment)]* @item . (class_declaration name: (_) @name) @item)"#,
+    ),
+    (
+        "csharp",
         "enums",
         "Enums with their name and attributes, with the comments before it, even across blank lines, and a comment that ends the line before; does not see types that a source generator makes.",
         r#"([(comment) (documentation_comment)]* @item . (enum_declaration name: (_) @name) @item)"#,
+    ),
+    (
+        "csharp",
+        "interfaces",
+        "Interfaces with their name and attributes, with the comments before it, even across blank lines, and a comment that ends the line before; a partial interface is listed once per part; does not see types that a source generator makes.",
+        r#"([(comment) (documentation_comment)]* @item . (interface_declaration name: (_) @name) @item)"#,
+    ),
+    (
+        "csharp",
+        "records",
+        "Records with their name and attributes, with the comments before it, even across blank lines, and a comment that ends the line before; covers record, record class and record struct; the structs query also lists record structs; does not see types that a source generator makes.",
+        r#"([(comment) (documentation_comment)]* @item . (record_declaration name: (_) @name) @item)"#,
     ),
     (
         "csharp",

@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>decidr privacy policy</title>
+<style>
+:root{color-scheme:light dark;--bg:#fff;--fg:#1a1a2e;--border:#ddd;--muted:#666;--accent:#007acc}
+@media (prefers-color-scheme:dark){:root{--bg:#16181d;--fg:#e6e6e6;--border:#333;--muted:#999;--accent:#4da3ff}}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--fg)}
+main{max-width:46rem;margin:0 auto;padding:2rem 1.25rem}
+h1{font-size:1.8rem;margin:0 0 1rem}h2{font-size:1.25rem;margin:2rem 0 .5rem}
+a{color:var(--accent)}code{font-size:.9em;overflow-wrap:anywhere}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin:1rem 0}th,td{border:1px solid var(--border);padding:.4rem .5rem;text-align:left;vertical-align:top}
+</style>
+</head>
+<body>
+<main>
+<h1>decidr privacy policy</h1>
+<p>Product: version 0.6.4 and later versions of the <code>decidr</code> command-line application and the <code>sc-decidr</code> Python interface, until a newer version of this policy replaces it. Operator and privacy contact: Rand Lee, <a href="mailto:github@randlee.com">github@randlee.com</a>. Effective date: December 31, 2026.</p>
+<h2>What the product sends</h2>
+<p>When you submit a decision request, decidr reads the JSON you provide through a file or standard input. It selects a configured model and provider, then sends the request to that provider unless a matching cached answer is used. Depending on the provider’s protocol, the request can include your decision text and structured state, questions and instructions, the selected model identifier, a system prompt, and an output schema. Do not include personal, confidential, or secret information unless you intend the selected provider to receive it.</p>
+<p>We do not offer or provide inference services. The service you select is the processor of the request, and your agreement with that service, including its terms and privacy practices, is your responsibility. The default provider endpoints and credential names are below; a configured provider or model can change the destination. A provider may route a request to a model operated by another company: the built-in OpenRouter, Together and Nous catalog includes model IDs naming OpenAI or Anthropic models. Review the selected service’s terms and privacy practices, including any onward processing, retention and use of your data; this policy does not assert that any particular contract or processing restriction is in place.</p>
+<table><thead><tr><th>Selected processor</th><th>Default endpoint or deployment</th><th>Default credential variable</th></tr></thead><tbody>
+<tr><td>TypeSafe, including Jev</td><td><code>https://api.typesafe.ai/v1</code></td><td><code>TYPESAFE_API_KEY</code></td></tr>
+<tr><td>Anthropic</td><td><code>https://api.anthropic.com/v1</code></td><td><code>ANTHROPIC_API_KEY</code></td></tr>
+<tr><td>OpenAI</td><td><code>https://api.openai.com/v1</code></td><td><code>OPENAI_API_KEY</code></td></tr>
+<tr><td>OpenRouter</td><td><code>https://openrouter.ai/api/v1</code></td><td><code>OPENROUTER_API_KEY</code></td></tr>
+<tr><td>Together</td><td><code>https://api.together.ai/v1</code></td><td><code>TOGETHER_API_KEY</code></td></tr>
+<tr><td>Nous</td><td><code>https://inference-api.nousresearch.com/v1</code></td><td><code>NOUS_API_KEY</code></td></tr>
+<tr><td>Local model service</td><td>Built-in Laya: <code>http://localhost:11435/v1</code>; other local endpoints may be configured, including Decider</td><td>Built-in Laya has no key; configured services may specify one</td></tr>
+</tbody></table>
+<p>Local means the configured service processes the request; an endpoint you configure on another computer is not confined to your own device. Non-loopback requests can also pass through a proxy if you configure one; the proxy operator’s practices matter. Loopback providers bypass the configured proxy.</p>
+<h2>Provider credentials</h2>
+<p>A provider’s configuration names a credential variable; it is not meant to hold the credential value. Decidr looks for the value in this order: the process environment, the repository-root <code>.env</code> file, then the operating-system keyring. The keyring entry uses the variable name and the current account name. Decidr uses the chosen key in the provider’s authentication header.</p>
+<p>The session schema does not have an authentication-header or credential field. The HTTP layer replaces the attached key if a provider echoes it in a response body, response header, or transport error before the reply proceeds. This is not a promise that arbitrary secrets in your request are detected: the session record stores the submitted request itself, and a secret you put in request text can therefore be stored and sent. An <code>.env</code> file or keyring entry you create remains in that location until you remove it.</p>
+<h2>Information stored on your device</h2>
+<p>Decidr opens a local SQLite session database for runs. For a successful new request, it records the submitted request JSON, the decoded result and available usage, requested and responding model, provider, repository identity, project, agent role, calling tool and version, session ID, run ID and its entry order. A run start can exist without a successful answer. Cache hits link the run to a previously stored result rather than writing another response row. The same database can also hold shared results written by tools using <code>sc-decidr</code>.</p>
+<p>By default the database is <code>~/.sc-agent/sessions.sqlite3</code>, or <code>%USERPROFILE%\.sc-agent\sessions.sqlite3</code> on Windows. If <code>SC_AGENT_HOME</code> is set to a nonempty directory, the database is <code>sessions.sqlite3</code> in that directory. It is shared across repositories and compatible tools using that same home. SQLite uses write-ahead logging, so related <code>-wal</code> and <code>-shm</code> files may exist.</p>
+<p>Decidr also writes a separate general diagnostic log, normally <code>~/.sc-agent/logs/decidr.log.jsonl</code> (on Windows, under <code>%USERPROFILE%\.sc-agent\logs</code>). Setting <code>DECIDR_LOG_ROOT</code> moves the root to that directory; <code>SC_AGENT_HOME</code> does not by itself move the general log. The log includes successful response values and error records, with event metadata such as timestamp and process identity. Errors or answers may contain sensitive text, so protect the log as well as the database. Python applications may supply their own general logger and may use a different tool name and log path.</p>
+<h2>Retention, deletion, and controls</h2>
+<p>The session database has no automatic retention period or pruning command. Session logging is always on for the public decidr/sc-decidr decision path; there is no documented switch to turn that session storage off while continuing to use that path. Setting <code>{"cache": false}</code> or <code>DECIDR_CACHE=false</code> disables reuse of cached decisions, <strong>not</strong> session recording.</p>
+<p>To remove local history, first stop decidr and other programs using the shared database, then delete <code>sessions.sqlite3</code> and any associated <code>sessions.sqlite3-wal</code> and <code>sessions.sqlite3-shm</code> files from the relevant sc-agent home. This deletes the shared session and tool-result history in that database, not just one provider or repository. Decidr can create a new database on later use. Separately delete the relevant general log files, any copies or backups you control, and any <code>.env</code> or keyring credentials you no longer want to keep. A local deletion does not delete information already sent to a provider or proxy; use the relevant provider’s or proxy operator’s process for that data.</p>
+<p>The default decidr diagnostic logger rotates the active log after it exceeds 64 MiB and retains up to 10 rotated files. While the logger runs, maintenance removes rotated files whose last modification is more than seven days old. Maintenance runs periodically, so deletion is not guaranteed to occur at the instant a file reaches that age; files whose modification time cannot be read are skipped. The active log is not deleted merely because it is old. These limits apply to the diagnostic log, not to the session database. Decidr does not expose an environment override for this rotation and retention policy.</p>
+<p>The diagnostic logger is configured to redact tokens matching the <code>Bearer </code> pattern in its message and direct text fields. It does not automatically scrub arbitrary nested objects or the session database, and it is not a substitute for keeping secrets out of requests. Python applications that supply their own logger may use different settings.</p>
+<h2>Earlier releases</h2>
+<p>Version 0.4.0 stored session records differently: under the decidr log root, in <code>sessions/&lt;repository&gt;/&lt;agent-role&gt;/&lt;project&gt;/sessions.jsonl</code>, instead of the current shared SQLite database. Its session records could include failed as well as successful outcomes. The default log root was the <code>.sc-agent</code> folder in the user's home directory, with <code>DECIDR_LOG_ROOT</code> able to select another root. Removing the current <code>sessions.sqlite3</code> database does not delete these older files. The rest of this policy describes version 0.6.4; it should not be assumed to describe every intervening release without a separate review.</p>
+<h2>Questions and requests</h2>
+<p>Contact Rand Lee at <a href="mailto:github@randlee.com">github@randlee.com</a> about this product’s privacy practices. For data already processed by a model provider, contact the applicable provider as well.</p>
+</main>
+</body>
+</html>

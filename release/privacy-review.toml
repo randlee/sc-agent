@@ -1,0 +1,20 @@
+reviewed = "05b8ecf7ec9e6ec8be92397bb336c91a8caeb366"
+result = "policy updated: documented decidr data handling from the reviewed 0.6.4 snapshot"
+paths = [
+    "crates/decidr/src",
+    "crates/sc-agent/src",
+    "crates/sc-agent-config/src",
+    "crates/sc-agent-http/src",
+    "crates/sc-agent-log/src",
+    "crates/sc-agent-py/python",
+    "crates/sc-agent-py/src",
+    "crates/sc-agent-root/src",
+    "crates/sc-agent-schema/src",
+    "crates/sc-agent-sqlite/src",
+    "crates/sc-agent-types/src",
+    "crates/sc-anthropic/src",
+    "crates/sc-decision-runner/src",
+    "crates/sc-decision-systemone/src",
+    "crates/sc-llm/src",
+    "crates/sc-openai/src",
+]
