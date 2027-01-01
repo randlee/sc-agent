@@ -21,7 +21,7 @@ pub const PREDEFINED: &[(&str, &str, &str, &str)] = &[
     (
         "c",
         "function-declarations",
-        "Function declarations with their name, with the comments before it, even across blank lines, and a comment that ends the line before; does not see functions with a body, function pointers, functions that return a function pointer or three or more pointers; a declaration with multiple names is listed once per name; a macro the parser does not know can hide a declaration or cut off the start of its text.",
+        "Function declarations with their name, with the comments before it, even across blank lines, and a comment that ends the line before; does not see functions with a body, function pointers, functions that return a function pointer or three or more pointers; a declaration with multiple names is listed once per name; a macro the parser does not know can hide a declaration or cut off the start of its text, as in MYLIB_API struct foo *f(void).",
         r#"((comment)* @item . (declaration declarator: [
 (function_declarator declarator: (identifier) @name)
 (pointer_declarator declarator: (function_declarator declarator: (identifier) @name))
@@ -51,15 +51,15 @@ pub const PREDEFINED: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "csharp",
-        "enums",
-        "Enums with their name and attributes, with the comments before it, even across blank lines, and a comment that ends the line before; does not see types that a source generator makes.",
-        r#"([(comment) (documentation_comment)]* @item . (enum_declaration name: (_) @name) @item)"#,
-    ),
-    (
-        "csharp",
         "classes",
         "Classes with their name and attributes, with the comments before it, even across blank lines, and a comment that ends the line before; nested classes are listed too; a partial class is listed once per part; records are not included; does not see types that a source generator makes.",
         r#"([(comment) (documentation_comment)]* @item . (class_declaration name: (_) @name) @item)"#,
+    ),
+    (
+        "csharp",
+        "enums",
+        "Enums with their name and attributes, with the comments before it, even across blank lines, and a comment that ends the line before; does not see types that a source generator makes.",
+        r#"([(comment) (documentation_comment)]* @item . (enum_declaration name: (_) @name) @item)"#,
     ),
     (
         "csharp",

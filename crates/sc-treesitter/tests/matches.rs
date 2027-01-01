@@ -248,7 +248,27 @@ fn csharp_classes_exclude_records_and_c_function_declarations_keep_their_limits(
     );
     assert_eq!(builtin_text("csharp", "records", source)?.len(), 3);
 
-    let source = "int a(void), b(void); int *c(void); int **d(void); MYLIB_API int e(void); extern \"C\" { int f(void); } static inline int body(void) { return 0; } int (*pointer)(void);";
+    let source = "class Outer { class Inner {} } partial class P {} partial class P {}";
+    assert_eq!(
+        builtin_text("csharp", "classes", source)?,
+        [
+            "class Outer { class Inner {} }",
+            "class Inner {}",
+            "partial class P {}",
+            "partial class P {}",
+        ]
+    );
+    let source = "partial interface I {} partial interface I {}";
+    assert_eq!(
+        builtin_text("csharp", "interfaces", source)?,
+        ["partial interface I {}", "partial interface I {}"]
+    );
+    assert_eq!(
+        builtin_text("csharp", "structs", "record struct RS;")?,
+        ["record struct RS;"]
+    );
+
+    let source = "int a(void), b(void); int *c(void); int **d(void); int ***three(void); int *(*function_pointer_return(void))(void); MYLIB_API int e(void); MYLIB_API struct foo *h(void); extern \"C\" { int f(void); } static inline int body(void) { return 0; } int (*pointer)(void);";
     assert_eq!(
         builtin_text("c", "function-declarations", source)?,
         [
@@ -257,6 +277,7 @@ fn csharp_classes_exclude_records_and_c_function_declarations_keep_their_limits(
             "int *c(void);",
             "int **d(void);",
             "MYLIB_API int e(void);",
+            "foo *h(void);",
             "int f(void);",
         ]
     );
