@@ -3,6 +3,9 @@
 ## Unreleased
 
 - Add built-in sitr queries for C# classes, interfaces and records, and C function declarations.
+
+## 0.6.4
+
 - Add `sc_agent.judging` for shared verdict rules and the `result_runs`, `results` and `result_sessions` tables, including migration from existing consumer tables.
 - Add consumer template helpers `redact_sensitive`, `strict_loads` and `bound_depth`.
 
