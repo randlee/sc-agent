@@ -20,7 +20,35 @@ fn each_builtin_produces_its_expected_captures() {
             "name",
             &["a", "b"],
         ),
+        (
+            "c",
+            "function-declarations",
+            "int a(void); int *b(void); int **c(void); MYLIB_API int d(void); extern \"C\" { int e(void); } static inline int body(void) { return 0; } int (*pointer)(void);",
+            "name",
+            &["a", "b", "c", "d", "e"],
+        ),
         ("csharp", "enums", "enum E { A }", "name", &["E"]),
+        (
+            "csharp",
+            "classes",
+            "/// Documented\n[Attr]\nclass Box<T> {}",
+            "name",
+            &["Box"],
+        ),
+        (
+            "csharp",
+            "interfaces",
+            "/// Documented\n[Attr]\ninterface IBox<T> {}",
+            "name",
+            &["IBox"],
+        ),
+        (
+            "csharp",
+            "records",
+            "/// Documented\n[Attr]\nrecord R; [Attr]\nrecord class RC; [Attr]\nrecord struct RS;",
+            "name",
+            &["R", "RC", "RS"],
+        ),
         ("csharp", "structs", "struct S {}", "name", &["S"]),
         (
             "csharp",
@@ -154,6 +182,34 @@ fn definition_queries_preserve_decorations_and_neighbours() -> Result<(), sc_tre
             "enum F { B }",
         ),
         (
+            "csharp",
+            "classes",
+            "namespace Example;\n",
+            "/// Documented\n[Attr]\nclass Box<T> {}",
+            "class Other {}",
+        ),
+        (
+            "csharp",
+            "interfaces",
+            "namespace Example;\n",
+            "/// Documented\n[Attr]\ninterface IBox<T> {}",
+            "interface IOther {}",
+        ),
+        (
+            "csharp",
+            "records",
+            "namespace Example;\n",
+            "/// Documented\n[Attr]\nrecord R;",
+            "record Other;",
+        ),
+        (
+            "c",
+            "function-declarations",
+            "",
+            "// Documented\n\nint *f(void);",
+            "int g(void);",
+        ),
+        (
             "python",
             "classes",
             "",
@@ -179,6 +235,31 @@ fn definition_queries_preserve_decorations_and_neighbours() -> Result<(), sc_tre
         let found = builtin_text(lang, name, &source)?;
         assert_eq!(found, [decorated, neighbour], "{lang}/{name}");
     }
+    Ok(())
+}
+
+#[test]
+fn csharp_classes_exclude_records_and_c_function_declarations_keep_their_limits()
+-> Result<(), sc_treesitter::Error> {
+    let source = "class C<T> {} record R; record class RC; record struct RS;";
+    assert_eq!(
+        builtin_text("csharp", "classes", source)?,
+        ["class C<T> {}"]
+    );
+    assert_eq!(builtin_text("csharp", "records", source)?.len(), 3);
+
+    let source = "int a(void), b(void); int *c(void); int **d(void); MYLIB_API int e(void); extern \"C\" { int f(void); } static inline int body(void) { return 0; } int (*pointer)(void);";
+    assert_eq!(
+        builtin_text("c", "function-declarations", source)?,
+        [
+            "int a(void), b(void);",
+            "int a(void), b(void);",
+            "int *c(void);",
+            "int **d(void);",
+            "MYLIB_API int e(void);",
+            "int f(void);",
+        ]
+    );
     Ok(())
 }
 
