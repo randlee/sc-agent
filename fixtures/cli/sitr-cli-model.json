@@ -1,6 +1,6 @@
 {
   "name": "sitr",
-  "version": "0.6.4",
+  "version": "0.6.5",
   "description": "Find code by syntax with tree-sitter queries; prints JSON",
   "long_description": "",
   "epilogue": "Example: sitr query structs src/",
