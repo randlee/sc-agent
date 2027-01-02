@@ -1,6 +1,6 @@
 ---
 name: plan-anchor-questions
-version: 0.18.2
+version: 0.18.3
 description: The planning-gate Jev question set, what each question isolates, why the set is orthogonal, and how to word overrides.
 ---
 
@@ -62,7 +62,7 @@ A typical override: for "copy the legacy crates as the starting point", `address
 ## Example request (dry run)
 
 ```bash
-python3 "$S" judge --anchors "$A" --gate plan --anchor ANC-012 \
+uv run --script "$S" judge --anchors "$A" --gate plan --anchor ANC-012 \
   --item-id ex-42 --item-title "Sprint 2 runtime" --item-file "$W/item.txt" --dry-run
 ```
 

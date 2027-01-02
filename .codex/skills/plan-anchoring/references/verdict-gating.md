@@ -1,6 +1,6 @@
 ---
 name: verdict-gating
-version: 0.18.2
+version: 0.18.3
 description: How jev_judge.py turns independent Jev answers into one verdict per anchor and item, the role contract, thresholds, severity order, pass criteria and exit codes, coverage, run diffs, and offline fixtures.
 ---
 
@@ -61,7 +61,7 @@ Contradiction outranks underspecification: a confident conflict is actionable ev
 ## Coverage, in code
 
 ```bash
-python3 "$S" coverage --project <phase> --gate plan --format md
+uv run --script "$S" coverage --project <phase> --gate plan --format md
 ```
 
 Takes the latest recorded run per (gate, item), builds the anchor x item matrix, and lists anchors with no `satisfied` cell. Without `--gate`, columns are labelled `gate:item` so plan and dev verdicts are not merged. "Is ANC-012 satisfied anywhere?" is answered here, never by Jev. An anchor `not_applicable` to every bead is reported as uncovered on purpose: its scope is wrong or the plan lacks the bead that should carry it. Excluded cells show as `excluded` and are listed with their reasons (`data.excluded`); they never count as covering.
@@ -69,7 +69,7 @@ Takes the latest recorded run per (gate, item), builds the anchor x item matrix,
 ## Diffing runs
 
 ```bash
-python3 "$S" diff --prev <older run_id> --next <newer run_id>
+uv run --script "$S" diff --prev <older run_id> --next <newer run_id>
 ```
 
 Lists changed, added, and removed verdicts for the same gate and item (`RUNS.MISMATCH` otherwise), with `pass_to_fail` and `fail_to_pass` lists (`regressions` is `pass_to_fail`), and pass before and after. Movement is not correctness: on a measured tuning round every `satisfied` to `not_addressed` flip was a correction (measured-behaviour.md). `--expected <json {anchor_id: verdict}>` reports corrections and regressions relative to what is known to be right. Run it after every plan edit.

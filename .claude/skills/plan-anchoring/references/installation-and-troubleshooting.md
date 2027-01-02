@@ -1,6 +1,6 @@
 ---
 name: installation-and-troubleshooting
-version: 0.18.2
+version: 0.18.3
 description: Installing plan-anchor into a repository or a parent folder with the plan-anchor-installer skill (install.py), per-repository overrides and per-folder upgrades, the anchor tracker this install is rendered for and how to switch it, the CLIs and credentials plan-anchoring depends on (python3, PyYAML, bd, sc-compose, jq, TypeSafe API key), minimum versions, PATH issues in Claude Code, Codex and Cursor environment policy, validation, and known issues.
 ---
 
@@ -10,8 +10,8 @@ description: Installing plan-anchor into a repository or a parent folder with th
 
 ```bash
 which python3 && python3 --version
-python3 -c 'import yaml; print("PyYAML", yaml.__version__)'
-python3 "<skill dir>/scripts/anchor_tracker.py" resolve      # selected tracker, or a typed error
+which uv && uv --version
+uv run --script "<skill dir>/scripts/anchor_tracker.py" resolve      # selected tracker, or a typed error
 which bd && bd --version
 which sc-compose && sc-compose --version
 which jq && jq --version
@@ -27,10 +27,10 @@ If these checks succeed, skip to Validation. The environment-key message is info
 The marketplace plugin (`/plugin install sc-plan-anchor`, the Codex and Cursor plugin catalogs) ships one skill, `plan-anchor-installer`. It installs nothing globally: ask it to install plan-anchor and it runs
 
 ```bash
-uv run "<installer plugin>/install.py" --dest <folder> --tracker br|bd --allow-remote-judge|--no-remote-judge [--target claude,codex,cursor] [--dry-run]
+uv run --script "<installer plugin>/install.py" --dest <folder> --tracker br|bd --allow-remote-judge|--no-remote-judge [--target claude,codex,cursor] [--dry-run]
 ```
 
-`uv` reads the script's inline dependencies (PyYAML and the `sc-compose` wheel) and needs no pip step; from a plan-anchor checkout, `uv run plugins/sc-plan-anchor/install.py ...` is the same command. The installer renders the skill and agent text for one tracker, so an installed copy names only that tracker, and writes `<folder>/.claude/skills/plan-anchoring/` and `<folder>/.claude/agents/anchor-*.md` (and `.codex/`, `.cursor/`: without `--target` every harness the folder uses, meaning the locked targets, existing installs and every harness directory present, `claude` when there is none; `--target` only adds one). It records the version, tracker, targets and the sha256 of every file it wrote in `<folder>/.sc/plan-anchor/install-lock.json`; commit that file with the installed files. When no settings file says so yet, the installer skill asks once for the tracker and whether plan text may be sent to TypeSafe (Jev); it never infers that consent from earlier runs.
+`uv` reads the script's inline dependencies (PyYAML and the `sc-compose` wheel) and needs no pip step; from a plan-anchor checkout, `uv run --script plugins/sc-plan-anchor/install.py ...` is the same command. The installer renders the skill and agent text for one tracker, so an installed copy names only that tracker, and writes `<folder>/.claude/skills/plan-anchoring/` and `<folder>/.claude/agents/anchor-*.md` (and `.codex/`, `.cursor/`: without `--target` every harness the folder uses, meaning the locked targets, existing installs and every harness directory present, `claude` when there is none; `--target` only adds one). It records the version, tracker, targets and the sha256 of every file it wrote in `<folder>/.sc/plan-anchor/install-lock.json`; commit that file with the installed files. When no settings file says so yet, the installer skill asks once for the tracker and whether plan text may be sent to TypeSafe (Jev); it never infers that consent from earlier runs.
 
 **Destination.** `<folder>` is a repository, or a parent folder that holds several repositories (it need not be a git repository). Global locations are refused with `INSTALL.DEST_GLOBAL` (exit 2): the home directory itself, `~/.claude`, `~/.codex`, `~/.cursor`, `~/.agents`, `/etc/codex`, and any plugin cache under them. A parent folder that is not a repository and has no `.beads/` needs `--tracker` (`TRACKER.REQUIRED` otherwise); `--init-br` is ignored there, so run `br init` in each repository. A subfolder of a repository is not a parent folder: without `--tracker` the installer takes the tracker from the nearest `.sc/plan-anchor/settings.yaml` above it, or from the enclosing repository's `.beads/`, and `--init-br` runs at the repository root.
 
@@ -83,19 +83,15 @@ Settings are your choice: keep `<folder>/.sc/plan-anchor/settings.yaml` to retai
 
 ## Install the CLIs
 
-**python3** (3.11 or newer; PyYAML supports tracker/settings lookup, and `jev_judge.py` needs the sc-decidr wheel in this interpreter)
+**python3** (3.11 or newer) and **uv**. Installed scripts use PEP 723 metadata; `uv run --script` supplies each script's declared dependencies.
 
 - macOS: `brew install python` or the Xcode command line tools' `/usr/bin/python3`
 - Linux: `apt install python3` / `dnf install python3`
 - Windows: `winget install Python.Python.3.12`; use forward slashes in paths
 
-**PyYAML** (5.1 or newer; read only by `anchor_tracker.py` for `.sc/plan-anchor/settings.yaml`)
+**Script dependencies.** `anchor_tracker.py` and `plan_anchor_settings.py` declare PyYAML. `jev_judge.py` and `change_report.py` declare PyYAML and `sc-decidr==0.6.5`, matching the rendered `scripts/decidr_client.py`. Run installed scripts with `uv run --script <script> ...`; uv creates or reuses an isolated environment from each script's metadata. Do not install these packages into the system Python.
 
-- `python3 -m pip install pyyaml` (into the interpreter the skill runs). Without it `anchor_tracker.py` returns `DEPENDENCY.PYYAML` and exits 2; it never falls back to defaults.
-
-**sc-decidr wheel.** Install `sc-decidr>=0.6.4,<0.7` from [PyPI](https://pypi.org/project/sc-decidr/). The installer renders `scripts/decidr_client.py` from the wheel it finds, so rerun it after changing the wheel.
-
-- Check with `python3 -c 'import sc_agent'`. Without the wheel the installer stops with `DEPENDENCY.SC_DECIDR`, and every `jev_judge.py` command returns that error too, dry runs and `--answers-file` included. Only `--help` works without the wheel.
+The plugin installer itself declares sc-compose and its render-time dependencies. Run it with `uv run --script install.py ...`; it renders `scripts/decidr_client.py` from the sc-decidr wheel it loads.
 
 **bd (beads)**, only for an existing Dolt-backed workspace
 
@@ -161,8 +157,8 @@ The live judge uses sc-decidr's shared credential lookup: repository `.env`, the
   ```
   GUI-launched apps do not read shell files; use `launchctl setenv TYPESAFE_API_KEY "$TYPESAFE_API_KEY"` (macOS, until reboot). Never commit or echo the key.
 - Under Codex, `TYPESAFE_API_KEY` matches the default `*KEY*` exclusion for command environments. If you restrict `[shell_environment_policy]` in `config.toml`, keep `ignore_default_excludes = true`, and with an allowlist under `[shell_environment_policy.filters]` add `"TYPESAFE_API_KEY" = "include"`.
-- Cursor's agent shell uses the environment of the Cursor app. A GUI launch does not read shell rc files, so set `TYPESAFE_API_KEY` with `launchctl setenv` (macOS, until reboot) before starting Cursor. A plugin variable does not export into `python3 jev_judge.py`.
-- The live rubric, tuning, fixture checks, and gates also need the user's committed answer `allow_remote_judge: true` in `.sc/plan-anchor/settings.yaml` (`jev-api.md`). Record it once, at install time with `--allow-remote-judge` (or `--no-remote-judge`), or later with `python3 <skill>/scripts/plan_anchor_settings.py set allow_remote_judge true|false`, and commit the file. The normal skill workflow requires Jev; offline commands are diagnostics and CI support.
+- Cursor's agent shell uses the environment of the Cursor app. A GUI launch does not read shell rc files, so set `TYPESAFE_API_KEY` with `launchctl setenv` (macOS, until reboot) before starting Cursor. A plugin variable does not export into `uv run --script jev_judge.py`.
+- The live rubric, tuning, fixture checks, and gates also need the user's committed answer `allow_remote_judge: true` in `.sc/plan-anchor/settings.yaml` (`jev-api.md`). Record it once, at install time with `--allow-remote-judge` (or `--no-remote-judge`), or later with `uv run --script <skill>/scripts/plan_anchor_settings.py set allow_remote_judge true|false`, and commit the file. The normal skill workflow requires Jev; offline commands are diagnostics and CI support.
 
 ## Find an existing install
 
@@ -181,8 +177,10 @@ Use the full path, or `export PATH="/opt/homebrew/bin:$PATH"` for the session.
 
 | Tool | Minimum | Why |
 | --- | --- | --- |
-| python3 | 3.11 | tested floor; standard library only, except `anchor_tracker.py` |
-| PyYAML | 5.1 | `SafeLoader`-based strict reading of `.sc/plan-anchor/settings.yaml`; CI tests 5.1 and the latest release |
+| python3 | 3.11 | tested floor for installed scripts |
+| uv | current | runs installed scripts with their PEP 723 dependencies |
+| PyYAML | declared by scripts | `SafeLoader`-based strict reading of `.sc/plan-anchor/settings.yaml` |
+| sc-decidr | 0.6.5 | declared by `jev_judge.py` and `change_report.py`; matches the rendered client |
 | bd | 1.x, Dolt-backed `.beads/` only | `--parent`, `--labels`, `--silent`, `--body-file`, `show --json`, `children --json`, `comment --file`, `ready --exclude-label` |
 | sc-compose | 1.10.1 | strict render, declared-variable validation, and `--check-render` |
 | jq | any current release | gate agents read question-override beads |
@@ -201,9 +199,9 @@ Use the full path, or `export PATH="/opt/homebrew/bin:$PATH"` for the session.
 
 ```bash
 S="<skill dir>/scripts/jev_judge.py"; X="<skill dir>/assets/examples"
-python3 "$S" --help
-python3 "$S" validate --anchors "$X/anchors.example.json"
-python3 "$S" judge --anchors "$X/anchors.example.json" --gate plan --all --item-id smoke --item-file "<skill dir>/SKILL.md" \
+uv run --script "$S" --help
+uv run --script "$S" validate --anchors "$X/anchors.example.json"
+uv run --script "$S" judge --anchors "$X/anchors.example.json" --gate plan --all --item-id smoke --item-file "<skill dir>/SKILL.md" \
   --answers-file "$X/answers.fixture.json" | jq '{exit_ok: .success, pass: .data.summary.pass, failing: .data.summary.failing}'
 # Maintainer source checkout only; the marketplace plugin excludes this suite.
 python3 -m unittest discover -s "<repository root>/tests/sc-plan-anchor"

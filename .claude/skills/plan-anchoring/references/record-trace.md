@@ -1,6 +1,6 @@
 ---
 name: record-trace
-version: 0.18.2
+version: 0.18.3
 description: Judge REQ, ADR and NFR records against the locked anchors with Jev to find over-specification and conflicts; jev_judge.py trace records the matrix, change_report.py --trace renders it.
 ---
 
@@ -15,8 +15,8 @@ After anchors are locked, to check REQ, ADR and NFR records against what the own
 ## Command
 
 ```
-python3 scripts/jev_judge.py trace --anchors <plan>/anchors.json --source <repo> [--source <repo> ...] [--raptor <checkout>] [--index <raptor-index.json> ...] [--ids ids.txt] [--no-provenance] [--history <checkout>] [--no-overlap] [--dry-run | --answers-file F] [--workers N]
-python3 scripts/change_report.py --trace <run_id> [--annotations notes.json] [--out <folder>] [--guidance-url URL]
+uv run --script scripts/jev_judge.py trace --anchors <plan>/anchors.json --source <repo> [--source <repo> ...] [--raptor <checkout>] [--index <raptor-index.json> ...] [--ids ids.txt] [--no-provenance] [--history <checkout>] [--no-overlap] [--dry-run | --answers-file F] [--workers N]
+uv run --script scripts/change_report.py --trace <run_id> [--annotations notes.json] [--out <folder>] [--guidance-url URL]
 ```
 
 The report's folder, name, saved sources, index entry and wording follow `references/html-reporting-guidelines.md`.

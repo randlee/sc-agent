@@ -1,6 +1,6 @@
 ---
 name: planning-gate
-version: 0.18.2
+version: 0.18.3
 description: Running the planning gate end to end - what to pass, what Jev sees, the command and exit codes, and how to read results for one sprint item and a whole phase.
 ---
 
@@ -35,7 +35,7 @@ subagent is not registered, stop. The planner does not substitute for
 independent question tuning. The gate agent runs once per item:
 
 ```bash
-python3 "$S" judge --anchors "$A" --gate plan --all --item-id <sprint-id> --item-title "<title>" \
+uv run --script "$S" judge --anchors "$A" --gate plan --all --item-id <sprint-id> --item-title "<title>" \
   --item-file "$W/item.txt" [--overrides-file "$W/overrides.json"]
 ```
 
@@ -47,7 +47,7 @@ python3 "$S" judge --anchors "$A" --gate plan --all --item-id <sprint-id> --item
 Then, across all sprint items:
 
 ```bash
-python3 "$S" coverage --project <phase> --gate plan --anchors "$A" --format md
+uv run --script "$S" coverage --project <phase> --gate plan --anchors "$A" --format md
 ```
 
 `<phase>` is the `plan` value of `anchors.json`.

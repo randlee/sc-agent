@@ -1,6 +1,6 @@
 ---
 name: html-reporting-guidelines
-version: 0.18.2
+version: 0.18.3
 description: The one shared text for every HTML report plan-anchor produces - where it is saved, the sources saved beside it, its stamped name, the reports index, and the wording every report uses.
 ---
 
@@ -14,7 +14,7 @@ Plan-anchor HTML reports follow this page; `scripts/change_report.py` renders:
 
 ## Where a report goes
 
-`change_report.py` writes to `reports_dir` (`.sc/plan-anchor/settings.yaml`, relative to `.sc/`'s parent; default `site/reports/plan-anchor`), set by `python3 "<this skill's directory>/scripts/plan_anchor_settings.py" set reports_dir <folder>`; commit settings. `--out` only for owner-named folders.
+`change_report.py` writes to `reports_dir` (`.sc/plan-anchor/settings.yaml`, relative to `.sc/`'s parent; default `site/reports/plan-anchor`), set by `uv run --script "<this skill's directory>/scripts/plan_anchor_settings.py" set reports_dir <folder>`; commit settings. `--out` only for owner-named folders.
 
 ## Sources saved beside it
 

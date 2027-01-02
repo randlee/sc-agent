@@ -1,6 +1,6 @@
 ---
 name: question-tuning
-version: 0.18.2
+version: 0.18.3
 description: When and how to replace the generic Jev questions with anchor-specific wording, where the overrides live, how to test a question set with fixtures and known beads before trusting it, and when to stop tuning.
 ---
 
@@ -13,8 +13,8 @@ The default sets (`assets/questions/plan.json`, `assets/questions/dev.json`) ask
 Before tuning, run the rubric:
 
 ```bash
-python3 "$S" rubric --anchors "$A" --id ANC-012            # a locked anchor
-python3 "$S" rubric --statement "<candidate>" --quote "<words>" --scope "<scope>"   # before add
+uv run --script "$S" rubric --anchors "$A" --id ANC-012            # a locked anchor
+uv run --script "$S" rubric --statement "<candidate>" --quote "<words>" --scope "<scope>"   # before add
 ```
 
 When an approved clarification is needed, explicitly select it with
@@ -271,7 +271,7 @@ original decision and all raw evidence.
 agent never hand-rolls one (`jev-api.md`, "Batch runner and tournament").
 
 ```
-python3 scripts/jev_judge.py tournament --request tune-request.json \
+uv run --script scripts/jev_judge.py tournament --request tune-request.json \
   --oracle oracle.json --candidates candidates.json --out <plan>/anchor-tuning/tune-ANC-012-1
 ```
 

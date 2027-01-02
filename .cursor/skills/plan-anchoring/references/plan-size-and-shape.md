@@ -1,6 +1,6 @@
 ---
 name: plan-size-and-shape
-version: 0.18.2
+version: 0.18.3
 description: What to do when a plan bead or a phase is too large - size is a symptom, not a verdict; the triage order is unapproved work, then prose and ceremony, then split last; deterministic shape metrics measure it before anyone decides.
 ---
 
@@ -34,7 +34,7 @@ Jev accepts far more than a reasonable bead contains but does not read it evenly
 Counting and sizing are the script's job, never Jev's. `shape` reports, per bead and for the set:
 
 ```bash
-python3 "$S" shape --beads <dir of bd show --json files | --children-json <file>> [--anchors "$A"] [--format md]
+uv run --script "$S" shape --beads <dir of bd show --json files | --children-json <file>> [--anchors "$A"] [--format md]
 ```
 
 | Metric | Why it matters |

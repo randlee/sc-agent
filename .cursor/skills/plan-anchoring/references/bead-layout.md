@@ -1,6 +1,6 @@
 ---
 name: bead-layout
-version: 0.18.2
+version: 0.18.3
 description: The anchor bead tree in beads (bd), the commands to create it, labels, how question overrides live in the child beads, how agents read beads, and how reports are posted back.
 ---
 
@@ -33,8 +33,8 @@ ANCHOR=$(bd create "$ID: $SUMMARY" --type decision --labels "anchor,anchor:$ID" 
 Anchor record: $A. The description is the testable statement; change it only through jev_judge.py update --statement.")
 PLANQ=$(bd create "$ID plan questions" --type decision --parent "$ANCHOR" --labels "anchor,anchor-questions,anchor:$ID,gate:plan" --silent --body-file "$T")
 DEVQ=$(bd create "$ID dev questions"  --type decision --parent "$ANCHOR" --labels "anchor,anchor-questions,anchor:$ID,gate:dev"  --silent --body-file "$T")
-python3 "$S" set-beads --anchors "$A" --id "$ID" --anchor-bead "$ANCHOR" --plan-bead "$PLANQ" --dev-bead "$DEVQ"
-python3 "$S" render --anchors "$A"
+uv run --script "$S" set-beads --anchors "$A" --id "$ID" --anchor-bead "$ANCHOR" --plan-bead "$PLANQ" --dev-bead "$DEVQ"
+uv run --script "$S" render --anchors "$A"
 ```
 
 Labels are passed explicitly on the children so the tree is correct on a `bd` that does not inherit parent labels. Anchor beads are type `decision` and labelled `anchor`; keep them out of work queues with `bd ready --exclude-label anchor`.
@@ -61,7 +61,7 @@ Edit with `bd update <question bead> --body-file <file>`. Overrides may also liv
 
 ## How the agents read beads
 
-- `"$ANCHOR_TRACKER" show <id> --json` prints a **one-element JSON array**. Text fields: `title`, `description`, `design`, `acceptance_criteria`, `notes`; an empty field is **absent**. Agents do not parse it: `python3 "$S" compose-item --show-json <file or -> --out <item.txt>` composes `# Title`, `## Description`, `## Design`, `## Acceptance criteria`, `## Notes` from what is present.
+- `"$ANCHOR_TRACKER" show <id> --json` prints a **one-element JSON array**. Text fields: `title`, `description`, `design`, `acceptance_criteria`, `notes`; an empty field is **absent**. Agents do not parse it: `uv run --script "$S" compose-item --show-json <file or -> --out <item.txt>` composes `# Title`, `## Description`, `## Design`, `## Acceptance criteria`, `## Notes` from what is present.
 - `bd children <id> --json` lists children with `status`, `title`, `labels`, and for closed children `close_reason` and `closed_at`. `compose-item --children-json <file>` appends `## Closed beads`, one line per closed child.
 - Question beads resolve from `anchors.json` (`beads.plan_questions` / `beads.dev_questions`) first, then `bd children <anchor bead> --json` filtered on the `gate:plan` or `gate:dev` label.
 - The fenced JSON from the question bead's `description` goes into an overrides file keyed by anchor ID, passed as `--overrides-file`; the script merges.
@@ -74,7 +74,7 @@ The planner in the main session writes beads as planning happens.
 The planning gate posts its report on the judged planning bead; the development gate on the sprint bead or the PR. Done in the main session after the agent returns:
 
 ```bash
-python3 "$S" report --run <run_id> --format md > "$W/report.md"
+uv run --script "$S" report --run <run_id> --format md > "$W/report.md"
 bd comment <bead> --file "$W/report.md"          # or: bd comment <bead> "$(cat "$W/report.md")"
 ```
 
