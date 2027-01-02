@@ -1,6 +1,6 @@
 ---
 name: development-gate
-version: 0.18.2
+version: 0.18.3
 description: Running the development gate (sprint review) end to end - what evidence to pass, what Jev sees, the command and exit codes, pairing with deterministic checks, and how to read the results.
 ---
 
@@ -28,7 +28,7 @@ One anchor and the account: the sprint text as the caller passed it (with `## Cl
 Delegate to the harness-specific `anchor-sprint-review` definition. Claude Code and Codex use their Agent tool. Cursor uses the Task tool with no model override; the registered agent pins Composer. If that subagent is not registered, stop. The agent runs once:
 
 ```bash
-python3 "$S" judge --anchors "$A" --gate dev --all --item-id <sprint ID> --item-title "<sprint title>" \
+uv run --script "$S" judge --anchors "$A" --gate dev --all --item-id <sprint ID> --item-title "<sprint title>" \
   --item-file "$W/item.txt" [--overrides-file "$W/overrides.json"]
 ```
 

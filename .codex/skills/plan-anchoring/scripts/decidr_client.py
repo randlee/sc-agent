@@ -29,7 +29,7 @@ from sc_agent.decidr import BoxAnswer, ChoiceAnswer, NoulAnswer, ScoreAnswer
 
 SC_DECIDR_VERSION = "0.6.5"
 CLIENT_NAME = "plan-anchor"
-TOOL_VERSION = "0.18.2"
+TOOL_VERSION = "0.18.3"
 Record = dict[str, Any]
 _logger_handle: Any = None
 _logger_lock = threading.Lock()
@@ -325,7 +325,7 @@ def sessions_for(session_ids: Iterable[str | None], *, general_log: Any = None) 
 
 
 REMOTE_JUDGE_SETTING = ".sc/plan-anchor/settings.yaml"
-REMOTE_JUDGE_SET = "python3 scripts/plan_anchor_settings.py set allow_remote_judge true|false"
+REMOTE_JUDGE_SET = "uv run --script scripts/plan_anchor_settings.py set allow_remote_judge true|false"
 REPO_ROOT_HELP = (f"any directory inside the repository; the nearest {REMOTE_JUDGE_SETTING} at or above it holds "
                   "allow_remote_judge (read for live Jev calls only; default .)")
 

@@ -1,6 +1,6 @@
 ---
 name: agent-runner-contract
-version: 0.18.2
+version: 0.18.3
 description: Resolve one trusted harness agent and validate one fenced request and response.
 ---
 
