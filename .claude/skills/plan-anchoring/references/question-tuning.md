@@ -1,6 +1,6 @@
 ---
 name: question-tuning
-version: 0.18.3
+version: 0.18.4
 description: When and how to replace the generic Jev questions with anchor-specific wording, where the overrides live, how to test a question set with fixtures and known beads before trusting it, and when to stop tuning.
 ---
 
@@ -83,12 +83,21 @@ invalid requirement forms, and statement-level deduplication. Quote text is
 provenance, not deduplication input.
 
 `calibration_corpus.schema` and `version` identify the descriptor format, not
-the referenced payload format. The shipped v2 descriptor references
-`testability-calibration.v2.json`, whose frozen payload uses
+the referenced payload format. The shipped version-2 descriptor references
+`testability-calibration.v3.json`, whose frozen payload uses
 `plan-anchor/testability-calibration-corpus/1` and has no `version` field. Verify
 its canonical JSON SHA-256 and semantic case count; do not require these format
 identities to match or relabel the frozen corpus. Its legacy expected role
 `atomicity` corresponds to the rubric's `single_constraint` role.
+
+The v3 corpus contains 18 semantic cases, with canonical JSON SHA-256
+`a8d392376effab3a8e204e2f15cbcf7f51b6ed378f9fda542ea5f2caa0d32cc3`.
+Its corrected faithful statements preserve the quotes' output surfaces, and a
+narrowed-prohibition case checks that restricting a prohibition is unfaithful.
+New candidates must not permit adding stdout when the quote names no channel.
+The shipped rubric was accepted on v2 and has not yet been run on v3. The frozen
+v2 payload remains in the phase-a evidence; new calibration uses the shipped v3
+payload.
 
 For a disputed result on an approved anchor after calibration, delegate
 `operation: triage`, `gate: testability` through
