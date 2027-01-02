@@ -77,22 +77,21 @@ class Runner:
         self.thread.join(BACKSTOP_SECONDS)
 
 
-def render(root, client, sitr):
+def render(root, client, sitr, script_runner=None):
     # A folder of its own: a ``<client>.json`` in the config folder is read as configuration.
     destination = root / "rendered"
     destination.mkdir(exist_ok=True)
     templates = Path(str(importlib.resources.files("sc_agent") / "templates"))
     variables = destination / f"{client}.json"
-    variables.write_text(
-        json.dumps(
-            {
-                "client_name": client,
-                "sitr": sitr,
-                "tool_version": "9.9.9",
-                "sc_decidr_version": importlib.metadata.version("sc-decidr"),
-            }
-        )
-    )
+    inputs = {
+        "client_name": client,
+        "sitr": sitr,
+        "tool_version": "9.9.9",
+        "sc_decidr_version": importlib.metadata.version("sc-decidr"),
+    }
+    if script_runner is not None:
+        inputs["script_runner"] = script_runner
+    variables.write_text(json.dumps(inputs))
     output = destination / (client.replace("-", "_") + "_client.py")
     subprocess.run(
         ["sc-compose", "render", "--root", str(templates), "--file", "consumer.py.j2"]
@@ -102,6 +101,22 @@ def render(root, client, sitr):
         timeout=BACKSTOP_SECONDS,
     )
     return output
+
+
+class ConsumerTemplateRunner(unittest.TestCase):
+    def test_settings_command_uses_optional_script_runner(self):
+        with tempfile.TemporaryDirectory() as directory:
+            for runner, expected in (
+                (None, "python3"),
+                ("uv run --script", "uv run --script"),
+            ):
+                with self.subTest(runner=runner):
+                    output = render(Path(directory), CLIENT, False, runner)
+                    self.assertIn(
+                        f'REMOTE_JUDGE_SET = "{expected} scripts/plan_anchor_settings.py '
+                        'set allow_remote_judge true|false"',
+                        output.read_text().splitlines(),
+                    )
 
 
 class ClientRun(unittest.TestCase):
