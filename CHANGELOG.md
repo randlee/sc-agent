@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- Add the optional consumer template variable `script_runner` (default `python3`).
+
 ## 0.6.5
 
 - Add built-in sitr queries for C# classes, interfaces and records, and C function declarations.

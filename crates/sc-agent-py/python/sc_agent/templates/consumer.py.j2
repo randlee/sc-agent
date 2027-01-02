@@ -8,6 +8,8 @@ required_variables:
   - sitr
   - tool_version
   - sc_decidr_version
+defaults:
+  script_runner: python3
 requires:
   python: ">=3.11"
   cli:
@@ -19,7 +21,7 @@ requires:
 
 A command that sends opens one Run (``open_run``), makes every call on it and closes it (``close_run``).
 Nothing here raises: every failure is returned as a value.
-Template inputs: client_name (str) supplies the logger/session role and default
+Template inputs:{# script_runner (str, default python3) runs the consumer scripts named in messages. #} client_name (str) supplies the logger/session role and default
 consent-module prefix; tool_version (str) is the consumer's version, recorded on every Run and
 result line; sitr (bool) includes the optional extract function.
 The consent block supplies the default settings-module policy; consumers may
@@ -345,7 +347,7 @@ def sessions_for(session_ids: Iterable[str | None], *, general_log: Any = None) 
 
 {% block consent %}
 REMOTE_JUDGE_SETTING = ".sc/{{ client_name }}/settings.yaml"
-REMOTE_JUDGE_SET = "python3 scripts/{{ client_name | replace("-", "_") }}_settings.py set allow_remote_judge true|false"
+REMOTE_JUDGE_SET = "{{ script_runner }} scripts/{{ client_name | replace("-", "_") }}_settings.py set allow_remote_judge true|false"
 REPO_ROOT_HELP = (f"any directory inside the repository; the nearest {REMOTE_JUDGE_SETTING} at or above it holds "
                   "allow_remote_judge (read for live Jev calls only; default .)")
 
